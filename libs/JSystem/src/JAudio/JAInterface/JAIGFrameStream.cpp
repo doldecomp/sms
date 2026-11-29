@@ -277,18 +277,18 @@ void JAIBasic::checkPlayingStream()
 namespace JAInter {
 namespace StreamLib {
 
-	void Play_DirectPCM(JASystem::TDSPChannel* channel, s16* param_2,
-	                    u16 param_3, u32 param_4)
+	void Play_DirectPCM(JASystem::TDSPChannel* channel, s16* buffer,
+	                    u16 buffer_sample_count, u32 playback_sample_count)
 	{
 		JASystem::DSPInterface::DSPBuffer* pDVar1
 		    = JASystem::DSPInterface::getDSPHandle(channel->mNumber);
-		pDVar1->baseAddress = param_2;
-		pDVar1->isLooping   = 0;
-		pDVar1->samplesSourceType
+		pDVar1->mramBaseAddress = buffer;
+		pDVar1->isLooping       = 0;
+		pDVar1->sourceType
 		    = JASystem::DSPInterface::DSPBuffer::SOURCE_PCM16_MRAM_RESAMPLED;
-		pDVar1->remainingLength = param_4;
-		pDVar1->loopAddress     = param_2;
-		pDVar1->endPosition     = param_3 << 0x10;
+		pDVar1->remainingSamples            = playback_sample_count;
+		pDVar1->mramLoopAddress             = buffer;
+		pDVar1->mramBufferSampleCountPacked = buffer_sample_count << 16;
 
 		JASystem::DSPInterface::setMixerInitDelayMax(channel->mNumber, 0);
 
@@ -312,17 +312,17 @@ namespace StreamLib {
 
 	u32 Get_DirectPCM_LoopRemain(JASystem::DSPInterface::DSPBuffer* buffer)
 	{
-		return buffer->samplesBeforeLoop >> 16;
+		return buffer->mramSamplesBeforeWrapPacked >> 16;
 	}
 
 	u32 Get_DirectPCM_Counter(JASystem::DSPInterface::DSPBuffer* buffer)
 	{
-		return buffer->currentPosition >> 16;
+		return buffer->mramSampleOffsetPacked >> 16;
 	}
 
 	u32 Get_DirectPCM_Remain(JASystem::DSPInterface::DSPBuffer* buffer)
 	{
-		return buffer->remainingLength;
+		return buffer->remainingSamples;
 	}
 
 	void init(bool mode)
@@ -846,7 +846,7 @@ namespace StreamLib {
 						decoded = true;
 
 						if (header.unk10 != 0)
-							buf2->remainingLength = -1;
+							buf2->remainingSamples = -1;
 
 						JASystem::DSPInterface::flushChannel(
 						    assign_ch[i]->mNumber);

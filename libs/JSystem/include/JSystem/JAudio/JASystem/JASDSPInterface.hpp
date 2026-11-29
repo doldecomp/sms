@@ -103,41 +103,50 @@ namespace DSPInterface {
 
 		struct Send {
 			/* 0x0 */ u16 sendAddress;
-			/* 0x2 */ u16 targetVolume;
-			/* 0x4 */ u16 currentVolume;
+			/* 0x2 */ s16 targetVolume;
+			/* 0x4 */ s16 currentVolume;
 			/* 0x6 */ u16 delayRequestedActivePacked;
 		};
 
 		/* 0x000 */ u16 enabled;
 		/* 0x002 */ u16 done;
-		/* 0x004 */ u16 resamplingRatio;
+		/* 0x004 */ u16 pitch;
 		/* 0x006 */ char pad6[0x8 - 0x6];
-		/* 0x008 */ u16 resetVpb;
+		/* 0x008 */ u16 resetRequested;
 		/* 0x00A */ u16 endReached;
 		/* 0x00C */ u16 useConstantSample;
-		/* 0x00E */ u16 samplesToKeepCount;
+		/* 0x00E */ u16 mixerDelayHistorySize;
 		/* 0x010 */ Send sends[6];
 		/* 0x040 */ char pad40[0x50 - 0x40];
-		/* 0x050 */ u16 autoMixerVoicePosition;
-		/* 0x052 */ u16 autoMixerReverbFactor;
+		/* 0x050 */ u16 autoMixerPanDolby;
+		/* 0x052 */ u16 autoMixerFxGain;
 		/* 0x054 */ u16 autoMixerVolumeCurrent;
 		/* 0x056 */ u16 autoMixerVolumeTarget;
 		/* 0x058 */ u16 useAutoMixer;
 		/* 0x05A */ u16 useAutoMixerCopy;
 		/* 0x05C */ char pad5C[0x60 - 0x5C];
-		/* 0x060 */ u16 currentPosFrac;
+		/* 0x060 */ u16 phaseFraction;
 		/* 0x062 */ u16 afcDecodedSampleIndex;
-		/* 0x064 */ u16 afcRemainingDecodedSamples;
+		/* 0x064 */ u16 afcDecodedSampleCount;
 		/* 0x066 */ s16 constantSample;
-		/* 0x068 */ int currentPosition;
-		/* 0x06C */ u32 samplesBeforeLoop;
-		/* 0x070 */ u32 currentAramAddr;
-		/* 0x074 */ u32 remainingLength;
-		/* 0x078 */ s16 resampleBuffer[4];
-		/* 0x080 */ s16 variableFirHistory[20];
-		/* 0x0A8 */ s16 biquadHistory[4];
+		/* 0x068 */ union {
+			/* 0x068 */ u32 sourceSamplePosition;
+			/* 0x068 */ s32 mramSampleOffsetPacked;
+		};
+		/* 0x06C */ union {
+			/* 0x06C */ u32 afcBlockIndex;
+			/* 0x06C */ u32 mramSamplesBeforeWrapPacked;
+		};
+		/* 0x070 */ u32 aramReadAddress;
+		/* 0x074 */ union {
+			/* 0x074 */ u32 remainingSamples;
+			/* 0x074 */ u32 remainingAfcBlocks;
+		};
+		/* 0x078 */ s16 resampleHistory[4];
+		/* 0x080 */ s16 firHistory[20];
+		/* 0x0A8 */ s16 iirHistory[4];
 		/* 0x0B0 */ union {
-			/* 0x0B0 */ s16 afcRemainingSamples[16];
+			/* 0x0B0 */ s16 afcDecodedSamples[16];
 			struct {
 				/* 0x0B0 */ s16 samples[14];
 				/* 0x0CC */ s16 yn2;
@@ -145,22 +154,31 @@ namespace DSPInterface {
 			} afcHistory;
 		};
 		/* 0x0D0 */ s16 mixerDelayHistory[16];
-		/* 0x0F0 */ s16 lowPassHistory[2];
+		/* 0x0F0 */ s16 distanceFilterHistory[2];
 		/* 0x0F4 */ char padF4[0x100 - 0xF4];
-		/* 0x100 */ u16 samplesSourceType;
+		/* 0x100 */ u16 sourceType;
 		/* 0x102 */ u16 isLooping;
 		/* 0x104 */ s16 loopYN1;
 		/* 0x106 */ s16 loopYN2;
-		/* 0x108 */ s16 filterMode;
-		/* 0x10A */ u16 endRequested;
+		/* 0x108 */ u16 filterMode;
+		/* 0x10A */ u16 stopRequested;
 		/* 0x10C */ u32 updateCount;
-		/* 0x110 */ s16* loopAddress;
-		/* 0x114 */ u32 endPosition;
-		/* 0x118 */ s16* baseAddress;
+		/* 0x110 */ union {
+			/* 0x110 */ u32 loopStartSample;
+			/* 0x110 */ s16* mramLoopAddress;
+		};
+		/* 0x114 */ union {
+			/* 0x114 */ u32 endSample;
+			/* 0x114 */ u32 mramBufferSampleCountPacked;
+		};
+		/* 0x118 */ union {
+			/* 0x118 */ u32 aramBaseAddress;
+			/* 0x118 */ void* mramBaseAddress;
+		};
 		/* 0x11C */ int sampleCount;
-		/* 0x120 */ s16 variableFirCoeffs[20];
-		/* 0x148 */ s16 biquadFilterCoeffs[4];
-		/* 0x150 */ s16 lowPassCoeff;
+		/* 0x120 */ s16 firCoeffs[20];
+		/* 0x148 */ s16 iirCoeffs[4];
+		/* 0x150 */ s16 distanceFilterCoeff;
 		/* 0x152 */ char pad152[0x180 - 0x152];
 	};
 

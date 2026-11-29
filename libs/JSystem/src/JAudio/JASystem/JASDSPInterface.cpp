@@ -154,7 +154,7 @@ namespace DSPInterface {
 	{
 		useConstantSample = 0;
 		done              = 0;
-		endRequested      = 0;
+		stopRequested     = 0;
 		enabled           = 0;
 		useAutoMixer      = 0;
 		initFilter();
@@ -162,20 +162,20 @@ namespace DSPInterface {
 	}
 	void DSPBuffer::playStart()
 	{
-		updateCount     = 0;
-		currentPosition = 0;
-		currentPosFrac  = 0;
-		resetVpb        = 1;
-		constantSample  = 0;
+		updateCount          = 0;
+		sourceSamplePosition = 0;
+		phaseFraction        = 0;
+		resetRequested       = 1;
+		constantSample       = 0;
 
 		s32 i;
 		for (i = 0; i < 4; ++i) {
-			resampleBuffer[i] = 0;
-			biquadHistory[i]  = 0;
+			resampleHistory[i] = 0;
+			iirHistory[i]      = 0;
 		}
 
 		for (i = 0; i < 20; ++i)
-			variableFirHistory[i] = 0;
+			firHistory[i] = 0;
 
 		enabled = 1;
 	}
@@ -190,33 +190,33 @@ namespace DSPInterface {
 			SOURCE_SAW,    SOURCE_SAW,    SOURCE_SAW,       SOURCE_SAW,
 		};
 
-		baseAddress                = (s16*)samples_address;
-		afcRemainingDecodedSamples = COMP_BLOCKSAMPLES[wave->mFormat];
-		samplesSourceType          = COMP_BLOCKBYTES[wave->mFormat];
+		aramBaseAddress       = (u32)samples_address;
+		afcDecodedSampleCount = COMP_BLOCKSAMPLES[wave->mFormat];
+		sourceType            = COMP_BLOCKBYTES[wave->mFormat];
 
-		if (samplesSourceType < 4)
+		if (sourceType < 4)
 			return;
 
 		sampleCount = wave->mSampleCount;
 		isLooping   = wave->mLoop;
 
 		if (isLooping != 0) {
-			loopAddress = (s16*)wave->mLoopStart;
-			endPosition = wave->mLoopEnd;
-			loopYN1     = wave->mLoopHistory1;
-			loopYN2     = wave->mLoopHistory2;
+			loopStartSample = wave->mLoopStart;
+			endSample       = wave->mLoopEnd;
+			loopYN1         = wave->mLoopHistory1;
+			loopYN2         = wave->mLoopHistory2;
 		} else {
-			endPosition = sampleCount;
+			endSample = sampleCount;
 		}
 
 		for (s32 i = 0; i < 16; i++)
-			afcRemainingSamples[i] = 0;
+			afcDecodedSamples[i] = 0;
 	}
 	void DSPBuffer::setOscInfo(u32 waveform_type)
 	{
-		baseAddress                = 0;
-		afcRemainingDecodedSamples = 16;
-		samplesSourceType          = waveform_type;
+		aramBaseAddress       = 0;
+		afcDecodedSampleCount = 16;
+		sourceType            = waveform_type;
 	}
 	void DSPBuffer::initAutoMixer()
 	{
@@ -230,10 +230,10 @@ namespace DSPInterface {
 	void DSPBuffer::setAutoMixer(u16 volume, u8 pan, u8 dolby, u8 fxmix,
 	                             u8 param_5)
 	{
-		autoMixerVoicePosition = pan << 8 | dolby;
-		autoMixerReverbFactor  = fxmix << 8;
-		autoMixerVolumeTarget  = volume;
-		useAutoMixer           = 1;
+		autoMixerPanDolby     = pan << 8 | dolby;
+		autoMixerFxGain       = fxmix << 8;
+		autoMixerVolumeTarget = volume;
+		useAutoMixer          = 1;
 	}
 	void DSPBuffer::updateAMVolume(u16 volume)
 	{
@@ -241,21 +241,21 @@ namespace DSPInterface {
 	}
 	void DSPBuffer::updateAMPan(u8 pan, u8 dolby)
 	{
-		autoMixerVoicePosition = pan << 8 | dolby;
+		autoMixerPanDolby = pan << 8 | dolby;
 	}
-	void DSPBuffer::updateAMFX(u8 fxmix) { autoMixerReverbFactor = fxmix << 8; }
-	void DSPBuffer::setPitch(u16 pitch)
+	void DSPBuffer::updateAMFX(u8 fxmix) { autoMixerFxGain = fxmix << 8; }
+	void DSPBuffer::setPitch(u16 p)
 	{
-		if (pitch >= 0x7fff)
-			pitch = 0x7fff;
+		if (p >= 0x7fff)
+			p = 0x7fff;
 
-		resamplingRatio = pitch;
+		pitch = p;
 	}
 	void DSPBuffer::setPitchIndirect(f32 param_1, f32 param_2) { }
 
 	void DSPBuffer::setMixerInitDelayMax(u8 max_delay)
 	{
-		samplesToKeepCount = max_delay;
+		mixerDelayHistorySize = max_delay;
 	}
 	void DSPBuffer::setMixerInitVolume(u8 send_idx, s16 volume, u8 delay)
 	{
@@ -266,7 +266,7 @@ namespace DSPInterface {
 	}
 	void DSPBuffer::setMixerVolume(u8 send_idx, s16 volume, u8 delay)
 	{
-		if (endRequested)
+		if (stopRequested)
 			return;
 
 		Send& send        = sends[send_idx];
@@ -276,7 +276,7 @@ namespace DSPInterface {
 	}
 	void DSPBuffer::setMixerVolumeOnly(u8 send_idx, s16 volume)
 	{
-		if (endRequested)
+		if (stopRequested)
 			return;
 
 		sends[send_idx].targetVolume = volume;
@@ -287,11 +287,11 @@ namespace DSPInterface {
 
 	void DSPBuffer::setIIRFilterParam(s16* coeffs)
 	{
-		setFilterTable(biquadFilterCoeffs, coeffs, 4);
+		setFilterTable(iirCoeffs, coeffs, 4);
 	}
 	void DSPBuffer::setFIR8FilterParam(s16* coeffs)
 	{
-		setFilterTable(variableFirCoeffs, coeffs, 8);
+		setFilterTable(firCoeffs, coeffs, 8);
 	}
 
 	void DSPBuffer::setFilterMode(u16 mode)
@@ -311,19 +311,19 @@ namespace DSPInterface {
 	void DSPBuffer::initFilter()
 	{
 		for (int i = 0; i < 8; ++i)
-			variableFirCoeffs[i] = 0;
+			firCoeffs[i] = 0;
 
-		variableFirCoeffs[0] = 0x7FFF;
+		firCoeffs[0] = 0x7FFF;
 
 		for (int i = 0; i < 4; ++i)
-			biquadFilterCoeffs[i] = 0;
+			iirCoeffs[i] = 0;
 
-		biquadFilterCoeffs[0] = 0x7FFF;
+		iirCoeffs[0] = 0x7FFF;
 
-		lowPassCoeff = 0;
+		distanceFilterCoeff = 0;
 	}
 
-	void DSPBuffer::setDistFilter(s16 value) { lowPassCoeff = value; }
+	void DSPBuffer::setDistFilter(s16 value) { distanceFilterCoeff = value; }
 
 	void DSPBuffer::setBusConnect(u8 send_idx, u8 dst_bus)
 	{

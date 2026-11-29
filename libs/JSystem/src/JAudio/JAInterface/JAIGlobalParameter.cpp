@@ -268,9 +268,8 @@ void JAIGlobalParameter::setParamSoundOutputMode(u32 outputMode)
 		streamOutputMode = JASOUTPUT_Stereo;
 		break;
 	default:
-		JUT_ASSERT_MSG(345, 0,
-		               "JAIGlobalParameter::setParamSoundOutputMode "
-		               "出力モードが不正です。\n");
+		JUT_ASSERT_MSG(0, "JAIGlobalParameter::setParamSoundOutputMode "
+		                  "出力モードが不正です。\n");
 		break;
 	}
 	JAIBasic::getInterface()->setOutputMode(outputMode);

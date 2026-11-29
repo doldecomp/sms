@@ -59,7 +59,7 @@ bool TDSPChannel::forceStop()
 		return false;
 
 	smnUse--;
-	mDSPHandle->endRequested = 1;
+	mDSPHandle->stopRequested = 1;
 	mDSPHandle->flushChannel();
 	mStatus = STATUS_STOPPING;
 	return true;
@@ -273,7 +273,7 @@ void TDSPChannel::updateAll()
 			dspBuffer->replyFinishRequest();
 			dspBuffer->flushChannel();
 		}
-		if (dspBuffer->endRequested == 0) {
+		if (dspBuffer->stopRequested == 0) {
 			dspBuffer->updateCount++;
 			if (dspBuffer->updateCount == dspChannel->getPriorityTime()
 			    && dspChannel->mCallback)

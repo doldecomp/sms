@@ -208,6 +208,11 @@ BUS_AUX_CENTER: equ 0x09a0
 BUS_MODULATED_DELAY: equ 0x0a00
 MODULATED_DELAY_RING: equ 0x0a60
 SHARED_SAMPLE_GAIN_SCRATCH: equ 0x0b00
+AUTOMIXER_DIRECTION_GAINS: equ 0x0b00
+AUTOMIXER_DRY_GAINS: equ 0x0b04
+AUTOMIXER_FX_GAINS: equ 0x0b08
+AUTOMIXER_DRY_GAIN_DELTAS: equ 0x0b0c
+AUTOMIXER_FX_GAIN_DELTAS: equ 0x0b10
 AUTOMIXER_SAVED_AR1: equ 0x0b24
 AUTOMIXER_SAVED_AR2: equ 0x0b25
 AUTOMIXER_SAVED_AR3: equ 0x0b26
@@ -916,9 +921,8 @@ command_render:
 			jz          load_pcm16_mram_resampled
 			jmp         generate_waveform
 			; Spaghetty jumps above teleport us into a random point in the middle of the loop below.
-			;
-			; Compute raw input count from Q4.12 pitch and saved fraction.
 load_afc_source:
+			; Compute how many sapmles we want after decoding
 			lr          $AX0.L, @VOICE_PITCH
 			clr         $ACC0
 			clr         $ACC1
@@ -931,6 +935,8 @@ load_afc_source:
 			clr15
 			mrr         $AC1.M, $AC0.M
 			lri         $AR3, #RAW_SAMPLE_BUFFER
+			; load_afc_hq_aligned is an optimized routine where looping cannot occur on ADPCM block boundaries.
+			; Determine whether we can use it and do so, otherwise use load_afc_buffered
 			clr         $ACC0
 			lr          $AC0.M, @VOICE_SOURCE_TYPE
 			cmpis       $AC0.M, #SOURCE_AFC_LQ
@@ -971,21 +977,25 @@ loc_02fa:
 			clr         $ACC1
 			lr          $AC1.M, @VOICE_FILTER_MODE
 			andi        $AC1.M, #0x001f
-			tst         $ACC1
+			tst         $ACC1 ; 0 taps, skip
 			jz          check_recursive_filter
+			; Move ptr back by tap count
 			lr          $AC0.M, @FILTERED_VOICE_POINTER
 			sub         $ACC0, $ACC1
 			sr          @FILTERED_VOICE_POINTER, $AC0.M
+			; Copy fir history right before the current voice buffer
 			mrr         $AR3, $AC0.M
 			lri         $AR0, #VOICE_FIR_HISTORY
 			addis       $AC1.M, #0xfe
 			call        copy_words
+			; Do the filtering
 			lri         $AR0, #VOICE_FIR_COEFFICIENTS
 			lr          $AR1, @FILTERED_VOICE_POINTER
 			clr         $ACC1
 			lr          $AC1.M, @VOICE_FILTER_MODE
 			andi        $AC1.M, #0x001f
 			call        filter_fir_variable
+			; After filtering, outputs need to be shifted in memory by the tap count
 			lr          $AC0.M, @FILTERED_VOICE_POINTER
 			addis       $AC0.M, #0x50
 			mrr         $AR0, $AC0.M
@@ -997,9 +1007,11 @@ loc_02fa:
 			call        copy_words
 			; Optional 4-coefficient recursive filter
 check_recursive_filter:
+			; Bit 0x20 of the filter mode enables IIR
 			lr          $AC0.M, @VOICE_FILTER_MODE
 			andi        $AC0.M, #0x0020
 			jz          select_voice_mixer
+			; Check for the magical filter of { 0x7FFF, 0, 0, 0 } -- it disables IIR too
 			lri         $AR0, #VOICE_RECURSIVE_COEFFICIENTS
 			lr          $AR1, @FILTERED_VOICE_POINTER
 			lri         $AR2, #VOICE_RECURSIVE_HISTORY
@@ -1034,7 +1046,7 @@ loc_0358:
 			mrr         $IX2, $AC0.M
 			incm        $AC0.M
 			mrr         $IX3, $AC0.M
-			; Restore requested preceding samples for per-send delays
+			; Restore history for per-send delay
 			clr         $ACC0
 			lr          $AC0.M, @VOICE_SAVED_SAMPLE_COUNT
 			tst         $ACC0
@@ -1047,8 +1059,8 @@ loc_0358:
 			lrrn        $AX0.H, @$AR0
 			movr'ln     $ACC1, $AX0.H : $AX0.H, @$AR0
 			loop        $AC0.M
-			movr'lsnm   $ACC1, $AX0.H : $AX0.H, $AC1.M
-			; Requested voice stop: halve six current gains; finish once all zero.
+				movr'lsnm   $ACC1, $AX0.H : $AX0.H, $AC1.M
+			; Requested voice stop: set target gain to half the current for all sends
 loc_0370:
 			lr          $AX0.H, @VOICE_STOP_REQUESTED
 			tstaxh      $AX0.H
@@ -1057,10 +1069,10 @@ loc_0370:
 			lri         $IX2, #0x0005
 			lri         $AR2, #VOICE_SEND_0_GAIN_CURRENT
 			bloopi      #0x06, loc_037e
-			lrrd        $AC0.M, @$AR2
-			lsr         $ACC0, #-1
+				lrrd        $AC0.M, @$AR2
+				lsr         $ACC0, #-1
 loc_037e:
-			add'sn      $ACC1, $ACC0 : @$AR2, $AC0.M
+				add'sn      $ACC1, $ACC0 : @$AR2, $AC0.M
 			tst         $ACC1
 			jnz         mix_voice_sends
 			lri         $AX0.H, #0x0001
@@ -1071,46 +1083,46 @@ mix_voice_sends:
 			lri         $IX2, #0x0002
 			lri         $AR2, #VOICE_SEND_0_DESTINATION
 			bloopi      #0x06, loc_03b6
-			clr         $ACC0
-			lrri        $AC0.M, @$AR2
-			sbclr       #SB_LOGIC_ZERO
-			tst         $ACC0
-			ifz
-			sbset       #SB_LOGIC_ZERO
-			mrr         $AR3, $AC0.M
-			lrri        $AC0.M, @$AR2
-			lrri        $AC1.M, @$AR2
-			sub         $ACC0, $ACC1
-			asr         $ACC0, #-5
-			mrr         $AX0.H, $AC0.M
-			mrr         $AX0.L, $AC0.L
-			; Send delay word: high byte moves one step toward low byte; low byte offsets input.
-			lrr         $AC0.M, @$AR2
-			andi        $AC0.M, #0x00ff
-			mrr         $AX1.H, $AC0.M
-			lrr         $AC0.M, @$AR2
-			lsr         $ACC0, #-8
-			lri         $AC0.L, #0x0000
-			cmpaxh      $ACC0, $AX1.H
-			jz          loc_03ab
-			lrr         $AC0.M, @$AR2
-			ifg
-			incm        $AC0.M
-			ifl
-			decm        $AC0.M
-			srr         @$AR2, $AC0.M
+				clr         $ACC0
+				lrri        $AC0.M, @$AR2
+				sbclr       #SB_LOGIC_ZERO
+				tst         $ACC0
+				ifz
+					sbset       #SB_LOGIC_ZERO
+				mrr         $AR3, $AC0.M
+				lrri        $AC0.M, @$AR2
+				lrri        $AC1.M, @$AR2
+				sub         $ACC0, $ACC1
+				asr         $ACC0, #-5
+				mrr         $AX0.H, $AC0.M
+				mrr         $AX0.L, $AC0.L
+				; Send delay word: high byte moves one step toward low byte; low byte offsets input.
+				lrr         $AC0.M, @$AR2
+				andi        $AC0.M, #0x00ff
+				mrr         $AX1.H, $AC0.M
+				lrr         $AC0.M, @$AR2
+				lsr         $ACC0, #-8
+				lri         $AC0.L, #0x0000
+				cmpaxh      $ACC0, $AX1.H
+				jz          loc_03ab
+					lrr         $AC0.M, @$AR2
+					ifg
+						incm        $AC0.M
+					ifl
+						decm        $AC0.M
+					srr         @$AR2, $AC0.M
 loc_03ab:
-			dar         $AR2
-			lr          $AC0.M, @FILTERED_VOICE_POINTER
-			subr        $ACC0, $AX1.H
-			jlz         loc_03b4
-			mrr         $AR0, $AC0.M
-			call        mix_send_with_gain_ramp
+				dar         $AR2
+				lr          $AC0.M, @FILTERED_VOICE_POINTER
+				subr        $ACC0, $AX1.H
+				jlz         loc_03b4
+				mrr         $AR0, $AC0.M
+				call        mix_send_with_gain_ramp
 loc_03b4:
-			nop
-			srri        @$AR2, $AC1.M
+				nop
+				srri        @$AR2, $AC1.M
 loc_03b6:
-			iar         $AR2
+				iar         $AR2
 			; Save trailing samples for delayed sends in the next block.
 			set16
 			clr         $ACC0
@@ -1126,7 +1138,7 @@ loc_03b6:
 			lrrn        $AX0.H, @$AR3
 			movr'ln     $ACC1, $AX0.H : $AX0.H, @$AR3
 			loop        $AC0.M
-			movr'slnm   $ACC1, $AX0.H : $AC1.M, $AX0.H
+				movr'slnm   $ACC1, $AX0.H : $AC1.M, $AX0.H
 			; Clear reset flag unless constant/paused; write mutable voice state back.
 finish_voice:
 			lr          $AX0.H, @VOICE_USE_CONSTANT_SAMPLE
@@ -2006,53 +2018,57 @@ load_afc_buffered:
 	call        compute_afc_position
 	clr         $ACC0
 	sr          @DATA_0362, $AC0.M
-loc_076f:
-	clr         $ACC0
-	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
-	lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
-	tst         $ACC0
-	jnz         loc_0785
-	call        handle_afc_block_boundary
-	lrs         $AX0.H, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
-	tstaxh      $AX0.H
-	jnz         loc_0782
-	call        copy_afc_retained_samples_bounded
-	tst         $ACC1
-	jz          loc_07ae
-	call        compute_afc_position
+	; Loops over hovewer many times we need to repeat the source to get the needed amount of samples
+load_afc_buffered_repeat_source_loop:
+		clr         $ACC0
+		lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
+		lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
+		tst         $ACC0
+		jnz         loc_0785
+			call        handle_afc_block_boundary
+			lrs         $AX0.H, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
+			tstaxh      $AX0.H
+			jnz         loc_0782
+				call        copy_afc_retained_samples_bounded
+				tst         $ACC1
+				jz          loc_07ae
+				call        compute_afc_position
 loc_0782:
-	clr         $ACC0
-	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
-	lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
+			clr         $ACC0
+			lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
+			lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
 loc_0785:
-	mrr         $AX0.L, $AC1.M
-	lris        $AX0.H, #0x00
-	subax       $ACC0, $AX0
-	jge         loc_079b
-	clr         $ACC0
-	lrs         $AC0.M, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
-	tst         $ACC0
-	jnz         loc_0795
-	call        handle_afc_block_boundary
-	lrs         $AX0.H, @VOICE_DONE_SHORT
-	tstaxh      $AX0.H
-	jnz         loc_07ab
+		mrr         $AX0.L, $AC1.M
+		lris        $AX0.H, #0x00
+		subax       $ACC0, $AX0
+		jge         load_afc_buffered_remaining_blocks_loop
+		clr         $ACC0
+		lrs         $AC0.M, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
+		tst         $ACC0
+		jnz         loc_0795
+			call        handle_afc_block_boundary
+			lrs         $AX0.H, @VOICE_DONE_SHORT
+			tstaxh      $AX0.H
+			jnz         loc_07ab
 loc_0795:
-	call        copy_afc_retained_samples
-	call        compute_afc_position
-	jmp         loc_076f
-loc_079b:
-	clr         $ACC0
-	lrs         $AC0.M, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
-	tst         $ACC0
-	jnz         loc_07a2
-	call        handle_afc_block_boundary
+		call        copy_afc_retained_samples
+		call        compute_afc_position
+		jmp         load_afc_buffered_repeat_source_loop
+	; end of loop ^
+	;
+	; Now loop over the remaining adpcm blocks within the source (never loop around to source start)
+load_afc_buffered_remaining_blocks_loop:
+		clr         $ACC0
+		lrs         $AC0.M, @VOICE_AFC_DECODED_SAMPLE_INDEX_SHORT
+		tst         $ACC0
+		jnz         loc_07a2
+			call        handle_afc_block_boundary
 loc_07a2:
-	call        copy_afc_retained_samples_bounded
-	tst         $ACC1
-	jz          loc_07ae
-	call        compute_afc_position
-	jmp         loc_079b
+		call        copy_afc_retained_samples_bounded
+		tst         $ACC1
+		jz          loc_07ae
+		call        compute_afc_position
+		jmp         load_afc_buffered_remaining_blocks_loop
 loc_07ab:
 	clr         $ACC0
 	loop        $AC1.M
@@ -2221,13 +2237,13 @@ generate_square:
 	lri         $AX1.H, #0xc000
 	lri         $AX1.L, #0x4000
 	bloopi      #0x50, loc_086e
-	andcf       $AC0.M, #0x0001
-	iflnz
-	srri        @$AR0, $AX1.H
-	iflz
-	srri        @$AR0, $AX1.L
+		andcf       $AC0.M, #0x0001
+		iflnz
+			srri        @$AR0, $AX1.H
+		iflz
+			srri        @$AR0, $AX1.L
 loc_086e:
-	addax       $ACC0, $AX0
+		addax       $ACC0, $AX0
 	lsr         $ACC0, #-1
 	ret
 
@@ -2242,13 +2258,13 @@ generate_quarter_duty_square:
 	lri         $AX1.H, #0xc000
 	lri         $AX1.L, #0x4000
 	bloopi      #0x50, loc_0881
-	andcf       $AC0.M, #0x0003
-	iflnz
-	srri        @$AR0, $AX1.H
-	iflz
-	srri        @$AR0, $AX1.L
+		andcf       $AC0.M, #0x0003
+		iflnz
+			srri        @$AR0, $AX1.H
+		iflz
+			srri        @$AR0, $AX1.L
 loc_0881:
-	add         $ACC0, $ACC1
+		add         $ACC0, $ACC1
 	lsr         $ACC0, #-2
 	ret
 
@@ -2263,16 +2279,16 @@ generate_phase_modulated_square:
 	clr         $ACC1
 	lri         $AR2, #0x0000
 	bloopi      #0x50, loc_0899
-	andcf       $AC0.M, #0x0001
-	iflnz
-	srri        @$AR0, $AX1.H
-	iflz
-	srri        @$AR0, $AX1.L
-	lrr         $AC1.L, @$AR1
-	addax       $ACC1, $AX0
-	mrr         $AC1.M, $AR2
+		andcf       $AC0.M, #0x0001
+		iflnz
+			srri        @$AR0, $AX1.H
+		iflz
+			srri        @$AR0, $AX1.L
+		lrr         $AC1.L, @$AR1
+		addax       $ACC1, $AX0
+		mrr         $AC1.M, $AR2
 loc_0899:
-	add's       $ACC0, $ACC1 : @$AR1, $AC1.M
+		add's       $ACC0, $ACC1 : @$AR1, $AC1.M
 	lsr         $ACC0, #-1
 	ret
 
@@ -2284,7 +2300,7 @@ generate_saw:
 	mrr         $AC1.L, $AX0.L
 	lsr         $ACC1, #-1
 	loopi       #0x50
-	add's       $ACC0, $ACC1 : @$AR0, $AC0.L
+		add's       $ACC0, $ACC1 : @$AR0, $AC0.L
 	ret
 
 
@@ -2313,12 +2329,12 @@ generate_pattern_common:
 	addarn      $AR2, $IX2
 	andr        $AC0.M, $AX0.H
 	bloopi      #0x50, loc_08c2
-	add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
-	andr'dr     $AC0.M, $AX1.H : $AR2
-	mrr         $IX2, $AC0.M
-	andr'nr     $AC0.M, $AX0.H : $AR2
+		add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
+		andr'dr     $AC0.M, $AX1.H : $AR2
+		mrr         $IX2, $AC0.M
+		andr'nr     $AC0.M, $AX0.H : $AR2
 loc_08c2:
-	srri        @$AR0, $AX1.L
+		srri        @$AR0, $AX1.L
 	mrr         $AC0.M, $AR2
 	lsr         $ACC0, #-6
 	lri         $WR2, #0xffff
@@ -2350,12 +2366,12 @@ generate_pattern_0:
 	addarn      $AR2, $IX2
 	andr        $AC0.M, $AX0.H
 	bloopi      #0x50, loc_08e3
-	add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
-	andr'dr     $AC0.M, $AX1.H : $AR2
-	mrr         $IX2, $AC0.M
-	andr'nr     $AC0.M, $AX0.H : $AR2
+		add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
+		andr'dr     $AC0.M, $AX1.H : $AR2
+		mrr         $IX2, $AC0.M
+		andr'nr     $AC0.M, $AX0.H : $AR2
 loc_08e3:
-	srri        @$AR0, $AX1.L
+		srri        @$AR0, $AX1.L
 	mrr         $AC0.M, $AR2
 	lsr         $ACC0, #-6
 	lri         $WR2, #0xffff
@@ -2380,17 +2396,17 @@ generate_phase_modulated_pattern:
 	addarn      $AR2, $IX2
 	andr        $AC0.M, $AX0.H
 	bloopi      #0x50, loc_0908
-	lrri        $AX1.L, @$AR1
-	mulx        $AX0.L, $AX1.L
-	lsl         $ACC0, #10
-	addp        $ACC0
-	lsr         $ACC0, #-10
-	add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
-	andr'dr     $AC0.M, $AX1.H : $AR2
-	mrr         $IX2, $AC0.M
-	andr'nr     $AC0.M, $AX0.H : $AR2
+		lrri        $AX1.L, @$AR1
+		mulx        $AX0.L, $AX1.L
+		lsl         $ACC0, #10
+		addp        $ACC0
+		lsr         $ACC0, #-10
+		add'l       $ACC0, $ACC1 : $AX1.L, @$AR2
+		andr'dr     $AC0.M, $AX1.H : $AR2
+		mrr         $IX2, $AC0.M
+		andr'nr     $AC0.M, $AX0.H : $AR2
 loc_0908:
-	srri        @$AR0, $AX1.L
+		srri        @$AR0, $AX1.L
 	mrr         $AC0.M, $AR2
 	lsr         $ACC0, #-6
 	lri         $WR2, #0xffff
@@ -2408,13 +2424,13 @@ update_waveform_patterns:
 	mul'l       $AX0.L, $AX0.H : $AC0.M, @$AR0
 	mrr         $AC1.M, $AC0.M
 	bloopi      #0x20, loc_091f
-	neg         $ACC0
-	mulcac'l    $AC1.M, $AX0.H, $ACC0 : $AX0.H, @$AR0
-	movr's      $ACC1, $AX0.H : @$AR3, $AC0.M
-	mulcac'l    $AC0.M, $AX0.H, $ACC1 : $AX0.H, @$AR0
-	lsl         $ACC1, #1
+		neg         $ACC0
+		mulcac'l    $AC1.M, $AX0.H, $ACC0 : $AX0.H, @$AR0
+		movr's      $ACC1, $AX0.H : @$AR3, $AC0.M
+		mulcac'l    $AC0.M, $AX0.H, $ACC1 : $AX0.H, @$AR0
+		lsl         $ACC1, #1
 loc_091f:
-	movr's      $ACC0, $AX0.H : @$AR3, $AC1.M
+		movr's      $ACC0, $AX0.H : @$AR3, $AC1.M
 	lri         $AR0, #WAVEFORM_PATTERN_3_HISTORY
 	lrri        $AX0.H, @$AR0
 	lrri        $AX0.L, @$AR0
@@ -2437,18 +2453,20 @@ fill_evolving_pattern:
 	mrr         $AX1.H, $AC0.M
 	addr        $ACC1, $AX1.H
 	bloopi      #0x10, loc_093c
-	addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
-	addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
-	addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
+		addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
+		addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
+		addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
 loc_093c:
-	addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
+		addr's      $ACC1, $AX1.H : @$AR3, $AC1.M
 	ret
 
 
 
 ; Source 08: signed PCM8 from ARAM, expand to signed PCM16, then resample.
 load_pcm8_aram:
+	; Some fancy addressing thing to access the voice block faster
 	lri         $CR, #0x0004
+	; Calculate the number of samples we need to feed to the resampler at current pitch
 	lrs         $AX0.L, @VOICE_PITCH_SHORT
 	clr         $ACC0
 	clr         $ACC1
@@ -2459,62 +2477,80 @@ load_pcm8_aram:
 	mulxac      $AX0.L, $AX1.L, $ACC0
 	lsl         $ACC0, #4
 	clr15
-	mrr         $AC1.M, $AC0.M
+	mrr         $AC1.M, $AC0.M ; $AC1.M contains the needed sample count
+	; If the voice is done -- just fill output with silence
 	lri         $AR3, #RAW_SAMPLE_BUFFER
 	lrs         $AX0.H, @VOICE_DONE_SHORT
 	tstaxh      $AX0.H
-	jnz         loc_0960
+	jnz         load_pcm8_aram_fill_zeros
+	; Reset various counters inside of the voice if we just started playing
 	lrs         $AX0.H, @VOICE_RESET_SHORT
 	tstaxh      $AX0.H
 	callnz      reset_pcm8_position
+	; Awful way to enter the sample copying loop right in the middle
 	clr         $ACC0
 	lrs         $AC0.M, @VOICE_END_REACHED_SHORT
 	tst         $ACC0
-	jz          loc_096d
-loc_095a:
-	clr         $ACC0
-	srs         @VOICE_END_REACHED_SHORT, $AC0.M
-	lrs         $AX0.H, @VOICE_LOOP_ENABLED_SHORT
-	tstaxh      $AX0.H
-	jnz         loc_0967
-loc_0960:
-	clr         $ACC0
-	loop        $AC1.M
-	srri        @$AR3, $AC0.M
-	incm        $AC0.M
-	srs         @VOICE_DONE_SHORT, $AC0.M
-	jmp         loc_09a3
+	jz          load_pcm8_aram_copy_samples
+	; Sample copying loop: loop until no samples remain
+load_pcm8_aram_loop:
+		; Clear end reached flag
+		clr         $ACC0
+		srs         @VOICE_END_REACHED_SHORT, $AC0.M
+		; If looping is off -- fill zeros, otherwise continue looping
+		lrs         $AX0.H, @VOICE_LOOP_ENABLED_SHORT
+		tstaxh      $AX0.H
+		jnz         loc_0967
+load_pcm8_aram_fill_zeros:
+		clr         $ACC0
+		loop        $AC1.M
+		srri        @$AR3, $AC0.M
+		incm        $AC0.M
+		srs         @VOICE_DONE_SHORT, $AC0.M
+		jmp         loc_09a3
 loc_0967:
-	lrs         $AC0.M, @VOICE_LOOP_ADDRESS_H_SHORT
-	lrs         $AC0.L, @VOICE_LOOP_ADDRESS_L_SHORT
-	srs         @VOICE_SOURCE_POSITION_H_SHORT, $AC0.M
-	srs         @VOICE_SOURCE_POSITION_L_SHORT, $AC0.L
-	call        compute_pcm8_position
-loc_096d:
-	sr          @DATA_0360, $AC1.M
-	lrs         $AC0.M, @VOICE_ARAM_ADDRESS_H_SHORT
-	lrs         $AC0.L, @VOICE_ARAM_ADDRESS_L_SHORT
-	lris        $AC1.M, #0x05
-	call        configure_sample_accelerator
-	lri         $CR, #0x0004
-	lr          $AC1.M, @DATA_0360
-	clr         $ACC0
-	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
-	tst         $ACC0
-	jnz         loc_098a
-	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_L_SHORT
-	sub         $ACC0, $ACC1
-	jge         loc_098a
-	lrs         $AX0.H, @VOICE_REMAINING_LENGTH_L_SHORT
-	call        read_pcm8_samples
-	subr        $ACC1, $AX0.H
-	lris        $AX0.H, #0x01
-	sr          @VOICE_END_REACHED, $AX0.H
-	jmp         loc_095a
-loc_098a:
+		; Wrap around
+		lrs         $AC0.M, @VOICE_LOOP_ADDRESS_H_SHORT
+		lrs         $AC0.L, @VOICE_LOOP_ADDRESS_L_SHORT
+		srs         @VOICE_SOURCE_POSITION_H_SHORT, $AC0.M
+		srs         @VOICE_SOURCE_POSITION_L_SHORT, $AC0.L
+		call        compute_pcm8_position
+load_pcm8_aram_copy_samples:
+		; AC1 is used by configure_sample_accelerator so save it
+		sr          @DATA_0360, $AC1.M
+		lrs         $AC0.M, @VOICE_ARAM_ADDRESS_H_SHORT
+		lrs         $AC0.L, @VOICE_ARAM_ADDRESS_L_SHORT
+		lris        $AC1.M, #0x05
+		call        configure_sample_accelerator
+		; restore AC1 (remaining sample count) and the fancy addressing
+		lri         $CR, #0x0004
+		lr          $AC1.M, @DATA_0360
+		; If we have >2^16 samples remaining, we can copy it in one fell swoop and no longer need to loop
+		clr         $ACC0
+		lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
+		tst         $ACC0
+		jnz         load_pcm8_aram_copy_samples_tail
+		; Now check whether we ACTUALLY have enough
+		lrs         $AC0.M, @VOICE_REMAINING_LENGTH_L_SHORT
+		sub         $ACC0, $ACC1
+		jge         load_pcm8_aram_copy_samples_tail
+		; Not enough samples. Do a partial copy and continue looping
+		lrs         $AX0.H, @VOICE_REMAINING_LENGTH_L_SHORT
+		call        read_pcm8_samples
+		; Subtract what we copied from remaining
+		subr        $ACC1, $AX0.H
+		; Mark that we reached the end
+		lris        $AX0.H, #0x01
+		sr          @VOICE_END_REACHED, $AX0.H
+		jmp         load_pcm8_aram_loop
+	; loop end
+load_pcm8_aram_copy_samples_tail:
+	; final copy: all remaining samples
 	mrr         $AX0.H, $AC1.M
 	call        read_pcm8_samples
+	; Save the returned read sample count
 	sr          @DATA_0362, $AX0.H
+	; Check whether we reached the end and mark if so
 	clr         $ACC0
 	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
 	lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
@@ -2525,8 +2561,10 @@ loc_098a:
 	tst         $ACC0
 	ifz
 	srr         @$AR1, $AX0.H
+	; Save remaining length of the voice
 	srs         @VOICE_REMAINING_LENGTH_H_SHORT, $AC0.M
 	srs         @VOICE_REMAINING_LENGTH_L_SHORT, $AC0.L
+	; Increment the aram address by however much samples we read
 	lrs         $AC0.M, @VOICE_ARAM_ADDRESS_H_SHORT
 	lrs         $AC0.L, @VOICE_ARAM_ADDRESS_L_SHORT
 	lr          $AX0.L, @DATA_0362
@@ -2579,7 +2617,9 @@ loc_09c3:
 
 ; Source 10: signed PCM16 from ARAM, then resample.
 load_pcm16_aram:
+	; Some fancy addressing thing to access the voice block faster
 	lri         $CR, #0x0004
+	; Calculate the number of samples we need to feed to the resampler at current pitch
 	lrs         $AX0.L, @VOICE_PITCH_SHORT
 	clr         $ACC0
 	clr         $ACC1
@@ -2590,25 +2630,30 @@ load_pcm16_aram:
 	mulxac      $AX0.L, $AX1.L, $ACC0
 	lsl         $ACC0, #4
 	clr15
-	mrr         $AC1.M, $AC0.M
+	mrr         $AC1.M, $AC0.M ; $AC1.M contains the needed sample count
+	; If the voice is done -- just fill output with silence
 	lri         $AR3, #RAW_SAMPLE_BUFFER
 	lrs         $AX0.H, @VOICE_DONE_SHORT
 	tstaxh      $AX0.H
-	jnz         loc_09e7
+	jnz         load_pcm16_aram_fill_zeros
+	; Reset various counters inside of the voice if we just started playing
 	lrs         $AX0.H, @VOICE_RESET_SHORT
 	tstaxh      $AX0.H
 	callnz      reset_pcm16_position
+	; Awful way to enter the sample copying loop right in the middle
 	clr         $ACC0
 	lrs         $AC0.M, @VOICE_END_REACHED_SHORT
 	tst         $ACC0
-	jz          loc_09f4
-loc_09e1:
+	jz          load_pcm16_aram_copy_samples
+load_pcm16_aram_loop:
+	; Clear end reached flag
 	clr         $ACC0
 	srs         @VOICE_END_REACHED_SHORT, $AC0.M
+	; If looping is off -- fill zeros, otherwise continue looping
 	lrs         $AX0.H, @VOICE_LOOP_ENABLED_SHORT
 	tstaxh      $AX0.H
 	jnz         loc_09ee
-loc_09e7:
+load_pcm16_aram_fill_zeros:
 	clr         $ACC0
 	loop        $AC1.M
 	srri        @$AR3, $AC0.M
@@ -2621,31 +2666,39 @@ loc_09ee:
 	srs         @VOICE_SOURCE_POSITION_H_SHORT, $AC0.M
 	srs         @VOICE_SOURCE_POSITION_L_SHORT, $AC0.L
 	call        compute_pcm16_position
-loc_09f4:
+load_pcm16_aram_copy_samples:
+	; AC1 is used by configure_sample_accelerator so save it
 	sr          @DATA_0360, $AC1.M
 	lrs         $AC0.M, @VOICE_ARAM_ADDRESS_H_SHORT
 	lrs         $AC0.L, @VOICE_ARAM_ADDRESS_L_SHORT
 	lris        $AC1.M, #0x06
 	call        configure_sample_accelerator
+	; restore AC1 (remaining sample count) and the fancy addressing
 	lri         $CR, #0x0004
 	lr          $AC1.M, @DATA_0360
+	; If we have >2^16 samples remaining, we can copy it in one fell swoop and no longer need to loop
 	clr         $ACC0
 	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
 	tst         $ACC0
-	jnz         loc_0a11
+	jnz         load_pcm16_aram_copy_samples_tail
+	; Now check whether we ACTUALLY have enough
 	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_L_SHORT
 	sub         $ACC0, $ACC1
-	jge         loc_0a11
+	jge         load_pcm16_aram_copy_samples_tail
+	; Not enough samples. Do a partial copy and continue looping
 	lrs         $AX0.H, @VOICE_REMAINING_LENGTH_L_SHORT
 	call        read_pcm16_samples
 	subr        $ACC1, $AX0.H
 	lris        $AX0.H, #0x01
 	sr          @VOICE_END_REACHED, $AX0.H
-	jmp         loc_09e1
-loc_0a11:
+	jmp         load_pcm16_aram_loop
+load_pcm16_aram_copy_samples_tail:
+	; final copy: all remaining samples
 	mrr         $AX0.H, $AC1.M
 	call        read_pcm16_samples
+	; Save the returned read sample count
 	sr          @DATA_0362, $AX0.H
+	; Check whether we reached the end and mark if so
 	clr         $ACC0
 	lrs         $AC0.M, @VOICE_REMAINING_LENGTH_H_SHORT
 	lrs         $AC0.L, @VOICE_REMAINING_LENGTH_L_SHORT
@@ -2656,6 +2709,7 @@ loc_0a11:
 	tst         $ACC0
 	ifz
 	srr         @$AR1, $AX0.H
+	; Save remaining length of the voice
 	srs         @VOICE_REMAINING_LENGTH_H_SHORT, $AC0.M
 	srs         @VOICE_REMAINING_LENGTH_L_SHORT, $AC0.L
 	lrs         $AC0.M, @VOICE_ARAM_ADDRESS_H_SHORT
@@ -2756,7 +2810,7 @@ load_pcm16_mram_common:
 	dar         $AR3
 	lrri        $AX1.L, @$AR3
 	loop        $AC0.M
-	srri        @$AR3, $AX1.L
+		srri        @$AR3, $AX1.L
 	lris        $AC1.M, #0x01
 	srs         @VOICE_DONE_SHORT, $AC1.M
 	clr         $ACC1
@@ -3097,19 +3151,19 @@ filter_fir8:
 	lri         $AR0, #FILTER_COEFFICIENT_SCRATCH
 	lri         $WR0, #0x0007
 	bloopi      #0x50, loc_0bf1
-	mrr         $AR3, $AR1
-	clrp'ldax   : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd        $AX0.L, $AX0.H
-	movpz       $ACC0
+		mrr         $AR3, $AR1
+		clrp'ldax   : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd        $AX0.L, $AX0.H
+		movpz       $ACC0
 loc_0bf1:
-	srri        @$AR1, $AC0.M
+		srri        @$AR1, $AC0.M
 	lri         $WR0, #0xffff
 	m0
 	ret
@@ -3119,26 +3173,29 @@ loc_0bf1:
 ; Variable-length FIR used by each voice.
 filter_fir_variable:
 	m2
+	; Work around a stupid HW quirk: the actual filtering loop requires the coefficients
+	; to lie in a different 1024-word memory page from the samples beieng filtered.
 	addis       $AC1.M, #0xfe
 	lri         $AR3, #FILTER_COEFFICIENT_SCRATCH
 	lrri        $AC0.M, @$AR0
 	lrri        $AX0.H, @$AR0
 	loop        $AC1.M
-	movr'ls     $ACC0, $AX0.H : $AX0.H, $AC0.M
+		movr'ls     $ACC0, $AX0.H : $AX0.H, $AC0.M
+	; Fancy pipelined loop for the filtering. Works essentially how you'd expect it to.
 	srri        @$AR3, $AC0.M
 	srri        @$AR3, $AX0.H
 	lri         $AR0, #FILTER_COEFFICIENT_SCRATCH
 	addis       $AC1.M, #0x01
 	mrr         $WR0, $AC1.M
 	bloopi      #0x50, loc_0c0c
-	mrr         $AR3, $AR1
-	clrp'ldax   : $AX0, @$AR0
-	loop        $AC1.M
-	madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
-	madd        $AX0.L, $AX0.H
-	movpz       $ACC0
+		mrr         $AR3, $AR1
+		clrp'ldax   : $AX0, @$AR0
+		loop        $AC1.M
+			madd'ldax   $AX0.L, $AX0.H : $AX0, @$AR0
+		madd        $AX0.L, $AX0.H
+		movpz       $ACC0
 loc_0c0c:
-	srri        @$AR1, $AC0.M
+		srri        @$AR1, $AC0.M
 	lri         $WR0, #0xffff
 	m0
 	ret
@@ -3333,28 +3390,32 @@ mix_modulated_delay:
 filter_distance:
 	m2
 	set40
+	; Clear history if we just started playing
 	clr         $ACC0
 	lr          $AC0.M, @VOICE_RESET
 	tst         $ACC0
 	jz          loc_0cf2
-	clr         $ACC0
-	sr          @VOICE_DISTANCE_HISTORY_Y, $AC0.M
-	sr          @VOICE_DISTANCE_HISTORY_X, $AC0.M
+		clr         $ACC0
+		sr          @VOICE_DISTANCE_HISTORY_Y, $AC0.M
+		sr          @VOICE_DISTANCE_HISTORY_X, $AC0.M
 loc_0cf2:
+	; Load history
 	lr          $AC1.M, @VOICE_DISTANCE_HISTORY_X
 	lr          $AX1.H, @VOICE_DISTANCE_HISTORY_Y
 	lris        $AX1.L, #0x00
 	lri         $IX0, #0x0000
+	; loop over samples
 	bloopi      #0x50, loc_0d02
-	lrrn        $AC0.M, @$AR0
-	sub'ln      $ACC0, $ACC1 : $AC1.M, @$AR0
-	mulc        $AC0.M, $AX0.H
-	movp        $ACC0
-	asl         $ACC0, #8
-	addax       $ACC0, $AX1
-	srri        @$AR0, $AC0.M
+		lrrn        $AC0.M, @$AR0
+		sub'ln      $ACC0, $ACC1 : $AC1.M, @$AR0
+		mulc        $AC0.M, $AX0.H
+		movp        $ACC0
+		asl         $ACC0, #8
+		addax       $ACC0, $AX1
+		srri        @$AR0, $AC0.M
 loc_0d02:
-	mrr         $AX1.H, $AC0.M
+		mrr         $AX1.H, $AC0.M
+	; Save history
 	sr          @VOICE_DISTANCE_HISTORY_Y, $AX1.H
 	sr          @VOICE_DISTANCE_HISTORY_X, $AC1.M
 	m0
@@ -3414,19 +3475,21 @@ loc_0d2f:
 
 ; Automixer: 4 dry and 4 effects destinations.
 mix_automixer_voice:
+	; Fade-out on requested stop by halving the volume
 	lr          $AX0.H, @VOICE_STOP_REQUESTED
 	tstaxh      $AX0.H
-	jz          loc_0d44
-	clr         $ACC0
-	lr          $AC0.M, @VOICE_AUTOMIXER_GAIN_CURRENT
-	lsr         $ACC0, #-1
-	sr          @VOICE_AUTOMIXER_GAIN_TARGET, $AC0.M
-	tst         $ACC0
-	jnz         loc_0d44
-	lri         $AX0.H, #0x0001
-	sr          @VOICE_DONE, $AX0.H
-loc_0d44:
+	jz          automixer_calculate_direction_gains
+		clr         $ACC0
+		lr          $AC0.M, @VOICE_AUTOMIXER_GAIN_CURRENT
+		lsr         $ACC0, #-1
+		sr          @VOICE_AUTOMIXER_GAIN_TARGET, $AC0.M
+		tst         $ACC0
+		jnz         automixer_calculate_direction_gains
+			lri         $AX0.H, #0x0001
+			sr          @VOICE_DONE, $AX0.H
+automixer_calculate_direction_gains:
 	set40
+	; Basically, claculate the 4 directional gains from pan/dolby of the voice
 	clr         $ACC0
 	lr          $AC0.M, @VOICE_AUTOMIXER_POSITION
 	lsr         $ACC0, #-8
@@ -3457,19 +3520,21 @@ loc_0d44:
 	add         $ACC0, $ACC1
 	mrr         $AR0, $AC0.M
 	lrr         $AX1.H, @$AR0
-	lri         $AR0, #SHARED_SAMPLE_GAIN_SCRATCH
+	lri         $AR0, #AUTOMIXER_DIRECTION_GAINS
 	mul         $AX1.L, $AX1.H
 	mulxmv      $AX0.L, $AX1.H, $ACC0
 	mulxmv's    $AX0.H, $AX1.L, $ACC0 : @$AR0, $AC0.M
 	mulmv's     $AX0.L, $AX0.H, $ACC0 : @$AR0, $AC0.M
 	movp's      $ACC0 : @$AR0, $AC0.M
 	srri        @$AR0, $AC0.M
-	lri         $AR0, #SHARED_SAMPLE_GAIN_SCRATCH
-	lri         $AR1, #0x0b04
+	; Dry gains = direction gains * gain
+	lri         $AR0, #AUTOMIXER_DIRECTION_GAINS
+	lri         $AR1, #AUTOMIXER_DRY_GAINS
 	lr          $AX0.H, @VOICE_AUTOMIXER_GAIN_CURRENT
 	call        scale_gain_vector
-	lri         $AR1, #0x0b08
-	lri         $AR0, #0x0b04
+	; Wet gains = dry gains * fx gain * gain (yes, scaled by gain TWICE)
+	lri         $AR1, #AUTOMIXER_FX_GAINS
+	lri         $AR0, #AUTOMIXER_DRY_GAINS
 	lr          $AX0.H, @VOICE_AUTOMIXER_GAIN_CURRENT
 	lr          $AC0.M, @VOICE_AUTOMIXER_EFFECTS_GAIN
 	mulc        $AC0.M, $AX0.H
@@ -3477,8 +3542,9 @@ loc_0d44:
 	asl         $ACC0, #1
 	mrr         $AX0.H, $AC0.M
 	call        scale_gain_vector
-	lri         $AR0, #SHARED_SAMPLE_GAIN_SCRATCH
-	lri         $AR1, #0x0b0c
+	; Dry gain delta = direction gain * gain delta, also update current gain to target
+	lri         $AR0, #AUTOMIXER_DIRECTION_GAINS
+	lri         $AR1, #AUTOMIXER_DRY_GAIN_DELTAS
 	clr         $ACC0
 	clr         $ACC1
 	lr          $AC0.M, @VOICE_AUTOMIXER_GAIN_TARGET
@@ -3487,30 +3553,33 @@ loc_0d44:
 	sub         $ACC0, $ACC1
 	mrr         $AX0.H, $AC0.M
 	call        scale_gain_delta_vector
-	lri         $AR0, #0x0b0c
-	lri         $AR1, #0x0b10
+	; Wet gain delta = dry gain delta * fx gain (not scaled twice???)
+	lri         $AR0, #AUTOMIXER_DRY_GAIN_DELTAS
+	lri         $AR1, #AUTOMIXER_FX_GAIN_DELTAS
 	lr          $AX0.H, @VOICE_AUTOMIXER_EFFECTS_GAIN
 	call        scale_gain_vector
-	lri         $AR1, #0x0b04
-	lri         $AR2, #0x0b0c
+	; Now mix in the voice sample buffer into the 8 channels (4 direction and dry/wet),
+	; changing the gain slowly from current to target
+	lri         $AR1, #AUTOMIXER_DRY_GAINS
+	lri         $AR2, #AUTOMIXER_DRY_GAIN_DELTAS
 	lri         $AR3, #automixer_destination_table
-	bloopi      #0x08, loc_0dbe
-	lrri        $AC1.M, @$AR2
-	asr         $ACC1, #-5
-	mrr         $AX0.L, $AC1.L
-	mrr         $AX0.H, $AC1.M
-	lrri        $AC1.M, @$AR1
-	sr          @AUTOMIXER_SAVED_AR1, $AR1
-	sr          @AUTOMIXER_SAVED_AR2, $AR2
-	ilrri       $AC0.M, @$AR3
-	sr          @AUTOMIXER_SAVED_AR3, $AR3
-	mrr         $AR3, $AC0.M
-	lr          $AR0, @FILTERED_VOICE_POINTER
-	call        mix_send_with_gain_ramp
-	lr          $AR1, @AUTOMIXER_SAVED_AR1
-	lr          $AR2, @AUTOMIXER_SAVED_AR2
-	lr          $AR3, @AUTOMIXER_SAVED_AR3
-loc_0dbe:
+	bloopi      #0x08, automixer_destination_loop_end
+		lrri        $AC1.M, @$AR2
+		asr         $ACC1, #-5
+		mrr         $AX0.L, $AC1.L
+		mrr         $AX0.H, $AC1.M
+		lrri        $AC1.M, @$AR1
+		sr          @AUTOMIXER_SAVED_AR1, $AR1
+		sr          @AUTOMIXER_SAVED_AR2, $AR2
+		ilrri       $AC0.M, @$AR3
+		sr          @AUTOMIXER_SAVED_AR3, $AR3
+		mrr         $AR3, $AC0.M
+		lr          $AR0, @FILTERED_VOICE_POINTER
+		call        mix_send_with_gain_ramp
+		lr          $AR1, @AUTOMIXER_SAVED_AR1
+		lr          $AR2, @AUTOMIXER_SAVED_AR2
+		lr          $AR3, @AUTOMIXER_SAVED_AR3
+automixer_destination_loop_end:
 	nop
 	set16
 	ret
@@ -3564,9 +3633,11 @@ automixer_destination_table:
 ; Common resampler: prepend four saved raw history samples.
 resample:
 	sr          @DATA_0361, $AX1.L
+	; Assume the input buffer (AC0.M) has 4 samples for history before it -- subtract 4
 	mrr         $AC0.M, $AR0
 	addi        $AC0.M, #0xfffc
 	mrr         $AR0, $AC0.M
+	; Copy over the history to before the buffer
 	mrr         $AR2, $AC0.M
 	lri         $AR3, #VOICE_RESAMPLING_HISTORY
 	lrri        $AC0.M, @$AR3
@@ -3576,12 +3647,15 @@ resample:
 	movr's      $ACC1, $AX0.H : @$AR0, $AC0.M
 	srri        @$AR0, $AC1.M
 	mrr         $AR0, $AR2
+	; Put pitch into AX1 in a funny way so that part of it holds the integer part
+	; and the other part holds the fractional part, naturally achieving fractional indexing
 	clr         $ACC0
 	lr          $AC0.M, @VOICE_PITCH
 	sr          @DATA_0362, $AC0.M
 	lsr         $ACC0, #-12
 	mrr         $AX1.H, $AC0.M
 	mrr         $AX1.L, $AC0.L
+	; ACC1 holds the phase in a similar way
 	clr         $ACC1
 	lr          $AC1.L, @VOICE_PHASE_FRACTION
 	lsl         $ACC1, #4
