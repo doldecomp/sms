@@ -117,8 +117,6 @@ void JPAGetZRotateMtx(s16 z, MtxPtr dst)
 	*ptr++ = 0.0f;
 }
 
-void touchVec(Vec*) {}
-
 void JPAVecToRotaMtx(MtxPtr dst, JGeometry::TVec3<f32> a,
                      JGeometry::TVec3<f32> b)
 {
