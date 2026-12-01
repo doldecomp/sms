@@ -360,15 +360,15 @@ TBossGessoMtxCalc::TBossGessoMtxCalc(TBossGesso* owner)
 	mMotionBlendRatio = 0.0f;
 }
 
-void TBossGessoMtxCalc::joinAnm(int param_1)
+void TBossGessoMtxCalc::joinAnm(int index)
 {
-	M3UMtxCalcSIAnmBlendQuat::joinAnm(mOwner->getActorKeeper()
-	                                      ->getMActorAnmData()
-	                                      ->getBckAnmData()
-	                                      ->getAnmPtr(param_1));
+	M3UMtxCalcSIAnmBlendQuat::joinAnm(mOwner->getBckAnm(index));
 }
 
-void TBossGessoMtxCalc::setAnm(int param_1) { }
+void TBossGessoMtxCalc::setAnm(int index)
+{
+	M3UMtxCalcSIAnmBlendQuat::setAnm(mOwner->getBckAnm(index));
+}
 
 void TBossGessoMtxCalc::calc(u16 param_1)
 {
@@ -706,17 +706,17 @@ void TBossGesso::showMessage(u32 param_1)
 
 void TBossGesso::checkTakeMsg() { }
 
-void TBossGesso::changeBck(int param_1)
+void TBossGesso::changeBck(int index)
 {
-	mMtxCalc->joinAnm(param_1);
-	getMActor()->setBckFrameCtrl(param_1);
+	mMtxCalc->joinAnm(index);
+	getMActor()->setBckFrameCtrl(index);
 
 	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 	if (ctrl != nullptr)
 		unk188 = 10.0f / ctrl->getEnd();
 
 	const char** table = getBasNameTable();
-	setAnmSound(!table ? nullptr : table[param_1]);
+	setAnmSound(!table ? nullptr : table[index]);
 }
 
 // TODO: this inline is 99% incorrect, need to try harder =(
