@@ -41,6 +41,12 @@ class JAILinkBuffer;
 class JAIDummyVec;
 struct JAISoundTable;
 
+enum JAISeqSyncRequest {
+	JAISeqSync_InitTrack          = 0,
+	JAISeqSync_UpdateSeParameters = 1,
+	JAISeqSync_WriteSoundScene    = 0x7F,
+};
+
 class JAIBasic {
 public:
 	/* 0x0 */ JAIData* mData;

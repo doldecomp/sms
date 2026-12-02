@@ -46,6 +46,19 @@ enum MSSeGate {
 	MSSeGate_All        = MSSeGate_Continuous | MSSeGate_OneShot,
 };
 
+enum MSSeqSyncRequest {
+	MSSeqSync_InitTrack                 = 0,
+	MSSeqSync_UpdateWaterFilter         = 12,
+	MSSeqSync_InitWaterFilter           = 13,
+	MSSeqSync_GetTimerInterval          = 15,
+	MSSeqSync_CountSeVoices             = 20,
+	MSSeqSync_InitTrackAutoMix          = 30,
+	MSSeqSync_RequestShineAppearFanfare = 40,
+	MSSeqSync_GetUkuleleStage           = 110,
+	MSSeqSync_ToggleUkulele             = 120,
+	MSSeqSync_GetUkulele                = 121,
+};
+
 class MSSeCallBack {
 public:
 	static u16 setParameterSeqSync(JASystem::TTrack*, u16);

@@ -1058,7 +1058,7 @@ void TCardLoad::perform(u32 cue, JDrama::TGraphics* graphics)
 				alpha = 0;
 			mTitleScreenRoot->setAlpha(alpha);
 			if (gpCameraOption->unkE == 0) {
-				MSBgm::startBGM(MSD_BGM_BOSSPAKU_DEMO);
+				MSBgm::startBGM(MSD_BGM_MAP_SELECT);
 				unk1C        = PROGRESS_UNK30;
 				mScreenState = SCREEN_FILE_SELECT;
 			}
@@ -1128,7 +1128,7 @@ void TCardLoad::perform(u32 cue, JDrama::TGraphics* graphics)
 			break;
 
 		case SCREEN_INIT_TITLE:
-			MSBgm::startBGM(MSD_BGM_CHUBOSS2);
+			MSBgm::startBGM(MSD_BGM_MAIN_TITLE);
 			mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 			gpMarioOriginal->offFlag(MARIO_FLAG_HAS_FLUDD);
 			mScreenState = SCREEN_ENTER_TITLE;

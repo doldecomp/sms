@@ -90,7 +90,7 @@ DEFINE_NERVE(TNerveBossHanachanSnort, TLiveActor)
 	    && hanachan->checkLiveFlag(
 	        TBossHanachan::LIVE_FLAG_BGM_CHANGE_PENDING)) {
 		hanachan->offLiveFlag(TBossHanachan::LIVE_FLAG_BGM_CHANGE_PENDING);
-		MSBgm::startBGM(MSD_BGM_BOSSGESO_2DN3RD);
+		MSBgm::startBGM(MSD_BGM_BOSSHANA_2ND3RD);
 		switch (hanachan->getHitPoints()) {
 		case 2:
 			SMSGetMSound()->unk98->changeTempo(0, 1);

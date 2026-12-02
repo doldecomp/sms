@@ -137,10 +137,10 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 	u16 local_2c;
 
 	switch (param_2) {
-	case 15:
+	case MSSeqSync_GetTimerInterval:
 		return MSGMSound->mTimerSyncValue;
 
-	case 20:
+	case MSSeqSync_CountSeVoices:
 		for (u16 i = 0; i < 2; ++i) {
 			for (u16 j = 0; j < 16; ++j) {
 				JASystem::TTrack* pTVar1 = param_1->getChild(i)->getChild(j);
@@ -160,7 +160,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		}
 		return 0;
 
-	case 12: {
+	case MSSeqSync_UpdateWaterFilter: {
 		param_1->getParent()->readPortAppDirect(8, &local_26);
 		param_1->readPortAppDirect(0xf, &local_28);
 		u16 uVar4 = local_26 > smWaterFilter ? local_26 : smWaterFilter;
@@ -199,7 +199,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return 0xff;
 	}
 
-	case 13: {
+	case MSSeqSync_InitWaterFilter: {
 		param_1->getParent()->readPortAppDirect(8, &local_26);
 		u16 uVar3 = local_26 > smWaterFilter ? local_26 : smWaterFilter;
 		param_1->writePortAppDirect(0xe, uVar3);
@@ -207,7 +207,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return 0x7f - uVar3;
 	}
 
-	case 0: {
+	case MSSeqSync_InitTrack: {
 		u16 uVar3 = JAIBasic::setParameterSeqSync(param_1, param_2);
 
 		param_1->setPauseStatus(JASystem::TTrack::PAUSE_SEQUENCE
@@ -219,11 +219,11 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return uVar3;
 	}
 
-	case 1:
+	case JAISeqSync_UpdateSeParameters:
 		break;
 
-	case 30: {
-		u16 uVar3 = JAIBasic::setParameterSeqSync(param_1, 0);
+	case MSSeqSync_InitTrackAutoMix: {
+		u16 uVar3 = JAIBasic::setParameterSeqSync(param_1, JAISeqSync_InitTrack);
 		param_1->setPanSwitchParent(JASystem::TTrack::MIX_MODE_SOURCE,
 		                            JASystem::MIX_PAN);
 		param_1->setPanSwitchParent(JASystem::TTrack::MIX_MODE_SOURCE,
@@ -258,11 +258,11 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return uVar3;
 	}
 
-	case 40:
+	case MSSeqSync_RequestShineAppearFanfare:
 		MSGMSound->unkD1 = 1;
 		return 0;
 
-	case 110: {
+	case MSSeqSync_GetUkuleleStage: {
 		u8 a = MSGMSound->unkCD;
 		u8 b = MSGMSound->unkCE;
 		if (a == 8 && b == 6)
@@ -270,16 +270,16 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return MSGMSound->unkCD;
 	}
 
-	case 120:
+	case MSSeqSync_ToggleUkulele:
 		static bool ukuleleFlag = 0;
 		ukuleleFlag ^= true;
 		return ukuleleFlag;
 
-	case 121:
+	case MSSeqSync_GetUkulele:
 		return ukuleleFlag;
 
 	// TODO: how to get bge? :(
-	case 127:
+	case JAISeqSync_WriteSoundScene:
 		break;
 	}
 
@@ -550,7 +550,7 @@ void MSound::mainLoop()
 
 #ifndef VERSION_GMSP01
 	if (unkD1 == 1) {
-		MSBgm::startBGM(MSD_BGM_KUPPA);
+		MSBgm::startBGM(MSD_BGM_SHINE_APPEAR);
 		unkD1 = 0;
 	}
 #endif

@@ -1177,7 +1177,7 @@ u16 JAIBasic::setParameterSeqSync(JASystem::TTrack* track, u16 param_2)
 	u16 result = 0;
 
 	switch (param_2) {
-	case 0:
+	case JAISeqSync_InitTrack:
 		for (int i = 0; i < JAIGlobalParameter::seqPlayTrackMax; ++i) {
 			if (basic->mData->mSeqTrackInfo[i].mSound == nullptr)
 				continue;
@@ -1205,7 +1205,7 @@ u16 JAIBasic::setParameterSeqSync(JASystem::TTrack* track, u16 param_2)
 			i = JAIGlobalParameter::seqPlayTrackMax;
 		}
 		break;
-	case 1: {
+	case JAISeqSync_UpdateSeParameters: {
 		u8 index = track->getTrackRoute();
 
 		JASystem::TTrack::TOuterParam* outer = track->getOuterParam();
@@ -1227,7 +1227,7 @@ u16 JAIBasic::setParameterSeqSync(JASystem::TTrack* track, u16 param_2)
 		outer->setParam(JASystem::TTrack::UPDATE_DOLBY, thing);
 		break;
 	}
-	case 0x7F:
+	case JAISeqSync_WriteSoundScene:
 		track->writePortApp(0, basic->mSoundScene);
 		break;
 	}
