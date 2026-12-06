@@ -73,7 +73,6 @@ DECLARE_NERVE(TNerveCoasterEnemyWander, TLiveActor);
 class TCoasterKillerManager : public TSmallEnemyManager {
 public:
 	TCoasterKillerManager(const char* name = "コースターキラーマネージャー");
-	virtual ~TCoasterKillerManager() { }
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
@@ -86,7 +85,6 @@ public:
 class TCoasterKiller : public TCoasterEnemy {
 public:
 	TCoasterKiller(const char* name = "コースターキラー");
-	virtual ~TCoasterKiller() { }
 
 	virtual void init(TLiveManager* manager);
 	virtual void reset();

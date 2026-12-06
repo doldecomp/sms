@@ -54,7 +54,8 @@ public:
 
 class TKoopaJrManager : public TEnemyManager {
 public:
-	TKoopaJrManager(const char* name);
+	TKoopaJrManager(const char* name = "クッパジュニアマネージャー");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void createModelData();
@@ -63,7 +64,9 @@ public:
 
 class TKoopaJrSubmarineManager : public TEnemyManager {
 public:
-	TKoopaJrSubmarineManager(const char* name);
+	TKoopaJrSubmarineManager(const char* name
+	                         = "クッパジュニアサブマリンマネージャー");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void createModelData();
@@ -79,7 +82,8 @@ public:
 		TIMER_COUNT                = 3,
 	};
 
-	TKoopaJr(const char* name);
+	TKoopaJr(const char* name = "クッパジュニア");
+
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 	virtual void init(TLiveManager* manager);
@@ -161,6 +165,7 @@ public:
 class TKoopaJrSubmarine : public TSpineEnemy {
 public:
 	TKoopaJrSubmarine(const char* name = "クッパジュニアサブマリン");
+
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 	virtual void init(TLiveManager* manager);

@@ -70,7 +70,7 @@ public:
 
 class TBEelTearsManager : public TEnemyManager {
 public:
-	TBEelTearsManager(const char*);
+	TBEelTearsManager(const char* name = "めおとウナギ涙マネージャー");
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
@@ -91,7 +91,7 @@ public:
 
 class TBEelTears : public TSpineEnemy {
 public:
-	TBEelTears(const char*);
+	TBEelTears(const char* name);
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
@@ -175,7 +175,7 @@ public:
 
 class TBossEelManager : public TEnemyManager {
 public:
-	TBossEelManager(const char* name)
+	TBossEelManager(const char* name = "?")
 	    : TEnemyManager(name)
 	{
 	}

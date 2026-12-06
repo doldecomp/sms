@@ -103,7 +103,7 @@ public:
 
 class TBossPakkunManager : public TEnemyManager {
 public:
-	TBossPakkunManager(const char*, int);
+	TBossPakkunManager(const char* name, int);
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void createModelData();

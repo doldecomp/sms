@@ -147,7 +147,8 @@ enum TKoopaAnm {
 
 class TKoopaManager : public TEnemyManager {
 public:
-	TKoopaManager(const char* name);
+	TKoopaManager(const char* name = "クッパマネージャー");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void createModelData();
@@ -162,7 +163,8 @@ public:
 
 class TKoopa : public TSpineEnemy {
 public:
-	TKoopa(const char* name);
+	TKoopa(const char* name = "クッパ");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);

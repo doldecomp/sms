@@ -35,7 +35,6 @@ public:
 class TTinKoopaManager : public TEnemyManager {
 public:
 	TTinKoopaManager(const char* name);
-	virtual ~TTinKoopaManager() { }
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
@@ -127,8 +126,7 @@ public:
 
 class TTinKoopa : public TSpineEnemy {
 public:
-	TTinKoopa(const char* name);
-	virtual ~TTinKoopa() { }
+	TTinKoopa(const char* name = "メカクッパ");
 
 	virtual void init(TLiveManager* manager);
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);

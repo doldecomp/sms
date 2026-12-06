@@ -123,7 +123,8 @@ private:
 
 class TLimitKoopaManager : public TEnemyManager {
 public:
-	TLimitKoopaManager(const char* name);
+	TLimitKoopaManager(const char* name = "クッパマネージャー");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void createModelData();
@@ -138,7 +139,8 @@ public:
 
 class TLimitKoopa : public TSpineEnemy {
 public:
-	TLimitKoopa(const char*);
+	TLimitKoopa(const char* name = "クッパ");
+
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);

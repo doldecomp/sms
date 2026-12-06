@@ -1,3 +1,6 @@
+#include <System/MarNameRefGen.hpp>
+#include <System/Application.hpp>
+#include <M3DUtil/M3UModelMario.hpp>
 #include <Enemy/BathtubPeach.hpp>
 #include <Enemy/BathtubKiller.hpp>
 #include <Enemy/BossGesso.hpp>
@@ -17,9 +20,11 @@
 #include <Enemy/BossTelesa.hpp>
 #include <Enemy/BossHanachan.hpp>
 #include <Enemy/BossWanwan.hpp>
-#include <System/MarNameRefGen.hpp>
-#include <M3DUtil/M3UModelMario.hpp>
 #include <M3DUtil/MActorAnm.hpp>
+
+// rogue includes needed for matching sinit & bss
+#include <MSound/MSSetSound.hpp>
+#include <MSound/MSoundBGM.hpp>
 
 JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 {
@@ -30,10 +35,10 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 		return new TEMarioManager;
 
 	if (strcmp(name, "BossHanachan") == 0)
-		return new TBossHanachan("?");
+		return new TBossHanachan;
 
 	if (strcmp(name, "BossHanachanManager") == 0)
-		return new TBossHanachanManager("?");
+		return new TBossHanachanManager;
 
 	if (strcmp(name, "SleepBossHanachan") == 0)
 		return new TSleepBossHanachan;
@@ -45,16 +50,16 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 		return new TBossEel;
 
 	if (strcmp(name, "BossEelManager") == 0)
-		return new TBossEelManager("?");
+		return new TBossEelManager;
 
 	if (strcmp(name, "BEelTearsManager") == 0)
-		return new TBEelTearsManager("めおとウナギ涙マネージャー");
+		return new TBEelTearsManager;
 
 	if (strcmp(name, "Koopa") == 0)
-		return new TKoopa("クッパ");
+		return new TKoopa;
 
 	if (strcmp(name, "KoopaManager") == 0)
-		return new TKoopaManager("クッパマネージャー");
+		return new TKoopaManager;
 
 	if (strcmp(name, "HinoKuri2") == 0)
 		return new THinokuri2;
@@ -69,7 +74,7 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 		return new TBossGessoManager;
 
 	if (strcmp(name, "TinKoopa") == 0)
-		return new TTinKoopa("メカクッパ");
+		return new TTinKoopa;
 
 	if (strcmp(name, "TinKoopaManager") == 0)
 		return new TTinKoopaManager("メカクッパマネージャ");
@@ -80,22 +85,17 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 	if (strcmp(name, "CoasterKiller") == 0)
 		return new TCoasterKiller;
 
-	// TODO:
-	// if ( strcmp( name, "KoopaJrManager" ) == 0 )
-	//     return new TKoopaJrManager("クッパジュニアマネージャー");
+	if (strcmp(name, "KoopaJrManager") == 0)
+		return new TKoopaJrManager;
 
-	// TODO:
-	// if ( strcmp( name, "KoopaJr" ) == 0 )
-	//     return new TKoopaJr("クッパジュニア");
+	if (strcmp(name, "KoopaJr") == 0)
+		return new TKoopaJr;
 
-	// TODO:
-	// if ( strcmp( name, "KoopaJrSubmarineManager" ) == 0 )
-	//     return new
-	//     TKoopaJrSubmarineManager("クッパジュニアサブマリンマネージャー");
+	if (strcmp(name, "KoopaJrSubmarineManager") == 0)
+		return new TKoopaJrSubmarineManager;
 
-	// TODO:
-	// if ( strcmp( name, "KoopaJrSubmarine" ) == 0 )
-	//     return new TKoopaJrSubmarine("クッパジュニアサブマリン");
+	if (strcmp(name, "KoopaJrSubmarine") == 0)
+		return new TKoopaJrSubmarine;
 
 	if (strcmp(name, "LimitKoopaJrManager") == 0)
 		return new TLimitKoopaJrManager;
@@ -105,10 +105,10 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 
 #if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 	if (strcmp(name, "LimitKoopaManager") == 0)
-		return new TLimitKoopaManager("クッパマネージャー");
+		return new TLimitKoopaManager;
 
 	if (strcmp(name, "LimitKoopa") == 0)
-		return new TLimitKoopa("クッパ");
+		return new TLimitKoopa;
 #endif
 
 	if (strcmp(name, "BathtubKillerManager") == 0)

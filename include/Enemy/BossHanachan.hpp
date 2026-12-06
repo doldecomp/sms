@@ -16,7 +16,8 @@ class TSphereLink;
 
 class TBossHanachan : public TSpineEnemy {
 public:
-	TBossHanachan(const char*);
+	TBossHanachan(const char* name = "?");
+
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual void init(TLiveManager* manager);
 	virtual void bind();
@@ -86,8 +87,8 @@ public:
 
 class TBossHanachanManager : public TEnemyManager {
 public:
-	TBossHanachanManager(const char*);
-	virtual ~TBossHanachanManager() { }
+	TBossHanachanManager(const char* name = "?");
+
 	virtual void loadAfter();
 	virtual void createModelData();
 	virtual BOOL hasMapCollision() const;
