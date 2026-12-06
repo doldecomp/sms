@@ -4,10 +4,13 @@
 #include <Enemy/Enemy.hpp>
 #include <Enemy/EnemyManager.hpp>
 #include <M3DUtil/M3UJoint.hpp>
+#include <M3DUtil/MActorData.hpp>
 #include <Strategic/Binder.hpp>
 #include <Strategic/Spine.hpp>
 #include <Strategic/Nerve.hpp>
+#include <Strategic/ObjModel.hpp>
 #include <JSystem/J3D/J3DGraphBase/Components/J3DGXColor.hpp>
+#include <JSystem/J3D/J3DGraphAnimator/J3DAnimation.hpp>
 
 class TBGTentacle;
 class TBGPolDrop;
@@ -214,6 +217,12 @@ public:
 			return getSaveParams()->mSLSkipRopeAttackSpeed.get();
 
 		return 1.0f;
+	}
+
+	// fabricated
+	J3DAnmTransformKey* getBckAnm(int index)
+	{
+		return mMActorKeeper->getMActorAnmData()->mBckAnms->getAnmPtr(index);
 	}
 
 public:
