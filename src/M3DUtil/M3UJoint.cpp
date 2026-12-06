@@ -10,8 +10,7 @@ void M3UMtxCalcBlendAux(u16 param_1, J3DTransformInfo* param_2,
 	BOOL bVar5;
 	Vec local_8c;
 	Vec local_98;
-	Quaternion QStack_a8;
-	Quaternion QStack_b8;
+	Quaternion rotations[2];
 	Quaternion QStack_c8;
 
 	Vec& currentS = J3DSys::mCurrentS;
@@ -37,11 +36,10 @@ void M3UMtxCalcBlendAux(u16 param_1, J3DTransformInfo* param_2,
 	j3dSys.getModel()->setScaleFlag(param_1, bVar5);
 
 	JMAEulerToQuat(param_2->mRotation.x, param_2->mRotation.y,
-	               param_2->mRotation.z, &QStack_b8);
-	Quaternion* pQuat = &QStack_a8;
+	               param_2->mRotation.z, &rotations[0]);
 	JMAEulerToQuat(param_3->mRotation.x, param_3->mRotation.y,
-	               param_3->mRotation.z, pQuat);
-	JMAQuatLerp(&QStack_b8, pQuat, param_4, &QStack_c8);
+	               param_3->mRotation.z, &rotations[1]);
+	JMAQuatLerp(&rotations[0], &rotations[1], param_4, &QStack_c8);
 
 	MTXQuat(local_7c, &QStack_c8);
 	local_7c[0][3]

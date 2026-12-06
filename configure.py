@@ -879,7 +879,7 @@ config.libs = [
         "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
-            PCHObject(NonMatching, "M3DUtil/M3UJoint.cpp"),
+            PCHObject(Matching, "M3DUtil/M3UJoint.cpp"),
             PCHObject(NonMatching, "M3DUtil/M3UModel.cpp"),
             PCHObject(NonMatching, "M3DUtil/MActor.cpp"),
             PCHObject(Matching, "M3DUtil/MActorAnm.cpp"),
