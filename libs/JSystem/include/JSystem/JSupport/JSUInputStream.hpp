@@ -147,6 +147,18 @@ public:
 		return *this;
 	}
 
+	JSUInputStream& operator>>(s64& p)
+	{
+		read(&p, sizeof(s64));
+		return *this;
+	}
+
+	JSUInputStream& operator>>(u64& p)
+	{
+		read(&p, sizeof(u64));
+		return *this;
+	}
+
 	JSUInputStream& operator>>(f32& p)
 	{
 		read(&p, sizeof(f32));

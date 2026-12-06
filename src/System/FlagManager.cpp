@@ -2,6 +2,7 @@
 #include <System/FlagManager.hpp>
 #include <System/StageUtil.hpp>
 #include <dolphin/os.h>
+#include <macros.h>
 
 TFlagManager* TFlagManager::smInstance = 0;
 
@@ -13,7 +14,13 @@ TFlagManager* TFlagManager::start(JKRHeap* heap)
 	return smInstance;
 }
 
-void TFlagManager::end() { }
+void TFlagManager::end()
+{
+	if (smInstance) {
+		delete smInstance;
+		smInstance = nullptr;
+	}
+}
 
 TFlagManager::TFlagManager()
 {
@@ -24,13 +31,11 @@ TFlagManager::TFlagManager()
 
 void TFlagManager::resetCard()
 {
-	for (int i = 0; i < 119; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mCardBools); ++i)
 		mCardBools[i] = 0;
-	}
 
-	for (int i = 0; i < 21; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mCardInts); ++i)
 		mCardInts[i] = 0;
-	}
 
 	mLastSaveTime       = 0;
 	mLastSaveTimeBackup = 0;
@@ -40,81 +45,76 @@ void TFlagManager::resetCard()
 
 void TFlagManager::resetGame()
 {
-	for (int i = 0; i < 4; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mGameBools); ++i)
 		mGameBools[i] = 0;
-	}
 
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mGameInts); ++i)
 		mGameInts[i] = 0;
-	}
 
 	resetStage();
 }
 
 void TFlagManager::resetStage()
 {
-	for (int i = 0; i < 13; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mStageBools); ++i)
 		mStageBools[i] = 0;
-	}
 
-	for (int i = 0; i < 100; ++i) {
+	for (int i = 0; i < ARRAY_COUNT(mStageInts); ++i)
 		mStageInts[i] = 0;
-	}
 }
 
 s32 TFlagManager::getFlag(u32 flag) const
 {
 	u32 low = flag & 0xFFFF;
 	switch (flag >> 16) {
-	case 1:
-		if (flag < MSF_CARD_BOOL_END) {
+	case MSFT_CARD_BOOL:
+		if (flag < MSF_CARD_BOOL_END)
 			return mCardBools[low >> 3] >> (low & 7) & 1;
-		}
 		break;
-	case 2:
-		if (flag < MSF_CARD_INT_END) {
+
+	case MSFT_CARD_INT:
+		if (flag < MSF_CARD_INT_END)
 			return mCardInts[low];
-		}
 		break;
-	case 3:
-		if (flag < MSF_GAME_BOOL_END) {
+
+	case MSFT_GAME_BOOL:
+		if (flag < MSF_GAME_BOOL_END)
 			return mGameBools[low >> 3] >> (low & 7) & 1;
-		}
 		break;
-	case 4:
-		if (flag < MSF_GAME_INT_END) {
+
+	case MSFT_GAME_INT:
+		if (flag < MSF_GAME_INT_END)
 			return mGameInts[low];
-		}
 		break;
-	case 5:
-		if (flag < MSF_STAGE_BOOL_END) {
+
+	case MSFT_STAGE_BOOL:
+		if (flag < MSF_STAGE_BOOL_END)
 			return mStageBools[low >> 3] >> (low & 7) & 1;
-		}
 		break;
-	case 6:
-		if (flag < MSF_STAGE_INT_END) {
+
+	case MSFT_STAGE_INT:
+		if (flag < MSF_STAGE_INT_END)
 			return mStageInts[low];
-		}
 		break;
-	case 7:
-		if (flag < MSF_SAVED_OPTION_BOOL_END) {
+
+	case MSFT_SAVED_OPTION_BOOL:
+		if (flag < MSF_SAVED_OPTION_BOOL_END)
 			return mSavedOptionBools[low >> 3] >> (low & 7) & 1;
-		}
 		break;
-	case 8:
-		if (flag < MSF_SAVED_OPTION_INT_END) {
+
+	case MSFT_SAVED_OPTION_INT:
+		if (flag < MSF_SAVED_OPTION_INT_END)
 			return mSavedOptionInts[low];
-		}
 		break;
-	case 9:
-		if (flag < MSF_OPTION_BOOL_END) {
+
+	case MSFT_OPTION_BOOL:
+		if (flag < MSF_OPTION_BOOL_END)
 			return mOptionBools[low >> 3] >> (low & 7) & 1;
-		}
 		break;
-	case 10:
-		if (flag < MSF_OPTION_INT_END) {
+
+	case MSFT_OPTION_INT:
+		if (flag < MSF_OPTION_INT_END)
 			return mOptionInts[low];
-		}
 		break;
 	}
 	return 0;
@@ -124,60 +124,64 @@ void TFlagManager::setFlag(u32 flag, s32 value)
 {
 	u32 low = flag & 0xFFFF;
 	switch (flag >> 16) {
-	case 1:
+	case MSFT_CARD_BOOL:
 		if (flag < MSF_CARD_BOOL_END) {
 			mCardBools[low >> 3] &= ~(1 << (low & 7));
 			mCardBools[low >> 3] |= (value & 1) << (low & 7);
 		}
 		break;
-	case 2:
-		if (flag < MSF_CARD_INT_END) {
+
+	case MSFT_CARD_INT:
+		if (flag < MSF_CARD_INT_END)
 			mCardInts[low] = value;
-		}
 		break;
-	case 3:
+
+	case MSFT_GAME_BOOL:
 		if (flag < MSF_GAME_BOOL_END) {
 			mGameBools[low >> 3] &= ~(1 << (low & 7));
 			mGameBools[low >> 3] |= (value & 1) << (low & 7);
 		}
 		break;
-	case 4:
-		if (flag < MSF_GAME_INT_END) {
+
+	case MSFT_GAME_INT:
+		if (flag < MSF_GAME_INT_END)
 			mGameInts[low] = value;
-		}
 		break;
-	case 5:
+
+	case MSFT_STAGE_BOOL:
 		if (flag < MSF_STAGE_BOOL_END) {
 			mStageBools[low >> 3] &= ~(1 << (low & 7));
 			mStageBools[low >> 3] |= (value & 1) << (low & 7);
 		}
 		break;
-	case 6:
-		if (flag < MSF_STAGE_INT_END) {
+
+	case MSFT_STAGE_INT:
+		if (flag < MSF_STAGE_INT_END)
 			mStageInts[low] = value;
-		}
 		break;
-	case 7:
+
+	case MSFT_SAVED_OPTION_BOOL:
 		if (flag < MSF_SAVED_OPTION_BOOL_END) {
 			mSavedOptionBools[low >> 3] &= ~(1 << (low & 7));
 			mSavedOptionBools[low >> 3] |= (value & 1) << (low & 7);
 		}
 		break;
-	case 8:
-		if (flag < MSF_SAVED_OPTION_INT_END) {
+
+	case MSFT_SAVED_OPTION_INT:
+		if (flag < MSF_SAVED_OPTION_INT_END)
 			mSavedOptionInts[low] = value;
-		}
 		break;
-	case 9:
+
+	case MSFT_OPTION_BOOL:
 		if (flag < MSF_OPTION_BOOL_END) {
 			mOptionBools[low >> 3] &= ~(1 << (low & 7));
 			mOptionBools[low >> 3] |= (value & 1) << (low & 7);
 		}
 		break;
-	case 10:
-		if (flag < MSF_OPTION_INT_END) {
+
+	case MSFT_OPTION_INT:
+		if (flag < MSF_OPTION_INT_END)
 			mOptionInts[low] = value;
-		}
 		break;
 	}
 }
@@ -185,72 +189,78 @@ void TFlagManager::setFlag(u32 flag, s32 value)
 bool TFlagManager::getBool(u32 flag) const
 {
 	switch (flag >> 16) {
-	case 1:
-		if (flag < MSF_CARD_BOOL_END) {
+	case MSFT_CARD_BOOL:
+		if (flag < MSF_CARD_BOOL_END)
 			return getFlag(flag) != 0;
-		}
 		break;
-	case 3:
-		if (flag < MSF_GAME_BOOL_END) {
+
+	case MSFT_GAME_BOOL:
+		if (flag < MSF_GAME_BOOL_END)
 			return getFlag(flag) != 0;
-		}
 		break;
-	case 5:
-		if (flag < MSF_STAGE_BOOL_END) {
+
+	case MSFT_STAGE_BOOL:
+		if (flag < MSF_STAGE_BOOL_END)
 			return getFlag(flag) != 0;
-		}
 		break;
-	case 7:
-		if (flag < MSF_SAVED_OPTION_BOOL_END) {
+
+	case MSFT_SAVED_OPTION_BOOL:
+		if (flag < MSF_SAVED_OPTION_BOOL_END)
 			return getFlag(flag) != 0;
-		}
 		break;
-	case 9:
-		if (flag < MSF_OPTION_BOOL_END) {
+
+	case MSFT_OPTION_BOOL:
+		if (flag < MSF_OPTION_BOOL_END)
 			return getFlag(flag) != 0;
-		}
 		break;
 	}
+
 	return false;
 }
 
 void TFlagManager::setBool(bool value, u32 flag)
 {
 	switch (flag >> 16) {
-	case 1:
-		if (flag < MSF_CARD_BOOL_END) {
+	case MSFT_CARD_BOOL:
+		if (flag < MSF_CARD_BOOL_END)
 			setFlag(flag, value ? 1 : 0);
-		}
 		break;
-	case 2:
+
+	case MSFT_CARD_INT:
 		break;
-	case 3:
+
+	case MSFT_GAME_BOOL:
 		if (flag < MSF_GAME_BOOL_END) {
 			setFlag(flag, value ? 1 : 0);
 		}
 		break;
-	case 4:
+
+	case MSFT_GAME_INT:
 		break;
-	case 5:
-		if (flag < MSF_STAGE_BOOL_END) {
+
+	case MSFT_STAGE_BOOL:
+		if (flag < MSF_STAGE_BOOL_END)
 			setFlag(flag, value ? 1 : 0);
-		}
 		break;
-	case 6:
+
+	case MSFT_STAGE_INT:
 		break;
-	case 7:
+
+	case MSFT_SAVED_OPTION_BOOL:
 		if (flag < MSF_SAVED_OPTION_BOOL_END) {
 			setFlag(flag, value ? 1 : 0);
 		}
 		break;
-	case 8:
+
+	case MSFT_SAVED_OPTION_INT:
 		break;
-	case 9:
-		if (flag < MSF_OPTION_BOOL_END) {
+
+	case MSFT_OPTION_BOOL:
+		if (flag < MSF_OPTION_BOOL_END)
 			setFlag(flag, value ? 1 : 0);
-		}
 		break;
-	case 10:
+
+	case MSFT_OPTION_INT:
 		break;
 	}
 }
@@ -259,30 +269,29 @@ void TFlagManager::incFlag(u32 flag, s32 amount)
 {
 	u32 low = flag & 0xFFFF;
 	switch (flag >> 16) {
-	case 2:
-		if (flag < MSF_CARD_INT_END) {
+	case MSFT_CARD_INT:
+		if (flag < MSF_CARD_INT_END)
 			mCardInts[low] += amount;
-		}
 		break;
-	case 4:
-		if (flag < MSF_GAME_INT_END) {
+
+	case MSFT_GAME_INT:
+		if (flag < MSF_GAME_INT_END)
 			mGameInts[low] += amount;
-		}
 		break;
-	case 6:
-		if (flag < MSF_STAGE_INT_END) {
+
+	case MSFT_STAGE_INT:
+		if (flag < MSF_STAGE_INT_END)
 			mStageInts[low] += amount;
-		}
 		break;
-	case 8:
-		if (flag < MSF_SAVED_OPTION_INT_END) {
+
+	case MSFT_SAVED_OPTION_INT:
+		if (flag < MSF_SAVED_OPTION_INT_END)
 			mSavedOptionInts[low] += amount;
-		}
 		break;
-	case 10:
-		if (flag < MSF_OPTION_INT_END) {
+
+	case MSFT_OPTION_INT:
+		if (flag < MSF_OPTION_INT_END)
 			mOptionInts[low] += amount;
-		}
 		break;
 	}
 }
@@ -292,24 +301,23 @@ void TFlagManager::decFlag(u32 flag, s32 amount) { incFlag(flag, -amount); }
 void TFlagManager::incMario(s32 amount)
 {
 	incFlag(MSF_LIFE_COUNT, amount);
-	if (99 < getFlag(MSF_LIFE_COUNT)) {
+	if (99 < getFlag(MSF_LIFE_COUNT))
 		setFlag(MSF_LIFE_COUNT, 99);
-	}
 }
 
 bool TFlagManager::getShineFlag(u8 shine) const
 {
-	if (shine >= 120) {
+	if (shine >= 120)
 		shine = 0;
-	}
+
 	return getFlag(shine + MSF_SHINE_BASE) != 0;
 }
 
 void TFlagManager::setShineFlag(u8 shine)
 {
-	if (shine >= 120) {
+	if (shine >= 120)
 		shine = 0;
-	}
+
 	u32 flag = MSF_SHINE_BASE + shine;
 	if (getFlag(flag) == 0) {
 		incFlag(MSF_SHINE_COUNT, 1);
@@ -320,34 +328,32 @@ void TFlagManager::setShineFlag(u8 shine)
 void TFlagManager::incGoldCoinFlag(u8 area, s32 amount)
 {
 	incFlag(MSF_GOLD_COIN_COUNT, amount);
-	if (getFlag(MSF_GOLD_COIN_COUNT) > getFlag(MSF_COIN_RECORD_BASE + area)) {
+	if (getFlag(MSF_GOLD_COIN_COUNT) > getFlag(MSF_COIN_RECORD_BASE + area))
 		setFlag(MSF_COIN_RECORD_BASE + area, getFlag(MSF_GOLD_COIN_COUNT));
-	}
 }
 
 bool TFlagManager::getBlueCoinFlag(u8 area, u8 blueCoin) const
 {
 	u8 stage = SMS_getShineStage(area);
-	if (stage == 0 || stage >= 10) {
+	if (stage == 0 || stage >= 10)
 		stage = 1;
-	}
-	if (blueCoin >= 50) {
+
+	if (blueCoin >= 50)
 		blueCoin = 0;
-	}
+
 	u32 flag = MSF_BLUE_COIN_BASE + (stage - 1) * 50 + blueCoin;
 	return getFlag(flag) != 0;
 }
 
 void TFlagManager::setBlueCoinFlag(u8 area, u8 blueCoin)
 {
-	u8 unused[8];
 	u8 stage = SMS_getShineStage(area);
-	if (stage == 0 || stage >= 10) {
+	if (stage == 0 || stage >= 10)
 		stage = 1;
-	}
-	if (blueCoin >= 50) {
+
+	if (blueCoin >= 50)
 		blueCoin = 0;
-	}
+
 	u32 flag = MSF_BLUE_COIN_BASE + (stage - 1) * 50 + blueCoin;
 	if (getFlag(flag) == 0) {
 		incFlag(MSF_BLUE_COIN_COUNT, 1);
@@ -358,30 +364,28 @@ void TFlagManager::setBlueCoinFlag(u8 area, u8 blueCoin)
 bool TFlagManager::getNozzleRight(u8 area, u8 nozzle) const
 {
 	u8 stage = SMS_getShineStage(area);
-	if (stage == 0 || stage >= 10) {
+	if (stage == 0 || stage >= 10)
 		stage = 1;
-	}
-	if (nozzle >= 2) {
+
+	if (nozzle >= 2)
 		nozzle = 0;
-	}
+
 	u32 flag = MSF_NOZZLE_BASE + (stage - 1) * 2 + nozzle;
 	return getFlag(flag) != 0;
 }
 
 void TFlagManager::setNozzleRight(u8 area, u8 nozzle)
 {
-	char unused[8];
-	unsigned char stage = SMS_getShineStage(area);
-	if (stage == 0 || stage >= 10) {
+	u8 stage = SMS_getShineStage(area);
+	if (stage == 0 || stage >= 10)
 		stage = 1;
-	}
-	if (nozzle >= 2) {
+
+	if (nozzle >= 2)
 		nozzle = 0;
-	}
+
 	u32 flag = MSF_NOZZLE_BASE + (stage - 1) * 2 + nozzle;
-	if (getFlag(flag) == 0) {
+	if (getFlag(flag) == 0)
 		setFlag(flag, 1);
-	}
 }
 
 void TFlagManager::load(JSUMemoryInputStream& in)
@@ -389,27 +393,26 @@ void TFlagManager::load(JSUMemoryInputStream& in)
 	resetCard();
 
 	u32 magic;
-	in.read(&magic, sizeof(magic));
+	in >> magic;
 
 	if (magic == 4) {
-		in.read(&mLastSaveTime, sizeof(mLastSaveTime));
+		in >> mLastSaveTime;
 
 		u64 padding1 = 0;
-		in.read(&padding1, sizeof(padding1));
+		in >> padding1;
 
 		u32 padding2;
-		in.read(&padding2, sizeof(padding2));
+		in >> padding2;
 
 		u16 padding3;
-		in.read(&padding3, sizeof(padding3));
+		in >> padding3;
 
 		u16 padding4;
-		in.read(&padding4, sizeof(padding4));
+		in >> padding4;
 
 		u32 padding5;
-		for (int i = 0; i < 16; ++i) {
-			in.read(&padding5, sizeof(padding5));
-		}
+		for (int i = 0; i < 16; ++i)
+			in >> padding5;
 
 		in.read(&mCardBools, sizeof(mCardBools));
 		in.skip(0x200 - sizeof(mCardBools));
@@ -417,9 +420,7 @@ void TFlagManager::load(JSUMemoryInputStream& in)
 		in.skip(0x200 - sizeof(mCardInts));
 	}
 
-	memcpy(mSavedCardBools, mCardBools, sizeof(mCardBools));
-	memcpy(mSavedCardInts, mCardInts, sizeof(mCardInts));
-	mSavedLastSaveTime = mLastSaveTime;
+	saveSuccess();
 	correctFlag();
 }
 
@@ -435,9 +436,7 @@ void TFlagManager::restore()
 void TFlagManager::firstStart()
 {
 	resetCard();
-	memcpy(mSavedCardBools, mCardBools, sizeof(mCardBools));
-	memcpy(mSavedCardInts, mCardInts, sizeof(mCardInts));
-	mSavedLastSaveTime = mLastSaveTime;
+	saveSuccess();
 	correctFlag();
 }
 
@@ -470,11 +469,10 @@ void TFlagManager::correctFlag()
 	setFlag(MSF_SHINE_COUNT, shines);
 
 	int blues = 0;
-	for (u32 flag = MSF_BLUE_COIN_BASE; flag <= MSF_BLUE_COIN_LAST; ++flag) {
-		if (getFlag(flag) != 0) {
+	for (u32 flag = MSF_BLUE_COIN_BASE; flag <= MSF_BLUE_COIN_LAST; ++flag)
+		if (getFlag(flag) != 0)
 			++blues;
-		}
-	}
+
 	setFlag(MSF_BLUE_COIN_COUNT, blues);
 }
 
@@ -485,28 +483,17 @@ void TFlagManager::save(JSUMemoryOutputStream& out)
 
 	incFlag(MSF_SAVE_COUNT, 1);
 
-	u32 magic = 4;
-	out.write(&magic, sizeof(magic));
+	out << 4;
+	out << mLastSaveTime;
+	// could be debug ifdef or anything really
+	u64 tmp = 0;
+	out << tmp;
+	out << getFlag(MSF_SAVE_COUNT);
+	out << (u16)getFlag(MSF_SHINE_COUNT);
+	out << (u16)0;
 
-	s64 time = mLastSaveTime;
-	out.write(&time, sizeof(time));
-
-	u64 padding = 0;
-	out.write(&padding, sizeof(padding));
-
-	s32 saveCount = getFlag(MSF_SAVE_COUNT);
-	out.write(&saveCount, sizeof(saveCount));
-
-	u16 shineCount = getFlag(MSF_SHINE_COUNT);
-	out.write(&shineCount, sizeof(shineCount));
-
-	u16 padding2 = 0;
-	out.write(&padding2, sizeof(padding2));
-
-	for (s32 i = 0; i < 16; ++i) {
-		u32 padding3 = 0;
-		out.write(&padding3, sizeof(padding3));
-	}
+	for (s32 i = 0; i < 16; ++i)
+		out << 0;
 
 	out.write(mCardBools, sizeof(mCardBools));
 	out.skip(0x200 - sizeof(mCardBools), 0);
@@ -567,7 +554,7 @@ void TFlagManager::loadOption(JSUMemoryInputStream& in)
 	resetOpt();
 
 	u32 magic;
-	in.read(&magic, sizeof(magic));
+	in >> magic;
 	if (magic == 2) {
 		in.read(mSavedOptionBools, sizeof(mSavedOptionBools));
 		in.read(mSavedOptionInts, sizeof(mSavedOptionInts));
@@ -578,8 +565,7 @@ void TFlagManager::loadOption(JSUMemoryInputStream& in)
 
 void TFlagManager::saveOption(JSUMemoryOutputStream& out)
 {
-	u32 magic = 2;
-	out.write(&magic, sizeof(magic));
+	out << 2;
 	setBool(!getBool(MSF_RUMBLE), MSF_SAVED_RUMBLE_OFF);
 	switch (getFlag(MSF_SOUND_MODE)) {
 	case 0:
