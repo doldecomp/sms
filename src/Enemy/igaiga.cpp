@@ -443,7 +443,7 @@ void TIgaiga::moveObject()
 	             damageRadius * scale, damageHeight * scale);
 	mMarchSpeed = unk1A4->mSLMarchSpeedLow.get();
 	mTurnSpeed  = unk1A4->mSLTurnSpeedLow.get();
-	if (getTracer()->getCurrent().checkFlag(0x40)) {
+	if (getTracer()->getCurrent().checkFlag(TRailNode::FLAG_TERMINAL)) {
 		JGeometry::TVec3<f32> point;
 		getTracer()->getCurrent().getPoint(&point);
 		if (mPosition.y < point.y + 50.0f) {
@@ -598,7 +598,7 @@ void TIgaiga::rollMove()
 	if (isReachedToGoalXZ()) {
 		if (jumpToNextGraphNode() >= 0)
 			flagJump();
-		if (getTracer()->getCurrent().checkFlag(0x40))
+		if (getTracer()->getCurrent().checkFlag(TRailNode::FLAG_TERMINAL))
 			return;
 		goToRandomNextGraphNode();
 	}
@@ -1123,7 +1123,7 @@ void TGorogoro::generateByGateKeeper(const JGeometry::TVec3<f32>& param_1,
 	reset();
 
 	TGraphWeb* graph       = getTracer()->getGraph();
-	int index              = graph->findNearestNodeIndex(param_1, 0xFFFFFFFF);
+	int index = graph->findNearestNodeIndex(param_1, TRailNode::FLAG_ALL);
 	getTracer()->mCurrIdx  = index;
 	getTracer()->mPrevIdx  = index - 1;
 	const TGraphNode& node = graph->getGraphNode(index);

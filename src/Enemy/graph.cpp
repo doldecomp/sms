@@ -110,9 +110,9 @@ void TSplineRail::getPosAndRot(f32 t, JGeometry::TVec3<f32>* out_pos,
 }
 
 static TRailNode grDummyRail[3] = {
-	{ { 0, 0, 0 }, 1, 0, 0, 0, 0, 0, { 1 }, { 1.0f } },
-	{ { 0, 0, 0 }, 1, 0, 0, 0, 0, 0, { 0 }, { 1.0f } },
-	{},
+	{ { 0, 0, 0 }, 1, TRailNode::FLAG_NONE, 0, 0, 0, 0, { 1 }, { 1.0f } },
+	{ { 0, 0, 0 }, 1, TRailNode::FLAG_NONE, 0, 0, 0, 0, { 0 }, { 1.0f } },
+	{ },
 };
 
 TGraphWeb::TGraphWeb(TRailNode* param_1, const char* param_2, int param_3)
@@ -153,7 +153,7 @@ int TGraphWeb::filterRailNode(u32 param_1, const TRailNode* param_2,
                               const TRailNode* param_3,
                               TRailNode* param_4) const
 {
-	if (param_1 == 0xffffffff) {
+	if (param_1 == TRailNode::FLAG_ALL) {
 		if (param_4 != param_2)
 			*param_4 = *param_2;
 		return param_2->mConnectionNum;
@@ -164,7 +164,7 @@ int TGraphWeb::filterRailNode(u32 param_1, const TRailNode* param_2,
 	int filteredCons = 0;
 	for (int j = 0; j < param_2->mConnectionNum; ++j) {
 		const TRailNode& other = param_3[param_2->mConnections[j]];
-		if (other.mFlags == 0 || (other.mFlags & param_1)) {
+		if (other.mFlags == TRailNode::FLAG_NONE || (other.mFlags & param_1)) {
 			node.mConnections[filteredCons] = param_2->mConnections[j];
 			node.mPeriods[filteredCons]     = param_2->mPeriods[j];
 			++filteredCons;
@@ -182,11 +182,12 @@ void TGraphWeb::translateNodes(TRailNode* param_1)
 	for (int i = 0; i < unk8; ++i) {
 		TRailNode& nodeRef = param_1[i];
 
-		if (nodeRef.mFlags & 0x8) {
+		if (nodeRef.mFlags & TRailNode::FLAG_ONE_WAY_END) {
 			TRailNode node = nodeRef;
 			int conns      = 0;
 			for (int j = 0; j < param_1[i].mConnectionNum; ++j) {
-				if (!(param_1[param_1[i].mConnections[j]].mFlags & 0x4)) {
+				if (!(param_1[param_1[i].mConnections[j]].mFlags
+				      & TRailNode::FLAG_ONE_WAY_START)) {
 					node.mConnections[conns] = param_1[i].mConnections[j];
 					node.mPeriods[conns]     = param_1[i].mPeriods[j];
 					++conns;
@@ -196,7 +197,7 @@ void TGraphWeb::translateNodes(TRailNode* param_1)
 			nodeRef             = node;
 		}
 
-		if (nodeRef.mFlags & 0x200) {
+		if (nodeRef.mFlags & TRailNode::FLAG_FORWARD_ONLY) {
 			TRailNode node = nodeRef;
 			int conns      = 0;
 			for (int j = 0; j < param_1[i].mConnectionNum; ++j) {
@@ -220,7 +221,7 @@ int TGraphWeb::getShortestNextIndex(int param_1, int param_2, u32 param_3) const
 
 	TRailNode tmp;
 	TRailNode* railNode;
-	if (param_3 == 0xffffffff) {
+	if (param_3 == TRailNode::FLAG_ALL) {
 		railNode = graphNode->getRailNode();
 	} else {
 		filterRailNode(param_3, graphNode->getRailNode(), unk4, &tmp);
@@ -268,7 +269,7 @@ int TGraphWeb::getRandomNextIndex(int param_1, int param_2, u32 param_3) const
 
 	TRailNode tmp;
 	const TRailNode* railNode;
-	if (param_3 == 0xffffffff) {
+	if (param_3 == TRailNode::FLAG_ALL) {
 		railNode = graphNode->getRailNode();
 	} else {
 		filterRailNode(param_3, graphNode->getRailNode(), unk4, &tmp);
@@ -310,7 +311,7 @@ int TGraphWeb::getEscapeFromMarioIndex(int param_1, int param_2,
 	const TGraphNode& node = getGraphNode(param_1);
 	TRailNode fakeNode;
 	const TRailNode* railNode;
-	if (param_4 == -1) {
+	if (param_4 == TRailNode::FLAG_ALL) {
 		railNode = node.getRailNode();
 	} else {
 		filterRailNode(param_4, node.getRailNode(), unk4, &fakeNode);
@@ -364,7 +365,7 @@ int TGraphWeb::getAimToDirNextIndex(int param_1, int param_2,
 
 	TRailNode tmp;
 	const TRailNode* railNode;
-	if (param_5 == 0xffffffff) {
+	if (param_5 == TRailNode::FLAG_ALL) {
 		railNode = graphNode.getRailNode();
 	} else {
 		filterRailNode(param_5, graphNode.getRailNode(), unk4, &tmp);
@@ -417,7 +418,7 @@ int TGraphWeb::getRandomButDirLimited(int param_1, int param_2,
 
 	TRailNode tmp;
 	const TRailNode* railNode;
-	if (param_6 == 0xffffffff) {
+	if (param_6 == TRailNode::FLAG_ALL) {
 		railNode = graphNode.getRailNode();
 	} else {
 		filterRailNode(param_6, graphNode.getRailNode(), unk4, &tmp);
@@ -501,7 +502,7 @@ int TGraphWeb::getEscapeDirLimited(int param_1, int param_2,
 
 	TRailNode tmp;
 	const TRailNode* railNode;
-	if (param_6 == 0xffffffff) {
+	if (param_6 == TRailNode::FLAG_ALL) {
 		railNode = graphNode.getRailNode();
 	} else {
 		filterRailNode(param_6, graphNode.getRailNode(), unk4, &tmp);
@@ -588,7 +589,8 @@ int TGraphWeb::findNearestNodeIndex(const JGeometry::TVec3<f32>& param_1,
 	int result  = -1;
 	f32 minDist = -1.0f;
 	for (i = 0; i < unk8; ++i) {
-		if (param_2 != 0xffffffff && getGraphNode(i).checkFlag(param_2))
+		if (param_2 != TRailNode::FLAG_ALL
+		    && getGraphNode(i).checkFlag(param_2))
 			continue;
 
 		JGeometry::TVec3<f32> pos;
@@ -616,7 +618,8 @@ int TGraphWeb::findNearestVisibleIndex(const JGeometry::TVec3<f32>& param_1,
 	f32 minDist = -1.0f;
 	result      = -1;
 	for (i = 0; i < unk8; ++i) {
-		if (param_5 != 0xffffffff && getGraphNode(i).checkFlag(param_5))
+		if (param_5 != TRailNode::FLAG_ALL
+		    && getGraphNode(i).checkFlag(param_5))
 			continue;
 		JGeometry::TVec3<f32> point;
 		getGraphNode(i).getPoint(&point);
@@ -668,7 +671,8 @@ void TGraphWeb::calcGraphDirection(int n)
 void TGraphWeb::initGoalIndex(const Vec& param_1)
 {
 	unk10 = findNearestNodeIndex(
-	    JGeometry::TVec3<f32>(param_1.x, param_1.y, param_1.z), 0xffffffff);
+	    JGeometry::TVec3<f32>(param_1.x, param_1.y, param_1.z),
+	    TRailNode::FLAG_ALL);
 	for (int i = 0; i < unk8; ++i)
 		getGraphNode(i).unk4 = 0;
 	getCurrentNode().unk4 += 1;
@@ -680,7 +684,7 @@ void TGraphWeb::attachToGround()
 {
 	for (int j = 0; j < unk8; ++j) {
 		TRailNode* railNode = &unk4[j];
-		if (railNode->mFlags & 0x10) {
+		if (railNode->mFlags & TRailNode::FLAG_ATTACH_TO_GROUND) {
 			const TBGCheckData* checkData;
 			JGeometry::TVec3<f32> pos;
 			pos.set(railNode->mPosition.x, railNode->mPosition.y,
@@ -857,7 +861,7 @@ TGraphTracer::TGraphTracer()
 void TGraphTracer::setParamFromGraph()
 {
 	if (mCurrIdx >= 0) {
-		unk10 = (u16)unk0->unk0[mCurrIdx].unk0->mPitch * (1.0f / 65535.0f);
+		unk10 = (u16)unk0->unk0[mCurrIdx].unk0->unkC * (1.0f / 65535.0f);
 	} else {
 		unk10 = 0.0f;
 	}

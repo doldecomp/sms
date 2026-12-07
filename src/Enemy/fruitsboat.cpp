@@ -235,7 +235,7 @@ void TFruitsBoat::init(TLiveManager* manager)
 
 	if (!unk124->unk0)
 		onLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
-	else if (unk124->getCurrent().checkFlag(0x80))
+	else if (unk124->getCurrent().checkFlag(TRailNode::FLAG_START_PAUSED))
 		onLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
 	else
 		offLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
@@ -486,9 +486,9 @@ DEFINE_NERVE(TNerveFruitsBoatGraphWander, TLiveActor)
 
 	if (self->isReachedToGoal()) {
 		TGraphNode& node = self->unk124->getCurrent();
-		if (node.checkFlag(0x100))
+		if (node.checkFlag(TRailNode::FLAG_STOP))
 			self->onLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
-		if (node.checkFlag(0x400))
+		if (node.checkFlag(TRailNode::FLAG_UNK400))
 			self->unk150 ^= 1;
 
 		self->goToDirectedNextGraphNode(polarXZ(self->mRotation.y, 1.0f));

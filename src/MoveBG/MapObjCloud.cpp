@@ -135,15 +135,15 @@ void TRideCloud::control()
 			if (moveToNextNode(unk15C)) {
 				TGraphNode& node = unk138->getCurrent();
 
-				if ((node.getRailNode()->mFlags & 0x1000)) {
-					unk14A = 180;
-					unk148 = 2;
+				if ((node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE)) {
+					mRecycleTimer = 180;
+					mRecycleState = RECYCLE_STATE_DISAPPEARING;
 				}
 
 				unk138->moveToShortestNext();
 
-				if (node.getRailNode()->mFlags & 0x800)
-					unk16C = node.getRailNode()->mPitch;
+				if (node.getRailNode()->mFlags & TRailNode::FLAG_UNK800)
+					unk16C = node.getRailNode()->unkC;
 
 				TRailNode* node2 = unk138->getCurrent().getRailNode();
 				if (node2->mYaw != 0xffff)

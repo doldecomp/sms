@@ -8,6 +8,12 @@ class TGraphTracer;
 
 class TRailMapObj : public TMapObjBase {
 public:
+	enum RecycleState {
+		RECYCLE_STATE_NORMAL       = 0,
+		RECYCLE_STATE_RECOVERING   = 1,
+		RECYCLE_STATE_DISAPPEARING = 2,
+	};
+
 	TRailMapObj(const char*);
 
 	virtual void load(JSUMemoryInputStream& stream);
@@ -36,8 +42,8 @@ protected:
 	/* 0x13C */ int unk13C;
 	/* 0x140 */ u32 unk140;
 	/* 0x144 */ f32 unk144;
-	/* 0x148 */ s8 unk148;
-	/* 0x14A */ volatile s16 unk14A; // TODO: fake or real?
+	/* 0x148 */ s8 mRecycleState;
+	/* 0x14A */ volatile s16 mRecycleTimer; // TODO: fake or real?
 	/* 0x14C */ s8 unk14C;
 };
 

@@ -9,10 +9,28 @@ class TGraphWeb;
 class TSplinePath;
 
 struct TRailNode {
+	// fabricated
+	enum Flags {
+		FLAG_NONE             = 0,
+		FLAG_JUMP_START       = 0x1,
+		FLAG_JUMP_END         = 0x2,
+		FLAG_ONE_WAY_START    = 0x4,
+		FLAG_ONE_WAY_END      = 0x8,
+		FLAG_ATTACH_TO_GROUND = 0x10,
+		FLAG_TERMINAL         = 0x40,
+		FLAG_START_PAUSED     = 0x80,
+		FLAG_STOP             = 0x100,
+		FLAG_FORWARD_ONLY     = 0x200,
+		FLAG_UNK400           = 0x400,
+		FLAG_UNK800           = 0x800,
+		FLAG_RECYCLE          = 0x1000,
+		FLAG_ALL              = 0xffffffff,
+	};
+
 	/* 0x0 */ S16Vec mPosition;
 	/* 0x6 */ s16 mConnectionNum;
 	/* 0x8 */ u32 mFlags;
-	/* 0xC */ u16 mPitch;
+	/* 0xC */ u16 unkC;
 	/* 0xE */ u16 mYaw;
 	/* 0x10 */ u16 mRoll;
 	/* 0x12 */ u16 mSpeed;
@@ -184,11 +202,11 @@ public:
 	void moveToShortestNext()
 	{
 		moveTo(unk0->getShortestNextIndex(getCurGraphIndex(), getPrevIndex(),
-		                                  0xffffffff));
+		                                  TRailNode::FLAG_ALL));
 	}
 	void setToNearest(const JGeometry::TVec3<f32>& pos)
 	{
-		setTo(unk0->findNearestNodeIndex(pos, 0xffffffff));
+		setTo(unk0->findNearestNodeIndex(pos, TRailNode::FLAG_ALL));
 	}
 	TGraphWeb* getGraph() { return unk0; }
 	void setGraph(TGraphWeb* web) { unk0 = web; }
@@ -201,9 +219,9 @@ public:
 		mPrevIdx = curr;
 		return result;
 	}
-	bool currPitchIsZero() const
+	bool currUnkCIsZero() const
 	{
-		if (getCurrent().getRailNode()->mPitch == 0)
+		if (getCurrent().getRailNode()->unkC == 0)
 			return true;
 		return false;
 	}
@@ -215,8 +233,8 @@ public:
 	}
 	void moveToRandomNext()
 	{
-		moveTo(
-		    unk0->getRandomNextIndex(getCurGraphIndex(), getPrevIndex(), -1));
+		moveTo(unk0->getRandomNextIndex(getCurGraphIndex(), getPrevIndex(),
+		                                TRailNode::FLAG_ALL));
 	}
 
 public:

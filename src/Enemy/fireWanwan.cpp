@@ -1406,8 +1406,10 @@ void TFireWanwan::initTurnNextGraphNode()
 
 void TFireWanwan::initEscapeNextGraphNode()
 {
-	u32 uVar1 = unk124->unk0->findNearestNodeIndex(mPosition, -1);
-	u32 uVar2 = unk124->unk0->getEscapeFromMarioIndex(uVar1, -1, mPosition, -1);
+	u32 uVar1
+	    = unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
+	u32 uVar2 = unk124->unk0->getEscapeFromMarioIndex(uVar1, -1, mPosition,
+	                                                  TRailNode::FLAG_ALL);
 
 	JGeometry::TVec3<f32> p1 = SMS_GetMarioPos();
 	JGeometry::TVec3<f32> p2;

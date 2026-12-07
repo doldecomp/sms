@@ -394,8 +394,8 @@ void TRailFence::falling()
 	if (mPosition.y < mInitialPosition.y - mFallHeight) {
 		mPosition.set(mInitialPosition);
 		setUpMapCollision(0);
-		unk13C->setTo(
-		    unk13C->getGraph()->findNearestNodeIndex(mPosition, 0xffffffff));
+		unk13C->setTo(unk13C->getGraph()->findNearestNodeIndex(
+		    mPosition, TRailNode::FLAG_ALL));
 		makeObjAppeared();
 		calcRootMatrix();
 		getModel()->calc();
@@ -414,7 +414,8 @@ void TRailFence::goOnRail()
 		const TRailNode* node = tracer->getGraph()
 		                            ->getGraphNode(tracer->getCurGraphIndex())
 		                            .getRailNode();
-		if (node->mConnectionNum == 0 && (node->mFlags & 8)) {
+		if (node->mConnectionNum == 0
+		    && (node->mFlags & TRailNode::FLAG_ONE_WAY_END)) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCT_SET,
 			                                &mPosition, 0, nullptr, 0, 4);
 			startStateTimer(mWaitTime);
@@ -465,7 +466,8 @@ void TRailFence::load(JSUMemoryInputStream& param_1)
 	TGraphWeb* graph = gpConductor->getGraphByName(graphName);
 	if (graph != nullptr && !graph->isDummy()) {
 		unk13C->init(graph);
-		unk13C->setTo(graph->findNearestNodeIndex(mPosition, 0xffffffff));
+		unk13C->setTo(
+		    graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	}
 	unk140   = 8.0f;
 	mGravity = 0.3f;

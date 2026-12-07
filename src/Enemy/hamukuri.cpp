@@ -971,7 +971,8 @@ void THamuKuri::makeCapFly(TMapObjBase* param_1)
 		int prev  = -1;
 		int count = TMsRange<s32>(2, 3).rand();
 		for (int i = 0; i < count; ++i) {
-			int next = unk124->unk0->getRandomNextIndex(cur, prev, 0xffffffff);
+			int next = unk124->unk0->getRandomNextIndex(cur, prev,
+			                                            TRailNode::FLAG_ALL);
 			prev     = cur;
 			cur      = next;
 		}
@@ -2414,7 +2415,7 @@ bool TDoroHamuKuri::isCollidMove(THitActor* param_1)
 						int count = TMsRange<s32>(2, 3).rand();
 						for (int i = 0; i < count; ++i) {
 							int next = other->unk124->unk0->getRandomNextIndex(
-							    uVar11, uVar10, 0xffffffff);
+							    uVar11, uVar10, TRailNode::FLAG_ALL);
 							uVar10 = uVar11;
 							uVar11 = next;
 						}

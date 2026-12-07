@@ -278,10 +278,11 @@ int TSpineEnemy::goToShortestNextGraphNode()
 		return -1;
 
 	if (unk124->mCurrIdx < 0)
-		unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+		unk124->setTo(
+		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	else
 		unk124->moveTo(unk124->unk0->getShortestNextIndex(
-		    unk124->mCurrIdx, unk124->mPrevIdx, -1));
+		    unk124->mCurrIdx, unk124->mPrevIdx, TRailNode::FLAG_ALL));
 
 	if (unk124->mCurrIdx < 0)
 		return -1;
@@ -294,11 +295,12 @@ int TSpineEnemy::goToShortestNextGraphNode()
 
 int TSpineEnemy::jumpToNextGraphNode()
 {
-	if (unk124->mCurrIdx < 0 || !unk124->getCurrent().checkFlag(0x1))
+	if (unk124->mCurrIdx < 0
+	    || !unk124->getCurrent().checkFlag(TRailNode::FLAG_JUMP_START))
 		return -1;
 
-	int idx = unk124->unk0->getNeighborNodeIndexByFlag(unk124->mCurrIdx,
-	                                                   unk124->mPrevIdx, 2);
+	int idx = unk124->unk0->getNeighborNodeIndexByFlag(
+	    unk124->mCurrIdx, unk124->mPrevIdx, TRailNode::FLAG_JUMP_END);
 	if (idx >= 0) {
 		unk124->moveTo(idx);
 		setGoalPathFromGraph();
@@ -312,10 +314,12 @@ int TSpineEnemy::jumpToNextGraphNode()
 void TSpineEnemy::goToRandomNextGraphNode()
 {
 	if (unk124->getCurGraphIndex() < 0)
-		unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+		unk124->setTo(
+		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	else
 		unk124->moveTo(unk124->unk0->getRandomNextIndex(
-		    unk124->getCurGraphIndex(), unk124->getPrevIndex(), -1));
+		    unk124->getCurGraphIndex(), unk124->getPrevIndex(),
+		    TRailNode::FLAG_ALL));
 
 	setGoalPathFromGraph();
 	resetStayCount();
@@ -324,10 +328,11 @@ void TSpineEnemy::goToRandomNextGraphNode()
 void TSpineEnemy::goToRandomEscapeGraphNode()
 {
 	if (unk124->getCurGraphIndex() < 0)
-		unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+		unk124->setTo(
+		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	else
 		unk124->moveTo(unk124->unk0->getEscapeFromMarioIndex(
-		    unk124->getCurGraphIndex(), -1, mPosition, -1));
+		    unk124->getCurGraphIndex(), -1, mPosition, TRailNode::FLAG_ALL));
 
 	setGoalPathFromGraph();
 	resetStayCount();
@@ -339,15 +344,17 @@ void TSpineEnemy::goToExclusiveNextGraphNode()
 		goToRandomNextGraphNode();
 	} else {
 		if (unk124->mCurrIdx < 0) {
-			unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+			unk124->setTo(unk124->unk0->findNearestNodeIndex(
+			    mPosition, TRailNode::FLAG_ALL));
 		} else {
 			int idx = unk124->unk0->getRandomNextIndex(
-			    unk124->getCurGraphIndex(), unk124->getPrevIndex(), -1);
+			    unk124->getCurGraphIndex(), unk124->getPrevIndex(),
+			    TRailNode::FLAG_ALL);
 			for (int i = 0; i < mManager->getObjNum(); ++i) {
 				TSpineEnemy* enemy = (TSpineEnemy*)mManager->getObj(i);
 				if (this != enemy && idx == enemy->unk124->mCurrIdx)
 					idx = unk124->unk0->getRandomNextIndex(
-					    unk124->getCurGraphIndex(), idx, -1);
+					    unk124->getCurGraphIndex(), idx, TRailNode::FLAG_ALL);
 			}
 			unk124->moveTo(idx);
 		}
@@ -363,10 +370,11 @@ void TSpineEnemy::goToDirectedNextGraphNode(
 	int currIdx = unk124->mCurrIdx;
 	int prevIdx = unk124->mPrevIdx;
 	if (currIdx < 0) {
-		unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+		unk124->setTo(
+		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	} else {
-		int idx = unk124->unk0->getAimToDirNextIndex(currIdx, prevIdx, param_1,
-		                                             mPosition, -1);
+		int idx = unk124->unk0->getAimToDirNextIndex(
+		    currIdx, prevIdx, param_1, mPosition, TRailNode::FLAG_ALL);
 		unk124->moveTo(idx);
 	}
 
@@ -387,13 +395,15 @@ void TSpineEnemy::goToDirLimitedNextGraphNode(f32 param_1)
 	int currIdx = unk124->mCurrIdx;
 	int prevIdx = unk124->mPrevIdx;
 	if (currIdx < 0) {
-		unk124->setTo(unk124->unk0->findNearestNodeIndex(mPosition, -1));
+		unk124->setTo(
+		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 	} else {
 		TGraphWeb* web                 = unk124->unk0;
 		JGeometry::TVec3<f32> local_3c = polarXZ(mRotation.y, 1.0f);
 
-		int idx = web->getRandomButDirLimited(currIdx, prevIdx, local_3c,
-		                                      mPosition, param_1, -1);
+		int idx
+		    = web->getRandomButDirLimited(currIdx, prevIdx, local_3c, mPosition,
+		                                  param_1, TRailNode::FLAG_ALL);
 		unk124->moveTo(idx);
 	}
 

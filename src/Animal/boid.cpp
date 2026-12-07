@@ -142,7 +142,7 @@ void TBoidLeader::setGraph(TGraphWeb* web, const JGeometry::TVec3<f32>& pos)
 		mTracer = new TGraphTracer();
 
 	mTracer->setGraph(web);
-	mTracer->setTo(web->findNearestNodeIndex(pos, -1));
+	mTracer->setTo(web->findNearestNodeIndex(pos, TRailNode::FLAG_ALL));
 
 	mGraphGoal.set(mTracer->getCurrentPos());
 

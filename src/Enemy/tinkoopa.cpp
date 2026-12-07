@@ -684,7 +684,7 @@ bool TTinKoopa::checkKillerApproachingFromBack(TCoasterKiller* killer,
 	if (killer->getPathDir() != 0)
 		return false;
 
-	int index = unk1EC->findNearestNodeIndex(pos, -1);
+	int index = unk1EC->findNearestNodeIndex(pos, TRailNode::FLAG_ALL);
 	return calcCoasterDistanceInOrder(killer->getPathIdx(), index) <= distance;
 }
 

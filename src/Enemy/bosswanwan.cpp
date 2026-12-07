@@ -1077,7 +1077,8 @@ void TBossWanwan::reverseNextGraphNode()
 	JGeometry::TVec3<f32> toMario = *gpMarioPos;
 	toMario -= mPosition;
 
-	int next = graph->getAimToDirNextIndex(prev, curr, toMario, mPosition, -1);
+	int next = graph->getAimToDirNextIndex(prev, curr, toMario, mPosition,
+	                                       TRailNode::FLAG_ALL);
 	unk124->mPrevIdx = next;
 	unk124->mCurrIdx = prev;
 
@@ -1097,8 +1098,9 @@ void TBossWanwan::rollNextGraphNode()
 		showMessage(0xE001C);
 	}
 
-	int next = graph->getEscapeDirLimited(
-	    curr, prev, fromPolar(mRotation.y, 1.0f), mPosition, 100.0f, -1);
+	int next
+	    = graph->getEscapeDirLimited(curr, prev, fromPolar(mRotation.y, 1.0f),
+	                                 mPosition, 100.0f, TRailNode::FLAG_ALL);
 
 	unk124->moveTo(next);
 	setGoalPathFromGraph();

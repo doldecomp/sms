@@ -263,10 +263,10 @@ static inline const TGraphWeb* getTracerGraph(const TGraphTracer* tracer)
 BOOL TEnemyMario::canJumpToNode() const
 {
 	int nodeIndex = getTracerGraph(mEMario->getTracer())
-	                    ->findNearestNodeIndex(mPosition, -1);
+	                    ->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
 	return getTracerGraph(mEMario->getTracer())
 	    ->getGraphNode(nodeIndex)
-	    .checkFlag(2);
+	    .checkFlag(TRailNode::FLAG_JUMP_END);
 }
 
 bool TEnemyMario::isDispPencil() const { return false; }
@@ -608,8 +608,8 @@ void TEnemyMario::resetReplayStatus()
 
 void TEnemyMario::startMonteReplay(u32 replayIndex)
 {
-	int nodeIndex
-	    = mEMario->getTracer()->getGraph()->findNearestNodeIndex(mPosition, -1);
+	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	    mPosition, TRailNode::FLAG_ALL);
 	JGeometry::TVec3<f32> currentPoint;
 	mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex).getPoint(
 	    &currentPoint);
@@ -900,10 +900,10 @@ void TEnemyMario::emReplay()
 		return;
 	}
 
-	int nodeIndex
-	    = mEMario->getTracer()->getGraph()->findNearestNodeIndex(mPosition, -1);
+	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	    mPosition, TRailNode::FLAG_ALL);
 	if (mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex).checkFlag(
-	        0x40)) {
+	        TRailNode::FLAG_TERMINAL)) {
 		changeEMDoing(EM_DOING_WAITING_MARIO);
 		return;
 	}
@@ -950,8 +950,8 @@ void TEnemyMario::emReplayJumpToNearestNode()
 	}
 
 	++mEMDoingTimer;
-	int nodeIndex
-	    = mEMario->getTracer()->getGraph()->findNearestNodeIndex(mPosition, -1);
+	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	    mPosition, TRailNode::FLAG_ALL);
 	TGraphNode* currentNode
 	    = &mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex);
 	JGeometry::TVec3<f32> currentPoint;
@@ -1543,8 +1543,8 @@ void TEnemyMario::checkReturn()
 	if (!mGroundPlane->isIllegalData())
 		return;
 
-	int nodeIndex
-	    = mEMario->getTracer()->getGraph()->findNearestNodeIndex(mPosition, -1);
+	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	    mPosition, TRailNode::FLAG_ALL);
 	BOOL searching = true;
 	while (searching) {
 		JGeometry::TVec3<f32> point;

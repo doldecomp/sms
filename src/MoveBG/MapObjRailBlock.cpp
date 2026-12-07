@@ -21,8 +21,8 @@ TRailMapObj::TRailMapObj(const char* name)
     , unk13C(0)
     , unk140(0)
     , unk144(2.0f)
-    , unk148(0)
-    , unk14A(180)
+    , mRecycleState(RECYCLE_STATE_NORMAL)
+    , mRecycleTimer(180)
     , unk14C(1)
 {
 }
@@ -35,7 +35,8 @@ void TRailMapObj::initGraphTracer(TGraphWeb* graph)
 
 	unk138->unk0 = graph;
 	if (graph != nullptr && !graph->isDummy()) {
-		unk138->setTo(graph->findNearestNodeIndex(mPosition, 0xffffffff));
+		unk138->setTo(
+		    graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 		if (graph->unk14 != nullptr) {
 			mPosition = unk138->getCurrentPos();
 			unk138->moveToShortestNext();
@@ -44,7 +45,7 @@ void TRailMapObj::initGraphTracer(TGraphWeb* graph)
 		if (graph->getGraphNode(unk138->getCurGraphIndex())
 		        .getRailNode()
 		        ->mFlags
-		    & 0x80)
+		    & TRailNode::FLAG_START_PAUSED)
 			onRailFlag(2);
 
 		resetStep(unk144);
@@ -124,23 +125,23 @@ bool TRailMapObj::checkMarioRiding()
 
 BOOL TRailMapObj::calcRecycle()
 {
-	switch (unk148) {
-	case 0:
+	switch (mRecycleState) {
+	case RECYCLE_STATE_NORMAL:
 		return false;
-	case 1:
-		if (unk14A < 180) {
-			++unk14A;
+	case RECYCLE_STATE_RECOVERING:
+		if (mRecycleTimer < 180) {
+			++mRecycleTimer;
 			return true;
 		} else {
-			unk148 = 0;
-			unk14A = 180;
+			mRecycleState = RECYCLE_STATE_NORMAL;
+			mRecycleTimer = 180;
 			unk14C = 1;
 			return false;
 		}
-	case 2:
-		if (unk14A > 0) {
-			--unk14A;
-			if (unk14A < 90) {
+	case RECYCLE_STATE_DISAPPEARING:
+		if (mRecycleTimer > 0) {
+			--mRecycleTimer;
+			if (mRecycleTimer < 90) {
 				int uVar2 = SMSGetMarDirector()->getMoveTickCount() / 4;
 				if (uVar2 % 2 > 0)
 					unk14C = 1;
@@ -166,8 +167,8 @@ void TRailMapObj::resetPosition()
 {
 	mPosition = mInitialPosition;
 	mRotation = mInitialRotation;
-	unk148    = 0;
-	unk14A    = 180;
+	mRecycleState = RECYCLE_STATE_NORMAL;
+	mRecycleTimer = 180;
 	unk14C    = 1;
 	unk138->setToNearest(mPosition);
 	readRailFlag();
@@ -199,7 +200,7 @@ void TRailMapObj::setGroundCollision()
 	if (!mMapCollisionManager)
 		return;
 
-	if (unk14A != 0
+	if (mRecycleTimer != 0
 	    && (!checkMapObjFlag(MAP_OBJ_FLAG_MOVE_COLLISION_ON_CONTACT)
 	        || getColNum() != 0)) {
 		TMtx34f mtx;
@@ -214,12 +215,12 @@ void TRailMapObj::readRailFlag()
 {
 	TGraphNode& graphNode = unk138->getCurrent();
 
-	if (graphNode.getRailNode()->mFlags & 0x100)
+	if (graphNode.getRailNode()->mFlags & TRailNode::FLAG_STOP)
 		onRailFlag(2);
 
-	if ((graphNode.getRailNode()->mFlags & 0x1000)) {
-		unk14A = 180;
-		unk148 = 2;
+	if ((graphNode.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE)) {
+		mRecycleTimer = 180;
+		mRecycleState = RECYCLE_STATE_DISAPPEARING;
 	}
 }
 
@@ -285,10 +286,10 @@ void TNormalLift::readRailFlag()
 		return;
 
 	TGraphNode& node = graph->getGraphNode(unk138->getCurGraphIndex());
-	if (node.getRailNode()->mFlags & 0x800) {
-		unk150 = node.getRailNode()->mPitch;
+	if (node.getRailNode()->mFlags & TRailNode::FLAG_UNK800) {
+		unk150 = node.getRailNode()->unkC;
 	}
-	if (node.getRailNode()->mFlags & 0x1000) {
+	if (node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE) {
 		u16 roll = node.getRailNode()->mRoll;
 		if (roll == 0xffff)
 			roll = 0;
@@ -389,9 +390,9 @@ void TRailBlock::control()
 
 	if (moveToNextNode(unk144)) {
 		TGraphNode& node = unk138->getCurrent();
-		if (node.getRailNode()->mFlags & 0x1000) {
-			unk14A = 180;
-			unk148 = 2;
+		if (node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE) {
+			mRecycleTimer = 180;
+			mRecycleState = RECYCLE_STATE_DISAPPEARING;
 		}
 
 		unk138->moveToShortestNext();
@@ -448,7 +449,7 @@ void TRailBlock::control()
 		rotateNode.getPoint(&point);
 		f32 rotateStep      = VECDistance(&mPosition, &point) / unk144;
 		TRailNode* railNode = rotateNode.getRailNode();
-		unk15C.x            = railNode->mPitch;
+		unk15C.x            = railNode->unkC;
 		unk15C.y            = railNode->mYaw;
 		unk15C.z            = railNode->mRoll;
 		unk150              = MsAngleDiff(unk15C.x, unk168.x) / rotateStep;
@@ -538,26 +539,26 @@ TWoodBlock::TWoodBlock(const char* name)
 
 BOOL TWoodBlock::calcRecycle()
 {
-	switch (unk148) {
-	case 0:
+	switch (mRecycleState) {
+	case RECYCLE_STATE_NORMAL:
 		unk14C = 1;
 		unk164 = unk15C;
 		return false;
-	case 1:
-		if (unk14A < 180) {
-			++unk14A;
+	case RECYCLE_STATE_RECOVERING:
+		if (mRecycleTimer < 180) {
+			++mRecycleTimer;
 			unk164 = unk15C;
 			return true;
 		} else {
-			unk148 = 0;
-			unk14A = 180;
+			mRecycleState = RECYCLE_STATE_NORMAL;
+			mRecycleTimer = 180;
 			unk14C = 1;
 			return false;
 		}
-	case 2:
-		if (unk14A > 0) {
-			--unk14A;
-			f32 mult = unk14A / 180.0f;
+	case RECYCLE_STATE_DISAPPEARING:
+		if (mRecycleTimer > 0) {
+			--mRecycleTimer;
+			f32 mult = mRecycleTimer / 180.0f;
 			unk164.r = (int)(unk15C.r * mult) & 0xff;
 			unk164.g = (int)(unk15C.g * mult) & 0xff;
 			unk164.b = (int)(unk15C.b * mult) & 0xff;

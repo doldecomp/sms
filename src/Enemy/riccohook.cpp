@@ -150,8 +150,8 @@ DEFINE_NERVE(TNerveRHGraphWander, TLiveActor)
 	if (self->getGoalDistance() < 10.0f) {
 		TGraphNode& node = self->unk124->getCurrent();
 
-		if (node.checkFlag(0x800)) {
-			self->mTimer = node.getRailNode()->mPitch;
+		if (node.checkFlag(TRailNode::FLAG_UNK800)) {
+			self->mTimer = node.getRailNode()->unkC;
 		}
 
 		spine->pushAfterCurrent(&TNerveRHGraphWander::theNerve());

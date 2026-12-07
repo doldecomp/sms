@@ -843,7 +843,7 @@ void TBossHanachan::goToInitialRecoverGraphNode()
 	unk124->reset2();
 	int index = unk124->getGraph()->findNearestVisibleIndex(
 	    mPosition, mRotation.y, unk1BC->mSLRecoverSearchDist.get(),
-	    unk1BC->mSLRecoverSearchDegree.get(), -1);
+	    unk1BC->mSLRecoverSearchDegree.get(), TRailNode::FLAG_ALL);
 	if (index < 0) {
 		goToShortestNextGraphNode();
 		return;

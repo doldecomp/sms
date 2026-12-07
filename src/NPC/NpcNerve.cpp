@@ -34,7 +34,7 @@ DEFINE_NERVE(TNerveNPCGraphWander, TLiveActor)
 		bool bVar5 = false;
 		if (self->getTracer()->hasOnlyOneNext()) {
 			bVar6 = true;
-			if (self->getTracer()->currPitchIsZero())
+			if (self->getTracer()->currUnkCIsZero())
 				bVar5 = true;
 		}
 		bool bVar4 = self->unk22C->doThing2();

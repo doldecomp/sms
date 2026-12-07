@@ -1842,7 +1842,8 @@ DEFINE_NERVE(TNerveBPFly, TLiveActor)
 	toNext -= boss->mPosition;
 	toNext.y = 0.0f;
 	if (PSVECMag(&toNext) < 100.0f) {
-		if (!boss->getTracer()->getCurrent().checkFlag(0x800)) {
+		if (!boss->getTracer()->getCurrent().checkFlag(
+		        TRailNode::FLAG_UNK800)) {
 			boss->goToRandomNextGraphNode();
 		} else {
 			spine->pushAfterCurrent(&TNerveBPHover::theNerve());
