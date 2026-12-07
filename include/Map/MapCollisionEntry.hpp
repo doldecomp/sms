@@ -32,9 +32,9 @@ public:
 	virtual void remove() { onFlag(FLAG_NEEDS_SETUP); }
 
 	void setMtx(MtxPtr mtx) { MTXCopy(mtx, mTransformMtx); }
-	void setAllActor(const TLiveActor*);
-	void setAllData(s16);
-	void setAllBGType(u16);
+	void setAllActor(const TLiveActor* actor);
+	void setAllData(s16 data);
+	void setAllBGType(u16 type);
 	void setVertexData(u32, const JGeometry::TVec3<f32>&,
 	                   const JGeometry::TVec3<f32>&,
 	                   const JGeometry::TVec3<f32>&);

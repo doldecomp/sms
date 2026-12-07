@@ -10943,7 +10943,6 @@ void TMapObjBase::setMatTableTex(J3DMaterialTable* table)
 
 void TMapObjBase::initUnique()
 {
-	// TODO: I hate switches, someone fix this please...
 	switch (getActorType()) {
 	case ACTOR_TYPE_MARIO_CAP:
 		mMActor->setLightType(LIGHT_TYPE_PLAYER);
@@ -10967,7 +10966,8 @@ void TMapObjBase::initUnique()
 		}
 		mMActor = mMActorKeeper->getMActor(0);
 		if (mGroundPlane->isShadow())
-			mMapCollisionManager->getActiveCollision()->setAllBGType(0x4000);
+			mMapCollisionManager->getActiveCollision()->setAllBGType(
+			    BG_PROPERTY_FLAG_SHADOW);
 		break;
 	case ACTOR_TYPE_WOOD_BARREL:
 		for (int i = 0; i < 2; ++i) {

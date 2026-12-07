@@ -20,6 +20,7 @@ enum BGCheckFlagBits {
 
 // fabricated
 enum BGTypeBits {
+	BG_TYPE_UNK0              = 0x0,
 	BG_TYPE_UNK1              = 0x1,
 	BG_TYPE_UNK2              = 0x2,
 	BG_TYPE_UNK3              = 0x3,

@@ -1,6 +1,7 @@
 #include <MoveBG/MapObjCloud.hpp>
 #include <Map/MapCollisionEntry.hpp>
 #include <Map/MapCollisionManager.hpp>
+#include <Map/MapData.hpp>
 #include <Enemy/Graph.hpp>
 #include <Player/MarioAccess.hpp>
 #include <MarioUtil/PacketUtil.hpp>
@@ -98,9 +99,9 @@ void TRideCloud::control()
 	TMapObjBase::control();
 	TMapCollisionBase* col = mMapCollisionManager->getActiveCollision();
 	if (SMS_GetMarioSpeedY() > 0.0f)
-		col->setAllBGType(0x400);
+		col->setAllBGType(BG_TYPE_ONLY_MARIO_PHASES_THROUGH);
 	else
-		col->setAllBGType(0);
+		col->setAllBGType(BG_TYPE_UNK0);
 
 	checkMarioRiding();
 	if (!checkRailFlag(0x1)) {

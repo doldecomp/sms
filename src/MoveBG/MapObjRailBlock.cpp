@@ -267,7 +267,7 @@ void TNormalLift::load(JSUMemoryInputStream& stream)
 	stream >> unk154;
 	if (unk154 > 0.0f && mMapCollisionManager) {
 		TMapCollisionBase* col = mMapCollisionManager->getActiveCollision();
-		col->setAllBGType(7);
+		col->setAllBGType(BG_TYPE_BOUNCE_ON_LANDING);
 		col->setAllActor(this);
 		col->setAllData(unk154);
 	}

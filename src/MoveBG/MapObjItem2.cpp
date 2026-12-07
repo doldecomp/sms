@@ -164,7 +164,7 @@ void TJumpBase::initMapObj()
 	TMapObjBase::initMapObj();
 	if (mMapCollisionManager) {
 		TMapCollisionBase* base = mMapCollisionManager->getActiveCollision();
-		base->setAllBGType(7);
+		base->setAllBGType(BG_TYPE_BOUNCE_ON_LANDING);
 		base->setAllActor(this);
 		base->setAllData(0x2710);
 	}

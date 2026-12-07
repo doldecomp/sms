@@ -100,7 +100,8 @@ void TManhole::touchPlayer(THitActor*)
 		    ->setFrame(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
 		               + SMSGetAnmFrameRate());
 		offMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
-		mMapCollisionManager->getActiveCollision()->setAllBGType(0x400);
+		mMapCollisionManager->getActiveCollision()->setAllBGType(
+		    BG_TYPE_ONLY_MARIO_PHASES_THROUGH);
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MANHOLE_OPEN, &mPosition, 0,
 		                                nullptr, 0, 4);
 		unk150 = 1;

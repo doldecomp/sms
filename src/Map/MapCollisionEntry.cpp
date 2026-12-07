@@ -37,22 +37,22 @@ static void* loadCollisionData(const char* param_1)
 	return JKRGetResource(param_1);
 }
 
-void TMapCollisionBase::setAllBGType(u16 param_1)
+void TMapCollisionBase::setAllBGType(u16 type)
 {
 	for (int i = 0; i < mCheckDataNum; ++i)
-		mCheckDatas[i].mBGType = param_1;
+		mCheckDatas[i].mBGType = type;
 }
 
-void TMapCollisionBase::setAllData(s16 param_1)
+void TMapCollisionBase::setAllData(s16 data)
 {
 	for (int i = 0; i < mCheckDataNum; ++i)
-		mCheckDatas[i].mData = param_1;
+		mCheckDatas[i].mData = data;
 }
 
-void TMapCollisionBase::setAllActor(const TLiveActor* param_1)
+void TMapCollisionBase::setAllActor(const TLiveActor* actor)
 {
 	for (int i = 0; i < mCheckDataNum; ++i)
-		mCheckDatas[i].mActor = param_1;
+		mCheckDatas[i].mActor = actor;
 }
 
 // fabricated
