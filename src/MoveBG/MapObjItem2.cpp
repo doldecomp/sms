@@ -18,25 +18,25 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
-TMushroom1up::TMushroom1up(int param_1, const char* name)
+TMushroom1up::TMushroom1up(int behavior_type, const char* name)
     : TMapObjBase(name)
-    , unk138(0)
-    , unk139(param_1)
-    , unk13A(0)
-    , unk13C(0)
+    , mHasLanded(FALSE)
+    , mBehaviorType(behavior_type)
+    , mIsCollected(FALSE)
+    , mTimer(0)
 {
 }
 
 void TMushroom1up::touchPlayer(THitActor* param_1)
 {
-	if (unk13A == 1)
+	if (mIsCollected == TRUE)
 		return;
 
 	if (!param_1->receiveMessage(this, HIT_MESSAGE_ATTACK))
 		return;
 
-	unk13C = 0;
-	unk13A = 1;
+	mTimer       = 0;
+	mIsCollected = TRUE;
 	SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_1UP, 0, nullptr, 0);
 	mGroundPlane = TMap::getIllegalCheckData();
 }
@@ -44,10 +44,10 @@ void TMushroom1up::touchPlayer(THitActor* param_1)
 void TMushroom1up::makeObjAppeared()
 {
 	TMapObjBase::makeObjAppeared();
-	mStateTimer = 1200;
-	unk138      = 0;
-	unk13A      = 0;
-	if (unk139 != 2)
+	mStateTimer  = 1200;
+	mHasLanded   = FALSE;
+	mIsCollected = FALSE;
+	if (mBehaviorType != BEHAVIOR_STATIONARY)
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_1UP_APPEAR, 0, nullptr, 0);
 
 	JPABaseEmitter* emitter = gpMarioParticleManager->emit(
@@ -67,7 +67,7 @@ void TMushroom1up::initMapObj()
 	mGravity = 0.35f;
 	offLiveFlag(LIVE_FLAG_AIRBORNE | LIVE_FLAG_NO_BIND | LIVE_FLAG_HIDDEN
 	            | LIVE_FLAG_DEAD);
-	if (unk139 == 2) {
+	if (mBehaviorType == BEHAVIOR_STATIONARY) {
 		onLiveFlag(LIVE_FLAG_NO_BIND);
 		makeObjAppeared();
 	}
@@ -84,37 +84,37 @@ void TMushroom1up::control()
 {
 	TMapObjBase::control();
 
-	if (unk13A == 1) {
-		int t = 180 - unk13C;
+	if (mIsCollected == TRUE) {
+		int t = 180 - mTimer;
 		if (t < 0) {
 			kill();
 			return;
 		}
 
 		JGeometry::TVec3<f32> pos = SMS_GetMarioPos();
-		pos.x += 1.5f * (50.0f * MsCos(5.0f * t));
 		pos.y += 200.0f;
+		pos.x += 1.5f * (50.0f * MsCos(5.0f * t));
 		pos.z += 1.5f * (50.0f * MsSin(5.0f * t));
-		mPosition.set(pos);
+		mPosition = pos;
 
 		mScaling.set(1.5f, 1.5f, 1.5f);
 		mPositionDelta.zero();
 		mVelocity.zero();
-		unk13C++;
+		mTimer++;
 		return;
 	}
 
-	unk13C++;
-	if (unk139 == 2) {
+	mTimer++;
+	if (mBehaviorType == BEHAVIOR_STATIONARY) {
 		mPositionDelta.zero();
 		mVelocity.zero();
 		return;
 	}
 
-	if (unk138 == 0) {
+	if (mHasLanded == FALSE) {
 		if (isAirborne())
 			return;
-		unk138 = 1;
+		mHasLanded = TRUE;
 	}
 
 	JGeometry::TVec3<f32> diff = SMS_GetMarioPos();
@@ -122,7 +122,7 @@ void TMushroom1up::control()
 	diff.y = 0.0f;
 	if (diff.isZero())
 		diff.x = 1.0f;
-	if (unk139 == 1)
+	if (mBehaviorType == BEHAVIOR_FLEE_MARIO)
 		diff.negate();
 
 	f32 angle = MsGetRotFromZaxisY(diff);
@@ -137,17 +137,18 @@ void TMushroom1up::control()
 	mRotation.y = MsWrap(mRotation.y + step, 0.0f, 360.0f);
 
 	VECNormalize(&diff, &diff);
-	diff.scale(3.8f);
-	mPositionDelta.add(diff);
+	diff *= 3.8f;
+	mPositionDelta += diff;
 }
 
 void TMushroom1up::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if (unk139 != 2 && mStateTimer < 240 && (cue & CUE_ENTRY)
-	    && SMSGetMarDirector()->getMoveTickCount() % 6 > 2)
+	if (mBehaviorType != BEHAVIOR_STATIONARY && mStateTimer < 240
+	    && (cue & CUE_ENTRY) && SMSGetMarDirector()->getMoveTickCount() % 6 > 2)
 		cue &= ~CUE_ENTRY;
 
-	if ((cue & CUE_MOVE) && unk13A == 0 && unk139 != 2 && mStateTimer <= 0)
+	if ((cue & CUE_MOVE) && mIsCollected == FALSE
+	    && mBehaviorType != BEHAVIOR_STATIONARY && mStateTimer <= 0)
 		kill();
 
 	TMapObjBase::perform(cue, graphics);
@@ -156,7 +157,7 @@ void TMushroom1up::perform(u32 cue, JDrama::TGraphics* graphics)
 TJumpBase::TJumpBase(const char* name)
     : TMapObjBase(name)
 {
-	unk138 = 2;
+	mSpringState = STATE_EXPANDING;
 }
 
 void TJumpBase::initMapObj()
@@ -183,7 +184,7 @@ BOOL TJumpBase::receiveMessage(THitActor* sender, u32 message)
 {
 	if (sender->isActorType(ACTOR_TYPE_MARIO)) {
 		if (message == HIT_MESSAGE_TAKE) {
-			if (unk138 == 0) {
+			if (mSpringState == STATE_SHRUNK) {
 				mHolder = (TTakeActor*)sender;
 				onHitFilter(HIT_FILTER_NO_COLLISION);
 				if (mMapCollisionManager)
@@ -191,30 +192,31 @@ BOOL TJumpBase::receiveMessage(THitActor* sender, u32 message)
 				return TRUE;
 			}
 		} else if (message == HIT_MESSAGE_DETACH) {
-			mHolder = nullptr;
-			unk13C  = 0;
-			unk138  = 2;
+			mHolder           = nullptr;
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDING;
 			return TRUE;
 		} else if (message == HIT_MESSAGE_PUT) {
-			mHolder = nullptr;
-			unk13C  = 0;
-			unk138  = 2;
+			mHolder           = nullptr;
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDING;
 			return TRUE;
 		} else if (message == HIT_MESSAGE_THROWN) {
-			mHolder = nullptr;
-			unk13C  = 0;
-			unk138  = 5;
+			mHolder           = nullptr;
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_THROWN;
 			return TRUE;
 		} else if (message == HIT_MESSAGE_TRAMPLE) {
-			unk13C = 0;
-			unk138 = 4;
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_BOUNCING;
 			return TRUE;
 		}
 	}
 
-	if (sender->isActorType(ACTOR_TYPE_WATER) && unk138 == 3) {
-		unk13C = 0;
-		unk138 = 1;
+	if (sender->isActorType(ACTOR_TYPE_WATER)
+	    && mSpringState == STATE_EXPANDED) {
+		mSpringStateTimer = 0;
+		mSpringState      = STATE_SHRINKING;
 		return TRUE;
 	}
 
@@ -241,15 +243,15 @@ void TJumpBase::calcRootMatrix()
 
 void TJumpBase::control()
 {
-	int prevState = unk138;
+	int prevState = mSpringState;
 	if (!isAirborne())
 		onLiveFlag(LIVE_FLAG_NO_BIND);
 
-	switch (unk138) {
-	case 0:
-		if (unk13C == 0) {
-			getMActor()->setBck("jumpbase_shrink");
-			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	switch (mSpringState) {
+	case STATE_SHRUNK:
+		if (mSpringStateTimer == 0) {
+			mMActor->setBck("jumpbase_shrink");
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 			if (ctrl) {
 				ctrl->setFrame((f32)ctrl->getEnd());
 				ctrl->setRate(0.0f);
@@ -258,14 +260,14 @@ void TJumpBase::control()
 		}
 		break;
 
-	case 3:
-		if (unk13C == 0) {
+	case STATE_EXPANDED:
+		if (mSpringStateTimer == 0) {
 			offHitFilter(HIT_FILTER_NO_COLLISION);
 			if (mMapCollisionManager)
 				mMapCollisionManager->getActiveCollision()->setUp();
 
-			getMActor()->setBck("jumpbase_set");
-			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+			mMActor->setBck("jumpbase_set");
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 			if (ctrl) {
 				ctrl->setFrame((f32)ctrl->getEnd());
 				ctrl->setRate(0.0f);
@@ -273,10 +275,10 @@ void TJumpBase::control()
 		}
 		break;
 
-	case 2:
-		if (unk13C == 0) {
-			getMActor()->setBck("jumpbase_set");
-			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_EXPANDING:
+		if (mSpringStateTimer == 0) {
+			mMActor->setBck("jumpbase_set");
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 			if (ctrl) {
 				ctrl->setFrame(0.0f);
 				ctrl->setRate(SMSGetAnmFrameRate());
@@ -284,67 +286,65 @@ void TJumpBase::control()
 			offLiveFlag(LIVE_FLAG_NO_BIND);
 			mScaledBodyRadius = 100.0f;
 		}
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-			unk13C = 0;
-			unk138 = 3;
+		if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDED;
 		}
 		break;
 
-	case 1:
-		if (unk13C == 0) {
-			if (mMapCollisionManager
-			    && mMapCollisionManager->getActiveCollision())
-				mMapCollisionManager->getActiveCollision()->remove();
+	case STATE_SHRINKING:
+		if (mSpringStateTimer == 0) {
+			if (mMapCollisionManager)
+				mMapCollisionManager->removeActiveCollision();
 
-			getMActor()->setBck("jumpbase_shrink");
-			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+			mMActor->setBck("jumpbase_shrink");
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 			if (ctrl) {
 				ctrl->setFrame(0.0f);
 				ctrl->setRate(SMSGetAnmFrameRate());
 			}
 		}
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-			unk13C = 0;
-			unk138 = 0;
+		if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_SHRUNK;
 		}
 		break;
 
-	case 4:
-		if (unk13C == 0) {
-			getMActor()->setBck("jumpbase_jump");
-			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_BOUNCING:
+		if (mSpringStateTimer == 0) {
+			mMActor->setBck("jumpbase_jump");
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 			if (ctrl) {
 				ctrl->setFrame(0.0f);
 				ctrl->setRate(SMSGetAnmFrameRate());
 			}
 		}
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-			unk13C = 0;
-			unk138 = 3;
+		if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDED;
 		}
 		break;
 
-	case 5:
-		if (unk13C == 0) {
+	case STATE_THROWN:
+		if (mSpringStateTimer == 0) {
 			onLiveFlag(LIVE_FLAG_AIRBORNE);
-			int angle = SMS_GetMarioAngleY();
 			mVelocity
-			    = JGeometry::TVec3<f32>(JMASSin(angle), 0.0f, JMASCos(angle));
-			JGeometry::TVec3<f32> v2 = mVelocity;
-			mPosition += v2;
+			    = JGeometry::TVec3<f32>(JMASSin(SMS_GetMarioAngleY()), 0.0f,
+			                            JMASCos(SMS_GetMarioAngleY()));
+			mPosition += getVelocity();
 			offLiveFlag(LIVE_FLAG_NO_BIND);
 		}
 		if (!isAirborne()) {
-			unk13C = 0;
-			unk138 = 2;
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDING;
 		}
 		break;
 	}
 
-	if (unk138 == prevState) {
-		unk13C++;
-		if (unk13C == 0)
-			unk13C = 1;
+	if (mSpringState == prevState) {
+		mSpringStateTimer++;
+		if (mSpringStateTimer == 0)
+			mSpringStateTimer = 1;
 	}
 
 	TMapObjBase::control();
@@ -354,6 +354,10 @@ void TJumpBase::control()
 			makeObjDead();
 			makeObjDefault();
 			makeObjAppeared();
+#ifndef VERSION_GMSJ01
+			mSpringStateTimer = 0;
+			mSpringState      = STATE_EXPANDING;
+#endif
 		}
 	}
 

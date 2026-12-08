@@ -5,7 +5,13 @@
 
 class TMushroom1up : public TMapObjBase {
 public:
-	TMushroom1up(int unk, const char* name = "１ＵＰキノコ");
+	enum BehaviorType {
+		BEHAVIOR_CHASE_MARIO = 0,
+		BEHAVIOR_FLEE_MARIO  = 1,
+		BEHAVIOR_STATIONARY  = 2,
+	};
+
+	TMushroom1up(int behavior_type, const char* name = "１ＵＰキノコ");
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
@@ -15,14 +21,23 @@ public:
 	virtual void touchPlayer(THitActor*);
 
 public:
-	/* 0x138 */ s8 unk138;
-	/* 0x139 */ s8 unk139;
-	/* 0x13A */ s8 unk13A;
-	/* 0x13C */ int unk13C;
+	/* 0x138 */ s8 mHasLanded;
+	/* 0x139 */ s8 mBehaviorType;
+	/* 0x13A */ s8 mIsCollected;
+	/* 0x13C */ int mTimer;
 };
 
 class TJumpBase : public TMapObjBase {
 public:
+	enum SpringState {
+		STATE_SHRUNK    = 0,
+		STATE_SHRINKING = 1,
+		STATE_EXPANDING = 2,
+		STATE_EXPANDED  = 3,
+		STATE_BOUNCING  = 4,
+		STATE_THROWN    = 5,
+	};
+
 	TJumpBase(const char* name = "移動ジャンプ台");
 
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
@@ -33,8 +48,8 @@ public:
 	virtual void initMapObj();
 
 public:
-	/* 0x138 */ s8 unk138;
-	/* 0x13C */ u32 unk13C;
+	/* 0x138 */ s8 mSpringState;
+	/* 0x13C */ u32 mSpringStateTimer;
 };
 
 #endif

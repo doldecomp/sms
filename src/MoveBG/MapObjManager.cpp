@@ -332,11 +332,14 @@ static TMapObjBase* newUniqueObjByName(const char* name)
 	else if (strcmp(name, "fence_revolve_inner") == 0)
 		return new TRevolvingFenceInner;
 	else if (strcmp(name, "mushroom1up") == 0)
-		return new TMushroom1up(0, "１ＵＰキノコ");
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_CHASE_MARIO,
+		                        "１ＵＰキノコ");
 	else if (strcmp(name, "mushroom1upR") == 0)
-		return new TMushroom1up(1, "１ＵＰキノコ");
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_FLEE_MARIO,
+		                        "１ＵＰキノコ");
 	else if (strcmp(name, "mushroom1upX") == 0)
-		return new TMushroom1up(2, "１ＵＰキノコ");
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_STATIONARY,
+		                        "１ＵＰキノコ");
 	else if (strcmp(name, "no_data") == 0)
 		return new TMapObjBase("地形オブジェ基底");
 	else if (strcmp(name, "maregate") == 0)

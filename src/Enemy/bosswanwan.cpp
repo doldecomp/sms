@@ -369,11 +369,9 @@ TBWPicket::TBWPicket(TBossWanwan* owner, const char* name)
 
 	TIdxGroupObj* hitGroup
 	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
-	if (hitGroup != nullptr) {
-		hitGroup->getChildren().push_back(this);
-	}
+	hitGroup->getChildren().push_back(this);
 
-	offHitFilter(1);
+	offHitFilter(HIT_FILTER_NO_COLLISION);
 	mActor = mOwner->mMActorKeeper->createMActor("bwanwan_picket.bmd", 0);
 }
 
@@ -833,7 +831,7 @@ void TBossWanwan::init(TLiveManager* manager)
 
 	TGraphWeb* graph = gpConductor->getGraphByName("bwanwan");
 	graph->initGoalIndex(BW_BATH_POS);
-	unk124->unk0 = graph;
+	unk124->init(graph);
 
 	mSpine->initWith(&TNerveBWGraphWander::theNerve());
 
@@ -846,7 +844,7 @@ void TBossWanwan::init(TLiveManager* manager)
 	mLeash             = new TBWLeash(this, 15);
 	mPicket            = new TBWPicket(this);
 	mPicket->mPosition = BW_PICKET_START;
-	mIsNearMario       = 1;
+	mIsNearMario       = TRUE;
 	unk184             = 0;
 	goToRandomNextGraphNode();
 
@@ -867,20 +865,15 @@ void TBossWanwan::init(TLiveManager* manager)
 	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
 	for (int i = 0; i < 2; i++) {
 		hitGroup->getChildren().push_back(mHits[i]);
-		mHits[i]->offHitFilter(1);
+		mHits[i]->offHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
 	initAnmSound();
 	mScaledBodyRadius = 500.0f;
 
-	mMtxCalc          = new TBossWanwanMtxCalc(this);
-	J3DMtxCalc* calc  = mMtxCalc;
-	MActorAnmBck* bck = mMActor->getAnmBck();
+	mMtxCalc = new TBossWanwanMtxCalc(this);
 
-	if (bck != nullptr) {
-		bck->setCalc(mMtxCalc);
-		bck->setCalcType(MActorMtxCalcType_User);
-	}
+	mMActor->setBckMtxCalc(mMtxCalc);
 	mMActor->calc();
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
 	changeBck(4);
@@ -894,22 +887,15 @@ void TBossWanwan::init(TLiveManager* manager)
 		model->setSkinDeform(skinDeform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
 	}
 
-	mHitPoints         = getTBWParams()->mSLBWHitPointMax.get();
-	mPicketPullDelta.x = mPicketPullDelta.y = mPicketPullDelta.z = 0.0f;
+	mHitPoints = getTBWParams()->mSLBWHitPointMax.get();
+	mPicketPullDelta.zero();
 
 	mMapCollisionManager = new TMapCollisionManager(1, "/scene/bwanwan", this);
 	mMapCollisionManager->init("bwanwan_ofuro_col.col", 2, nullptr);
 
-	TMapCollisionManager* col = mMapCollisionManager;
-	Mtx mtx;
-	MsMtxSetTRS(mtx, mPosition.x, mPosition.y, mPosition.z, mRotation.x,
-	            mRotation.y, mRotation.z, mScaling.x, mScaling.y, mScaling.z);
-	TMapCollisionBase* base = col->getActiveCollision();
-	base->setUpMtx(mtx);
-
-	if (mMapCollisionManager->getActiveCollision() != nullptr) {
-		mMapCollisionManager->getActiveCollision()->remove();
-	}
+	mMapCollisionManager->setUpActiveCollisionTRS(mPosition, mRotation,
+	                                              mScaling);
+	mMapCollisionManager->removeActiveCollision();
 }
 
 void TBossWanwan::shakeCamera(int shakeType)

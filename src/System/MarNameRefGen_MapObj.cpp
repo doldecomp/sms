@@ -656,13 +656,13 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_MapObj(const char* name) const
 		return new TItemNozzle;
 
 	if (strcmp(name, "Mushroom1up") == 0)
-		return new TMushroom1up(0);
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_CHASE_MARIO);
 
 	if (strcmp(name, "Mushroom1upR") == 0)
-		return new TMushroom1up(1);
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_FLEE_MARIO);
 
 	if (strcmp(name, "Mushroom1upX") == 0)
-		return new TMushroom1up(2);
+		return new TMushroom1up(TMushroom1up::BEHAVIOR_STATIONARY);
 
 	if (strcmp(name, "EggYoshi") == 0)
 		return new TEggYoshi;

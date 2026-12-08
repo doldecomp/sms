@@ -128,7 +128,7 @@ void TMario::hitBarrel(THitActor* actor)
 void TMario::hitJumpBase(THitActor* actor)
 {
 	keepDistance(*actor, 0.0f);
-	if ((s8)((TJumpBase*)actor)->unk138 == 0)
+	if ((s8)((TJumpBase*)actor)->mSpringState == TJumpBase::STATE_SHRUNK)
 		wantToTakeActor(actor);
 }
 
