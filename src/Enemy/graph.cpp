@@ -112,7 +112,7 @@ void TSplineRail::getPosAndRot(f32 t, JGeometry::TVec3<f32>* out_pos,
 static TRailNode grDummyRail[3] = {
 	{ { 0, 0, 0 }, 1, TRailNode::FLAG_NONE, 0, 0, 0, 0, { 1 }, { 1.0f } },
 	{ { 0, 0, 0 }, 1, TRailNode::FLAG_NONE, 0, 0, 0, 0, { 0 }, { 1.0f } },
-	{ },
+	{},
 };
 
 TGraphWeb::TGraphWeb(TRailNode* param_1, const char* param_2, int param_3)

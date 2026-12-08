@@ -135,7 +135,7 @@ BOOL TRailMapObj::calcRecycle()
 		} else {
 			mRecycleState = RECYCLE_STATE_NORMAL;
 			mRecycleTimer = 180;
-			unk14C = 1;
+			unk14C        = 1;
 			return false;
 		}
 	case RECYCLE_STATE_DISAPPEARING:
@@ -165,11 +165,11 @@ BOOL TRailMapObj::calcRecycle()
 
 void TRailMapObj::resetPosition()
 {
-	mPosition = mInitialPosition;
-	mRotation = mInitialRotation;
+	mPosition     = mInitialPosition;
+	mRotation     = mInitialRotation;
 	mRecycleState = RECYCLE_STATE_NORMAL;
 	mRecycleTimer = 180;
-	unk14C    = 1;
+	unk14C        = 1;
 	unk138->setToNearest(mPosition);
 	readRailFlag();
 }
@@ -552,7 +552,7 @@ BOOL TWoodBlock::calcRecycle()
 		} else {
 			mRecycleState = RECYCLE_STATE_NORMAL;
 			mRecycleTimer = 180;
-			unk14C = 1;
+			unk14C        = 1;
 			return false;
 		}
 	case RECYCLE_STATE_DISAPPEARING:

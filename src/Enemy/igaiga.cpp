@@ -1122,7 +1122,7 @@ void TGorogoro::generateByGateKeeper(const JGeometry::TVec3<f32>& param_1,
 {
 	reset();
 
-	TGraphWeb* graph       = getTracer()->getGraph();
+	TGraphWeb* graph = getTracer()->getGraph();
 	int index = graph->findNearestNodeIndex(param_1, TRailNode::FLAG_ALL);
 	getTracer()->mCurrIdx  = index;
 	getTracer()->mPrevIdx  = index - 1;
