@@ -223,7 +223,8 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		break;
 
 	case MSSeqSync_InitTrackAutoMix: {
-		u16 uVar3 = JAIBasic::setParameterSeqSync(param_1, JAISeqSync_InitTrack);
+		u16 uVar3
+		    = JAIBasic::setParameterSeqSync(param_1, JAISeqSync_InitTrack);
 		param_1->setPanSwitchParent(JASystem::TTrack::MIX_MODE_SOURCE,
 		                            JASystem::MIX_PAN);
 		param_1->setPanSwitchParent(JASystem::TTrack::MIX_MODE_SOURCE,

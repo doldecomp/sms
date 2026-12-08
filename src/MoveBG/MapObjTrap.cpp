@@ -17,9 +17,9 @@
 #include <MSound/MSoundBGM.hpp>
 #include <Map/MapCollisionEntry.hpp>
 
-TLampTrapSpikeHit::TLampTrapSpikeHit(TLampTrapSpike* trap, const char* name)
+TLampTrapSpikeHit::TLampTrapSpikeHit(TLampTrapSpike* owner, const char* name)
     : THitActor(name)
-    , unk68(trap)
+    , mOwner(owner)
 {
 	initHitActor(ACTOR_TYPE_LAMPTRAPSPIKE, 3, HIT_CATEGORY_PLAYER, 500.0f,
 	             300.0f, 500.0f, 300.0f);
@@ -31,18 +31,20 @@ TLampTrapSpikeHit::TLampTrapSpikeHit(TLampTrapSpike* trap, const char* name)
 
 BOOL TLampTrapSpikeHit::receiveMessage(THitActor* sender, u32 message)
 {
-	return unk68->receiveMessage(sender, message);
+	return mOwner->receiveMessage(sender, message);
 }
 
 void TLampTrapSpikeHit::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	THitActor::perform(cue, graphics);
 	if (cue & CUE_MOVE) {
-		mPosition = unk68->mPosition;
+		mPosition = mOwner->mPosition;
 		mPosition.y += 2300.0f;
-		if (unk68->unk138 == 2 || unk68->unk138 == 0 || unk68->unk138 == 1) {
-			for (int i = 0; i < getColNum(); ++i)
-				if (getCollision(i)->isActorType(-0x7fffffff))
+		if (mOwner->getSpikeState() == TLampTrapSpike::STATE_RAISED
+		    || mOwner->getSpikeState() == TLampTrapSpike::STATE_RAISING
+		    || mOwner->getSpikeState() == TLampTrapSpike::STATE_LOWERING) {
+			for (int i = 0; i < mColCount; ++i)
+				if (mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
 					SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 		}
 	}
@@ -50,9 +52,9 @@ void TLampTrapSpikeHit::perform(u32 cue, JDrama::TGraphics* graphics)
 
 TLampTrapSpike::TLampTrapSpike(const char* name)
     : TMapObjBase(name)
-    , unk138(3)
-    , unk13C(0)
-    , unk140(nullptr)
+    , mSpikeState(STATE_LOWERED)
+    , mSpikeStateTimer(0)
+    , mHitObj(nullptr)
 {
 }
 
@@ -65,7 +67,7 @@ void TLampTrapSpike::initMapObj()
 void TLampTrapSpike::loadAfter()
 {
 	TMapObjBase::loadAfter();
-	unk140 = new TLampTrapSpikeHit(this, "トゲあたり");
+	mHitObj = new TLampTrapSpikeHit(this, "トゲあたり");
 }
 
 BOOL TLampTrapSpike::receiveMessage(THitActor* sender, u32 message)
@@ -75,114 +77,114 @@ BOOL TLampTrapSpike::receiveMessage(THitActor* sender, u32 message)
 
 void TLampTrapSpike::control()
 {
-	BOOL bVar1 = false;
-	int thing  = unk138;
+	BOOL canBurnMario = false;
+	int previousState = mSpikeState;
 
-	switch (thing) {
-	case 0: {
-		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_up");
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	switch (mSpikeState) {
+	case STATE_RAISING: {
+		J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_up");
+			ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(6.0f);
 			ctrl->setRate(SMSGetAnmFrameRate());
 		}
-		if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-			unk13C = 0;
-			unk138 = 2;
+		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_RAISED;
 		}
 		if (ctrl->getFrame() > ctrl->getEnd() * 0.5f)
-			bVar1 = true;
+			canBurnMario = true;
 	} break;
 
-	case 1: {
-		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_down");
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_LOWERING: {
+		J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_down");
+			ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(0.0f);
 			ctrl->setRate(SMSGetAnmFrameRate() * 0.8f);
 		}
-		if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-			unk13C = 0;
-			unk138 = 3;
+		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_LOWERED;
 		}
 		if (ctrl->getFrame() > ctrl->getEnd() * 0.5f)
-			bVar1 = true;
+			canBurnMario = true;
 	} break;
 
-	case 2:
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_up");
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_RAISED:
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_up");
+			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(ctrl->getEnd());
 			ctrl->setRate(0.0f);
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCT_SET,
 			                                &mPosition, 0, nullptr, 0, 4);
 		}
-		if (unk13C >= 360) {
-			unk13C = 0;
-			unk138 = 1;
+		if (mSpikeStateTimer >= 360) {
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_LOWERING;
 		}
-		bVar1 = true;
+		canBurnMario = true;
 		break;
 
-	case 3:
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_down");
-			if (J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK)) {
+	case STATE_LOWERED:
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_down");
+			if (J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK)) {
 				ctrl->setFrame(ctrl->getEnd());
 				ctrl->setRate(0.0f);
 			}
 		}
-		if (unk13C >= 120) {
-			unk13C = 0;
-			unk138 = 4;
+		if (mSpikeStateTimer >= 120) {
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_PREPARING_TO_RAISE;
 		}
-		bVar1 = false;
+		canBurnMario = false;
 		break;
 
-	case 4: {
-		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_up");
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_PREPARING_TO_RAISE: {
+		J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_up");
+			ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(0.0f);
 			ctrl->setRate(SMSGetAnmFrameRate() * 0.1f);
 		}
 		if (ctrl->checkPass(6.0f))
 			ctrl->setRate(0.0f);
-		if (unk13C >= 240) {
-			unk13C = 0;
-			unk138 = 0;
+		if (mSpikeStateTimer >= 240) {
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_RAISING;
 		}
 	} break;
 
 	default:
-	case 5:
-		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-		if (unk13C == 0) {
-			mMActor->setBck("lamptrapspike_up");
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	case STATE_REVERSING_PREPARATION:
+		J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+		if (mSpikeStateTimer == 0) {
+			getMActor()->setBck("lamptrapspike_up");
+			ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(6.0f);
 			ctrl->setRate(-SMSGetAnmFrameRate());
 		}
 		if (ctrl->checkPass(0.0f)) {
-			unk13C = 0;
-			unk138 = 0;
+			mSpikeStateTimer = 0;
+			mSpikeState      = STATE_RAISING;
 		}
 		break;
 	}
 
-	if (unk138 == thing) {
-		++unk13C;
-		if (unk13C == 0)
-			unk13C = 1;
+	if (mSpikeState == previousState) {
+		++mSpikeStateTimer;
+		if (mSpikeStateTimer == 0)
+			mSpikeStateTimer = 1;
 	}
 
 	TMapObjBase::control();
 	const TBGCheckData* plane = SMS_GetMarioGrPlane();
-	if (bVar1 && plane && plane->getActor() == this
+	if (canBurnMario && plane && plane->getActor() == this
 	    && SMS_IsMarioTouchGround4cm())
 		SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
 }
@@ -190,12 +192,12 @@ void TLampTrapSpike::control()
 void TLampTrapSpike::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TMapObjBase::perform(cue, graphics);
-	unk140->perform(cue, graphics);
+	mHitObj->perform(cue, graphics);
 }
 
-TLampTrapIronHit::TLampTrapIronHit(TLampTrapIron* trap, const char* name)
+TLampTrapIronHit::TLampTrapIronHit(TLampTrapIron* owner, const char* name)
     : THitActor(name)
-    , unk68(trap)
+    , mOwner(owner)
 {
 	initHitActor(ACTOR_TYPE_LAMPTRAPIRON, 3, HIT_CATEGORY_PLAYER, 500.0f,
 	             300.0f, 500.0f, 300.0f);
@@ -207,18 +209,18 @@ TLampTrapIronHit::TLampTrapIronHit(TLampTrapIron* trap, const char* name)
 
 BOOL TLampTrapIronHit::receiveMessage(THitActor* sender, u32 message)
 {
-	return unk68->receiveMessage(sender, message);
+	return mOwner->receiveMessage(sender, message);
 }
 
 void TLampTrapIronHit::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	THitActor::perform(cue, graphics);
 	if (cue & CUE_MOVE) {
-		mPosition = unk68->mPosition;
+		mPosition = mOwner->mPosition;
 		mPosition.y += 2300.0f;
-		if (unk68->unk13C > 0)
-			for (int i = 0; i < getColNum(); ++i)
-				if (getCollision(i)->isActorType(-0x7fffffff))
+		if (mOwner->getHitPoints() > 0)
+			for (int i = 0; i < mColCount; ++i)
+				if (mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
 					SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
 	}
 }
@@ -228,9 +230,9 @@ u32 TLampTrapIron::mFireTimerMax = 1200;
 
 TLampTrapIron::TLampTrapIron(const char* name)
     : TMapObjBase(name)
-    , unk138(nullptr)
-    , unk13C(0)
-    , unk140(0)
+    , mHitObj(nullptr)
+    , mHitPoints(0)
+    , mCooldownTimer(0)
 {
 }
 
@@ -238,23 +240,23 @@ void TLampTrapIron::initMapObj()
 {
 	TMapObjBase::initMapObj();
 	onHitFilter(HIT_FILTER_NO_COLLISION);
-	unk140 = 0;
-	unk13C = mHitPointMax;
+	mCooldownTimer = 0;
+	mHitPoints     = mHitPointMax;
 }
 
 void TLampTrapIron::loadAfter()
 {
 	TMapObjBase::loadAfter();
-	unk138 = new TLampTrapIronHit(this, "鉄板あたり");
+	mHitObj = new TLampTrapIronHit(this, "鉄板あたり");
 }
 
 BOOL TLampTrapIron::receiveMessage(THitActor* sender, u32 message)
 {
 	if (sender->isActorType(ACTOR_TYPE_WATER)) {
-		if (unk13C > 0) {
-			--unk13C;
-			if (unk13C == 0) {
-				unk140 = mFireTimerMax;
+		if (mHitPoints > 0) {
+			--mHitPoints;
+			if (mHitPoints == 0) {
+				mCooldownTimer = mFireTimerMax;
 				gpMarioParticleManager->emitAndBindToMtxPtr(
 				    100, getModel()->getBaseTRMtx(), 0, this);
 			}
@@ -268,27 +270,25 @@ BOOL TLampTrapIron::receiveMessage(THitActor* sender, u32 message)
 void TLampTrapIron::control()
 {
 	TMapObjBase::control();
-	if (unk140 <= 0) {
+	if (mCooldownTimer <= 0) {
 		const TBGCheckData* plane = SMS_GetMarioGrPlane();
 		if (plane && plane->getActor() == this && SMS_IsMarioTouchGround4cm())
 			SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
 	} else {
-		--unk140;
-		if (unk140 == 0)
-			unk13C = mHitPointMax;
+		--mCooldownTimer;
+		if (mCooldownTimer == 0)
+			mHitPoints = mHitPointMax;
 	}
 }
 
 void TLampTrapIron::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TMapObjBase::perform(cue, graphics);
-	unk138->perform(cue, graphics);
-	if ((cue & CUE_CALC_ANIM) && unk13C > 0) {
+	mHitObj->perform(cue, graphics);
+	if ((cue & CUE_CALC_ANIM) && mHitPoints > 0) {
 		gpMarioParticleManager->emit(PARTICLE_MS_TEPPANFIRE_B, &mPosition, 3,
 		                             this);
 		gpMarioParticleManager->emit(PARTICLE_MS_TEPPANFIRE_A, &mPosition, 1,
 		                             this);
 	}
 }
-
-static void dummy2(f32* f) { *f = 0.0f; }

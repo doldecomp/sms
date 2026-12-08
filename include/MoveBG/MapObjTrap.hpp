@@ -7,13 +7,13 @@ class TLampTrapSpike;
 
 class TLampTrapSpikeHit : public THitActor {
 public:
-	TLampTrapSpikeHit(TLampTrapSpike*, const char*);
+	TLampTrapSpikeHit(TLampTrapSpike* owner, const char* name);
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 
 private:
-	/* 0x68 */ TLampTrapSpike* unk68;
+	/* 0x68 */ TLampTrapSpike* mOwner;
 };
 
 class TLampTrapSpike : public TMapObjBase {
@@ -26,23 +26,34 @@ public:
 	virtual void control();
 	virtual void initMapObj();
 
+	enum SpikeState {
+		STATE_RAISING               = 0,
+		STATE_LOWERING              = 1,
+		STATE_RAISED                = 2,
+		STATE_LOWERED               = 3,
+		STATE_PREPARING_TO_RAISE    = 4,
+		STATE_REVERSING_PREPARATION = 5,
+	};
+
+	int getSpikeState() const { return mSpikeState; }
+
 public:
-	/* 0x138 */ int unk138;
-	/* 0x13C */ int unk13C;
-	/* 0x140 */ TLampTrapSpikeHit* unk140;
+	/* 0x138 */ int mSpikeState;
+	/* 0x13C */ int mSpikeStateTimer;
+	/* 0x140 */ TLampTrapSpikeHit* mHitObj;
 };
 
 class TLampTrapIron;
 
 class TLampTrapIronHit : public THitActor {
 public:
-	TLampTrapIronHit(TLampTrapIron*, const char*);
+	TLampTrapIronHit(TLampTrapIron* owner, const char* name);
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 
 private:
-	/* 0x68 */ TLampTrapIron* unk68;
+	/* 0x68 */ TLampTrapIron* mOwner;
 };
 
 class TLampTrapIron : public TMapObjBase {
@@ -58,10 +69,12 @@ public:
 	static u32 mHitPointMax;
 	static u32 mFireTimerMax;
 
+	int getHitPoints() const { return mHitPoints; }
+
 public:
-	/* 0x138 */ TLampTrapIronHit* unk138;
-	/* 0x13C */ int unk13C;
-	/* 0x140 */ int unk140;
+	/* 0x138 */ TLampTrapIronHit* mHitObj;
+	/* 0x13C */ int mHitPoints;
+	/* 0x140 */ int mCooldownTimer;
 };
 
 #endif
