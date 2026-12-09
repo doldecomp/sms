@@ -454,35 +454,6 @@ void TYoshi::ride()
 	SMSGetMarDirector()->fireRideYoshi(this);
 }
 
-#if defined(VERSION_GMSJ01)
-void TYoshi::getOff(bool param_1)
-{
-	if (mState != STATE_MOUNTED)
-		return;
-
-	unk2C  = 0.0f;
-	mState = STATE_UNMOUNTED;
-	unk2   = unk4;
-
-	if (param_1 == true) {
-		changeAnimation(1);
-
-		SMSGetMSound()->startSoundActor(MSD_SE_YV_DAMAGE, &mTranslation, 0,
-		                                nullptr, 0, 4);
-
-		SMSRumbleMgr->start(0x15, 0x14, (f32*)nullptr);
-	} else {
-		changeAnimation(0x17);
-
-		SMSGetMSound()->startSoundActor(MSD_SE_YV_PURU_PURU, &mTranslation, 0,
-		                                nullptr, 0, 4);
-	}
-
-	SMS_RideMoveCalcLocalPos(unk94, mTranslation);
-	SMSGetMSound()->unk88 = 1;
-	MSBgm::setStageBgmYoshiPercussion(false);
-}
-#else
 void TYoshi::getOff(bool param_1)
 {
 	if (mState == STATE_MOUNTED) {
@@ -508,9 +479,10 @@ void TYoshi::getOff(bool param_1)
 		SMSGetMSound()->unk88 = 1;
 		MSBgm::setStageBgmYoshiPercussion(false);
 	}
+#if !defined(VERSION_GMSJ01)
 	mTongue->mState = 0;
-}
 #endif
+}
 
 BOOL TYoshi::thinkJumpEnd(u16 cur_idx, u16* new_idx)
 {
