@@ -471,7 +471,7 @@ bool TBossHanachanPartsHead::setAnm_(EnumBossHanachanAnmKind anm,
                                      EnumBossHanachanStopMotionBlendOnOff blend)
 {
 	static const int sHeadBckIndex[] = { 36, 32, 29, 31, 20, 30, 28, 22, 23,
-	                                     24, 25, 26, 27, 28, 33, 21, 34, 35 };
+		                                 24, 25, 26, 27, 28, 33, 21, 34, 35 };
 	static const int sHeadBtpIndex[]
 	    = { 0, 0, 1, 2, 1, 2, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 1 };
 	static const int sHeadBtkIndex[]

@@ -202,8 +202,8 @@ static const char* koopajr_bastable[] = {
 };
 static const char* koopajrsubmarine_bastable[] = { nullptr };
 static const char* TKoopaJr_jointNameTable[]   = {
-	"KoopaJr_null",  "killer_null00", "killer_null03",
-	"killer_null01", "killer_null04",
+    "KoopaJr_null",  "killer_null00", "killer_null03",
+    "killer_null01", "killer_null04",
 };
 static int TKoopaJr_jointIndexTable[5];
 

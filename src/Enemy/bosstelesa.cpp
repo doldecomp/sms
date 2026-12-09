@@ -2395,7 +2395,7 @@ DEFINE_NERVE(TNerveBossTelesaPrepareSlot, TLiveActor)
 				u8 maxHp = boss->getMaxHitPoints();
 				u8 alpha = TBossTelesa::mNormalAlpha
 				           + (maxHp - boss->getHitPoints()) * 30;
-				alpha    = MsClamp<u8>(alpha, 0, 0xFE);
+				alpha = MsClamp<u8>(alpha, 0, 0xFE);
 
 				boss->unk34C.a = alpha;
 
@@ -2455,7 +2455,7 @@ DEFINE_NERVE(TNerveBossTelesaFreeze, TLiveActor)
 			u8 maxHp = boss->getMaxHitPoints();
 			u8 alpha = TBossTelesa::mNormalAlpha
 			           + (maxHp - boss->getHitPoints()) * 30;
-			alpha    = MsClamp<u8>(alpha, 0, 0xFE);
+			alpha = MsClamp<u8>(alpha, 0, 0xFE);
 
 			boss->unk34C.a = alpha;
 			return TRUE;

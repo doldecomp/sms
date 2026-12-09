@@ -1043,7 +1043,7 @@ BOOL TBossWanwan::isHeadPulled()
 {
 	return mPicketPullDelta.squared() < getTBWParams()->mSLPullLimit.get()
 	           ? FALSE
-			   : TRUE;
+	           : TRUE;
 }
 
 void TBossWanwan::calcRootMatrix()
@@ -1508,7 +1508,7 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 
 	boss->unk16C = 0;
 	f32 hpRatio  = (f32)boss->mHitPoints
-	               / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
+	              / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
 
 	if (boss->mPicket->isTaken()) {
 		f32 marioYaw = (f32)gpMarioOriginal->mIntendedYaw * (180.0f / 32768.0f);
