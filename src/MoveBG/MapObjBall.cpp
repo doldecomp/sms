@@ -720,6 +720,12 @@ void TResetFruit::thrown()
 
 void TResetFruit::hold(TTakeActor* actor)
 {
+#if !defined(VERSION_GMSJ01)
+	if (getVelocity().length() > 10.0f) {
+		return;
+	}
+#endif
+
 	TMapObjBall::hold(actor);
 	mVelocity.zero();
 	onLiveFlag(LIVE_FLAG_NO_BIND);
