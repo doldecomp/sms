@@ -1121,7 +1121,13 @@ const char** TBossPakkun::getBasNameTable() const
 void TBossPakkun::setGroundCollision()
 {
 	const TNerveBase<TLiveActor>* dieNerve = &TNerveBPDie::theNerve();
+#if defined(VERSION_GMSJ01)
 	if (!mSpine->isNerve(dieNerve) && mMapCollisionManager != nullptr) {
+#else
+	if (!mSpine->isNerve(dieNerve)
+	    && !mSpine->isNerve(&TNerveBPTumbleOut::theNerve())
+	    && mMapCollisionManager != nullptr) {
+#endif
 		TPosition3f collisionMtx;
 		collisionMtx.set(getModel()->getAnmMtx(2));
 		mMapCollisionManager->moveActiveCollisionMtx(collisionMtx);
