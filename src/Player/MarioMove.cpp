@@ -1764,6 +1764,9 @@ void TMario::checkPlayerAction(JDrama::TGraphics* graphics)
 
 void TMario::stateMachine()
 {
+#if !defined(VERSION_GMSJ01)
+	int count = 0;
+#endif
 	int result = 1;
 	while (result != 0) {
 		switch (mStatus & MARIO_STATUS_TYPE_MASK) {
@@ -1789,6 +1792,10 @@ void TMario::stateMachine()
 			result = actnMain();
 			break;
 		}
+#if !defined(VERSION_GMSJ01)
+		if (++count > 10)
+			break;
+#endif
 	}
 }
 
