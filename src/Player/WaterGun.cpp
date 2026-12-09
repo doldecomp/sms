@@ -504,6 +504,9 @@ void TNozzleTrigger::init()
 
 void TNozzleTrigger::movement(const TMarioControllerWork& controllerWork)
 {
+#if !defined(VERSION_GMSJ01)
+	f32 prevPressure = mInsidePressure;
+#endif
 	if (mFludd->getCurrentWater() <= 0) {
 		mSprayState     = TNozzleTrigger::SPRAY_STATE_INACTIVE;
 		mSprayTimer     = 0;
@@ -555,6 +558,7 @@ void TNozzleTrigger::movement(const TMarioControllerWork& controllerWork)
 				SMSRumbleMgr->start(20, mFludd->getMario()->getUnk564(),
 				                    (f32*)nullptr);
 		}
+#if defined(VERSION_GMSJ01)
 		if (mRumbleOnCharge != true
 		    && mSprayState == TNozzleTrigger::SPRAY_STATE_INACTIVE
 		    && controllerWork.mAnalogR > 0.0f) {
@@ -562,11 +566,20 @@ void TNozzleTrigger::movement(const TMarioControllerWork& controllerWork)
 			                                &mFludd->getEmitPos(0), 0, nullptr,
 			                                0, 4);
 		}
+#endif
 	}
 	mInsidePressure -= mInsidePressureDec.get();
 	if (mInsidePressure < 0.0f) {
 		mInsidePressure = 0.0f;
 	}
+#if !defined(VERSION_GMSJ01)
+	if (canSpray == true && mRumbleOnCharge != true
+	    && mSprayState == TNozzleTrigger::SPRAY_STATE_INACTIVE
+	    && controllerWork.mAnalogR > 0.0f && prevPressure < mInsidePressure) {
+		SMSGetMSound()->startSoundActor(
+		    MSD_SE_SY_NEWP_AIR_TAME, &mFludd->getEmitPos(0), 0, nullptr, 0, 4);
+	}
+#endif
 
 	if (mInsidePressure > mInsidePressureMax.get()) {
 		mInsidePressure = mInsidePressureMax.get();
