@@ -332,7 +332,7 @@ void TModelWaterManager::touchingExec(int i)
 
 // TODO: contents of this inline are a wild guess
 void TModelWaterManager::splashWall(int i)
-{	
+{
 	mParticleLifetimeSOA[i] -= getPlaneVanishSpeed(unk2914[i]);
 
 	gpPollution->clean(
