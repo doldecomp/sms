@@ -18,6 +18,7 @@
 #include <MarioUtil/DrawUtil.hpp>
 #include <MarioUtil/MathUtil.hpp>
 #include <MarioUtil/EffectUtil.hpp>
+#include <MarioUtil/RandomUtil.hpp>
 #include <JSystem/JDrama/JDRNameRefGen.hpp>
 #include <JSystem/JUtility/JUTTexture.hpp>
 #include <JSystem/J3D/J3DGraphLoader/J3DModelLoader.hpp>
@@ -250,7 +251,6 @@ bool TModelWaterManager::askHitWaterParticleOnGround(
 	return false;
 }
 
-static inline f32 MsRandF() { return rand() * (1.f / (RAND_MAX + 1)); }
 static inline f32 rand11() { return ((rand() & 0xff) - 128) / 128.0f; }
 
 void TModelWaterManager::makeEmit(const TWaterEmitInfo& param_1)
@@ -262,9 +262,9 @@ void TModelWaterManager::makeEmit(const TWaterEmitInfo& param_1)
 
 	{
 		JGeometry::TVec3<f32> local_3c(0.0f, 0.0f, 0.0f);
-		local_3c.x = rand11();
-		local_3c.y = rand11();
-		local_3c.z = rand11();
+		local_3c.x = (1.0f / 128.0f) * ((rand() & 0xff) - 128);
+		local_3c.y = (1.0f / 128.0f) * ((rand() & 0xff) - 128);
+		local_3c.z = (1.0f / 128.0f) * ((rand() & 0xff) - 128);
 
 		VECScale(&local_3c, &local_3c, param_1.mDirTremble.get());
 		VECAdd(param_1.mDir.get(), &local_3c, &local_3c);
@@ -310,25 +310,29 @@ u8 TModelWaterManager::emitRequest(const TWaterEmitInfo& param_1)
 void TModelWaterManager::splashSound(const JGeometry::TVec3<f32>& pos,
                                      f32 volume) const
 {
-	// TODO: is this the splash sound or some other sound?
 	SMSGetMSound()->startSoundSet(MSD_SE_WT_GND, &pos, 0, volume, 0.0f, 0, 4);
 }
 
-// TODO: contents of this inline are a wild guess
 void TModelWaterManager::splashGround(int i)
 {
+	if (MsRandF() < unk5D88[9])
+		gpSplashManager->newSplash(mParticlePositionSOA[i], 5.0f);
+	splashSound(mParticlePositionSOA[i], mParticleSizeSOA[i]);
+}
+
+void TModelWaterManager::touchingExec(int i)
+{
 	mParticleLifetimeSOA[i] -= getPlaneVanishSpeed(unk2914[i]);
+
 	gpPollution->clean(
 	    mParticlePositionSOA[i].x, mParticlePositionSOA[i].y,
 	    mParticlePositionSOA[i].z,
-	    mWaterParticleTypes[mParticleTypeSOA[i]]->mCleanSize.get() * 10.0f);
+	    mWaterParticleTypes[mParticleTypeSOA[i]]->mCleanSize.get() * 32.0f);
 }
-
-void TModelWaterManager::touchingExec(int i) { }
 
 // TODO: contents of this inline are a wild guess
 void TModelWaterManager::splashWall(int i)
-{
+{	
 	mParticleLifetimeSOA[i] -= getPlaneVanishSpeed(unk2914[i]);
 
 	gpPollution->clean(
@@ -462,9 +466,7 @@ void TModelWaterManager::move()
 		case 1:
 			mParticleVelocitySOA[i].y += getWPGravity(i);
 
-			mParticlePositionSOA[i].x += mParticleVelocitySOA[i].x;
-			mParticlePositionSOA[i].y += mParticleVelocitySOA[i].y;
-			mParticlePositionSOA[i].z += mParticleVelocitySOA[i].z;
+			mParticlePositionSOA[i] += mParticleVelocitySOA[i];
 			break;
 
 		case 2: {
@@ -476,9 +478,7 @@ void TModelWaterManager::move()
 			    = mParticleVelocitySOA[i].z * getPlaneFriction(unk2914[i])
 			      + unk2914[i]->getNormal().z;
 
-			mParticlePositionSOA[i].x += mParticleVelocitySOA[i].x;
-			mParticlePositionSOA[i].y += mParticleVelocitySOA[i].y;
-			mParticlePositionSOA[i].z += mParticleVelocitySOA[i].z;
+			mParticlePositionSOA[i] += mParticleVelocitySOA[i];
 			break;
 		}
 
@@ -529,11 +529,7 @@ void TModelWaterManager::move()
 				}
 
 				if (getFlagBottom4Bits(i) == 1) {
-					if (MsRandF() < unk5D88[9])
-						gpSplashManager->newSplash(mParticlePositionSOA[i],
-						                           5.0f);
-
-					splashSound(mParticlePositionSOA[i], mParticleSizeSOA[i]);
+					splashGround(i);
 
 					mParticleSizeSOA[i]
 					    *= mWaterParticleTypes[mParticleTypeSOA[i]]
@@ -552,11 +548,12 @@ void TModelWaterManager::move()
 					}
 				}
 
-				unk2914[i] = local_248;
-				if (local_248->mActor != nullptr) {
+				unk2914[i]                = local_248;
+				const TBGCheckData* plane = local_248;
+				if (plane->getActor() != nullptr) {
 					mStaticHitActor.mPosition = mParticlePositionSOA[i];
 					mStaticHitActor.unk68     = i;
-					THitActor* hit            = (THitActor*)local_248->mActor;
+					THitActor* hit            = (THitActor*)plane->getActor();
 					if (hit->receiveMessage(&mStaticHitActor,
 					                        HIT_MESSAGE_SPRAYED_BY_WATER))
 						mParticleLifetimeSOA[i] = 0.0f;
@@ -574,7 +571,7 @@ void TModelWaterManager::move()
 		           TBGWallCheckRecord::IGNORE_WATER_THROUGH);
 
 		if (gpMap->isTouchedWallsAndMoveXZ(&wcheck)) {
-			const TBGCheckData* r27 = wcheck.mResultWalls[0];
+			const TBGCheckData* r27 = wcheck.getResultWall(0);
 
 			if (getFlagBottom4Bits(i) == 2) {
 				mParticleLifetimeSOA[i] = 0.0f;
@@ -589,26 +586,23 @@ void TModelWaterManager::move()
 				mParticleLifetimeSOA[i] = 0.0f;
 				continue;
 			}
-			if (r27->mActor != nullptr) {
+			if (r27->getActor() != nullptr) {
 				mStaticHitActor.mPosition = mParticlePositionSOA[i];
 				mStaticHitActor.unk68     = i;
-				THitActor* hit            = (THitActor*)r27->mActor;
+				THitActor* hit            = (THitActor*)r27->getActor();
 				hit->receiveMessage(&mStaticHitActor,
 				                    HIT_MESSAGE_SPRAYED_BY_WATER);
 			}
 
-			JGeometry::TVec3<f32> local_194 = r27->getNormal();
-			local_194.scale(r27->mPlaneDistance
-			                + mParticlePositionSOA[i].dot(r27->getNormal()));
-
-			mParticlePositionSOA[i] -= local_194;
+			mParticlePositionSOA[i]
+			    -= r27->getNormal()
+			       * (r27->getPlaneDistance()
+			          + mParticlePositionSOA[i].dot(r27->getNormal()));
 
 			if (getFlagBottom4Bits(i) == 1) {
-				JGeometry::TVec3<f32> local_1d4 = r27->getNormal();
-				local_1d4.scale(mParticleSizeSOA[i]);
-
-				JGeometry::TVec3<f32> local_1A4 = mParticlePositionSOA[i];
-				local_1A4 += local_1d4;
+				JGeometry::TVec3<f32> local_1A4
+				    = mParticlePositionSOA[i]
+				      + r27->getNormal() * mParticleSizeSOA[i];
 				if (MsRandF() < unk5D88[10])
 					gpSplashManager->newSplash(local_1A4, 5.0f);
 
@@ -631,10 +625,11 @@ void TModelWaterManager::move()
 				    mParticlePositionSOA[i].x, mParticlePositionSOA[i].y,
 				    mParticlePositionSOA[i].z, &local_b4);
 				if (local_b4) {
-					if (local_b4->mActor != nullptr) {
+					const TBGCheckData* plane = local_b4;
+					if (plane->getActor() != nullptr) {
 						mStaticHitActor.mPosition = mParticlePositionSOA[i];
 						mStaticHitActor.unk68     = i;
-						THitActor* hit = (THitActor*)local_b4->mActor;
+						THitActor* hit = (THitActor*)plane->getActor();
 						hit->receiveMessage(&mStaticHitActor,
 						                    HIT_MESSAGE_SPRAYED_BY_WATER);
 					}
@@ -672,7 +667,7 @@ void TModelWaterManager::move()
 			                              &mParticlePositionSOA[i], 0, 0.0f, 0,
 			                              0, 4);
 
-			splashGround(i); // TODO: probably wrong inline
+			touchingExec(i);
 
 			if (unk5D60 & 0x40) {
 				if (r20 < 0) {
@@ -699,7 +694,7 @@ void TModelWaterManager::move()
 			if (mParticleLifetimeSOA[i] > unk5D6C)
 				mParticleLifetimeSOA[i] = unk5D6C;
 
-			splashWall(i); // TODO: probably wrong inline
+			touchingExec(i);
 
 			if (unk5D60 & 0x40) {
 				if (r26 < 0) {
@@ -777,7 +772,7 @@ void TModelWaterManager::calcDrawVtx(MtxPtr viewMtx)
 
 		if (mParticleLifetimeSOA[i]
 		    < mWaterParticleTypes[mParticleTypeSOA[i]]->mAlive.get()
-		          - unk5D88[7]) {
+		          * unk5D88[7]) {
 			JGeometry::TVec3<f32> viewPos;
 			MTXMultVec(viewMtx, &mParticlePositionSOA[i], &viewPos);
 
@@ -788,8 +783,8 @@ void TModelWaterManager::calcDrawVtx(MtxPtr viewMtx)
 				viewVel *= mWaterParticleTypes[mParticleTypeSOA[i]]
 				               ->mExtension.get();
 
-				f32 lenSq = viewVel.x * viewVel.x + viewVel.y * viewVel.y;
 				f32 size  = 1.414f * (0.5f * mParticleSizeSOA[i]);
+				f32 lenSq = viewVel.x * viewVel.x + viewVel.y * viewVel.y;
 
 				JGeometry::TVec3<f32> vtx[4];
 
@@ -846,24 +841,30 @@ void TModelWaterManager::calcVMMtxGround(MtxPtr param_1, f32 param_2,
                                          const JGeometry::TVec3<f32>& param_4,
                                          MtxPtr param_5)
 {
-	f32 sx    = param_2 * param_4.x;
-	f32 sy    = param_2 * param_4.y;
-	f32 ty    = param_4.y * 2.0f + param_3.y;
-	f32 negSx = -sx;
+	f32 sx = param_2 * param_4.x;
+	f32 sz;
+	f32 ty;
+	f32 tx;
+	f32 a;
+	f32 b;
+	f32 c;
+	f32 d;
+	f32 sy = param_2 * param_4.y;
+	f32 tz;
 
-	f32 tx    = param_4.x * 2.0f + param_3.x;
-	f32 sz    = param_2 * param_4.z;
-	f32 tz    = param_4.z * 2.0f + param_3.z;
-	f32 negSz = -sz;
+	ty = param_4.y * 2.0f + param_3.y;
+	tx = param_4.x * 2.0f + param_3.x;
+	sz = param_2 * param_4.z;
+	tz = param_4.z * 2.0f + param_3.z;
 
 	for (int i = 0; i < 3; ++i) {
-		f32 b         = param_1[i][1];
-		f32 c         = param_1[i][2];
-		f32 a         = param_1[i][0];
-		f32 d         = param_1[i][3];
-		param_5[i][0] = a * sy + b * negSx;
+		b             = param_1[i][1];
+		c             = param_1[i][2];
+		a             = param_1[i][0];
+		d             = param_1[i][3];
+		param_5[i][0] = a * sy + b * -sx;
 		param_5[i][1] = a * sx + b * sy + c * sz;
-		param_5[i][2] = b * negSz + c * sy;
+		param_5[i][2] = b * -sz + c * sy;
 		param_5[i][3] = a * tx + b * ty + c * tz + d;
 	}
 }
@@ -873,19 +874,20 @@ void TModelWaterManager::calcVMMtxWall(MtxPtr param_1, f32 scale,
                                        const JGeometry::TVec3<f32>& param_4,
                                        MtxPtr param_5)
 {
-	f32 sx    = scale * param_4.x;
-	f32 sz    = scale * param_4.z;
-	f32 by    = param_3.y;
-	f32 negSx = -sx;
-	f32 tx    = param_4.x * 2.0f + param_3.x;
-	f32 tz    = param_4.z * 2.0f + param_3.z;
+	f32 sx = scale * param_4.x;
+	f32 by = param_3.y;
+	f32 a;
+	f32 c;
+	f32 sz = scale * param_4.z;
+	f32 tx = param_4.x * 2.0f + param_3.x;
+	f32 tz = param_4.z * 2.0f + param_3.z;
 
 	for (int i = 0; i < 3; ++i) {
 		f32 b         = param_1[i][1];
-		f32 c         = param_1[i][2];
-		f32 a         = param_1[i][0];
+		c             = param_1[i][2];
+		a             = param_1[i][0];
 		f32 d         = param_1[i][3];
-		param_5[i][0] = a * sz + c * negSx;
+		param_5[i][0] = a * sz + c * -sx;
 		param_5[i][1] = b * scale;
 		param_5[i][2] = a * sx + c * sz;
 		param_5[i][3] = a * tx + b * by + c * tz + d;
@@ -1245,7 +1247,7 @@ void TModelWaterManager::drawMirror(MtxPtr param_1)
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
 	Mtx afStack_ec;
 	MTXIdentity(afStack_ec);
-	gpMirrorModelManager->mMirrorCamera->drawSetting(afStack_ec);
+	gpMirrorModelManager->getMirrorCamera()->drawSetting(afStack_ec);
 	GXSetCullMode(GX_CULL_NONE);
 	GXSetCurrentMtx(GX_PNMTX0);
 	GXLoadPosMtxImm(param_1, GX_PNMTX0);
@@ -1755,9 +1757,8 @@ void TModelWaterManager::drawShineShadowVolume(MtxPtr param_1)
 		GXSetArray(GX_VA_POS, sphere_pos_t, 6);
 		int iVar5 = 0;
 		do {
-			local_c8[0][0] = iVar5 * f30 + f31;
-			local_c8[1][1] = iVar5 * f30 + f31;
-			local_c8[2][2] = iVar5 * f30 + f31;
+			local_c8[0][0] = local_c8[1][1] = local_c8[2][2]
+			    = iVar5 * f30 + f31;
 
 			Mtx afStack_98;
 			MTXConcat(param_1, local_c8, afStack_98);
