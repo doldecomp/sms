@@ -769,9 +769,19 @@ void MSound::stopAllSeInCategory(u8 param_1, u32 param_2) { }
 void MSound::setCategoryAllVolume(u8 category, f32 volume, u32 param_3,
                                   u8 param_4)
 {
+#if defined(VERSION_GMSJ01)
 	for (JAISound* sound         = mData->getLinkBuffer(category)->mUsedHead;
 	     sound != nullptr; sound = sound->getNextSound())
 		sound->setVolume(volume, param_3, param_4);
+#else
+	JAISound* sound = mData->getLinkBuffer(category)->mUsedHead;
+	for (u32 i = 0; sound != nullptr; ++i) {
+		if (i >= 100)
+			break;
+		sound->setVolume(volume, param_3, param_4);
+		sound = sound->getNextSound();
+	}
+#endif
 }
 
 void MSound::fadeOutAllSound(u32 fadeout)
