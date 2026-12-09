@@ -640,6 +640,9 @@ void TPopo::kill()
 {
 	releaseNozzle();
 	TSmallEnemy::kill();
+#if !defined(VERSION_GMSJ01)
+	unk23C->kill();
+#endif
 }
 
 void TPopo::forceKill()
