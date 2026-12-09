@@ -706,7 +706,8 @@ void MSound::talkModeIn(bool param_1)
 	}
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0 && (0x44 >> cat) & 1)
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
+		    && (0x44 >> cat) & 1)
 			getMSound()->setSeCategoryVolume(cat, 0);
 
 	MSBgm::setAllTracksVolume(0.6f, 30);
