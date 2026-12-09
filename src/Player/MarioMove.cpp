@@ -1894,7 +1894,11 @@ void TMario::thinkSituation()
 			mYoshi->kill();
 		changePlayerStatus(MARIO_STATUS_FALL_DEAD, 0, true);
 		if (mAnimationId != ANIM_THROWN)
+#if defined(VERSION_GMSJ01)
 			startSoundActor(MSD_SE_MV10B_CRY_JUMP_01);
+#else
+			startVoice(MSD_SE_MV10B_CRY_JUMP_01);
+#endif
 		gpCamera->unk64 |= CPolarSubCamera::CAMERA_FLAG_HELL_DEAD_DEMO;
 		SMSGetMarDirector()->onDemoFlag(TMarDirector::DEMO_FLAG_HELL_DEAD);
 		return;
