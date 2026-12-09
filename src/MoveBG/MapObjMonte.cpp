@@ -78,8 +78,8 @@ void THangingBridgeBoard::drawOneRope(
 	f32 zPlus  = param_1.z + mRopeWidthZ;
 	f32 zMinus = param_1.z - mRopeWidthZ;
 
-	f32 bottomY = param_1.y;
 	f32 topY    = param_1.y + THangingBridge::mRopeHeight;
+	f32 bottomY = param_1.y;
 #if !defined(VERSION_GMSJ01)
 	if (gpMarDirector->getCurrentStage() == 13)
 		bottomY -= 60.0f;
