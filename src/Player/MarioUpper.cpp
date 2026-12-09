@@ -78,6 +78,7 @@ void TMario::stateMachineUpper()
 			mUpperState   = UPPER_STATE_HOLDING_PUMP;
 			mPumpCooldown = mUpperBodyParams.mPumpWaitTime.get();
 		}
+#if defined(VERSION_GMSJ01)
 		if (!checkFlag(MARIO_FLAG_IN_ANY_WATER) && mWaterGun != nullptr) {
 			s32 flag;
 			if (mWaterGun->getCurrentWater() == 0) {
@@ -103,6 +104,12 @@ void TMario::stateMachineUpper()
 				emitSweatSometimes();
 			}
 		}
+#else
+		if (!checkFlag(MARIO_FLAG_IN_ANY_WATER) && mWaterGun != nullptr
+		    && mWaterGun->isEmitting()) {
+			emitSweatSometimes();
+		}
+#endif
 		break;
 
 	case UPPER_STATE_HOLDING_PUMP:
