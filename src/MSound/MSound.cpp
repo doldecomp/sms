@@ -122,7 +122,7 @@ void MSSeCallBack::setWaterCameraFir(bool enabled)
 	else
 		smWaterFilter = 0;
 #if !defined(VERSION_GMSJ01)
-	if (MSGMSound->mWaterFirEnabled == true)
+	if (MSound::getMSound()->mWaterFirEnabled == true)
 		smWaterFilter = 0x78;
 #endif
 }
@@ -138,7 +138,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 
 	switch (param_2) {
 	case MSSeqSync_GetTimerInterval:
-		return MSGMSound->mTimerSyncValue;
+		return MSound::getMSound()->mTimerSyncValue;
 
 	case MSSeqSync_CountSeVoices:
 		for (u16 i = 0; i < 2; ++i) {
@@ -261,20 +261,20 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 
 #if defined(VERSION_GMSJ01)
 	case MSSeqSync_RequestShineAppearFanfare:
-		MSGMSound->unkD1 = 1;
+		MSound::getMSound()->unkD1 = 1;
 		return 0;
 #endif
 
 	case MSSeqSync_GetUkuleleStage: {
-		u8 a = MSGMSound->unkCD;
-		u8 b = MSGMSound->unkCE;
+		u8 a = MSound::getMSound()->unkCD;
+		u8 b = MSound::getMSound()->unkCE;
 #if defined(VERSION_GMSJ01)
 		if (a == 8 && b == 6)
 #else
 		if (a == 8 && (b == 6 || b == 1))
 #endif
 			return 0xffff;
-		return MSGMSound->unkCD;
+		return MSound::getMSound()->unkCD;
 	}
 
 	case MSSeqSync_ToggleUkulele:
@@ -601,7 +601,7 @@ void MSound::initSound()
 {
 	mSeGateMask |= MSSeGate_OneShot;
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
 		    && JAIBasic::getInterface() != nullptr) {
 			JAIBasic::getInterface()->setSeCategoryVolume(
 			    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f, 127));
@@ -627,8 +627,8 @@ void MSound::pauseOn(bool param_1)
 			                                             nullptr, 0);
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (cat != 4 && MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-			MSGMSound->setSeCategoryVolume(cat, 0);
+		if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+			getMSound()->setSeCategoryVolume(cat, 0);
 
 	if (param_1)
 		MSBgm::setAllTracksVolume(0.0f, 60);
@@ -647,7 +647,7 @@ void MSound::pauseOff(u8 param_1)
 
 	case 2:
 		for (u8 cat = 0; cat < 16; ++cat) {
-			if (cat != 4 && MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
+			if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 				if (JAIBasic::getInterface() != nullptr) {
 					JAIBasic::getInterface()->setSeCategoryVolume(
 					    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f,
@@ -663,8 +663,8 @@ void MSound::pauseOff(u8 param_1)
 			    MSD_SE_SY_DECIDE_COMMON, 0, nullptr, 0);
 
 		for (u8 cat = 0; cat < 16; ++cat)
-			if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-				MSGMSound->setSeCategoryVolume(cat, 0);
+			if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+				getMSound()->setSeCategoryVolume(cat, 0);
 
 		MSBgm::setAllTracksVolume(0.0f, 15);
 		break;
@@ -675,8 +675,8 @@ void MSound::demoModeIn(u16 param_1, bool param_2)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
 		if (param_1 >> cat & 1)
-			if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-				MSGMSound->setSeCategoryVolume(cat, 0);
+			if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+				getMSound()->setSeCategoryVolume(cat, 0);
 	}
 
 	if (param_2)
@@ -686,7 +686,7 @@ void MSound::demoModeIn(u16 param_1, bool param_2)
 void MSound::demoModeOut(bool param_1)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 			if (JAIBasic::getInterface() != nullptr) {
 				JAIBasic::getInterface()->setSeCategoryVolume(
 				    cat,
@@ -706,8 +706,8 @@ void MSound::talkModeIn(bool param_1)
 	}
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0 && (0x44 >> cat) & 1)
-			MSGMSound->setSeCategoryVolume(cat, 0);
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0 && (0x44 >> cat) & 1)
+			getMSound()->setSeCategoryVolume(cat, 0);
 
 	MSBgm::setAllTracksVolume(0.6f, 30);
 }
@@ -727,7 +727,7 @@ void MSound::talkModeOut()
 void MSound::setCategoryVOLsDefault(u16 mask)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0 && mask >> cat & 1)
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0 && mask >> cat & 1)
 			if (JAIBasic::getInterface() != nullptr) {
 				JAIBasic::getInterface()->setSeCategoryVolume(
 				    cat,
@@ -746,9 +746,9 @@ void MSound::setCategoryVOLs(u16 param_1, f32 param_2)
 		uVar2 = tmp;
 
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
 		    && param_1 >> cat & 1)
-			MSGMSound->setSeCategoryVolume(cat, uVar2);
+			getMSound()->setSeCategoryVolume(cat, uVar2);
 	}
 }
 
