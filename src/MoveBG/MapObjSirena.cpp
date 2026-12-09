@@ -884,7 +884,12 @@ void TDonchou::calcRootMatrix()
 	if (unk144 != nullptr && unk144->unk194 && unk148->unk194)
 		unk13C = 1;
 	if (unk13C != 0) {
+#if defined(VERSION_GMSJ01)
 		unk14C++;
+#else
+		if (!SMSGetMarDirector()->isTalkModeNow())
+			unk14C++;
+#endif
 		if (unk14C > 100) {
 			if (mMActor->checkCurAnm("donchou", ANM_TYPE_BCK)) {
 				if (mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr))
@@ -899,7 +904,14 @@ void TDonchou::calcRootMatrix()
 				J3DFrameCtrl* fc = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 				fc->setRate(0.5f * fc->getRate());
 			}
+#if defined(VERSION_GMSJ01)
 		}
+#else
+		} else if (!SMSGetMarDirector()->isTalkModeNow()) {
+			gpMarioOriginal->mGamePad->onNeutralMarioKey();
+			gpMarioOriginal->mGamePad->mDisabledFrames = 5;
+		}
+#endif
 	}
 }
 
