@@ -1764,6 +1764,9 @@ void TMario::checkPlayerAction(JDrama::TGraphics* graphics)
 
 void TMario::stateMachine()
 {
+#if !defined(VERSION_GMSJ01)
+	int count = 0;
+#endif
 	int result = 1;
 	while (result != 0) {
 		switch (mStatus & MARIO_STATUS_TYPE_MASK) {
@@ -1789,6 +1792,10 @@ void TMario::stateMachine()
 			result = actnMain();
 			break;
 		}
+#if !defined(VERSION_GMSJ01)
+		if (++count > 10)
+			break;
+#endif
 	}
 }
 
@@ -1887,7 +1894,11 @@ void TMario::thinkSituation()
 			mYoshi->kill();
 		changePlayerStatus(MARIO_STATUS_FALL_DEAD, 0, true);
 		if (mAnimationId != ANIM_THROWN)
+#if defined(VERSION_GMSJ01)
 			startSoundActor(MSD_SE_MV10B_CRY_JUMP_01);
+#else
+			startVoice(MSD_SE_MV10B_CRY_JUMP_01);
+#endif
 		gpCamera->unk64 |= CPolarSubCamera::CAMERA_FLAG_HELL_DEAD_DEMO;
 		SMSGetMarDirector()->onDemoFlag(TMarDirector::DEMO_FLAG_HELL_DEAD);
 		return;
@@ -2190,7 +2201,9 @@ void TMario::getOffYoshi(bool fly)
 
 	setAnimation(ANIM_JUMP, 1.0f);
 	unk78 &= ~0x100;
+#if defined(VERSION_GMSJ01)
 	mPosition.y += 100.0f;
+#endif
 	mForwardVel = -8.0f;
 
 	mWaterGun->changeNozzle(TWaterGun::Hover, true);
