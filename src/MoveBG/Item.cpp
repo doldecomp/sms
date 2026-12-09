@@ -118,8 +118,18 @@ void TItem::calc()
 		mtx[2][3] = mPosition.z;
 	}
 
+#if defined(VERSION_GMSJ01)
 	if (isState(STATE_HOLDING) && checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS))
 		TMapObjGeneral::calcRootMatrix();
+#else
+	if (isState(STATE_HOLDING) && checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS)) {
+		if (isActorType(ACTOR_TYPE_ROCKET_NOZZLE_ITEM)
+		    || isActorType(ACTOR_TYPE_BACK_NOZZLE_ITEM))
+			calcRootMatrix();
+		else
+			TMapObjGeneral::calcRootMatrix();
+	}
+#endif
 }
 
 void TItem::appearing()
