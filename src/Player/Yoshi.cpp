@@ -815,7 +815,7 @@ void TYoshi::movement()
 		if (mActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 			mState = STATE_UNMOUNTED;
 			changeAnimation(0x17);
-			gpMSound->startMarioVoice(MSD_SE_YV_YOSHI1, 1, 1);
+			SMSGetMSound()->startMarioVoice(MSD_SE_YV_YOSHI1, 1, 1);
 		}
 		break;
 

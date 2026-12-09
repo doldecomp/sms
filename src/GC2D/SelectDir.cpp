@@ -253,7 +253,7 @@ int TSelectDir::direct()
 		SMSGetApplication()->getFader()->setColor(
 		    unk40 == 9 ? JUtility::TColor(0xff, 0xff, 0xff, 0xff)
 		               : JUtility::TColor(0, 0, 0, 0xff));
-		gpMSound->initSound();
+		SMSGetMSound()->initSound();
 		return TApplication::APP_STATE_WAIT;
 	}
 
@@ -289,7 +289,7 @@ int TSelectDir::direct()
 
 	if (SMSGetApplication()->getFader()->mFadeStatus
 	    == TSMSFader::FADE_STATUS_FULLY_FADED_OUT) {
-		gpMSound->stopAllSound();
+		SMSGetMSound()->stopAllSound();
 		if (unk18->isSomethingPushed())
 			return TApplication::APP_STATE_DONE;
 		else

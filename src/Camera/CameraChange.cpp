@@ -462,7 +462,8 @@ void CPolarSubCamera::execFrontRotate_()
 		} else if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_CAM_L)) {
 			unk276 = mSaveEx->mLButtonRotateChase.get();
 			unk64 &= ~CAMERA_FLAG_UNK8;
-			SMSGetMSound()->startSoundSystemSE(0x4826, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CAMERA_BACK, 0,
+			                                   nullptr, 0);
 		}
 	}
 }
@@ -471,7 +472,7 @@ void CPolarSubCamera::doLButtonCameraOn_()
 {
 	if (!isLButtonCameraSpecifyMode(mMode) && !isLButtonCameraInbetween()) {
 		unk282 = 60;
-		SMSGetMSound()->startSoundSystemSE(0x4824, 0, nullptr, 0);
+		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CAMERA_UP, 0, nullptr, 0);
 		changeCamMode_(CAMERA_MODE_L_NORMAL);
 	}
 }
@@ -484,7 +485,8 @@ void CPolarSubCamera::doLButtonCameraOff_(bool param_1)
 		if (param_1) {
 			changeCamModeSpecifyFrame_(-1, 1);
 		} else {
-			SMSGetMSound()->startSoundSystemSE(0x4825, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CAMERA_OUT, 0, nullptr,
+			                                   0);
 			changeCamMode_(-1);
 		}
 

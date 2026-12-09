@@ -309,7 +309,8 @@ void TMapObjChangeStage::touchPlayer(THitActor*)
 	SMSGetMarDirector()->setNextStage(mDestinationStage, nullptr);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	mColCount = 0;
-	gpMSound->startSoundActor(MSD_SE_MA_WARP_EX, &mPosition, 0, nullptr, 0, 4);
+	SMSGetMSound()->startSoundActor(MSD_SE_MA_WARP_EX, &mPosition, 0, nullptr,
+	                                0, 4);
 }
 
 void TMapObjChangeStage::load(JSUMemoryInputStream& stream)
@@ -557,8 +558,8 @@ BOOL TRedCoinSwitch::receiveMessage(THitActor* sender, u32 message)
 		SMSGetMarDirector()->getGamePad()->mDisabledFrames
 		    = (s32)(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd() * 2
 		            + 0x3C);
-		gpMSound->startSoundActor(MSD_SE_OBJ_AP_BUTTON, &mPosition, 0, nullptr,
-		                          0, 4);
+		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_AP_BUTTON, &mPosition, 0,
+		                                nullptr, 0, 4);
 		removeMapCollision();
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 		mState = 2;

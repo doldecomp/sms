@@ -180,7 +180,7 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 				changePlayerStatus(MARIO_STATUS_BROAD_JUMP_SLIP, 0, 0);
 				rumbleStart(0x15, mMotorParams.mMotorHipDrop.get());
 				didTrample = true;
-				startVoice(0x789EU);
+				startVoice(MSD_SE_MV18_FALL_AFTER_01);
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_FALL_AFTER,
 				                                &mPosition, 0, nullptr, 0, 4);
 				strongTouchDownEffect();
@@ -241,9 +241,9 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 				changePlayerStatus(MARIO_STATUS_WALL_SLIDE, 0, 0);
 				if (isMario()) {
 					rumbleStart(0x15, mMotorParams.mMotorWall.get());
-					gpCameraShake->startShake((EnumCamShakeMode)1, 1.0f);
-					u32 sfx = gpMSound->getWallSound(mWallPlane->mSoundMaterial,
-					                                 mForwardVel);
+					gpCameraShake->startShake(CAM_SHAKE_MODE_UNK1, 1.0f);
+					u32 sfx = SMSGetMSound()->getWallSound(
+					    mWallPlane->mSoundMaterial, mForwardVel);
 					SMSGetMSound()->startSoundActor(sfx, &mPosition, 0, nullptr,
 					                                0, 4);
 				}

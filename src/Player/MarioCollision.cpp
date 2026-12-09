@@ -208,7 +208,7 @@ void TMario::loserExec()
 		onFlag(MARIO_FLAG_GAME_OVER);
 		mHealth = 0;
 
-		gpMSound->startSoundSystemSE(MSD_SE_SY_HP_DOWN, 0, nullptr, 0);
+		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_HP_DOWN, 0, nullptr, 0);
 
 		mAnmSound->stop();
 

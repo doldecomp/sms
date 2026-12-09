@@ -72,8 +72,8 @@ void TSandBlock::control()
 		break;
 	case STATE_FALLING: {
 		mScaling.y -= mSandScaleDown;
-		gpMSound->startSoundActor(MSD_SE_OBJ_SANDBLOCK_BREAK, &mPosition, 0,
-		                          nullptr, 0, 0x4);
+		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_SANDBLOCK_BREAK, &mPosition,
+		                                0, nullptr, 0, 0x4);
 		JGeometry::TVec3<f32> particleScale(mScaling.x, mInitialScaling.y,
 		                                    mScaling.z);
 		emitAndScale(0x147, 0x1, &mPosition, particleScale);
@@ -205,10 +205,10 @@ u32 TIceBlock::touchWater(THitActor* param_1)
 	if (gpModelWaterManager->checkFlagBottom4Bits(id, 0x1)) {
 		gpMarioParticleManager->emit(PARTICLE_MS_ENM_WATHIT,
 		                             &param_1->getPosition(), 0, nullptr);
-		gpMSound->startSoundSet(MSD_SE_EN_COMMON_W_HIT_OK, &mPosition, 0, 0.0f,
-		                        0, 0, 4);
-		gpMSound->startSoundActor(MSD_SE_OBJ_ICE_BLOCK_MELT, &mPosition, 0,
-		                          nullptr, 0, 4);
+		SMSGetMSound()->startSoundSet(MSD_SE_EN_COMMON_W_HIT_OK, &mPosition, 0,
+		                              0.0f, 0, 0, 4);
+		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_ICE_BLOCK_MELT, &mPosition,
+		                                0, nullptr, 0, 4);
 
 		mScaling.x -= mMeltSpeedWater;
 		mScaling.y -= mMeltSpeedWater;
@@ -250,8 +250,8 @@ void TIceBlock::control()
 
 		mScaledBodyRadius = mScaling.x * mMapObjData->unk30;
 
-		gpMSound->startSoundActor(MSD_SE_OBJ_ICE_BLOCK_MELT, &mPosition, 0,
-		                          nullptr, 0, 4);
+		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_ICE_BLOCK_MELT, &mPosition,
+		                                0, nullptr, 0, 4);
 
 		setObjHitData(0);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -286,8 +286,8 @@ void TBrickBlock::kill()
 	emitAndScale(0x60, 0, &mPosition);
 	emitAndScale(0x61, 0, &mPosition);
 	emitAndScale(0x62, 0, &mPosition);
-	gpMSound->startSoundActor(MSD_SE_OBJ_CLASSIC_BLOCK_B, &mPosition, 0,
-	                          nullptr, 0, 4);
+	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_CLASSIC_BLOCK_B, &mPosition, 0,
+	                                nullptr, 0, 4);
 	SMSRumbleMgr->start(0x15, 0x14, &mPosition);
 	appearObj(100.0f);
 }

@@ -248,7 +248,8 @@ void TMap::updateMonte()
 static void updateRicco()
 {
 	static JGeometry::TVec3<f32> pos(1815.0f, 1500.0f, 1550.0f);
-	SMSGetMSound()->startSoundActor(0x3000, &pos, 0, nullptr, 0, 4);
+	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_FOUNTAIN, &pos, 0, nullptr, 0,
+	                                4);
 }
 
 void TMap::update()

@@ -772,7 +772,7 @@ void TGuide::appearGuidePane(int index)
 	unk128[1]->setPaneAlpha(20, 0, 80);
 	if (index == 1)
 		placeMario();
-	SMSGetMSound()->startSoundSystemSE(0x4804, 0, nullptr, 0);
+	SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_TALK_MODE_IN, 0, nullptr, 0);
 	unk42C = index;
 	unk10  = STATE_APPEARING;
 	if (index != -1 && index < 10) {
@@ -786,7 +786,7 @@ void TGuide::disappearGuidePane(int index)
 	unk428->setPaneAlpha(20, 0, 255);
 	JUTRect bounds(unk218[index]);
 	JUTRect label(unk168[index]->getBounds());
-	SMSGetMSound()->startSoundSystemSE(0x4805, 0, nullptr, 0);
+	SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_TALK_MODE_OUT, 0, nullptr, 0);
 	unk424->setCenteredSize(20, 0, 0, bounds.getWidth(), bounds.getHeight());
 	unk424->setPaneOffset(20, label.x1 - bounds.x1, label.y1 - bounds.x1 - 40,
 	                      0, 0);
@@ -886,7 +886,7 @@ void TGuide::perform(u32 cue, JDrama::TGraphics* graphics)
 		gpApplication.getFader()->startWipe(TSMSFader::WIPE_TWISTING_TILES_OUT,
 		                                    1.0f, 0.0f);
 		mGamePad->offFlag(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
-		SMSGetMSound()->startSoundSystemSE(0x4818, 0, nullptr, 0);
+		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_WIPE_OUT, 0, nullptr, 0);
 		unk10 = STATE_CLOSING;
 		break;
 	case STATE_CLOSING:

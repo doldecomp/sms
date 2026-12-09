@@ -565,18 +565,16 @@ void TPauseMenu2::setDrawStart()
 	unk20->setAlpha(255);
 #endif
 	mMenuPane->rotate(0.0f);
-	TGCConsole2* console = SMSGetMarDirector()->getConsole();
-	console->pauseIn();
+	SMSGetMarDirector()->getConsole()->pauseIn();
 	SMSRumbleMgr->startPause();
-	gpMSound->pauseOn(true);
+	SMSGetMSound()->pauseOn(true);
 }
 
 void TPauseMenu2::setDrawEnd()
 {
 	SMSRumbleMgr->finishPause();
-	gpMSound->pauseOff(0);
-	TGCConsole2* console = SMSGetMarDirector()->getConsole();
-	console->pauseOut();
+	SMSGetMSound()->pauseOff(0);
+	SMSGetMarDirector()->getConsole()->pauseOut();
 	mFadeAnim = 0.0f;
 	mState    = MENU_DISAPPEARING;
 }

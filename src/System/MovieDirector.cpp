@@ -372,7 +372,7 @@ int TMovieDirector::direct()
 
 		unk30.on(0x1);
 
-		gpMSound->initSound();
+		SMSGetMSound()->initSound();
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
 		if (SMSGetApplication()->getMovie() == 16)
 			mEndingString->startFadeIn();

@@ -484,8 +484,8 @@ BOOL TKoopaHead::receiveMessage(THitActor* actor, u32 message)
 		if (unk68->getShowered()) {
 			gpMarioParticleManager->emit(PARTICLE_MS_ENM_WATHIT,
 			                             &actor->mPosition, 0, nullptr);
-			gpMSound->startSoundSet(MSD_SE_EN_COMMON_W_HIT_OK,
-			                        &unk68->mPosition, 0, 0.0f, 0, 0, 4);
+			SMSGetMSound()->startSoundSet(MSD_SE_EN_COMMON_W_HIT_OK,
+			                              &unk68->mPosition, 0, 0.0f, 0, 0, 4);
 		}
 		break;
 	case HIT_MESSAGE_ATTACK:
@@ -693,8 +693,8 @@ bool TKoopa::endsAnm() const
 // Unused
 void TKoopa::laugh()
 {
-	gpMSound->startSoundActor(MSD_SE_BS_KOOPA_VO_LAUGH, &unk158, 0, nullptr, 0,
-	                          4);
+	SMSGetMSound()->startSoundActor(MSD_SE_BS_KOOPA_VO_LAUGH, &unk158, 0,
+	                                nullptr, 0, 4);
 }
 
 // Unused

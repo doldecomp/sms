@@ -371,7 +371,7 @@ void TNozzleBase::emit(int param_1)
 			const JGeometry::TVec3<f32>& dir = emitInfo->mDir.get();
 			f32 backwardComponent = -dir.x * JMASSin(mario->mFaceAngle.y)
 			                        - dir.z * JMASCos(mario->mFaceAngle.y);
-			f32 reactionPow = refEmitPow * mReactionPow.get();
+			f32 reactionPow       = refEmitPow * mReactionPow.get();
 			mario->addVelocity(backwardComponent * reactionPow);
 
 			mFludd->getMario()->mVel.x -= dir.x * reactionPow;
@@ -1152,7 +1152,7 @@ TWaterGun::TWaterGun(TMario* mario)
     , mNozzleRocket(nullptr, "/Mario/WaterGun/NozzleTrgRocket.prm", this)
     , mNozzleUnderWater("hover_wg", "/Mario/WaterGun/NozzleDiving.prm", this)
     , mNozzleYoshiDeform("dummy_wg", "/Mario/WaterGun/NozzleYoshiMouth.prm",
-                         this)
+	                     this)
     , mNozzleHover("hover_wg", "/Mario/WaterGun/NozzleTrgHover.prm", this)
     , mNozzleTurbo("back_wg", "/Mario/WaterGun/NozzleTrgTurbo.prm", this)
 {
@@ -1296,11 +1296,11 @@ void TWaterGun::init()
 	    ->getModel()
 	    ->getModelData()
 	    ->getJointNodePointer(mNozzleList[Spray]
-	                              ->getMActor()
-	                              ->getModel()
-	                              ->getModelData()
-	                              ->getJointName()
-	                              ->getIndex("chn_muzzle_1"))
+		                          ->getMActor()
+		                          ->getModel()
+		                          ->getModelData()
+		                          ->getJointName()
+		                          ->getIndex("chn_muzzle_1"))
 	    ->setCallBack(&NozzleCtrl);
 
 	mNozzleList[Hover]
@@ -1308,11 +1308,11 @@ void TWaterGun::init()
 	    ->getModel()
 	    ->getModelData()
 	    ->getJointNodePointer(mNozzleList[Hover]
-	                              ->getMActor()
-	                              ->getModel()
-	                              ->getModelData()
-	                              ->getJointName()
-	                              ->getIndex("jnt_nozzle_L"))
+		                          ->getMActor()
+		                          ->getModel()
+		                          ->getModelData()
+		                          ->getJointName()
+		                          ->getIndex("jnt_nozzle_L"))
 	    ->setCallBack(&WaterGunDivingCtrlL);
 
 	mNozzleList[Hover]
@@ -1320,11 +1320,11 @@ void TWaterGun::init()
 	    ->getModel()
 	    ->getModelData()
 	    ->getJointNodePointer(mNozzleList[Hover]
-	                              ->getMActor()
-	                              ->getModel()
-	                              ->getModelData()
-	                              ->getJointName()
-	                              ->getIndex("jnt_nozzle_R"))
+		                          ->getMActor()
+		                          ->getModel()
+		                          ->getModelData()
+		                          ->getJointName()
+		                          ->getIndex("jnt_nozzle_R"))
 	    ->setCallBack(&WaterGunDivingCtrlR);
 
 	mNozzleList[Turbo]
@@ -1332,11 +1332,11 @@ void TWaterGun::init()
 	    ->getModel()
 	    ->getModelData()
 	    ->getJointNodePointer(mNozzleList[Turbo]
-	                              ->getMActor()
-	                              ->getModel()
-	                              ->getModelData()
-	                              ->getJointName()
-	                              ->getIndex("chn_back_nozzle_prop"))
+		                          ->getMActor()
+		                          ->getModel()
+		                          ->getModelData()
+		                          ->getJointName()
+		                          ->getIndex("chn_back_nozzle_prop"))
 	    ->setCallBack(&RotateCtrl);
 
 	mNozzleList[Turbo]
@@ -1344,11 +1344,11 @@ void TWaterGun::init()
 	    ->getModel()
 	    ->getModelData()
 	    ->getJointNodePointer(mNozzleList[Turbo]
-	                              ->getMActor()
-	                              ->getModel()
-	                              ->getModelData()
-	                              ->getJointName()
-	                              ->getIndex("jnt_back_nozzle_neck"))
+		                          ->getMActor()
+		                          ->getModel()
+		                          ->getModelData()
+		                          ->getJointName()
+		                          ->getIndex("jnt_back_nozzle_neck"))
 	    ->setCallBack(&NozzleCtrl);
 
 	mFluddModel->getModel()->setBaseTRMtx(initialChestMtx);
@@ -1373,7 +1373,7 @@ void TWaterGun::createGunBody()
 	    new J3DModel(J3DModelLoaderDataBase::load(
 	                     fluddModelData, J3DMLF_MaterialPEFull
 	                                         | (4 << J3DMLF_TevStageNumShift)),
-	                 0, 1),
+		             0, 1),
 	    0);
 }
 
@@ -1842,7 +1842,7 @@ void TWaterGun::emit()
 		case Yoshi:
 		case Turbo:
 			SMSGetMSound()->startSoundActorWithInfo(
-			    0x0, &getEmitPos(0), nullptr,
+			    MSD_SE_PO_WATER_HI, &getEmitPos(0), nullptr,
 			    getNozzle(mCurrentNozzle)->getUnk378(), 0, 0, nullptr, 0, 4);
 			break;
 

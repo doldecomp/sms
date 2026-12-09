@@ -1072,10 +1072,10 @@ static void evStartEventSE(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	int se;
 	switch (interp->pop().getDataInt()) {
 	case 0:
-		se = 0x4842;
+		se = MSD_SE_SY_COIN_BOUND;
 		break;
 	case 1:
-		se = 0x484f;
+		se = MSD_SE_SY_GET_POMP;
 		break;
 	}
 	SMSGetMSound()->startSoundSystemSE(se, 0, nullptr, 0);

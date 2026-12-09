@@ -443,7 +443,7 @@ int TMarDirector::changeState()
 	case STATE_UNK9:
 	case STATE_UNK12:
 		if (SMSGetApplication()->getFader()->isFullyFadedOut()
-		    && gpMSound->checkWaveOnAram(MS_WAVE_DEFAULT))
+		    && SMSGetMSound()->checkWaveOnAram(MS_WAVE_DEFAULT))
 			desiredAppState = unkB4;
 		break;
 	}
@@ -738,8 +738,7 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		if (unkE4 == TSMSFader::WIPE_SPIRAL_OUT)
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_MA_INTO_DOKAN, 0, nullptr,
 			                                   0);
-		MSound* sound = gpMSound;
-		sound->fadeOutAllSound(SMSGetVSyncTimesPerSec() * 0.4f);
+		SMSGetMSound()->fadeOutAllSound(SMSGetVSyncTimesPerSec() * 0.4f);
 		SMSRumbleMgr->reset();
 		for (int i = 0; i < 4; ++i)
 			JUTGamePad::CRumble::stopMotor(mGamePads[i]->mPortNum);

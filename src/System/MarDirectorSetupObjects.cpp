@@ -226,9 +226,9 @@ bool TMarDirector::setupObjects()
 	MSMainProc::setMSoundEnterStage(mStage, mScenario);
 	if (!TFlagManager::getInstance()->getBool(MSF_MSOUND_WAVE_LOADED)) {
 		TFlagManager::getInstance()->setBool(true, MSF_MSOUND_WAVE_LOADED);
-		gpMSound->loadWave(MS_WAVE_DEFAULT);
+		SMSGetMSound()->loadWave(MS_WAVE_DEFAULT);
 	}
-	gpMSound->initSound();
+	SMSGetMSound()->initSound();
 
 	unk10 = nullptr;
 	decideMarioPosIdx();

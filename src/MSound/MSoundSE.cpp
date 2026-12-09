@@ -770,7 +770,7 @@ u32 MSoundSE::getNewIDBySurfaceCode(u32 id, JAIActor* actor)
 			return MSD_SE_MA_WALK_MUD_S_L;
 		case 0x400:
 		case 0x600:
-			return 0x1930;
+			return MSD_SE_MA_WALK_MUD_D_L;
 		}
 		break;
 

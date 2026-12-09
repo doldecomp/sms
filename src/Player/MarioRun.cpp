@@ -1126,8 +1126,8 @@ void TMario::slippingBasic(int statusOnStop, int statusOnFall, int slipAnim)
 				unk9E  = (wallAng - (s16)(unk9E - wallAng)) + 0x8000;
 				mVel.x = mSlideVelX = newMag * JMASSin(unk9E);
 				mVel.z = mSlideVelZ = newMag * JMASCos(unk9E);
-				u32 sndId = gpMSound->getWallSound(mWallPlane->mSoundMaterial,
-				                                   mForwardVel);
+				u32 sndId           = SMSGetMSound()->getWallSound(
+                    mWallPlane->mSoundMaterial, mForwardVel);
 				SMSGetMSound()->startSoundActor(sndId, &mPosition, 0, nullptr,
 				                                0, 4);
 			}
@@ -1480,7 +1480,7 @@ BOOL TMario::loserDown()
 		mStatusState++;
 		break;
 	case 1:
-		if (!gpMSound->checkMarioVoicePlaying(0)) {
+		if (!SMSGetMSound()->checkMarioVoicePlaying(0)) {
 			mStatusTimer = 0;
 			mStatusState++;
 		}

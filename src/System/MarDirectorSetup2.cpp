@@ -102,8 +102,8 @@ void TMarDirector::setup2()
 	                                          &gpPollution->getCounterObj());
 	TDrawSyncManager::smInstance->setCallback(4, 0x7C, 0x7C, gpMarioOriginal);
 
-	gpMSound->setCameraInfo(&gpCamera->unk124, gpCamera->unk13C,
-	                        gpCamera->unk1EC, 0);
+	SMSGetMSound()->setCameraInfo(&gpCamera->unk124, gpCamera->unk13C,
+	                              gpCamera->unk1EC, 0);
 
 	unk258 = MSStage::init(getCurrentStage(), getCurrentScenario());
 
@@ -134,7 +134,7 @@ void TMarDirector::setup2()
 
 TMarDirector::~TMarDirector()
 {
-	gpMSound->exitStage();
+	SMSGetMSound()->exitStage();
 	if (SMSGetApplication()->getCurrArea().getStage() == 15) {
 		if (JKRMemArchive* arch
 		    = (JKRMemArchive*)JKRFileLoader::getVolume("option"))

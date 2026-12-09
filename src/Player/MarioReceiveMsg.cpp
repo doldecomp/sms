@@ -134,7 +134,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 			startVoice(MSD_SE_MV27_SPRISE_01);
 
 		if (sender->isHitCategory(HIT_CATEGORY_MAP_OBJECT)
-		    && gpMSound->getMarioVoiceID(0) != MSD_SE_MV28_SPRISE_SMALL_01) {
+		    && SMSGetMSound()->getMarioVoiceID(0)
+		           != MSD_SE_MV28_SPRISE_SMALL_01) {
 			startVoice(MSD_SE_MV28_SPRISE_SMALL_01);
 		}
 		if (onYoshi())

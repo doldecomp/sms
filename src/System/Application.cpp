@@ -387,9 +387,9 @@ void load2DResource2Aram()
 #pragma dont_inline on
 void* TApplication::setupThreadFuncLogo()
 {
-	while (!SMSGetMSound()->checkWaveOnAram(MS_WAVE_UNK0))
+	while (!SMSGetMSound()->checkWaveOnAram(MS_WAVE_FIRST_LOAD))
 		OSYieldThread();
-	while (!SMSGetMSound()->checkWaveOnAram(MS_WAVE_UNK210))
+	while (!SMSGetMSound()->checkWaveOnAram(MS_WAVE_COMMON))
 		OSYieldThread();
 
 	arcBufMario
@@ -475,8 +475,8 @@ void TApplication::initialize_bootAfter()
 	    !OSGetSoundMode() ? JASOUTPUT_Mono : JASOUTPUT_Stereo);
 #endif
 
-	gpMSound->loadWave(MS_WAVE_UNK0);
-	gpMSound->loadWave(MS_WAVE_UNK210);
+	gpMSound->loadWave(MS_WAVE_FIRST_LOAD);
+	gpMSound->loadWave(MS_WAVE_COMMON);
 	prevHeap->becomeCurrentHeap();
 
 	CARDInit();
@@ -580,7 +580,7 @@ void TApplication::finalize()
 {
 	SMSRumbleMgr->reset();
 	if (gpMSound != nullptr)
-		gpMSound->resetAudioAll(0x3C);
+		gpMSound->resetAudioAll(60);
 	JUTGamePad::clearForReset();
 	if (gpCardManager != nullptr)
 		gpCardManager->~TCardManager();
@@ -588,7 +588,7 @@ void TApplication::finalize()
 	VIFlush();
 	VIWaitForRetrace();
 	if (gpMSound != nullptr)
-		while (!gpMSound->resetAudioAll(0x3C))
+		while (!gpMSound->resetAudioAll(60))
 			VIWaitForRetrace();
 	OSResetSystem(unk44 & 2 ? 1 : 0, 0, FALSE);
 }

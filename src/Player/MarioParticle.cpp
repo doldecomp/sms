@@ -60,7 +60,7 @@ bool TMario::emitParticle(int id)
 {
 	return gpMarioParticleManager->emit(id, &mPosition, 0, nullptr) == nullptr
 	           ? false
-	           : true;
+			   : true;
 }
 
 bool TMario::emitParticle(int id, const JGeometry::TVec3<f32>* pos)
@@ -75,7 +75,7 @@ bool TMario::emitParticle(int id, s16 rot)
 	                                              nullptr)
 	               == nullptr
 	           ? false
-	           : true;
+			   : true;
 }
 
 void TMario::emitSmoke(s16 rot)
@@ -116,7 +116,7 @@ void TMario::emitGetEffect()
 {
 	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_ITEMGET1_A, &unk160,
 	                                            0, nullptr);
-	startSoundActor(0x1989);
+	startSoundActor(MSD_SE_MA_SHINING_EFF_CALM2);
 }
 
 void TMario::emitGetWaterEffect()

@@ -548,7 +548,8 @@ s8 TCardSave::waitForStop(TEProgress param_1)
 
 	case WINDOW_SHOWN:
 		if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A)) {
-			gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+			                                   nullptr, 0);
 
 			unk48->setCenteredSize(20, 0, 0, unk4C.getWidth(),
 			                       unk4C.getHeight());
@@ -667,9 +668,11 @@ s8 TCardSave::waitForChoice(TEProgress param_1, TEProgress param_2, s8 param_3)
 				gpEmitterManager4D2->forceDeleteEmitter(unk44);
 
 			if (unk2E9 == 0) {
-				gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+				                                   nullptr, 0);
 			} else {
-				gpMSound->startSoundSystemSE(0x481DU, 0, nullptr, 0);
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CANCEL_COMMON, 0,
+				                                   nullptr, 0);
 			}
 
 			unkF8->hide();
@@ -684,7 +687,8 @@ s8 TCardSave::waitForChoice(TEProgress param_1, TEProgress param_2, s8 param_3)
 			if (unk44 != nullptr)
 				gpEmitterManager4D2->forceDeleteEmitter(unk44);
 
-			gpMSound->startSoundSystemSE(0x481DU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CANCEL_COMMON, 0,
+			                                   nullptr, 0);
 
 			unkF8->hide();
 			mConfirmWindowMarioText->hide();
@@ -752,7 +756,8 @@ s8 TCardSave::waitForChoice(TEProgress param_1, TEProgress param_2, s8 param_3)
 
 			unk2FC = 0;
 
-			gpMSound->startSoundSystemSE(0x481EU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_E3_MENU_CURSOR, 0,
+			                                   nullptr, 0);
 
 			mConfirmWindowYes->updateCenteredSize(
 			    1, mConfirmWindowYesInitialBounds.getWidth(),
@@ -927,9 +932,11 @@ s8 TCardSave::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 				gpEmitterManager4D2->forceDeleteEmitter(unk44);
 
 			if (unk2E9 == 0) {
-				gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+				                                   nullptr, 0);
 			} else {
-				gpMSound->startSoundSystemSE(0x481DU, 0, nullptr, 0);
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CANCEL_COMMON, 0,
+				                                   nullptr, 0);
 			}
 
 			mShineCountOver100->hide();
@@ -1001,7 +1008,8 @@ s8 TCardSave::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 
 			unk2FC = 0;
 
-			gpMSound->startSoundSystemSE(0x481EU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_E3_MENU_CURSOR, 0,
+			                                   nullptr, 0);
 
 			mConfirmWindowYes->updateCenteredSize(
 			    1, mConfirmWindowYesInitialBounds.getWidth(),
@@ -1277,7 +1285,8 @@ s8 TCardSave::waitForSelectOver()
 		u32 input    = mGamePad->mEnabledFrameMeaning;
 
 		if (input & TMarioGamePad::MEANING_MENU_A) {
-			gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+			                                   nullptr, 0);
 			mWindowStep = WINDOW_CLOSE;
 		} else if (input & TMarioGamePad::MEANING_MENU_UP) {
 			unk2E9 = 0;
@@ -1286,7 +1295,8 @@ s8 TCardSave::waitForSelectOver()
 		}
 
 		if (oldSelect != unk2E9) {
-			gpMSound->startSoundSystemSE(0x481EU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_E3_MENU_CURSOR, 0,
+			                                   nullptr, 0);
 
 			mGameOverSavePointerHands[oldSelect][0]->hide();
 			mGameOverSavePointerHands[oldSelect][1]->hide();
@@ -1397,7 +1407,8 @@ s8 TCardSave::waitForSelect2(TEProgress param_1, TEProgress param_2)
 		u32 input    = mGamePad->mEnabledFrameMeaning;
 
 		if (input & TMarioGamePad::MEANING_MENU_A) {
-			gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+			                                   nullptr, 0);
 			mWindowStep = WINDOW_CLOSE;
 		} else if (input & TMarioGamePad::MEANING_MENU_UP) {
 			unk2E9 = 0;
@@ -1406,7 +1417,8 @@ s8 TCardSave::waitForSelect2(TEProgress param_1, TEProgress param_2)
 		}
 
 		if (oldSelect != unk2E9) {
-			gpMSound->startSoundSystemSE(0x481EU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_E3_MENU_CURSOR, 0,
+			                                   nullptr, 0);
 
 			mEventSavePointerHands[oldSelect][0]->hide();
 			mEventSavePointerHands[oldSelect][1]->hide();
@@ -1570,7 +1582,8 @@ s8 TCardSave::waitForSelect3(TEProgress param_1, TEProgress param_2,
 		u32 input    = mGamePad->mEnabledFrameMeaning;
 
 		if (input & TMarioGamePad::MEANING_MENU_A) {
-			gpMSound->startSoundSystemSE(0x481CU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
+			                                   nullptr, 0);
 			mWindowStep = WINDOW_CLOSE;
 		} else if (input & TMarioGamePad::MEANING_MENU_UP) {
 			if (oldSelect > 0) {
@@ -1583,7 +1596,8 @@ s8 TCardSave::waitForSelect3(TEProgress param_1, TEProgress param_2,
 		}
 
 		if (oldSelect != unk2E9) {
-			gpMSound->startSoundSystemSE(0x481EU, 0, nullptr, 0);
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_E3_MENU_CURSOR, 0,
+			                                   nullptr, 0);
 
 			mShineGetSavePointerHands[oldSelect][0]->hide();
 			mShineGetSavePointerHands[oldSelect][1]->hide();
@@ -2156,8 +2170,8 @@ void TCardSave::execMovement_()
 					}
 				} else {
 					if (unk2DD == 0 && unk2E0 == 0xC8) {
-						gpMSound->startSoundSystemSE(MSD_SE_SY_DECIDE_COMMON, 0,
-						                             nullptr, 0);
+						SMSGetMSound()->startSoundSystemSE(
+						    MSD_SE_SY_DECIDE_COMMON, 0, nullptr, 0);
 
 						if (mDialogPurpose == PURPOSE_SAVE
 						    || mDialogPurpose == PURPOSE_SHINE_GET
@@ -2379,13 +2393,11 @@ void TCardSave::execMovement_()
 	}
 
 	if (prevWindowStep != mWindowStep) {
-		if (prevWindowStep == WINDOW_OPENING) {
-			gpMSound->startSoundSystemSE(MSD_SE_SY_2D_IN, 0, nullptr, 0);
-		}
+		if (prevWindowStep == WINDOW_OPENING)
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_2D_IN, 0, nullptr, 0);
 
-		if (mWindowStep == WINDOW_CLOSING) {
-			gpMSound->startSoundSystemSE(MSD_SE_SY_2D_OUT, 0, nullptr, 0);
-		}
+		if (mWindowStep == WINDOW_CLOSING)
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_2D_OUT, 0, nullptr, 0);
 	}
 }
 
