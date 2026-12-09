@@ -142,6 +142,11 @@ bool TMario::askStrongGroundTouch()
 	if (mVel.y > -70.0f)
 		isStrong = false;
 
+#if !defined(VERSION_GMSJ01)
+	if (!isMario())
+		isStrong = false;
+#endif
+
 	return isStrong;
 }
 
