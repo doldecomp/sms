@@ -744,7 +744,11 @@ TBossPakkun::TBossPakkun(const char* name)
     , unk1B8(0)
     , unk1BC(0)
     , unk1C0(0)
+#if defined(VERSION_GMSJ01)
     , unk1C4(0)
+#else
+    , unk1C4(1)
+#endif
     , unk1CC(0)
 {
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
