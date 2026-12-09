@@ -23,7 +23,7 @@ f32 TMapObjNail::mDownHeight = 50.0f;
 BOOL TMapObjNail::receiveMessage(THitActor* sender, u32 message)
 {
 	if (message == HIT_MESSAGE_HIP_DROP && !isStateTimerEngaged()
-	    && unk150 < 3) {
+	    && mTimesHit < 3) {
 		mPosition.y -= mDownHeight;
 		removeMapCollision();
 		setUpCurrentMapCollision();
@@ -32,8 +32,8 @@ BOOL TMapObjNail::receiveMessage(THitActor* sender, u32 message)
 		                                nullptr, 0, 4);
 
 		mStateTimer = 120;
-		++unk150;
-		if (unk150 == 3 && mHiddenObj != nullptr) {
+		++mTimesHit;
+		if (mTimesHit == 3 && mHiddenObj != nullptr) {
 			TMapObjBase* obj = mHiddenObj;
 			if (obj->isActorType(ACTOR_TYPE_COIN))
 				obj = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
@@ -48,72 +48,73 @@ BOOL TMapObjNail::receiveMessage(THitActor* sender, u32 message)
 
 TMapObjNail::TMapObjNail(const char* name)
     : THideObjBase(name)
-    , unk150(0)
+    , mTimesHit(0)
 {
 }
 
 void TJointCoin::control()
 {
-	unk138->frameUpdate();
-	unk138->calc();
-	MtxPtr mtx = unk138->getModel()->getAnmMtx(0);
+	mRailMActor->frameUpdate();
+	mRailMActor->calc();
+	MtxPtr mtx = mRailMActor->getModel()->getAnmMtx(0);
 	mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 	getModel()->setBaseTRMtx(mtx);
 	mMActor->frameUpdate();
 	mMActor->calc();
 
-	for (int i = 0; i < unk13C; ++i) {
-		TMapObjBase* obj = unk140[i];
-		u16 idx          = unk144[i];
+	for (int i = 0; i < mCoinCount; ++i) {
+		TMapObjBase* coin = mCoins[i];
+		u16 jointIdx      = mCoinJointIdxs[i];
 
-		MtxPtr mtx = getModel()->getAnmMtx(idx);
-		if (obj->getMActor())
-			obj->getModel()->setAnmMtx(0, mtx);
+		MtxPtr mtx = getModel()->getAnmMtx(jointIdx);
+		if (coin->getMActor())
+			coin->getModel()->setAnmMtx(0, mtx);
 
-		obj->mPosition.set(mtx[0][3],
-		                   mtx[1][3] + obj->getObjCollisionHeightOffset(),
-		                   mtx[2][3]);
+		coin->mPosition.set(mtx[0][3],
+		                    mtx[1][3] + coin->getObjCollisionHeightOffset(),
+		                    mtx[2][3]);
 	}
 
 	TMapObjBase::control();
 }
 
-TMapObjBase* TJointCoin::makeObj(const char* name, u16 i)
+TMapObjBase* TJointCoin::makeObj(const char* obj_name, u16 joint_idx)
 {
-	TMapObjBase* pTVar2;
+	TMapObjBase* coin;
 
-	if (strcmp(name, "coin") == 0) {
-		pTVar2 = gpItemManager->newAndRegisterCoinReal();
-	} else {
-		pTVar2 = TMapObjBaseManager::newAndRegisterObj(name);
+	if (strcmp(obj_name, "coin") == 0)
+		coin = gpItemManager->newAndRegisterCoinReal();
+	else
+		coin = TMapObjBaseManager::newAndRegisterObj(obj_name);
+
+	mCoins[mCoinCount] = coin;
+
+	if (coin->isActorType(ACTOR_TYPE_COIN)) {
+		coin->offMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
+		coin->onMapObjFlag(MAP_OBJ_FLAG_UNK10000000);
 	}
 
-	unk140[unk13C] = pTVar2;
-	if (pTVar2->isActorType(ACTOR_TYPE_COIN)) {
-		pTVar2->offMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
-		pTVar2->onMapObjFlag(MAP_OBJ_FLAG_UNK10000000);
-	}
-
-	unk140[unk13C]->makeObjAppeared();
-	unk140[unk13C]->onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
-	unk140[unk13C]->offMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
-	unk140[unk13C]->offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
-	unk140[unk13C]->offHitFilter(HIT_FILTER_NO_COLLISION);
-	unk144[unk13C] = i;
-	++unk13C;
-	return pTVar2;
+	mCoins[mCoinCount]->TMapObjBase::appear();
+	mCoins[mCoinCount]->onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
+	mCoins[mCoinCount]->offMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
+	mCoins[mCoinCount]->offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
+	mCoins[mCoinCount]->offHitFilter(HIT_FILTER_NO_COLLISION);
+	mCoinJointIdxs[mCoinCount] = joint_idx;
+	++mCoinCount;
+	return coin;
 }
 
-TMapObjBase* TJointCoin::makeObjFromJointName(const char* name, u16 i)
+TMapObjBase* TJointCoin::makeObjFromJointName(const char* joint_name,
+                                              u16 joint_idx)
 {
-	if (strstr(name, "redcoin"))
-		return makeObj("coin_red", i);
-	else if (strstr(name, "bluecoin"))
-		return makeObj("coin_blue", i);
-	else if (strstr(name, "coin"))
-		return makeObj("coin", i);
-	else if (strstr(name, "dust"))
-		return makeObj("no_data", i);
+	if (strstr(joint_name, "redcoin"))
+		return makeObj("coin_red", joint_idx);
+	else if (strstr(joint_name, "bluecoin"))
+		return makeObj("coin_blue", joint_idx);
+	else if (strstr(joint_name, "coin"))
+		return makeObj("coin", joint_idx);
+	else if (strstr(joint_name, "dust"))
+		return makeObj("no_data", joint_idx);
 	else
 		return nullptr;
 }
@@ -121,7 +122,7 @@ TMapObjBase* TJointCoin::makeObjFromJointName(const char* name, u16 i)
 void TJointCoin::loadAfter()
 {
 	TMapObjBase::loadAfter();
-	unk13C = 0;
+	mCoinCount = 0;
 
 	for (u16 i = 0; i < getModel()->getModelData()->getJointNum() - 1; ++i) {
 		const char* name
@@ -130,7 +131,8 @@ void TJointCoin::loadAfter()
 	}
 
 	mMActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate() * 0.25f);
-	unk138->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate() * 0.25f);
+	mRailMActor->getFrameCtrl(ANM_TYPE_BCK)
+	    ->setRate(SMSGetAnmFrameRate() * 0.25f);
 }
 
 bool TJointCoin::nameIsObj(const char* name)
@@ -142,38 +144,38 @@ void TJointCoin::initMapObj()
 {
 	TMapObjBase::initMapObj();
 
-	for (u16 i = 0; i < getModel()->getModelData()->getJointNum(); ++i) {
+	for (u16 i = 0; i < getModel()->getModelData()->getJointNum(); ++i)
 		if (nameIsObj(getModel()->getModelData()->getJointName()->getName(i)))
-			++unk13C;
-	}
+			++mCoinCount;
 
-	unk140 = new TMapObjBase*[unk13C];
-	unk144 = new u16[unk13C];
+	mCoins         = new TMapObjBase*[mCoinCount];
+	mCoinJointIdxs = new u16[mCoinCount];
 
 	if (isActorType(ACTOR_TYPE_COIN_FISH)) {
-		unk138 = SMS_MakeMActorWithAnmData(
+		mRailMActor = SMS_MakeMActorWithAnmData(
 		    "/scene/mapObj/CoinFishRail.bmd", mManager->getMActorAnmData(), 3,
 		    J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
 		        | (1 << J3DMLF_TevStageNumShift));
-		unk138->setBck("coinfishrail");
+		mRailMActor->setBck("coinfishrail");
 	} else if (isActorType(ACTOR_TYPE_SAND_BIRD)) {
-		unk138 = SMS_MakeMActorWithAnmData(
+		mRailMActor = SMS_MakeMActorWithAnmData(
 		    "/scene/mapObj/SandBirdRail.bmd", mManager->getMActorAnmData(), 3,
 		    J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
 		        | (1 << J3DMLF_TevStageNumShift));
-		unk138->setBck("sandbirdrail");
+		mRailMActor->setBck("sandbirdrail");
 	}
 
-	MsMtxSetXYZRPH(unk138->getModel()->getBaseTRMtx(), mPosition.x, mPosition.y,
-	               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
+	MsMtxSetXYZRPH(mRailMActor->getModel()->getBaseTRMtx(), mPosition.x,
+	               mPosition.y, mPosition.z, mRotation.x, mRotation.y,
+	               mRotation.z);
 }
 
 TJointCoin::TJointCoin(const char* name)
     : TMapObjBase(name)
-    , unk138(nullptr)
-    , unk13C(0)
-    , unk140(nullptr)
-    , unk144(nullptr)
+    , mRailMActor(nullptr)
+    , mCoinCount(0)
+    , mCoins(nullptr)
+    , mCoinJointIdxs(nullptr)
 {
 }
 
@@ -184,5 +186,3 @@ void TMapObjSteam::load(JSUMemoryInputStream& stream)
 	THideObjBase::load(stream);
 	SMS_LoadParticle("/scene/mapObj/ms_funsui_yuge.jpa", 0x15C);
 }
-
-static void dummy(f32* f) { *f = 0.0f; }

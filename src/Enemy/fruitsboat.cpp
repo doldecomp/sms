@@ -1,4 +1,5 @@
 #include <Enemy/FruitsBoat.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <Enemy/Conductor.hpp>
 #include <Enemy/Graph.hpp>
 #include <M3DUtil/MActor.hpp>
@@ -246,7 +247,7 @@ void TFruitsBoat::init(TLiveManager* manager)
 	offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 	onLiveFlag(LIVE_FLAG_UNK20);
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
-	mMActor->setLightType(2);
+	mMActor->setLightType(LIGHT_TYPE_MAPOBJECT);
 	calcRootMatrix();
 	mMActor->calc();
 }

@@ -1,4 +1,5 @@
 #include <Enemy/KoopaJr.hpp>
+#include <MarioUtil/LightUtil.hpp>
 
 #include <Enemy/BathtubBinder.hpp>
 #include <Enemy/BathtubKiller.hpp>
@@ -201,8 +202,8 @@ static const char* koopajr_bastable[] = {
 };
 static const char* koopajrsubmarine_bastable[] = { nullptr };
 static const char* TKoopaJr_jointNameTable[]   = {
-    "KoopaJr_null",  "killer_null00", "killer_null03",
-    "killer_null01", "killer_null04",
+	"KoopaJr_null",  "killer_null00", "killer_null03",
+	"killer_null01", "killer_null04",
 };
 static int TKoopaJr_jointIndexTable[5];
 
@@ -248,7 +249,7 @@ void TKoopaJr::init(TLiveManager* manager)
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("koopajr_model.bmd", 0);
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	initAnmSound();
 	f32 height = getParam()->mSLDamageHeight.get();
 	initHitActor(0x08000028, 1, 0, 0.0f, 0.0f,
@@ -588,7 +589,7 @@ void TKoopaJrSubmarine::init(TLiveManager* manager)
 	                               getParam()->mSLDamageHeight.get(), this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("LastKoopaJrSubmarine.bmd", 0);
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	mSpine->initWith(&TNerveKoopaJrSubmarineWait::theNerve());
 	JUTNameTab* names = getModel()->getModelData()->getJointName();
 	for (int i = 0; i < ARRAY_COUNT(TKoopaJr_jointNameTable); ++i)

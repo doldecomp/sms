@@ -1,4 +1,5 @@
 #include <Enemy/BossWanwan.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <MSound/MSound.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <Enemy/EffectObj.hpp>
@@ -879,7 +880,7 @@ void TBossWanwan::init(TLiveManager* manager)
 	changeBck(4);
 
 	mMActor->setBrkFromIndex(0);
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 
 	J3DModel* model = mMActor->getModel();
 	if (model->getSkinDeform() == nullptr) {
@@ -1042,7 +1043,7 @@ BOOL TBossWanwan::isHeadPulled()
 {
 	return mPicketPullDelta.squared() < getTBWParams()->mSLPullLimit.get()
 	           ? FALSE
-	           : TRUE;
+			   : TRUE;
 }
 
 void TBossWanwan::calcRootMatrix()
@@ -1507,7 +1508,7 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 
 	boss->unk16C = 0;
 	f32 hpRatio  = (f32)boss->mHitPoints
-	              / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
+	               / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
 
 	if (boss->mPicket->isTaken()) {
 		f32 marioYaw = (f32)gpMarioOriginal->mIntendedYaw * (180.0f / 32768.0f);

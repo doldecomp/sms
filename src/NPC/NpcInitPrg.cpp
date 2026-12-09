@@ -119,13 +119,13 @@ inline void TBaseNPC::initSinkNpc_()
 		sCheckPollutedStartCounter = 0;
 }
 
-void TBaseNPC::init(TLiveManager* param_1)
+void TBaseNPC::init(TLiveManager* manager)
 {
-	int iVar18 = mActorType - ACTOR_TYPE_NPC_MONTE_M;
+	int npcType = mActorType - ACTOR_TYPE_NPC_MONTE_M;
 
-	mIndividualParams = gpConductor->getNpcParams()->unk8[iVar18];
+	mIndividualParams = gpConductor->getNpcParams()->unk8[npcType];
 
-	if (param_1 == nullptr) {
+	if (manager == nullptr) {
 		onLiveFlag(LIVE_FLAG_DEAD);
 		initHitActor(mActorType, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -135,23 +135,23 @@ void TBaseNPC::init(TLiveManager* param_1)
 		return;
 	}
 
-	const TNpcInitInfo* pTVar3 = SMSGetNpcInitData(iVar18);
-	mManager                   = param_1;
-	param_1->manageActor(this);
+	const TNpcInitInfo* initData = SMSGetNpcInitData(npcType);
+	mManager                     = manager;
+	manager->manageActor(this);
 
-	mMActorKeeper = new TMActorKeeper(param_1);
+	mMActorKeeper = new TMActorKeeper(manager);
 	u32 uVar21    = 0;
 	if (mActorType == ACTOR_TYPE_NPC_BOARD)
 		uVar21 = 3;
 	mMActorKeeper->createMActorFromNthData(0, uVar21);
-	if (param_1->getModelDataNum() == 2)
+	if (manager->getModelDataNum() == 2)
 		mMActorKeeper->createMActorFromNthData(1, 3);
 	mMActor = mMActorKeeper->getMActor(0);
 
 	mBodyScale        = 1.0f;
 	mBodyRadius       = 10.0f;
 	mMarchSpeed       = 0.0f;
-	mWallRadius       = pTVar3->mAttackRadius * mScaling.x;
+	mWallRadius       = initData->mAttackRadius * mScaling.x;
 	mHeadHeight       = mPtrSaveNormal->mSLHeadHeightNormal.get();
 	mGravity          = mPtrSaveNormal->mGravityY.get();
 	mScaledBodyRadius = mScaling.x * mIndividualParams->mCircleShadowSize.get();
@@ -159,7 +159,7 @@ void TBaseNPC::init(TLiveManager* param_1)
 	if (mActorType == ACTOR_TYPE_NPC_BOARD) {
 		onLiveFlag(LIVE_FLAG_ENABLE_FAST_CUBE_CULLING | LIVE_FLAG_NO_BIND
 		           | LIVE_FLAG_NO_SHADOW);
-		initNpcObjCollision_(pTVar3);
+		initNpcObjCollision_(initData);
 		mSpine->initWith(&TNerveNPCWaitMarioApproach::theNerve());
 		mTurnSpeed = 0.0f;
 		initNpcLight_();
@@ -183,8 +183,7 @@ void TBaseNPC::init(TLiveManager* param_1)
 		onLiveFlag(LIVE_FLAG_NO_BIND);
 	}
 
-	if (mMActor->getAnmBck())
-		mMActor->getAnmBck()->initNormalMotionBlend();
+	mMActor->initBckNormalMotionBlend();
 
 	if (isPollutionNpc())
 		initSinkNpc_();
@@ -199,7 +198,7 @@ void TBaseNPC::init(TLiveManager* param_1)
 		goToShortestNextGraphNode();
 	}
 
-	initNpcObjCollision_(pTVar3);
+	initNpcObjCollision_(initData);
 	setMtxEffect_();
 
 	JUTNameTab* jointNameTab = getModel()->getModelData()->getJointName();
@@ -221,10 +220,10 @@ void TBaseNPC::init(TLiveManager* param_1)
 	if (isPollutionNpc())
 		setPollutionEffectMtxPtr_(jointNameTab);
 
-	if (pTVar3->unk0 != nullptr) {
-		unk150  = SMS_CreateMinimumSDLModel(pTVar3->unk0->unk0);
+	if (initData->unk0 != nullptr) {
+		unk150  = SMS_CreateMinimumSDLModel(initData->unk0->unk0);
 		u16 idx = unk150->getModelData()->getJointName()->getIndex(
-		    pTVar3->unk0->unk4);
+		    initData->unk0->unk4);
 		unk154 = unk150->getAnmMtx(idx);
 	}
 
@@ -232,7 +231,7 @@ void TBaseNPC::init(TLiveManager* param_1)
 	mInbetweenCtrl = new TNpcInbetween(
 	    CLBPalFrame(mPtrSaveNormal->mPosInbetweenFrame.get()),
 	    CLBPalFrame(mPtrSaveNormal->mMotionBlendFrame.get()));
-	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(iVar18);
+	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(npcType);
 	initLodAnm(anmInitInfo->unk0, 0, mIndividualParams->mLodChangeDist.get());
 	initNpcLight_();
 }

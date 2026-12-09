@@ -10,6 +10,7 @@
 #include <MSound/MSoundBGM.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <MarioUtil/MathUtil.hpp>
+#include <MarioUtil/RandomUtil.hpp>
 #include <MarioUtil/PacketUtil.hpp>
 #include <MarioUtil/RumbleMgr.hpp>
 #include <Camera/CameraShake.hpp>
@@ -22,7 +23,6 @@
 #include <JSystem/J3D/J3DGraphAnimator/J3DAnimation.hpp>
 #include <JSystem/JMath.hpp>
 #include <dolphin/mtx.h>
-#include <stdlib.h>
 
 // rogue includes needed for matching sinit & rodata
 #include <macros.h>
@@ -64,20 +64,19 @@ void TMonumentShine::initMapObj()
 
 void TMonumentShine::hitByWater(THitActor* actor)
 {
-
 	JGeometry::TVec3<f32> waterDir = actor->mPosition;
 
 	waterDir -= mPosition;
 	waterDir.y = 0.0f;
 
-	if (waterDir.squared() <= JGeometry::TUtil<f32>::epsilon())
+	if (waterDir.isZero())
 		return;
 
 	JGeometry::TVec3<f32> marioDir = SMS_GetMarioPos();
 	marioDir -= mPosition;
 	marioDir.y = 0.0f;
 
-	if (marioDir.squared() <= JGeometry::TUtil<f32>::epsilon())
+	if (marioDir.isZero())
 		return;
 
 	static JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
@@ -169,23 +168,14 @@ void TMonumentShine::control()
 				}
 			} else {
 				mRotationDelta.y -= 0.1f;
-				f32 step = 360.0f;
-				f32 zero = 0.0f;
-				while (mRotation.y + mRotationDelta.y < zero) {
-					mRotation.y += step;
+				while (mRotation.y + mRotationDelta.y < 0.0f) {
+					mRotation.y += 360.0f;
 					unk144++;
 				}
 			}
 		}
 	} else {
-		f32 rot   = mRotation.y;
-		f32 limit = 360.0f;
-		while (rot >= limit)
-			rot -= limit;
-		f32 zero = 0.0f;
-		while (rot < zero)
-			rot += limit;
-		mRotation.y = rot;
+		mRotation.y = MsWrap(mRotation.y, 0.0f, 360.0f);
 	}
 }
 
@@ -249,7 +239,7 @@ void TBellDolpic::ring(const JGeometry::TVec3<f32>& pos)
 
 	unk140.cross2(up, diff);
 
-	if (unk140.squared() <= JGeometry::TUtil<f32>::epsilon()) {
+	if (unk140.isZero()) {
 		unk140.set(1.0f, 0.0f, 0.0f);
 	} else {
 		VECNormalize(&unk140, &unk140);
@@ -257,8 +247,7 @@ void TBellDolpic::ring(const JGeometry::TVec3<f32>& pos)
 
 	unk150 -= 0.5f;
 
-	f32 tmp = (f32)rand() * 0.000030517578f;
-	unk158  = (int)(tmp * 14400.0f) + 0x5460;
+	unk158 = (int)(MsRandF() * 14400.0f) + 21600;
 }
 
 void TBellDolpic::touchPlayer(THitActor* actor) { ring(actor->mPosition); }
@@ -425,23 +414,19 @@ void TDemoCannon::initMapObj()
 	J3DFrameCtrl* frameCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 	frameCtrl->setFrame(frameCtrl->getEnd());
 
-	void* res
-	    = JKRFileLoader::getGlbResource("/scene/mapObj/demoCannon_dom.bmd");
+	void* res             = JKRGetResource("/scene/mapObj/demoCannon_dom.bmd");
 	SDLModelData* sdlData = new SDLModelData(J3DModelLoaderDataBase::load(
 	    res, J3DMLF_MaterialPEFull | (5 << J3DMLF_TevStageNumShift)));
-
 	JUTNameTab* jointName = mMActor->getModel()->getModelData()->getJointName();
+	TSharedParts* parts   = new TSharedParts(this, jointName->getIndex("nullA"),
+	                                         sdlData, 3, "<TSharedParts>");
+	unk138                = parts;
 
-	TSharedParts* parts = new TSharedParts(this, jointName->getIndex("nullA"),
-	                                       sdlData, 3, "<TSharedParts>");
-	unk138              = parts;
-
-	res = JKRFileLoader::getGlbResource("/scene/mapObj/demoCannon_mario.bmd");
+	res     = JKRGetResource("/scene/mapObj/demoCannon_mario.bmd");
 	sdlData = new SDLModelData(J3DModelLoaderDataBase::load(
 	    res, J3DMLF_MaterialPEFull | (1 << J3DMLF_TevStageNumShift)));
-
-	parts  = new TSharedParts(this, 0, sdlData, 3, "<TSharedParts>");
-	unk13C = parts;
+	parts   = new TSharedParts(this, 0, sdlData, 3, "<TSharedParts>");
+	unk13C  = parts;
 }
 
 void TDemoCannon::startDemo()

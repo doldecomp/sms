@@ -1,4 +1,5 @@
 
+#include <MarioUtil/LightUtil.hpp>
 #include <Enemy/BossHanachanParts.hpp>
 #include <Enemy/BossHanachan.hpp>
 #include <Enemy/BossHanachanChangeSaveParams.hpp>
@@ -70,7 +71,7 @@ TBossHanachanPartsBase::TBossHanachanPartsBase(TBossHanachan* owner,
 	}
 	onLiveFlag(LIVE_FLAG_NO_SHADOW);
 	initAnmSound();
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	unk110 = new TNpcInbetween(
 	    1, CLBPalFrame(mOwner->unk1BC->mSLMotionBlendFrames.get()));
 }
@@ -470,7 +471,7 @@ bool TBossHanachanPartsHead::setAnm_(EnumBossHanachanAnmKind anm,
                                      EnumBossHanachanStopMotionBlendOnOff blend)
 {
 	static const int sHeadBckIndex[] = { 36, 32, 29, 31, 20, 30, 28, 22, 23,
-		                                 24, 25, 26, 27, 28, 33, 21, 34, 35 };
+	                                     24, 25, 26, 27, 28, 33, 21, 34, 35 };
 	static const int sHeadBtpIndex[]
 	    = { 0, 0, 1, 2, 1, 2, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 1 };
 	static const int sHeadBtkIndex[]

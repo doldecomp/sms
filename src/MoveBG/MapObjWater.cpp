@@ -70,7 +70,7 @@ void TMapObjWaterFilter::perform(u32 cue, JDrama::TGraphics* graphics)
 		info.mTranslate.y = mPosition.y;
 		info.mTranslate.z = mPosition.z;
 		J3DGetTranslateRotateMtx(info, afStack_78);
-		PSMTXScale(afStack_a8, mScaling.x, mScaling.y, mScaling.z);
+		MTXScale(afStack_a8, mScaling.x, mScaling.y, mScaling.z);
 		MTXInverse(viewMtx, afStack_48);
 		MTXConcat(afStack_48, afStack_78, afStack_48);
 		MTXConcat(afStack_48, afStack_a8, afStack_48);

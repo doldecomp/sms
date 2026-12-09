@@ -449,9 +449,9 @@ THinokuri2::THinokuri2(const char* name)
 	unk1A0  = new THino2MtxCalc(5, 6, 9, 12, 13, 16, 15.0f);
 }
 
-void THinokuri2::init(TLiveManager* param_1)
+void THinokuri2::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 4);
 	mMActor       = mMActorKeeper->createMActor("hinokuri2_model.bmd", 0);
@@ -529,11 +529,7 @@ void THinokuri2::init(TLiveManager* param_1)
 	}
 
 	mHitPoints = calcHitPoints();
-
-	J3DMtxCalc* calc = unk1A0;
-	if (getMActor()->getAnmBck()) {
-		getMActor()->getAnmBck()->setCalc(calc);
-	}
+	getMActor()->setBckMtxCalc(unk1A0);
 }
 
 void THinokuri2::reset()

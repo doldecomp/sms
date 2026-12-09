@@ -1,4 +1,5 @@
 #include <Enemy/DemoBossHanachan.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <Enemy/Enemy.hpp>
 #include <Enemy/EnemyManager.hpp>
 #include <JSystem/JDrama/JDRActor.hpp>
@@ -51,7 +52,7 @@ void TDemoBossHanachan::initBase(TLiveManager* param_1, u32 param_2)
 	mGroundHeight = gpMap->checkGroundIgnoreWaterSurface(
 	    mPosition.x, mPosition.y + getHeadHeight(), mPosition.z, &mGroundPlane);
 
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 }
 
 BOOL TDemoBossHanachan::receiveMessage(THitActor* sender, u32 message)

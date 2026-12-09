@@ -1,4 +1,5 @@
 #include <Enemy/BossTelesa.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <Enemy/Conductor.hpp>
 #include <Enemy/HamuKuri.hpp>
 #include <Enemy/Telesa.hpp>
@@ -133,7 +134,7 @@ void TBubble::init(TLiveManager* manager)
 	unk150     = 0x11;
 	unk194     = (TBubbleSaveLoadParams*)getSaveParam();
 	mSpine->initWith(&TNerveBubbleLive::theNerve());
-	mMActor->setLightType(3);
+	mMActor->setLightType(LIGHT_TYPE_INDIRECT);
 
 	TScreenTexture* tex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
@@ -852,7 +853,7 @@ void TBossTelesa::init(TLiveManager* manager)
 	mSpine->initWith(&TNerveBossTelesaFallDemo::theNerve());
 	onLiveFlag(LIVE_FLAG_NO_SHADOW);
 
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	mMActor->markUnk40();
 	mMActor->initBckNormalMotionBlend();
 
@@ -925,7 +926,7 @@ void TBossTelesa::init(TLiveManager* manager)
 	mKillSmallEnemyCollision->offHitFilter(HIT_FILTER_NO_COLLISION);
 	mKillSmallEnemyCollision->unk68 = this;
 
-	mMActor->setLightType(3);
+	mMActor->setLightType(LIGHT_TYPE_INDIRECT);
 
 	TScreenTexture* screenTex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
@@ -2394,7 +2395,7 @@ DEFINE_NERVE(TNerveBossTelesaPrepareSlot, TLiveActor)
 				u8 maxHp = boss->getMaxHitPoints();
 				u8 alpha = TBossTelesa::mNormalAlpha
 				           + (maxHp - boss->getHitPoints()) * 30;
-				alpha = MsClamp<u8>(alpha, 0, 0xFE);
+				alpha    = MsClamp<u8>(alpha, 0, 0xFE);
 
 				boss->unk34C.a = alpha;
 
@@ -2454,7 +2455,7 @@ DEFINE_NERVE(TNerveBossTelesaFreeze, TLiveActor)
 			u8 maxHp = boss->getMaxHitPoints();
 			u8 alpha = TBossTelesa::mNormalAlpha
 			           + (maxHp - boss->getHitPoints()) * 30;
-			alpha = MsClamp<u8>(alpha, 0, 0xFE);
+			alpha    = MsClamp<u8>(alpha, 0, 0xFE);
 
 			boss->unk34C.a = alpha;
 			return TRUE;

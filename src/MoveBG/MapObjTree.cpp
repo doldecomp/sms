@@ -332,9 +332,8 @@ void TMapObjTreeScale::loadAfter()
 	}
 
 	// Translated: "Event (Bianco terrain sinking)"
-	unk2E0 = (TMapEventSink*)JDrama::TNameRefGen::getInstance()
-	             ->getRootNameRef()
-	             ->search("イベント（地形沈むビアンコ）");
+	unk2E0 = (TMapEventSink*)JDrama::TNameRefGen::getInstance()->search(
+	    "イベント（地形沈むビアンコ）");
 }
 
 TMapObjTreeScale::TMapObjTreeScale(const char* name)

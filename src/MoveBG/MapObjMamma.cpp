@@ -1050,13 +1050,13 @@ void TSandBird::control()
 	                                nullptr, 0, 4);
 	SMSGetMSound()->startSoundSystemSE(MSD_SE_ENV_SANDBIRD_WIND, 0, nullptr, 0);
 
-	for (int i = 0; i < unk13C; ++i) {
-		if (unk140[i]->isActorType(ACTOR_TYPE_COIN)
-		    || unk140[i]->isActorType(ACTOR_TYPE_NO_DATA)) {
+	for (int i = 0; i < mCoinCount; ++i) {
+		if (mCoins[i]->isActorType(ACTOR_TYPE_COIN)
+		    || mCoins[i]->isActorType(ACTOR_TYPE_NO_DATA)) {
 			gpMarioParticleManager->emitAndBindToPosPtr(
-			    MAP_MAP_MS_SUNADORI_A, &unk140[i]->mPosition, 1, unk140[i]);
+			    MAP_MAP_MS_SUNADORI_A, &mCoins[i]->mPosition, 1, mCoins[i]);
 			gpMarioParticleManager->emitAndBindToPosPtr(
-			    MAP_MAP_MS_SUNADORI_B, &unk140[i]->mPosition, 1, unk140[i]);
+			    MAP_MAP_MS_SUNADORI_B, &mCoins[i]->mPosition, 1, mCoins[i]);
 		}
 	}
 

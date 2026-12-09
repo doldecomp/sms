@@ -1,4 +1,5 @@
 #include <Enemy/TinKoopa.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <Enemy/CoasterKiller.hpp>
 #include <Enemy/Conductor.hpp>
 #include <Enemy/EffectObj.hpp>
@@ -212,7 +213,7 @@ void TTinKoopa::init(TLiveManager* manager)
 	             getSaveParam2()->mSLDamageHeight0.get());
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	J3DModel* model = mMActor->getModel();
 	if (!model->getSkinDeform())
 		model->setSkinDeform(new J3DSkinDeform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
@@ -482,7 +483,7 @@ void TTinKoopaPartsBase::initTinKoopaPartsBase()
 	const char* fileName = TTinKoopa_getPartsFileName(mIndex);
 	if (fileName) {
 		unk104 = mOwner->mMActorKeeper->createMActor(fileName, 0);
-		unk104->setLightType(1);
+		unk104->setLightType(LIGHT_TYPE_OBJECT);
 	}
 
 	resetTinKoopaPartsBase();

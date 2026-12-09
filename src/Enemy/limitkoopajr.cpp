@@ -1,4 +1,5 @@
 #include <Enemy/LimitKoopaJr.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <JSystem/JDrama/JDRNameRefGen.hpp>
 #include <M3DUtil/MActorAnm.hpp>
 #include <M3DUtil/MActor.hpp>
@@ -51,7 +52,7 @@ void TLimitKoopaJr::init(TLiveManager* param_1)
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("koopajr_model.bmd", 0);
-	mMActor->setLightType(1);
+	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	initAnmSound();
 	f32 damageHeight
 	    = ((TLimitKoopaJrParams*)getSaveParam())->mSLDamageHeight.get();
