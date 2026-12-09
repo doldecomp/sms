@@ -121,8 +121,8 @@ void MSSeCallBack::setWaterCameraFir(bool enabled)
 		smWaterFilter = 0x78;
 	else
 		smWaterFilter = 0;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
-	if (MSGMSound->mWaterFirEnabled == true)
+#if !defined(VERSION_GMSJ01)
+	if (MSound::getMSound()->mWaterFirEnabled == true)
 		smWaterFilter = 0x78;
 #endif
 }
@@ -138,7 +138,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 
 	switch (param_2) {
 	case MSSeqSync_GetTimerInterval:
-		return MSGMSound->mTimerSyncValue;
+		return MSound::getMSound()->mTimerSyncValue;
 
 	case MSSeqSync_CountSeVoices:
 		for (u16 i = 0; i < 2; ++i) {
@@ -259,16 +259,22 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 		return uVar3;
 	}
 
+#if defined(VERSION_GMSJ01)
 	case MSSeqSync_RequestShineAppearFanfare:
-		MSGMSound->unkD1 = 1;
+		MSound::getMSound()->unkD1 = 1;
 		return 0;
+#endif
 
 	case MSSeqSync_GetUkuleleStage: {
-		u8 a = MSGMSound->unkCD;
-		u8 b = MSGMSound->unkCE;
+		u8 a = MSound::getMSound()->unkCD;
+		u8 b = MSound::getMSound()->unkCE;
+#if defined(VERSION_GMSJ01)
 		if (a == 8 && b == 6)
+#else
+		if (a == 8 && (b == 6 || b == 1))
+#endif
 			return 0xffff;
-		return MSGMSound->unkCD;
+		return MSound::getMSound()->unkCD;
 	}
 
 	case MSSeqSync_ToggleUkulele:
@@ -444,14 +450,12 @@ f32 MSound::getDistFromCamera(Vec* pos)
 	return JALCalc::getDist(pos, mAudioCameras->mPosition);
 }
 
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 f32 MSound::getDistPowFromCamera(const Vec& pos)
 {
 	const Vec* cam = mAudioCameras->mPosition;
-	f32 dy         = std::powf(pos.y - cam->y, 2.0f);
-	f32 dx         = std::powf(pos.x - cam->x, 2.0f);
-	f32 dz         = std::powf(pos.z - cam->z, 2.0f);
-	return dx + dy + dz;
+	return powf(pos.x - cam->x, 2.0f) + powf(pos.y - cam->y, 2.0f)
+	       + powf(pos.z - cam->z, 2.0f);
 }
 #endif
 
@@ -487,7 +491,9 @@ MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
 	if (param_5 != nullptr)
 		JAInter::TAsnData::asnData = param_5;
 
+#if defined(VERSION_GMSJ01)
 	MSSeCallBack::smWaterFilter = 0;
+#endif
 	initDriver(heap, aramSize, 1);
 	initInterface(1);
 	f32 fVar1 = 0.0f;
@@ -515,8 +521,8 @@ MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
 
 	unk7C = 0;
 	unk80 = 0;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
-	unk94            = -1;
+#if !defined(VERSION_GMSJ01)
+	mLastMarioVoice  = -1;
 	mWaterFirEnabled = false;
 	MSSeCallBack::setWaterCameraFir(false);
 #endif
@@ -549,7 +555,7 @@ void MSound::mainLoop()
 	if (unkCF == 0 && mSeGateMask == MSSeGate_None)
 		return;
 
-#ifndef VERSION_GMSP01
+#if defined(VERSION_GMSJ01)
 	if (unkD1 == 1) {
 		MSBgm::startBGM(MSD_BGM_SHINE_APPEAR);
 		unkD1 = 0;
@@ -595,7 +601,7 @@ void MSound::initSound()
 {
 	mSeGateMask |= MSSeGate_OneShot;
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
 		    && JAIBasic::getInterface() != nullptr) {
 			JAIBasic::getInterface()->setSeCategoryVolume(
 			    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f, 127));
@@ -621,8 +627,8 @@ void MSound::pauseOn(bool param_1)
 			                                             nullptr, 0);
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (cat != 4 && MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-			MSGMSound->setSeCategoryVolume(cat, 0);
+		if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+			getMSound()->setSeCategoryVolume(cat, 0);
 
 	if (param_1)
 		MSBgm::setAllTracksVolume(0.0f, 60);
@@ -641,7 +647,7 @@ void MSound::pauseOff(u8 param_1)
 
 	case 2:
 		for (u8 cat = 0; cat < 16; ++cat) {
-			if (cat != 4 && MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
+			if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 				if (JAIBasic::getInterface() != nullptr) {
 					JAIBasic::getInterface()->setSeCategoryVolume(
 					    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f,
@@ -657,8 +663,8 @@ void MSound::pauseOff(u8 param_1)
 			    MSD_SE_SY_DECIDE_COMMON, 0, nullptr, 0);
 
 		for (u8 cat = 0; cat < 16; ++cat)
-			if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-				MSGMSound->setSeCategoryVolume(cat, 0);
+			if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+				getMSound()->setSeCategoryVolume(cat, 0);
 
 		MSBgm::setAllTracksVolume(0.0f, 15);
 		break;
@@ -669,8 +675,8 @@ void MSound::demoModeIn(u16 param_1, bool param_2)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
 		if (param_1 >> cat & 1)
-			if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
-				MSGMSound->setSeCategoryVolume(cat, 0);
+			if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+				getMSound()->setSeCategoryVolume(cat, 0);
 	}
 
 	if (param_2)
@@ -680,7 +686,7 @@ void MSound::demoModeIn(u16 param_1, bool param_2)
 void MSound::demoModeOut(bool param_1)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0)
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 			if (JAIBasic::getInterface() != nullptr) {
 				JAIBasic::getInterface()->setSeCategoryVolume(
 				    cat,
@@ -700,8 +706,9 @@ void MSound::talkModeIn(bool param_1)
 	}
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0 && (0x44 >> cat) & 1)
-			MSGMSound->setSeCategoryVolume(cat, 0);
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
+		    && (0x44 >> cat) & 1)
+			getMSound()->setSeCategoryVolume(cat, 0);
 
 	MSBgm::setAllTracksVolume(0.6f, 30);
 }
@@ -721,7 +728,7 @@ void MSound::talkModeOut()
 void MSound::setCategoryVOLsDefault(u16 mask)
 {
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0 && mask >> cat & 1)
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0 && mask >> cat & 1)
 			if (JAIBasic::getInterface() != nullptr) {
 				JAIBasic::getInterface()->setSeCategoryVolume(
 				    cat,
@@ -740,9 +747,9 @@ void MSound::setCategoryVOLs(u16 param_1, f32 param_2)
 		uVar2 = tmp;
 
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (MSGMSound->mData->mSeTable.mSoundMax[cat] != 0
+		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
 		    && param_1 >> cat & 1)
-			MSGMSound->setSeCategoryVolume(cat, uVar2);
+			getMSound()->setSeCategoryVolume(cat, uVar2);
 	}
 }
 
@@ -771,9 +778,19 @@ void MSound::stopAllSeInCategory(u8 param_1, u32 param_2) { }
 void MSound::setCategoryAllVolume(u8 category, f32 volume, u32 param_3,
                                   u8 param_4)
 {
+#if defined(VERSION_GMSJ01)
 	for (JAISound* sound         = mData->getLinkBuffer(category)->mUsedHead;
 	     sound != nullptr; sound = sound->getNextSound())
 		sound->setVolume(volume, param_3, param_4);
+#else
+	JAISound* sound = mData->getLinkBuffer(category)->mUsedHead;
+	for (u32 i = 0; sound != nullptr; ++i) {
+		if (i >= 100)
+			break;
+		sound->setVolume(volume, param_3, param_4);
+		sound = sound->getNextSound();
+	}
+#endif
 }
 
 void MSound::fadeOutAllSound(u32 fadeout)
@@ -912,7 +929,12 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 
 	switch (param_1) {
 	case 0xffff0003:
+#if defined(VERSION_GMSJ01)
 		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+#else
+		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01 && param_3 != 2
+		    && JALCalc::getRandom_0_1() < 0.5f)
+#endif
 			param_1 = MSD_SE_MA_VO_JUMP_MID_3;
 		if (param_1 + 0x10000 == 3)
 			param_1 = MSD_SE_MA_VO_LAND_LOW_4;
@@ -997,7 +1019,12 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			param_1 = MSD_SE_MV41_JUMP_T_01;
 			break;
 		}
+#if defined(VERSION_GMSJ01)
 		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.7f)
+#else
+		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01 && param_3 != 2
+		    && JALCalc::getRandom_0_1() < 0.7f)
+#endif
 			param_1 = MSD_SE_MA_VO_JUMP_MID_0;
 		break;
 
@@ -1052,6 +1079,9 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 	                  unkAC[iVar3].mPosition, 0);
 	MSoundSESystem::MSoundSE::startSoundActorInner(param_1, unk8C + iVar6,
 	                                               &local_48, 1, 4);
+#if !defined(VERSION_GMSJ01)
+	mLastMarioVoice = param_1;
+#endif
 	if (unk8C[iVar6] != nullptr) {
 		if (param_3 == 2) {
 			unk8C[iVar6]->setPortData(11, 1);
