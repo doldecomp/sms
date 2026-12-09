@@ -580,6 +580,9 @@ int TItemSlotDrum::getForcastResult(int idx)
 {
 	f32 angle = unk13C[idx];
 	f32 speed = unk138[idx];
+#if !defined(VERSION_GMSJ01)
+	int i = 0;
+#endif
 	for (;;) {
 		if (fabsf(speed) > unk160) {
 			angle += speed;
@@ -597,11 +600,21 @@ int TItemSlotDrum::getForcastResult(int idx)
 				angle -= 360.0f;
 			if (angle <= 0.0f)
 				angle += 360.0f;
-			if ((int)fabsf(angle) % unk168 == 0)
+			if ((int)fabsf(angle) % unk168 == 0) {
+#if !defined(VERSION_GMSJ01)
+				angle = (int)(angle / unk168) * unk168;
+#endif
 				break;
+			}
 		}
+#if !defined(VERSION_GMSJ01)
+		if (++i > 10000)
+			break;
+#endif
 	}
+#if defined(VERSION_GMSJ01)
 	angle = (int)(angle / unk168) * unk168;
+#endif
 	return getResultFromAng(angle);
 }
 
