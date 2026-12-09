@@ -744,7 +744,11 @@ TBossPakkun::TBossPakkun(const char* name)
     , unk1B8(0)
     , unk1BC(0)
     , unk1C0(0)
+#if defined(VERSION_GMSJ01)
     , unk1C4(0)
+#else
+    , unk1C4(1)
+#endif
     , unk1CC(0)
 {
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
@@ -1117,7 +1121,13 @@ const char** TBossPakkun::getBasNameTable() const
 void TBossPakkun::setGroundCollision()
 {
 	const TNerveBase<TLiveActor>* dieNerve = &TNerveBPDie::theNerve();
+#if defined(VERSION_GMSJ01)
 	if (!mSpine->isNerve(dieNerve) && mMapCollisionManager != nullptr) {
+#else
+	if (!mSpine->isNerve(dieNerve)
+	    && !mSpine->isNerve(&TNerveBPTumbleOut::theNerve())
+	    && mMapCollisionManager != nullptr) {
+#endif
 		TPosition3f collisionMtx;
 		collisionMtx.set(getModel()->getAnmMtx(2));
 		mMapCollisionManager->moveActiveCollisionMtx(collisionMtx);
