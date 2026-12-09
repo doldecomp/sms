@@ -121,7 +121,7 @@ void MSSeCallBack::setWaterCameraFir(bool enabled)
 		smWaterFilter = 0x78;
 	else
 		smWaterFilter = 0;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 	if (MSGMSound->mWaterFirEnabled == true)
 		smWaterFilter = 0x78;
 #endif
@@ -513,7 +513,7 @@ MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
 
 	unk7C = 0;
 	unk80 = 0;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 	unk94            = -1;
 	mWaterFirEnabled = false;
 	MSSeCallBack::setWaterCameraFir(false);
@@ -547,7 +547,7 @@ void MSound::mainLoop()
 	if (unkCF == 0 && mSeGateMask == MSSeGate_None)
 		return;
 
-#ifndef VERSION_GMSP01
+#if defined(VERSION_GMSJ01)
 	if (unkD1 == 1) {
 		MSBgm::startBGM(MSD_BGM_SHINE_APPEAR);
 		unkD1 = 0;
