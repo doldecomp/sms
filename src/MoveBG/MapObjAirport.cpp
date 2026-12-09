@@ -5,6 +5,10 @@
 #include <Camera/CameraShake.hpp>
 #include <System/MarDirector.hpp>
 #include <JSystem/JDrama/JDRNameRefGen.hpp>
+#if !defined(VERSION_GMSJ01)
+#include <MSound/MSound.hpp>
+#include <MSound/SoundEffects.hpp>
+#endif
 
 // rogue includes needed for matching sinit & bss
 #include <MSound/MSSetSound.hpp>
@@ -73,6 +77,10 @@ bool TAirportEventSink::watch()
 		                              0.0f, true, nullptr, 0, nullptr,
 		                              JDrama::TFlagT<u16>(0));
 		getPollution()->getLayer(0)->startDecay();
+#if !defined(VERSION_GMSJ01)
+		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CLEAR_SIGN_BIG, 0, nullptr,
+		                                   0);
+#endif
 		return true;
 	}
 
