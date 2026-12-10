@@ -572,10 +572,7 @@ void TShine::control()
 		J3DModel* model      = getMActor()->getModel();
 		MtxPtr mtx           = model->getAnmMtx(2);
 		const GXColor& color = (GXColor) { 0xff, 0xff, 0xff, 0xff };
-		f32 x                = mtx[0][3];
-		f32 y                = mtx[1][3];
-		f32 z                = mtx[2][3];
-		JGeometry::TVec3<f32> trans(x, y, z);
+		JGeometry::TVec3<f32> trans(mtx[0][3], mtx[1][3], mtx[2][3]);
 		gpLightManager->setEffectLightColor(color);
 		gpLightManager->setEffectLightPos(trans);
 	} break;
