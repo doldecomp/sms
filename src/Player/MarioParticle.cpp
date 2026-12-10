@@ -60,7 +60,7 @@ bool TMario::emitParticle(int id)
 {
 	return gpMarioParticleManager->emit(id, &mPosition, 0, nullptr) == nullptr
 	           ? false
-			   : true;
+	           : true;
 }
 
 bool TMario::emitParticle(int id, const JGeometry::TVec3<f32>* pos)
@@ -75,7 +75,7 @@ bool TMario::emitParticle(int id, s16 rot)
 	                                              nullptr)
 	               == nullptr
 	           ? false
-			   : true;
+	           : true;
 }
 
 void TMario::emitSmoke(s16 rot)

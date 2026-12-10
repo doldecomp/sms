@@ -453,7 +453,7 @@ static u32 scDolpicNewsDolpic8_Ac4[] = { 0x000E0003, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Ba1[]
     = { 0x000E0007, 0x000E000E, 0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Ba2[] = { 0x000E0007, 0x000E000E, 0x000E000F,
-                                         0x000E0003, 0x000E0010, 0xFFFFFFFF };
+	                                     0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Ba3[]
     = { 0x000E0007, 0x000E000F, 0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Ba4[]
@@ -461,7 +461,7 @@ static u32 scDolpicNewsDolpic8_Ba4[]
 static u32 scDolpicNewsDolpic8_Bb1[]
     = { 0x000E0008, 0x000E000E, 0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Bb2[] = { 0x000E0008, 0x000E000E, 0x000E000F,
-                                         0x000E0003, 0x000E0010, 0xFFFFFFFF };
+	                                     0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Bb3[]
     = { 0x000E0008, 0x000E000F, 0x000E0003, 0x000E0010, 0xFFFFFFFF };
 static u32 scDolpicNewsDolpic8_Bb4[]
@@ -834,7 +834,7 @@ void TGCConsole2::load(JSUMemoryInputStream& stream)
 	unk3B4->show();
 	mBalloonMessageLoader = new TMessageLoader(
 	    VERSION_SELECT("/common/2d/balloon.bmg", GMSP01("/cmn2d/balloon.bmg"),
-		               GMSP01_NX("/cmn2d/balloon.bmg")));
+	                   GMSP01_NX("/cmn2d/balloon.bmg")));
 
 	unk3FC = new TExPane(mHudScreen, '\0b_0');
 #if defined(VERSION_GMSP01_NX)
@@ -893,7 +893,7 @@ void TGCConsole2::load(JSUMemoryInputStream& stream)
 
 	unk530 = new TMessageLoader(
 	    VERSION_SELECT("/common/2d/infomess.bmg", GMSP01("/cmn2d/infomess.bmg"),
-		               GMSP01_NX("/cmn2d/infomess.bmg")));
+	                   GMSP01_NX("/cmn2d/infomess.bmg")));
 	unk55C = 0;
 	SMSMakeTextBuffer(unk528, 0x401);
 	SMSMakeTextBuffer(unk52C, 0x401);
@@ -2482,7 +2482,7 @@ void TGCConsole2::countShine()
 				               MSD_SE_DUMMY_COIN_COUNT_LEV, GMSJ01(0x405C)))) {
 					MSoundSESystem::MSoundSE::startSoundSystemSE(
 					    VERSION_SELECT(MSD_SE_DUMMY_COIN_COUNT_LEV,
-						               GMSJ01(0x405C)),
+					                   GMSJ01(0x405C)),
 					    0, nullptr, 0);
 				}
 				if (unk170 < 100) {
@@ -3782,27 +3782,27 @@ void TGCConsole2::performMovement()
 			mLifeMeterPetals[unk1CC * 2]->hide();
 			mLifeMeterPetals[unk1CC * 2]->place(
 			    JUTRect(mLifeMeterPetalsOriginalBounds[unk1CC].x1,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].y1,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].x2,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].y2));
+			            mLifeMeterPetalsOriginalBounds[unk1CC].y1,
+			            mLifeMeterPetalsOriginalBounds[unk1CC].x2,
+			            mLifeMeterPetalsOriginalBounds[unk1CC].y2));
 			mLifeMeterPetals[unk1CC * 2 + 1]->place(
 			    JUTRect(mLifeMeterPetalsOriginalBounds[unk1CC].x1,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].y1,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].x2,
-				        mLifeMeterPetalsOriginalBounds[unk1CC].y2));
+			            mLifeMeterPetalsOriginalBounds[unk1CC].y1,
+			            mLifeMeterPetalsOriginalBounds[unk1CC].x2,
+			            mLifeMeterPetalsOriginalBounds[unk1CC].y2));
 			--unk1CC;
 			if (unk1CC == 0) {
 				mLifeMeterPetals[0]->hide();
 				mLifeMeterPetals[0]->place(
 				    JUTRect(mLifeMeterPetalsOriginalBounds[0].x1,
-					        mLifeMeterPetalsOriginalBounds[0].y1,
-					        mLifeMeterPetalsOriginalBounds[0].x2,
-					        mLifeMeterPetalsOriginalBounds[0].y2));
+				            mLifeMeterPetalsOriginalBounds[0].y1,
+				            mLifeMeterPetalsOriginalBounds[0].x2,
+				            mLifeMeterPetalsOriginalBounds[0].y2));
 				mLifeMeterPetals[1]->place(
 				    JUTRect(mLifeMeterPetalsOriginalBounds[0].x1,
-					        mLifeMeterPetalsOriginalBounds[0].y1,
-					        mLifeMeterPetalsOriginalBounds[0].x2,
-					        mLifeMeterPetalsOriginalBounds[0].y2));
+				            mLifeMeterPetalsOriginalBounds[0].y1,
+				            mLifeMeterPetalsOriginalBounds[0].x2,
+				            mLifeMeterPetalsOriginalBounds[0].y2));
 			}
 		}
 		unk1C = unk1CC;
@@ -4164,14 +4164,14 @@ void TGCConsole2::performMovement()
 				if (mLifeMeterPetals[i * 2]->isVisible()) {
 					mLifeMeterPetals[i * 2]->place(
 					    JUTRect(mLifeMeterPetalsOriginalBounds[i].x1 - offset,
-						        mLifeMeterPetalsOriginalBounds[i].y1 - offset,
-						        mLifeMeterPetalsOriginalBounds[i].x2 + offset,
-						        mLifeMeterPetalsOriginalBounds[i].y2 + offset));
+					            mLifeMeterPetalsOriginalBounds[i].y1 - offset,
+					            mLifeMeterPetalsOriginalBounds[i].x2 + offset,
+					            mLifeMeterPetalsOriginalBounds[i].y2 + offset));
 					mLifeMeterPetals[i * 2 + 1]->place(
 					    JUTRect(mLifeMeterPetalsOriginalBounds[i].x1 - offset,
-						        mLifeMeterPetalsOriginalBounds[i].y1 - offset,
-						        mLifeMeterPetalsOriginalBounds[i].x2 + offset,
-						        mLifeMeterPetalsOriginalBounds[i].y2 + offset));
+					            mLifeMeterPetalsOriginalBounds[i].y1 - offset,
+					            mLifeMeterPetalsOriginalBounds[i].x2 + offset,
+					            mLifeMeterPetalsOriginalBounds[i].y2 + offset));
 				}
 			}
 
