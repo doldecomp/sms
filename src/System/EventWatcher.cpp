@@ -1184,8 +1184,9 @@ static void evAppear8RedCoinsAndTimer(TSpcTypedInterp<TEventWatcher>* interp,
                                       u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	TRedCoinSwitch* swtch = static_cast<TRedCoinSwitch*>(
-	    JDrama::TNameRefGen::search("赤コイン用スイッチ"));
+	const char* switchName = "赤コイン用スイッチ";
+	TRedCoinSwitch* swtch
+	    = static_cast<TRedCoinSwitch*>(JDrama::TNameRefGen::search(switchName));
 
 	int timer = swtch->mRedCoinTimer;
 	for (int i = 0; i < 8; ++i) {
