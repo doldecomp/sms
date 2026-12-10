@@ -200,7 +200,7 @@ bool CPolarSubCamera::execRoofCheck_(Vec param_1)
 		roofHeight -= mSaveEx->mSLRoofHeight.get();
 		if (mCurrentTarget.mPosition.y > roofHeight) {
 			mCurrentTarget.mPosition.y = roofHeight;
-			moved = true;
+			moved                      = true;
 		}
 	}
 	return moved;
