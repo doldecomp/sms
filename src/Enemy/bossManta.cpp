@@ -491,9 +491,11 @@ void TBossManta::moveObject()
 		gpPollution->pollute(mPosition.x, mPosition.y, mPosition.z,
 		                     getPolluteRadius());
 
-	for (int i = 0; i < mColCount; ++i)
-		if (mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
+	for (int i = 0; i < mColCount; ++i) {
+		THitActor* actor = mCollisions[i];
+		if (actor->isActorType(ACTOR_TYPE_MARIO))
 			AttackMario(this);
+	}
 }
 
 BOOL TBossManta::isSpawnState()
@@ -708,8 +710,10 @@ f32 TBossManta::getPolluteRadius()
 	case 0:
 	case 1:
 	case 2:
-	case 3:
-		return getSaveParams()->mSLPolluteRadius.get() * mScaling.x;
+	case 3: {
+		f32 radius = getSaveParams()->mSLPolluteRadius.get();
+		return radius * mScaling.x;
+	}
 	case 4:
 	case 5:
 		return 100.0f;
@@ -855,8 +859,8 @@ void TBossMantaManager::TMantaMessageState::update()
 	switch (unk4) {
 	case 0:
 		if (((TBossManta*)unk0->getObj(0))->isSpawnState()) {
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE000C,
-			                                                      true);
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0xE000C, GMSP01(12)), true);
 			unk4++;
 		}
 		break;
@@ -868,16 +872,16 @@ void TBossMantaManager::TMantaMessageState::update()
 				aliveCount++;
 		}
 		if (aliveCount > 50) {
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE000D,
-			                                                      true);
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0xE000D, GMSP01(13)), true);
 			unk4++;
 		}
 		break;
 	}
 	case 2:
 		if (unk0->unk88.mState == 2) {
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE000E,
-			                                                      true);
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0xE000E, GMSP01(14)), true);
 			unk4++;
 		}
 		break;
