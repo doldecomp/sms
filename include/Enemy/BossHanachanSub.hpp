@@ -20,6 +20,26 @@ public:
 	BOOL setDegreeZAndRevisionPosXZ(int index, f32 degreeZ);
 
 private:
+	// fabricated
+	void constraintHead(const JGeometry::TVec3<f32>& position)
+	{
+		mPoints[0].mPosition = position;
+		execMapCollision_(&mPoints[0].mPosition);
+
+		for (int i = 1; i < mPointCount; ++i) {
+			TSpherePoint& point          = mPoints[i];
+			TSpherePoint& previous       = mPoints[i - 1];
+			JGeometry::TVec3<f32> offset = point.mPosition - previous.mPosition;
+			if (offset.isZero())
+				offset.set(0.0f, 1.0f, 0.0f);
+			else
+				VECNormalize(&offset, &offset);
+			offset *= point.mLinkLength;
+			point.mPosition = previous.mPosition + offset;
+			execMapCollision_(&point.mPosition);
+		}
+	}
+
 	void execMapCollision_(JGeometry::TVec3<f32>* position);
 
 public:

@@ -428,9 +428,7 @@ void TLimitKoopa::bind()
 		unk168     = true;
 		moveStop();
 	}
-	JGeometry::TVec3<f32> delta = position;
-	delta.sub(mPosition);
-	mPositionDelta.set(delta);
+	mPositionDelta = position - mPosition;
 }
 
 // Unused: GMSJ01/D38J01 mario.MAP, 0x20 bytes.

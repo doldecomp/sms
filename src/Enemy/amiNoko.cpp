@@ -589,8 +589,9 @@ void TAmiNoko::calcRootMatrix()
 void TAmiNoko::bind()
 {
 	if (isBckAnm(0)) {
-		JGeometry::TVec3<f32> vec;
-		getNextFramePosition(vec);
+		JGeometry::TVec3<f32> vec = mPosition;
+		vec += mPositionDelta;
+		vec += mVelocity;
 		mVelocity.y -= getGravityY();
 		if (mVelocity.y < mVelocityMinY)
 			mVelocity.y = mVelocityMinY;
@@ -610,8 +611,7 @@ void TAmiNoko::bind()
 		} else {
 			onLiveFlag(LIVE_FLAG_AIRBORNE);
 		}
-		vec -= mPosition;
-		mPositionDelta = vec;
+		mPositionDelta = vec - mPosition;
 	} else {
 		TLiveActor::bind();
 	}

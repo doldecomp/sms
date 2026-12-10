@@ -351,9 +351,7 @@ void TBathtubKiller::bind()
 		                                     &position.z, mBodyRadius))
 			explodeBathtubKiller();
 	}
-	JGeometry::TVec3<f32> delta = position;
-	delta.sub(mPosition);
-	mPositionDelta = delta;
+	mPositionDelta = position - mPosition;
 }
 
 void TBathtubKiller::perform(u32 cue, JDrama::TGraphics* graphics)

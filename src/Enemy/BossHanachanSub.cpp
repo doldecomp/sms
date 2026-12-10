@@ -10,15 +10,15 @@ f32 BHSCalcCentrifugalForce(const JGeometry::TVec3<f32>& head,
                             const JGeometry::TVec3<f32>& previous,
                             f32 direction)
 {
-	JGeometry::TVec3<f32> headOffset(head.x - current.x, 0.0f,
-	                                 head.z - current.z);
+	JGeometry::TVec3<f32> headOffset;
+	headOffset.sub(head, current);
 	f32 distanceSquared
 	    = headOffset.x * headOffset.x + headOffset.z * headOffset.z;
 	if (distanceSquared < 0.001f)
 		return 0.0f;
 
-	JGeometry::TVec3<f32> previousOffset(current.x - previous.x, 0.0f,
-	                                     current.z - previous.z);
+	JGeometry::TVec3<f32> previousOffset;
+	previousOffset.sub(current, previous);
 	if (previousOffset.x * previousOffset.x
 	        + previousOffset.z * previousOffset.z
 	    < 0.001f)
@@ -45,12 +45,15 @@ f32 BHSCalcCentrifugalForce(const JGeometry::TVec3<f32>& head,
 void BHSCalcRevisionDistXZByRotateZ(f32 direction, f32 degreeZ,
                                     f32 revisionScale, f32* x, f32* z)
 {
-	JGeometry::TVec2<f32> offset(revisionScale * degreeZ, 0.0f);
+	JGeometry::TVec3<f32> offset(revisionScale * degreeZ, 0.0f, 0.0f);
 	s16 angle = CLBDegToShortAngle(direction);
-	f32 c     = JMASCos(angle);
-	f32 s     = JMASSin(angle);
-	*x        = offset.x * c + offset.y * s;
-	*z        = -offset.x * s + offset.y * c;
+	f32 oldX  = offset.x;
+
+	offset.x = oldX * JMASCos(angle) + offset.z * JMASSin(angle);
+	offset.z = -oldX * JMASSin(angle) + offset.z * JMASCos(angle);
+
+	*x = offset.x;
+	*z = offset.z;
 }
 
 // TODO: why TF are these defined here and aren't even weak? Mysterious.
@@ -84,8 +87,8 @@ TSphereLink::TSphereLink(u16 count, const JGeometry::TVec3<f32>& position,
 	mCollisionRadius  = collisionRadius;
 	mRevisionScale    = revisionScale;
 	mInitialDirection = initialDirection;
-	f32 dx            = MsSin(mInitialDirection) * linkLength;
-	f32 dz            = MsCos(mInitialDirection) * linkLength;
+	f32 sinY          = MsSin(mInitialDirection);
+	f32 cosY          = MsCos(mInitialDirection);
 	for (int i = 0; i < mPointCount; ++i) {
 		TSpherePoint& point = mPoints[i];
 		JGeometry::TVec3<f32> initialPosition;
@@ -93,8 +96,8 @@ TSphereLink::TSphereLink(u16 count, const JGeometry::TVec3<f32>& position,
 			initialPosition = position;
 		} else {
 			initialPosition = mPoints[i - 1].mPosition;
-			initialPosition.x -= dx;
-			initialPosition.z -= dz;
+			initialPosition.x -= sinY * linkLength;
+			initialPosition.z -= cosY * linkLength;
 		}
 		point.mPosition         = initialPosition;
 		point.mPreviousPosition = point.mPosition;
@@ -111,11 +114,7 @@ void TSphereLink::execMapCollision_(JGeometry::TVec3<f32>* position)
 	const TBGCheckData* ground;
 	f32 height = gpMap->checkGroundIgnoreWaterSurface(
 	    position->x, position->y + mCollisionRadius, position->z, &ground);
-	if (!ground)
-		return;
-	if (!ground->isLegal())
-		return;
-	if (position->y < height)
+	if (ground && ground->isLegal() && position->y < height)
 		position->y = height;
 }
 
@@ -125,26 +124,13 @@ void TSphereLink::moveHead(const JGeometry::TVec3<f32>& position)
 		mPoints[i].mPosition.y += mGravity;
 		mPoints[i].mPosition += mPoints[i].mVelocity;
 	}
-	mPoints[0].mPosition = position;
-	execMapCollision_(&mPoints[0].mPosition);
 
-	for (int i = 1; i < mPointCount; ++i) {
-		TSpherePoint& point          = mPoints[i];
-		TSpherePoint& previous       = mPoints[i - 1];
-		JGeometry::TVec3<f32> offset = point.mPosition - previous.mPosition;
-		if (offset.isZero())
-			offset.set(0.0f, 1.0f, 0.0f);
-		else
-			VECNormalize(&offset, &offset);
-		offset *= point.mLinkLength;
-		point.mPosition = previous.mPosition + offset;
-		execMapCollision_(&point.mPosition);
-	}
+	constraintHead(position);
 
 	for (int i = 0; i < mPointCount; ++i) {
-		JGeometry::TVec3<f32> displacement
-		    = mPoints[i].mPosition - mPoints[i].mPreviousPosition;
-		mPoints[i].mVelocity         = displacement * mVelocityDamping;
+		mPoints[i].mVelocity
+		    = (mPoints[i].mPosition - mPoints[i].mPreviousPosition)
+		      * mVelocityDamping;
 		mPoints[i].mPreviousPosition = mPoints[i].mPosition;
 	}
 }

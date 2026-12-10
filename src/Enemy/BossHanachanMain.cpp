@@ -290,10 +290,7 @@ void TBossHanachan::bind()
 	}
 	gpMap->isTouchedOneWallAndMoveXZ(&unk17C.x, unk17C.y + mHeadHeight,
 	                                 &unk17C.z, mBodyRadius);
-	JGeometry::TVec3<f32> correction = unk17C - old;
-	JGeometry::TVec3<f32> movement;
-	movement       = next - mPosition;
-	mPositionDelta = movement + correction;
+	mPositionDelta = (next - mPosition) + (unk17C - old);
 }
 
 void TBossHanachan::moveObject()

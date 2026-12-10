@@ -957,6 +957,7 @@ void TMario::checkGraffito()
 	    || mPlayerType == PLAYER_TYPE_MONTE_MAN)
 		return;
 
+	JGeometry::TVec3<f32> pos;
 	int isDirty = 0;
 	mPollutionTypeStandingOn
 	    = gpPollution->getPollutionType(mPosition.x, mPosition.y, mPosition.z);
@@ -965,7 +966,7 @@ void TMario::checkGraffito()
 	case POLLUTION_TYPE_SLIP:
 	case POLLUTION_TYPE_INSTAKILL:
 	case POLLUTION_TYPE_SAFE: {
-		JGeometry::TVec3<f32> pos = mPosition;
+		pos = mPosition;
 		pos.x -= 32.0f;
 		pos.z -= 32.0f;
 		isDirty = 1;
@@ -1003,7 +1004,6 @@ void TMario::checkGraffito()
 	case POLLUTION_TYPE_FIRE:
 	case POLLUTION_TYPE_GLASS_WALL:
 	case POLLUTION_TYPE_UNK7: {
-		JGeometry::TVec3<f32> pos;
 		pos.x = mPosition.x;
 		pos.y = mFloorPosition.y;
 		pos.z = mPosition.z;
@@ -1032,13 +1032,10 @@ void TMario::checkGraffito()
 		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
 			isDirty = 0;
 
-		(void)&pos;
-
 		break;
 	}
 
 	case POLLUTION_TYPE_ELECTRIC: {
-		JGeometry::TVec3<f32> pos;
 		pos.x = mPosition.x;
 		pos.y = mFloorPosition.y;
 		pos.z = mPosition.z;
