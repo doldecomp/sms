@@ -127,6 +127,9 @@ BOOL TMario::doRunningAnimation()
 	if (sp < 4.0f)
 		sp = 4.0f;
 
+#ifdef VERSION_GMSP01
+	int count = 0;
+#endif
 	while (loop) {
 		switch (mAnimationId) {
 		default:
@@ -188,6 +191,11 @@ BOOL TMario::doRunningAnimation()
 			}
 			break;
 		}
+#ifdef VERSION_GMSP01
+		++count;
+		if (count++ > 4)
+			break;
+#endif
 	}
 	return 1;
 }
@@ -407,14 +415,14 @@ BOOL TMario::doSliding(f32 stopThreshold)
 		}
 	}
 
-	f32 mult   = (0.02f * (mIntendedMag * 0.03125f * cs)) + slipFr;
+	f32 mult   = (0.02f * (mIntendedMag / 32.0f * cs)) + slipFr;
 	f32 oldMag = MsSqrtf(mSlideVelX * mSlideVelX + mSlideVelZ * mSlideVelZ);
 
 	mSlideVelX
-	    += sn * (mSlideVelZ * (mIntendedMag * 0.03125f)) * getSlideStickMult();
-	mSlideVelZ = -(
-	    (sn * (mSlideVelX * (mIntendedMag * 0.03125f)) * getSlideStickMult())
-	    - mSlideVelZ);
+	    += sn * (mSlideVelZ * (mIntendedMag / 32.0f)) * getSlideStickMult();
+	mSlideVelZ
+	    = -((sn * (mSlideVelX * (mIntendedMag / 32.0f)) * getSlideStickMult())
+	        - mSlideVelZ);
 
 	f32 newMag = MsSqrtf(mSlideVelX * mSlideVelX + mSlideVelZ * mSlideVelZ);
 	if (oldMag > 0.0f && newMag > 0.0f) {
@@ -696,7 +704,6 @@ BOOL TMario::running()
 		return changePlayerStatus(MARIO_STATUS_ROCKET, 0, false);
 	}
 
-	bool pushed                   = false;
 	mStatusState                  = 0;
 	JGeometry::TVec3<f32> prevPos = mPosition;
 	doRunning();
@@ -716,10 +723,7 @@ BOOL TMario::running()
 			break;
 		}
 
-		if (mFlag & MARIO_FLAG_VISIBLE)
-			pushed = true;
-
-		if (!pushed) {
+		if (!checkFlag(MARIO_FLAG_VISIBLE)) {
 			if (mForwardVel > mDeParams.mClashSpeed.get()) {
 				emitParticle(PARTICLE_MS_DMG_C);
 				return changePlayerDropping(MARIO_STATUS_JUMP_SHORT_BACK_DOWN,
@@ -1028,7 +1032,7 @@ BOOL TMario::walkEnd()
 		break;
 	}
 
-	f32 rate = 0.25f * mForwardVel;
+	f32 rate = mForwardVel / 4.0f;
 	if (rate < 0.1f)
 		rate = 0.1f;
 	setAnimation(ANIM_RUN1, rate);
