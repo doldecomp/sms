@@ -251,11 +251,19 @@ void TYoshi::initInLoadAfter()
 	mTongue->initInLoadAfter();
 
 	TMirrorActor* mirrorMain = new TMirrorActor("ヨッシーin鏡");
+#if defined(VERSION_GMSJ01)
 	mirrorMain->init(mActor->getModel(), TMirrorActor::MIRROR_ACTOR_FLAG_MARIO);
+#else
+	mirrorMain->init(mActor->getModel(), TMirrorActor::MIRROR_ACTOR_FLAG_YOSHI);
+#endif
 
 	for (int i = 0; i < 2; ++i) {
 		TMirrorActor* mirror = new TMirrorActor("ヨッシー手in鏡");
+#if defined(VERSION_GMSJ01)
 		mirror->init(mMirrorModels[i], TMirrorActor::MIRROR_ACTOR_FLAG_MARIO);
+#else
+		mirror->init(mMirrorModels[i], TMirrorActor::MIRROR_ACTOR_FLAG_YOSHI);
+#endif
 	}
 
 	mActor->getModel()->getModelData()->getJointNodePointer(21)->setCallBack(
