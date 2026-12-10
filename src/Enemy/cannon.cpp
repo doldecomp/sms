@@ -140,7 +140,8 @@ void TChorobei::checkHit()
 		if (actor->isActorType(ACTOR_TYPE_MARIO))
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 		if (actor->isActorType(ACTOR_TYPE_BOMB_HEI)) {
-			unk68->hitHead(static_cast<TBombHei*>(actor));
+			TBombHei* bomb = static_cast<TBombHei*>(actor);
+			unk68->hitHead(bomb);
 		}
 		if (actor->isActorType(ACTOR_TYPE_ENEMY_UNK1F)) {
 			TKiller* killer = static_cast<TKiller*>(actor);
@@ -315,7 +316,8 @@ void TCannon::init(TLiveManager* manager)
 		                     unk28C->mSLChorobeiDamageRadius.get(),
 		                     unk28C->mSLChorobeiDamageHeight.get());
 		static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-		    ->add(unk1A8);
+		    ->getChildren()
+		    .push_back(unk1A8);
 
 		static const char* sCannonDomPartsJointTable[] = {
 			"nullC",
@@ -575,8 +577,16 @@ void TCannon::calcRootMatrix()
 
 MtxPtr TCannon::getTakingMtx()
 {
-	if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT))
+	if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
+#ifdef VERSION_GMSP01
+		unk1E4.translation(JGeometry::TVec3<f32>(unk1A8->mPosition.x,
+		                                         unk1A8->mPosition.y + 800.0f,
+		                                         unk1A8->mPosition.z));
+		return unk1E4;
+#else
 		return unk1A8->unk6C->getMActor()->getModel()->getBaseTRMtx();
+#endif
+	}
 
 	unk1E4.translation(
 	    JGeometry::TVec3<f32>(unk1A8->mPosition.x,
@@ -681,9 +691,7 @@ void TCannon::updateAttachPos()
 	if (!unk1A0)
 		return;
 
-	JGeometry::TVec3<f32> pos = unk194;
-	pos += unk1A8->mPosition;
-	unk1A0->mPosition = pos;
+	unk1A0->mPosition = unk194 + unk1A8->mPosition;
 	unk1A0->offLiveFlag(LIVE_FLAG_AIRBORNE);
 
 	if (mSpine->getCurrentNerve() == &TNerveCannonClose::theNerve()) {
@@ -728,8 +736,7 @@ void TCannon::killerShoot()
 		}
 		JGeometry::TVec3<f32> velocity
 		    = killer->calcVelocityToJumpToY(goal, 5.0f, killer->getGravityY());
-		JGeometry::TVec3<f32> delta = goal;
-		delta -= mPosition;
+		JGeometry::TVec3<f32> delta = goal - mPosition;
 		f32 time = fabsf(MsVECMag2(&delta) / (velocity.x * mVelocityRate));
 		killer->setHoming(false);
 		f32 rate = mVelocityRate;
@@ -760,7 +767,7 @@ void TCannon::killerShoot()
 		killer->mLaunchVelocity = velocity;
 		killer->setVelocity(velocity);
 		killer->onLiveFlag(LIVE_FLAG_AIRBORNE);
-		JGeometry::TVec3<f32> marioDelta = SMS_DistanceFromMarioVec(mPosition);
+		JGeometry::TVec3<f32> marioDelta = SMS_GetMarioPos() - mPosition;
 		goal.x += marioDelta.x;
 		goal.z += marioDelta.z;
 		killer->setGoal(goal);
@@ -930,9 +937,8 @@ DEFINE_NERVE(TNerveCannonSearch, TLiveActor)
 	}
 	if (SMSGetApplication()->getCurrArea().getStage() == 5
 	    && SMSGetMarDirector()->getState() == TMarDirector::STATE_UNK1) {
-		JGeometry::TVec3<f32> delta
-		    = SMS_DistanceFromMarioVec(cannon->mPosition);
-		cannon->mRotation.y = MsGetRotFromZaxis(delta).y;
+		JGeometry::TVec3<f32> delta = SMS_GetMarioPos() - cannon->mPosition;
+		cannon->mRotation.y         = MsGetRotFromZaxis(delta).y;
 	} else {
 		cannon->turnToGoal();
 	}
