@@ -305,6 +305,9 @@ BOOL TElecNokonoko::receiveMessage(THitActor* sender, u32 message)
 	if (message == HIT_MESSAGE_UNKD || message == HIT_MESSAGE_UNKB) {
 		onLiveFlag(LIVE_FLAG_DEAD);
 		kill();
+#if !defined(VERSION_GMSJ01)
+		unk194->kill();
+#endif
 	}
 
 	if (message == HIT_MESSAGE_TAKE && mHolder == nullptr) {
