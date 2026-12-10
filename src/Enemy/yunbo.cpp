@@ -200,7 +200,12 @@ BOOL TYumbo::receiveMessage(THitActor* sender, u32 message)
 
 void TYumbo::moveObject()
 {
+#if defined(VERSION_GMSJ01)
 	updateEffect();
+#else
+	if (mSpine->getLatestNerve() != &TNerveSmallEnemyChange::theNerve())
+		updateEffect();
+#endif
 	updateCollision();
 	updateSquareToMario();
 	TSmallEnemy::moveObject();
