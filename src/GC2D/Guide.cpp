@@ -174,42 +174,40 @@ void TGuide::resetObjects()
 		if (stage >= ARRAY_COUNT(unk14))
 			continue;
 		unk14[stage].unk0 = 0;
-		int shines        = 0;
+		int count         = 0;
 		if (stage != 0 && stage != 1) {
 			for (u32 scenario = 0; scenario < 8; ++scenario)
 				if (SMS_isGetShine(stage, scenario, false))
-					++shines;
+					++count;
 		}
-		shines                  = shines < 100 ? shines : 99;
-		unk14[stage].shineCount = shines;
-		totalShines += shines;
-		int extraShines = 0;
+		count                   = count < 100 ? count : 99;
+		unk14[stage].shineCount = count;
+		totalShines += count;
+		count = 0;
 		if (stage != 0 && stage != 1) {
 			if (SMS_isGetShine(stage, 1, true))
-				extraShines = 1;
+				count = 1;
 			if (SMS_isGetShine(stage, 2, true))
-				++extraShines;
+				++count;
 		}
-		if (extraShines >= 10)
-			extraShines = 9;
-		unk14[stage].etcShineCount = extraShines;
-		totalShines += extraShines;
+		count                      = count < 10 ? count : 9;
+		unk14[stage].etcShineCount = count;
+		totalShines += count;
 		int coins = (u16)TFlagManager::getInstance()->getFlag(
 		    MSF_COIN_RECORD_BASE + stage);
 		unk14[stage].coinCount = coins < 1000 ? coins : 999;
 		unk14[stage].etcShine  = SMS_isGetShine(stage, 0, true);
 		if (unk14[stage].etcShine)
 			++totalShines;
-		int blueCoins = 0;
+		count = 0;
 		if (stage != 0) {
 			for (u8 coin = 0; coin < 50; ++coin)
 				if (TFlagManager::getInstance()->getBlueCoinFlag(
 				        scNormalStageTable[stage], coin))
-					++blueCoins;
+					++count;
 		}
-		if (blueCoins >= 1000)
-			blueCoins = 999;
-		unk14[stage].blueCoinCount = blueCoins;
+		count                      = count < 1000 ? count : 999;
+		unk14[stage].blueCoinCount = count;
 		if (TFlagManager::getInstance()->getBool(MSF_VISITED_BASE + stage)) {
 			unk44C[stage]->show();
 			unk168[stage]->show();
@@ -280,9 +278,9 @@ void TGuide::resetScore()
 		if (stage == 9)
 			continue;
 		u16 coins = unk14[stage].coinCount;
+		u32 tag   = '0c_1' + (stage << 24);
 		if (coins > 999)
 			coins = 999;
-		u32 tag              = '0c_1' + (stage << 24);
 		J2DPicture* hundreds = (J2DPicture*)unkBC->search(tag);
 		J2DPicture* tens     = (J2DPicture*)unkBC->search(tag + 1);
 		J2DPicture* ones     = (J2DPicture*)unkBC->search(tag + 2);
@@ -340,7 +338,7 @@ void TGuide::resetScore()
 		tens->changeTexture(unkC8[shines / 10]->getTexInfo(), 0);
 		ones->changeTexture(unkC8[shines % 10]->getTexInfo(), 0);
 	}
-	switch (gpApplication.getSaveFile()) {
+	switch (SMSGetApplication()->getSaveFile()) {
 	case 0:
 		unkBC->search('ld_a')->show();
 		unkBC->search('ld_b')->hide();
@@ -451,7 +449,10 @@ void TGuide::linkSelect()
 		appearGuidePane(stage);
 	if (stage != -1 && stage < 10) {
 		int alpha = unk44C[stage]->getAlpha();
-		alpha     = unk164 ? alpha + 4 : alpha - 4;
+		if (unk164)
+			alpha += 4;
+		else
+			alpha -= 4;
 		if (alpha < 30) {
 			unk164 = 1;
 			alpha  = 30;
@@ -731,18 +732,17 @@ void TGuide::placeMario()
 		return;
 	}
 	JGeometry::TVec3<f32> position = SMS_GetMarioPos();
-	int width                      = unk434.getWidth();
-	int height                     = unk434.getHeight();
-	position.set(position.x * width / 25000.0f, 0.0f,
-	             position.z * height / 21200.0f);
-	int x = 0.5f * width + position.x - 0.5f * unk430->getWidth() - 2.0f;
-	int y = 0.5f * height + position.z + 0.5f * unk430->getHeight();
-	if (x > width - unk430->getWidth())
-		x = width - unk430->getWidth();
+	position.set(position.x * unk434.getWidth() / 25000.0f, 0.0f,
+	             position.z * unk434.getHeight() / 21200.0f);
+	s32 x = 0.5f * unk434.getWidth() + position.x - 0.5f * unk430->getWidth()
+	        - 2.0f;
+	s32 y = 0.5f * unk434.getHeight() + position.z + 0.5f * unk430->getHeight();
+	if (x > unk434.getWidth() - unk430->getWidth())
+		x = unk434.getWidth() - unk430->getWidth();
 	if (x < 0)
 		x = 0;
-	if (y > height - unk430->getHeight())
-		y = height - unk430->getHeight();
+	if (y > unk434.getHeight() - unk430->getHeight())
+		y = unk434.getHeight() - unk430->getHeight();
 	if (y < 0)
 		y = 0;
 	unk430->show();
@@ -817,8 +817,8 @@ void TGuide::perform(u32 cue, JDrama::TGraphics* graphics)
 	bool done = true;
 	switch (unk10) {
 	case STATE_OPEN: {
-		if (unkC5 && gpApplication.getFader()->isFullyFadedOut()) {
-			gpApplication.getFader()->startWipe(
+		if (unkC5 && SMSGetApplication()->getFader()->isFullyFadedOut()) {
+			SMSGetApplication()->getFader()->startWipe(
 			    TSMSFader::WIPE_TWISTING_TILES_IN, 1.0f, 0.0f);
 			unk10 = STATE_OPENING;
 		}
@@ -838,7 +838,7 @@ void TGuide::perform(u32 cue, JDrama::TGraphics* graphics)
 		break;
 	}
 	case STATE_OPENING:
-		if (gpApplication.getFader()->isFullyFadedIn()) {
+		if (SMSGetApplication()->getFader()->isFullyFadedIn()) {
 			unk10  = STATE_SELECT;
 			unk428 = nullptr;
 			unk424 = nullptr;
@@ -883,15 +883,15 @@ void TGuide::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 		break;
 	case STATE_CLOSE:
-		gpApplication.getFader()->startWipe(TSMSFader::WIPE_TWISTING_TILES_OUT,
-		                                    1.0f, 0.0f);
+		SMSGetApplication()->getFader()->startWipe(
+		    TSMSFader::WIPE_TWISTING_TILES_OUT, 1.0f, 0.0f);
 		mGamePad->offFlag(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_WIPE_OUT, 0, nullptr, 0);
 		unk10 = STATE_CLOSING;
 		break;
 	case STATE_CLOSING:
-		if (gpApplication.getFader()->isFullyFadedOut()) {
-			gpApplication.getFader()->startWipe(
+		if (SMSGetApplication()->getFader()->isFullyFadedOut()) {
+			SMSGetApplication()->getFader()->startWipe(
 			    TSMSFader::WIPE_TWISTING_TILES_IN, 1.0f, 0.0f);
 			if (unk424 && unk424->getPane()->isVisible())
 				unk424->getPane()->hide();
