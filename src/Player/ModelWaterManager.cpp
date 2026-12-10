@@ -221,7 +221,7 @@ void TModelWaterManager::loadAfter()
 		fVar1 = 1.0f;
 
 	if (fVar1 < 1.0f)
-		unk5E0C = fVar1 * 24000.0f + 8000.0f;
+		unk5E0C = 8000.0f + fVar1 * 24000.0f;
 	else
 		unk5D60 &= ~0x100;
 }
@@ -625,11 +625,10 @@ void TModelWaterManager::move()
 				    mParticlePositionSOA[i].x, mParticlePositionSOA[i].y,
 				    mParticlePositionSOA[i].z, &local_b4);
 				if (local_b4) {
-					const TBGCheckData* plane = local_b4;
-					if (plane->getActor() != nullptr) {
+					if (local_b4->getActor() != nullptr) {
 						mStaticHitActor.mPosition = mParticlePositionSOA[i];
 						mStaticHitActor.unk68     = i;
-						THitActor* hit = (THitActor*)plane->getActor();
+						THitActor* hit = (THitActor*)local_b4->getActor();
 						hit->receiveMessage(&mStaticHitActor,
 						                    HIT_MESSAGE_SPRAYED_BY_WATER);
 					}
@@ -772,7 +771,8 @@ void TModelWaterManager::calcDrawVtx(MtxPtr viewMtx)
 
 		if (mParticleLifetimeSOA[i]
 		    < mWaterParticleTypes[mParticleTypeSOA[i]]->mAlive.get()
-		          * unk5D88[7]) {
+		          - unk5D88[7]) {
+			JGeometry::TVec3<f32> vtx[4];
 			JGeometry::TVec3<f32> viewPos;
 			MTXMultVec(viewMtx, &mParticlePositionSOA[i], &viewPos);
 
@@ -786,7 +786,6 @@ void TModelWaterManager::calcDrawVtx(MtxPtr viewMtx)
 				f32 size  = 1.414f * (0.5f * mParticleSizeSOA[i]);
 				f32 lenSq = viewVel.x * viewVel.x + viewVel.y * viewVel.y;
 
-				JGeometry::TVec3<f32> vtx[4];
 
 				if (lenSq > 1.0f) {
 					f32 len    = MsSqrtf(lenSq);
