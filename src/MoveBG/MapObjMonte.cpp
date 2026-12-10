@@ -489,11 +489,11 @@ void THangingBridge::loadAfter()
 		unk10 = 14;
 		unk18.set(1550.0f, 2980.0f, -9410.0f);
 		unk24.set(3570.0f, 2455.0f, -9410.0f);
-		mRopeHeight = 200.0f;
+		mRopeHeight = VERSION_SELECT(200.0f, GMSP01(150.0f), GMSP01_NX(150.0f));
 		rotY        = 90.0f;
 		unk40       = 0.8f;
 		unk44       = 0.5f;
-		unk3C       = 150.0f;
+		unk3C       = VERSION_SELECT(150.0f, GMSP01(160.0f), GMSP01_NX(160.0f));
 	} else if (SMSGetMarDirector()->getCurrentStage() == 8) {
 		unk10 = 19;
 		unk18.set(0.0f, 0.0f, 11356.0f);
@@ -659,15 +659,15 @@ void TSwingBoard::draw() const
 	MtxPtr mtx = getModel()->getAnmMtx(0);
 	JGeometry::TVec3<f32> bottom;
 	JGeometry::TVec3<f32> top;
-	bottom.x = mBoardWidth * mtx[0][0] + mInitialPosition.x;
-	bottom.y = unk138 + mInitialPosition.y;
-	bottom.z = mBoardWidth * mtx[2][0] + mInitialPosition.z;
+	bottom.x = mBoardWidth * mtx[0][0] + getInitialPosition().x;
+	bottom.y = unk138 + getInitialPosition().y;
+	bottom.z = mBoardWidth * mtx[2][0] + getInitialPosition().z;
 	top.x    = mBoardWidth * mtx[0][0] + mPosition.x;
 	top.y    = 60.0f + mPosition.y;
 	top.z    = mBoardWidth * mtx[2][0] + mPosition.z;
 	drawOneRope(top, bottom);
-	bottom.x = mInitialPosition.x - mBoardWidth * mtx[0][0];
-	bottom.z = mInitialPosition.z - mBoardWidth * mtx[2][0];
+	bottom.x = getInitialPosition().x - mBoardWidth * mtx[0][0];
+	bottom.z = getInitialPosition().z - mBoardWidth * mtx[2][0];
 	top.x    = mPosition.x - mBoardWidth * mtx[0][0];
 	top.z    = mPosition.z - mBoardWidth * mtx[2][0];
 	drawOneRope(top, bottom);
@@ -677,8 +677,11 @@ void TSwingBoard::swing()
 {
 	if (marioIsOn() && SMS_GetMarioWaterGun()->getEmittedWaterCount() != 0) {
 		MtxPtr emitMtx = SMS_GetMarioWaterGun()->getEmitMtx(0);
-		JGeometry::TVec3<f32> direction(-emitMtx[0][0], 0.0f, -emitMtx[2][0]);
-		MtxPtr mtx = getModel()->getAnmMtx(0);
+		JGeometry::TVec3<f32> direction;
+		direction.x = -emitMtx[0][0];
+		direction.y = 0.0f;
+		direction.z = -emitMtx[2][0];
+		MtxPtr mtx  = getModel()->getAnmMtx(0);
 		unk144 += unk140
 		          * (mtx[0][2] * direction.x + mtx[1][2] * direction.y
 		             + mtx[2][2] * direction.z);
@@ -802,13 +805,22 @@ u32 TFluff::touchWater(THitActor* param_1)
 void TFluff::move()
 {
 	mPosition.y -= unk13C;
-	if (mPosition.y < 0.0f)
+	if (mPosition.y < 0.0f) {
 		mPosition.y = 5000.0f;
+#if !defined(VERSION_GMSJ01)
+		if (mHeldObject != nullptr) {
+			mHeldObject->receiveMessage(this, HIT_MESSAGE_DETACH);
+			mHeldObject->mHolder = nullptr;
+			mHeldObject          = nullptr;
+		}
+#endif
+	}
 	unk154 += unk150 * gpMapObjManager->unkD0.x;
 	unk15C += unk150 * gpMapObjManager->unkD0.z;
-	unk154 += mVelocity.x;
-	unk158 += mVelocity.y;
-	unk15C += mVelocity.z;
+	JGeometry::TVec3<f32> velocity = getVelocity();
+	unk154 += velocity.x;
+	unk158 += velocity.y;
+	unk15C += velocity.z;
 	mVelocity *= unk164;
 	f32 wave    = unk138 * sinf(3.14f * unk148 / 180.0f);
 	mPosition.x = mInitialPosition.x + wave * (unk144 + unk140) + unk154;
@@ -880,9 +892,7 @@ void TFluff::control()
 	case STATE_UNK4:
 		if (!isStateTimerEngaged()) {
 			appear();
-			mRotation.x      = 0.0f;
-			mRotation.y      = 360.0f * MsRandF();
-			mRotation.z      = 0.0f;
+			mRotation.set(0.0f, 360.0f * MsRandF(), 0.0f);
 			mInitialRotation = mRotation;
 			unk16C           = 0;
 			unk168->registerNextFluff(this);
