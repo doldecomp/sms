@@ -677,8 +677,16 @@ void THanaSambo::moveObject()
 
 	unk194->checkHit();
 
+#if defined(VERSION_GMSJ01)
 	mPosition.x = unk19C.x;
 	mPosition.z = unk19C.z;
+#else
+	if (!checkLiveFlag(LIVE_FLAG_HIDDEN)
+	    || mSpine->getCurrentNerve() == &TNerveHanaSamboHide::theNerve()) {
+		mPosition.x = unk19C.x;
+		mPosition.z = unk19C.z;
+	}
+#endif
 }
 
 void THanaSambo::drawObject(JDrama::TGraphics* param_1)
