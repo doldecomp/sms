@@ -224,9 +224,9 @@ void TEffectObjManager::addListEffectObj(TEffectObjBase* param_1)
 	++mRegisteredEffectCount;
 }
 
-void TEffectModel::init(TLiveManager* param_1)
+void TEffectModel::init(TLiveManager* manager)
 {
-	TSpineEnemy::init(param_1);
+	TSpineEnemy::init(manager);
 
 	onLiveFlag(LIVE_FLAG_DEAD);
 	mScaling.set(0.0f, 0.0f, 0.0f);
@@ -303,9 +303,9 @@ TEffectColumWater::TEffectColumWater(const char* name)
 {
 }
 
-void TEffectColumWater::init(TLiveManager* param_1)
+void TEffectColumWater::init(TLiveManager* manager)
 {
-	TEffectModel::init(param_1);
+	TEffectModel::init(manager);
 	onLiveFlag(LIVE_FLAG_DEAD);
 	mScaling.set(0.0f, 0.0f, 0.0f);
 	mActorType = ACTOR_TYPE_EFFECT_OBJ;
@@ -387,9 +387,9 @@ TEffectBombColumWater::TEffectBombColumWater(const char* name)
     : TEffectModel(name)
 {
 }
-void TEffectBombColumWater::init(TLiveManager* param_1)
+void TEffectBombColumWater::init(TLiveManager* manager)
 {
-	TEffectModel::init(param_1);
+	TEffectModel::init(manager);
 	onLiveFlag(LIVE_FLAG_DEAD);
 	mScaling.set(0.0f, 0.0f, 0.0f);
 	mActorType = ACTOR_TYPE_EFFECT_OBJ;
@@ -475,9 +475,9 @@ TEffectColumSand::TEffectColumSand(const char* name)
 {
 }
 
-void TEffectColumSand::init(TLiveManager* param_1)
+void TEffectColumSand::init(TLiveManager* manager)
 {
-	TEffectModel::init(param_1);
+	TEffectModel::init(manager);
 	onLiveFlag(LIVE_FLAG_DEAD);
 	mScaling.set(0.0f, 0.0f, 0.0f);
 	mActorType = ACTOR_TYPE_EFFECT_OBJ;
@@ -553,9 +553,9 @@ TEffectExplosion::TEffectExplosion(const char* name)
 {
 }
 
-void TEffectExplosion::init(TLiveManager* param_1)
+void TEffectExplosion::init(TLiveManager* manager)
 {
-	TEffectModel::init(param_1);
+	TEffectModel::init(manager);
 	onLiveFlag(LIVE_FLAG_DEAD);
 	mScaling.set(0.0f, 0.0f, 0.0f);
 	mActorType = ACTOR_TYPE_EFFECT_OBJ;

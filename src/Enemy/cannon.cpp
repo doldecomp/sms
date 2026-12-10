@@ -280,9 +280,9 @@ void TCannon::loadAfter()
 	}
 }
 
-void TCannon::init(TLiveManager* param_1)
+void TCannon::init(TLiveManager* manager)
 {
-	TSmallEnemy::init(param_1);
+	TSmallEnemy::init(manager);
 	mActorType = ACTOR_TYPE_DPT_CANNON;
 	unk150     = 17;
 	unk28C     = static_cast<TCannonSaveLoadParams*>(getSaveParam());
@@ -580,9 +580,9 @@ MtxPtr TCannon::getTakingMtx()
 
 	unk1E4.translation(
 	    JGeometry::TVec3<f32>(unk1A8->mPosition.x,
-	                          unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(
+		                      unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(
 	                              mChorobeiHandJntIdx[0])[1][3],
-	                          unk1A8->mPosition.z));
+		                      unk1A8->mPosition.z));
 	return unk1E4;
 }
 

@@ -116,9 +116,9 @@ void TMameGesso::load(JSUMemoryInputStream& stream)
 	reset();
 }
 
-void TMameGesso::init(TLiveManager* param_1)
+void TMameGesso::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_MAME_GESSO;
 	unk150     = 0x11;
 	mSpine->initWith(&TNerveMameGessoGraphJumpWander::theNerve());

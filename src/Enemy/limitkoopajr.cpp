@@ -46,9 +46,9 @@ TLimitKoopaJr::TLimitKoopaJr(const char* param_1)
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
 }
 
-void TLimitKoopaJr::init(TLiveManager* param_1)
+void TLimitKoopaJr::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("koopajr_model.bmd", 0);

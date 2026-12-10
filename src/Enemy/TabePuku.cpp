@@ -185,9 +185,9 @@ TTabePuku::TTabePuku(const char* param_1)
 	onLiveFlag(LIVE_FLAG_IGNORE_WATER_IN_GROUND_CHECKS);
 }
 
-void TTabePuku::init(TLiveManager* param_1)
+void TTabePuku::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	setMActorAndKeeper();
 	mSpine->initWith(&TNerveTabePukuGraphWander::theNerve());

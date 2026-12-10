@@ -124,9 +124,9 @@ void TAmiNoko::load(JSUMemoryInputStream& stream)
 	stream >> mCoinId;
 }
 
-void TAmiNoko::init(TLiveManager* param_1)
+void TAmiNoko::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_AMI_NOKO;
 	unk150     = 0x11;
 	mSpine->initWith(&TNerveAmiNokoWalkOnFence::theNerve());

@@ -39,9 +39,9 @@ void TSleepBossHanachanManager::createModelData()
 	createModelDataArray(entry);
 }
 
-void TSleepBossHanachan::init(TLiveManager* param_1)
+void TSleepBossHanachan::init(TLiveManager* manager)
 {
-	initBase(param_1, 3);
+	initBase(manager, 3);
 	mSpine->initWith(&TNerveSBH_SleepContinue::theNerve());
 	initHitActor(ACTOR_TYPE_SLEEP_BOSS_HANACHAN, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -79,7 +79,7 @@ DEFINE_NERVE(TNerveSBH_Fall, TLiveActor)
 	if (self->getMActor()->curAnmEndsNext()) {
 		JGeometry::TVec3<f32> pos = self->mShinePosition;
 		TShine* shine             = gpItemManager->makeShineAppearWithDemo(
-            "シャイン（ボス用）", "ボスシャインカメラ", pos.x, pos.y, pos.z);
+		    "シャイン（ボス用）", "ボスシャインカメラ", pos.x, pos.y, pos.z);
 		shine->onMapObjFlag(TMapObjBase::MAP_OBJ_FLAG_UNK20000000);
 		self->onLiveFlag(LIVE_FLAG_DEAD);
 		TMirrorActor* mirror = self->unk15C;

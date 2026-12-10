@@ -38,9 +38,9 @@ TSpineEnemy::TSpineEnemy(const char* name)
 
 TSpineEnemy::~TSpineEnemy() { }
 
-void TSpineEnemy::init(TLiveManager* param_1)
+void TSpineEnemy::init(TLiveManager* manager)
 {
-	TLiveActor::init(param_1);
+	TLiveActor::init(manager);
 	TSpineEnemyParams* params = getSaveParam();
 	if (params) {
 		mBodyRadius       = params->mSLBodyRadius.get();

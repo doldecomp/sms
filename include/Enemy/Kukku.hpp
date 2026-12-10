@@ -56,7 +56,7 @@ public:
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 	virtual void reset();
 	virtual void control();
-	virtual void init(TLiveManager*);
+	virtual void init(TLiveManager* manager);
 
 	void setAfterDeadEffect();
 	void setDeadAnm();

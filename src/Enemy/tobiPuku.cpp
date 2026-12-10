@@ -165,9 +165,9 @@ void TTobiPukuLaunchPad::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 }
 
-void TTobiPukuLaunchPad::init(TLiveManager* param_1)
+void TTobiPukuLaunchPad::init(TLiveManager* manager)
 {
-	TSmallEnemy::init(param_1);
+	TSmallEnemy::init(manager);
 	mActorType = ACTOR_TYPE_PUKU_PUKU;
 	unk198     = (TTobiPukuLaunchPadSaveLoadParams*)getSaveParam();
 }
@@ -260,9 +260,9 @@ TTobiPuku::TTobiPuku(const char* param_1)
 	gpCurTobiPuku = nullptr;
 }
 
-void TTobiPuku::init(TLiveManager* param_1)
+void TTobiPuku::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_PUKU_PUKU;
 	unk150     = 0x31;
 	unk19C     = (TTobiPukuSaveLoadParams*)getSaveParam();
@@ -296,9 +296,9 @@ void TTobiPuku::hitWall()
 	                          0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-		f32 dot = mVelocity.x * record.mResultWalls[0]->mNormal.x
-		          + mVelocity.y * record.mResultWalls[0]->mNormal.y
-		          + mVelocity.z * record.mResultWalls[0]->mNormal.z;
+		f32 dot    = mVelocity.x * record.mResultWalls[0]->mNormal.x
+		             + mVelocity.y * record.mResultWalls[0]->mNormal.y
+		             + mVelocity.z * record.mResultWalls[0]->mNormal.z;
 		f32 bounce = -(2.0f * dot);
 
 		mVelocity.x += bounce * record.mResultWalls[0]->mNormal.x;
@@ -660,9 +660,9 @@ void TPukuPuku::load(JSUMemoryInputStream& param_1)
 	unk1AC = 0;
 }
 
-void TPukuPuku::init(TLiveManager* param_1)
+void TPukuPuku::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_PUKU_PUKU;
 	unk150     = 0x31;
 	unk19C     = (TTobiPukuSaveLoadParams*)getSaveParam();

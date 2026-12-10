@@ -138,9 +138,9 @@ const char** TKumokun::getBasNameTable() const
 	return kumokun_bas_c_table;
 }
 
-void TKumokun::init(TLiveManager* live_manager)
+void TKumokun::init(TLiveManager* manager)
 {
-	mManager = live_manager;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("kumo_model1.bmd", 0);

@@ -240,9 +240,9 @@ TChuuHana::TChuuHana(const char* param_1)
 {
 }
 
-void TChuuHana::init(TLiveManager* param_1)
+void TChuuHana::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_CHUU_HANA;
 	unk150     = 17;
 	offHitFilter(HIT_CATEGORY_MAP_OBJECT);

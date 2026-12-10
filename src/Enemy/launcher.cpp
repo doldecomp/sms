@@ -44,9 +44,9 @@ TLauncher::TLauncher(const char* name)
 {
 }
 
-void TLauncher::init(TLiveManager* param_1)
+void TLauncher::init(TLiveManager* manager)
 {
-	TSpineEnemy::init(param_1);
+	TSpineEnemy::init(manager);
 
 	mSpine->initWith(&TNerveWaitForever<TLiveActor>::theNerve());
 	TLauncherParams* params = getSaveParam2();
@@ -214,9 +214,9 @@ TCommonLauncher::TCommonLauncher(const char* name)
 {
 }
 
-void TCommonLauncher::init(TLiveManager* param_1)
+void TCommonLauncher::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 2);
 	mMActor       = mMActorKeeper->createMActor("generator_model1.bmd", 0);

@@ -13,7 +13,7 @@ public:
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();
-	virtual void init(TLiveManager* liveManager);
+	virtual void init(TLiveManager* manager);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 	virtual void kill();
 

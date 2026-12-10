@@ -27,9 +27,9 @@ TSeal::TSeal(const char* name)
 	onLiveFlag(LIVE_FLAG_NO_BIND);
 }
 
-void TSeal::init(TLiveManager* param_1)
+void TSeal::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 2);
 	mMActor       = mMActorKeeper->createMActor("gene_orange_model1.bmd", 0);

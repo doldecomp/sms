@@ -44,9 +44,9 @@ TKazekun::TKazekun(const char* param_1)
 	onLiveFlag(LIVE_FLAG_NO_BIND);
 }
 
-void TKazekun::init(TLiveManager* param_1)
+void TKazekun::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("kazekun.bmd", 0);

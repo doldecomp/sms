@@ -192,7 +192,7 @@ class TFireWanwan : public TSmallEnemy {
 public:
 	TFireWanwan(const char* name = "ファイアーわんわん");
 
-	void init(TLiveManager*);
+	void init(TLiveManager* manager);
 	void setMActorAndKeeper();
 	void reset();
 	void initParticle();

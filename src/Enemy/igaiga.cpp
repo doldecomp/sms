@@ -342,9 +342,9 @@ TIgaiga::TIgaiga(const char* param_1)
 {
 }
 
-void TIgaiga::init(TLiveManager* param_1)
+void TIgaiga::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_IGAIGA;
 	unk150     = 0x11;
 	offHitFilter(HIT_CATEGORY_BOSS | HIT_CATEGORY_ENEMY);
@@ -830,9 +830,9 @@ TGorogoro::TGorogoro(const char* param_1)
 	gpCurRollEnemy = nullptr;
 }
 
-void TGorogoro::init(TLiveManager* param_1)
+void TGorogoro::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_GOROGORO;
 	unk150     = 0x31;
 	offHitFilter(HIT_CATEGORY_BOSS | HIT_CATEGORY_ENEMY

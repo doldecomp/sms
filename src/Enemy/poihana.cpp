@@ -134,9 +134,9 @@ void TPoiHana::load(JSUMemoryInputStream& stream)
 	reset();
 }
 
-void TPoiHana::init(TLiveManager* param_1)
+void TPoiHana::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_POI_HANA;
 	unk150     = 17;
 	onHitFilter(HIT_CATEGORY_MAP_OBJECT);

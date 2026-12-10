@@ -284,11 +284,11 @@ TNameKuri::TNameKuri(const char* name)
 {
 }
 
-void TNameKuri::init(TLiveManager* param_1)
+void TNameKuri::init(TLiveManager* manager)
 {
 	JKRHeap::getCurrentHeap()->getTotalFreeSize();
 
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	onHitFilter(HIT_CATEGORY_MAP_OBJECT);
 	mActorType = ACTOR_TYPE_NAME_KURI;
 	unk150     = 0x3A;

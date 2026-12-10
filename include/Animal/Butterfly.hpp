@@ -24,7 +24,7 @@ public:
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual TButterfly* createRealoidActor(MActor*);
 
-	void init(TLiveManager*);
+	void init(TLiveManager* manager);
 	void initBoids();
 	void receiveMessageFromChild(TButterfly*);
 	void loadItem(JSUMemoryInputStream&);

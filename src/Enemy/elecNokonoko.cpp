@@ -169,9 +169,9 @@ TElecNokonoko::TElecNokonoko(const char* param_1)
 {
 }
 
-void TElecNokonoko::init(TLiveManager* param_1)
+void TElecNokonoko::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_ELEC_NOKONOKO;
 	unk150     = 17;
 	unk1A0     = (TElecNokonokoSaveLoadParams*)getSaveParam();

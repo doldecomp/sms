@@ -401,10 +401,10 @@ void TSamboFlower::loadAfter()
 		unk168 = obj;
 }
 
-void TSamboFlower::init(TLiveManager* param_1)
+void TSamboFlower::init(TLiveManager* manager)
 {
-	mManager = param_1;
-	param_1->manageActor(this);
+	mManager = manager;
+	manager->manageActor(this);
 	setMActorAndKeeper();
 	mSurfaceAlignmentMode = SURFACE_ALIGNMENT_GROUND;
 	unk16C                = (TSamboFlowerSaveLoadParams*)getSaveParam();
@@ -622,9 +622,9 @@ void THanaSambo::load(JSUMemoryInputStream& param_1)
 	setGoal((THitActor*)gpMarioAddress);
 }
 
-void THanaSambo::init(TLiveManager* param_1)
+void THanaSambo::init(TLiveManager* manager)
 {
-	TSmallEnemy::init(param_1);
+	TSmallEnemy::init(manager);
 	mActorType = ACTOR_TYPE_HANA_SAMBO;
 	unk150     = 0x11;
 	unk198     = (THanaSamboSaveLoadParams*)getSaveParam();
@@ -1111,9 +1111,9 @@ void TSamboHead::load(JSUMemoryInputStream& param_1)
 	setGoal((THitActor*)gpMarioAddress);
 }
 
-void TSamboHead::init(TLiveManager* param_1)
+void TSamboHead::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_SAMBO_HEAD;
 	unk150     = 0x11;
 	unk194     = (TSamboHeadSaveLoadParams*)getSaveParam();

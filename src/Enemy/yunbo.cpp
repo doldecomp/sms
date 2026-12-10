@@ -133,9 +133,9 @@ static const char* sambohead_bastable[] = {
 	nullptr,
 };
 
-void TYumbo::init(TLiveManager* param_1)
+void TYumbo::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	initMActorAndKeeper();
 	mSpine->initWith(&TNerveYumboDancing::theNerve());

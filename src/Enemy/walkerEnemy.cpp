@@ -33,9 +33,9 @@ TWalkerEnemy::TWalkerEnemy(const char* name)
 {
 }
 
-void TWalkerEnemy::init(TLiveManager* param_1)
+void TWalkerEnemy::init(TLiveManager* manager)
 {
-	TSmallEnemy::init(param_1);
+	TSmallEnemy::init(manager);
 	mBinder = new TWalker;
 	getWalker()->reset();
 	getWalker()->setUnk18(150.0f);

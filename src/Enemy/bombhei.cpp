@@ -111,9 +111,9 @@ TBombHei::TBombHei(const char* name)
 {
 }
 
-void TBombHei::init(TLiveManager* param_1)
+void TBombHei::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 
 	mActorType = ACTOR_TYPE_BOMB_HEI;
 	unk150     = 0x11;

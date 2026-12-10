@@ -242,9 +242,9 @@ TGesso::TGesso(const char* name)
 
 static int GessoBodyCallback(J3DNode*, int);
 
-void TGesso::init(TLiveManager* param_1)
+void TGesso::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_GESSO;
 	unk150     = 17;
 	unk1E8     = (TGessoSaveLoadParams*)getSaveParam();

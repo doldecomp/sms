@@ -285,9 +285,9 @@ void TPopo::load(JSUMemoryInputStream& param_1)
 	reset();
 }
 
-void TPopo::init(TLiveManager* param_1)
+void TPopo::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_POPO;
 
 	if (mInstanceIndex == 0) {

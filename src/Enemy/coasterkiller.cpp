@@ -46,9 +46,9 @@ static const char* killer_bastable[] = {
 	"/scene/killer/bas/killer_search1.bas",   nullptr,
 };
 
-void TCoasterEnemy::init(TLiveManager* mgr)
+void TCoasterEnemy::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(mgr);
+	TWalkerEnemy::init(manager);
 	unk124->setGraph(gpConductor->getGraphByName("killer"));
 	unk124->reset();
 	TSpineEnemy::goToShortestNextGraphNode();
@@ -179,9 +179,9 @@ TCoasterKiller::TCoasterKiller(const char* name)
 {
 }
 
-void TCoasterKiller::init(TLiveManager* mgr)
+void TCoasterKiller::init(TLiveManager* manager)
 {
-	TCoasterEnemy::init(mgr);
+	TCoasterEnemy::init(manager);
 	mActorType = ACTOR_TYPE_COASTER_KILLER;
 	unk150     = 17;
 	onLiveFlag(LIVE_FLAG_FORCE_SHADOW);
@@ -326,8 +326,8 @@ DEFINE_NERVE(TNerveCoasterKillerExplosion, TLiveActor)
 	TCoasterKiller* self = (TCoasterKiller*)spine->getBody();
 
 	if (spine->getTime() == 0) {
-		self->unk1AC = self->getSaveParam2()->mSLBombRange.get()
-		               * self->getBodyScale() / self->getAttackRadius();
+		self->unk1AC      = self->getSaveParam2()->mSLBombRange.get()
+		                    * self->getBodyScale() / self->getAttackRadius();
 		self->mRotation.x = 0.0f;
 		self->setDeadAnm();
 		gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);

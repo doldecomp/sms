@@ -129,9 +129,9 @@ THauntLeg::THauntLeg(const char* param_1)
 {
 }
 
-void THauntLeg::init(TLiveManager* param_1)
+void THauntLeg::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_HAUNT_LEG;
 	unk150     = 0x3a;
 	onHitFilter(HIT_CATEGORY_ITEM | HIT_CATEGORY_MAP_OBJECT);

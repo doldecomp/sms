@@ -569,9 +569,9 @@ TBossGesso::TBossGesso(const char* name)
 	mTurnSpeed = 0.2f;
 }
 
-void TBossGesso::init(TLiveManager* param_1)
+void TBossGesso::init(TLiveManager* manager)
 {
-	mManager = param_1;
+	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 0xf);
 	mMActor       = mMActorKeeper->createMActor("bgeso_body.bmd", 0);

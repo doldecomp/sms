@@ -12,9 +12,9 @@ TTypicalEnemy::TTypicalEnemy(const char* name)
 	mBinder = new TWalker;
 }
 
-void TTypicalEnemy::init(TLiveManager* param_1)
+void TTypicalEnemy::init(TLiveManager* manager)
 {
-	TSpineEnemy::init(param_1);
+	TSpineEnemy::init(manager);
 	unk124->init(gpConductor->getGraphByName("main"));
 	mSpine->initWith(&TNerveTypicalGraphWander::theNerve());
 	unk124->reset();

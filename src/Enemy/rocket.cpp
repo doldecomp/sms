@@ -132,9 +132,9 @@ void TRocket::load(JSUMemoryInputStream& param_1)
 	reset();
 }
 
-void TRocket::init(TLiveManager* param_1)
+void TRocket::init(TLiveManager* manager)
 {
-	TSmallEnemy::init(param_1);
+	TSmallEnemy::init(manager);
 	mActorType = ACTOR_TYPE_ROCKET;
 	unk150     = 0x11;
 	unk1A4     = (TRocketSaveLoadParams*)getSaveParam();

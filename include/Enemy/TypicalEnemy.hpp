@@ -9,7 +9,7 @@ class TLiveActor;
 class TTypicalEnemy : public TSpineEnemy {
 public:
 	TTypicalEnemy(const char* name = "典型敵");
-	void init(TLiveManager*);
+	void init(TLiveManager* manager);
 };
 
 class TTypicalParams : public TSpineEnemyParams {

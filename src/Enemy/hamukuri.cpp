@@ -649,9 +649,9 @@ THamuKuri::THamuKuri(const char* name)
 {
 }
 
-void THamuKuri::init(TLiveManager* param_1)
+void THamuKuri::init(TLiveManager* manager)
 {
-	TWalkerEnemy::init(param_1);
+	TWalkerEnemy::init(manager);
 	mActorType = ACTOR_TYPE_HAMU_KURI;
 	unk150     = 17;
 	unk1F4     = (THamuKuriSaveLoadParams*)getSaveParam();
@@ -665,7 +665,7 @@ void THamuKuri::setMActorAndKeeper()
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("default.bmd", 3);
 	int idx       = getModel()->getModelData()->getMaterialName()->getIndex(
-        "_mat_body_top1");
+	    "_mat_body_top1");
 	SMS_InitPacket_OneTevKColor(mMActor->getModel(), idx, GX_KCOLOR0, &unk1FC);
 	unk1FC.a = 0x80;
 	ResTIMG* img
@@ -1573,9 +1573,9 @@ TDoroHaneKuri::TDoroHaneKuri(const char* name)
 	unk1AC = 5;
 }
 
-void TDoroHaneKuri::init(TLiveManager* param_1)
+void TDoroHaneKuri::init(TLiveManager* manager)
 {
-	THaneHamuKuri::init(param_1);
+	THaneHamuKuri::init(manager);
 
 	mSpine->initWith(&TNerveWalkerGraphWander::theNerve());
 	mActorType = ACTOR_TYPE_DORO_HANE_KURI;
@@ -1736,9 +1736,9 @@ TDangoHamuKuri::TDangoHamuKuri(const char* name)
 	unk224 = 0.0f;
 }
 
-void TDangoHamuKuri::init(TLiveManager* param_1)
+void TDangoHamuKuri::init(TLiveManager* manager)
 {
-	THamuKuri::init(param_1);
+	THamuKuri::init(manager);
 	mSpine->initWith(&TNerveDangoHamuKuriWait::theNerve());
 	mActorType = ACTOR_TYPE_DANGO_HAMU_KURI;
 }
@@ -2016,9 +2016,9 @@ TBossDangoHamuKuri::TBossDangoHamuKuri(const char* name)
 {
 }
 
-void TBossDangoHamuKuri::init(TLiveManager* param_1)
+void TBossDangoHamuKuri::init(TLiveManager* manager)
 {
-	TDangoHamuKuri::init(param_1);
+	TDangoHamuKuri::init(manager);
 	unk23C = (TBossDangoHamuKuriSaveLoadParams*)getSaveParam();
 	mSpine->initWith(&TNerveWalkerGenerate::theNerve());
 	mBoss = this;
@@ -2138,9 +2138,9 @@ TFireHamuKuri::TFireHamuKuri(const char* name)
 {
 }
 
-void TFireHamuKuri::init(TLiveManager* param_1)
+void TFireHamuKuri::init(TLiveManager* manager)
 {
-	THamuKuri::init(param_1);
+	THamuKuri::init(manager);
 	mSpine->initWith(&TNerveWalkerGenerate::theNerve());
 	mActorType = ACTOR_TYPE_FIRE_HAMU_KURI;
 	unk20C     = (TFireHamuKuriSaveLoadParams*)getSaveParam();
@@ -2329,9 +2329,9 @@ TDoroHamuKuri::TDoroHamuKuri(const char* name)
 {
 }
 
-void TDoroHamuKuri::init(TLiveManager* param_1)
+void TDoroHamuKuri::init(TLiveManager* manager)
 {
-	THamuKuri::init(param_1);
+	THamuKuri::init(manager);
 	mActorType = ACTOR_TYPE_DORO_HAMU_KURI;
 	mSpine->initWith(&TNerveWalkerGenerate::theNerve());
 
@@ -2665,7 +2665,7 @@ DEFINE_NERVE(TNerveHaneHamuKuriMoveOnGraph, TLiveActor)
 			f32 distToCur                = toCur.length();
 			JGeometry::TVec3<f32> toPrev = prevPos - self->mPosition;
 			f32 distToPrev               = toPrev.length();
-			self->unk230                 = curPos.y
+			self->unk230 = curPos.y
 			               + (distToCur * (prevPos.y - curPos.y))
 			                     / (distToCur + distToPrev);
 			self->walkBehavior(2, 1.0f);
