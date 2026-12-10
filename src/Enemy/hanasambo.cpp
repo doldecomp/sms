@@ -132,18 +132,18 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 
 	if (total > 0) {
 		Mtx mtx;
-		int spawned = 0;
+		MtxPtr matrix = mtx;
+		int spawned   = 0;
 		for (int i = 0; i < unk10; ++i) {
 			if (!unk0[i]->unk168)
 				continue;
 
-			f32 rate = (f32)spawned / (f32)total;
-
 			JGeometry::TVec3<f32> offset(0.0f, 0.0f,
 			                             unk0[i]->unk16C->mSLCoinCircleR.get());
+			f32 rate = (f32)spawned / (f32)total;
 
-			MsMtxSetRotY(mtx, 360.0f * rate);
-			MTXMultVec(mtx, &offset, &offset);
+			MsMtxSetRotY(matrix, 360.0f * rate);
+			MTXMultVec(matrix, &offset, &offset);
 
 			TMapObjBase* coin = unk0[i]->unk168;
 			if (coin->isActorType(ACTOR_TYPE_COIN))
@@ -152,16 +152,15 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 			if (coin) {
 				coin->appear();
 
-				JGeometry::TVec3<f32> pos = unk4;
-				pos += offset;
-				coin->mPosition = pos;
+				coin->mPosition = unk4 + offset;
 
 				MsVECNormalize(&offset, &offset);
 
 				TSamboFlowerSaveLoadParams* prm = unk0[i]->unk16C;
-				coin->mVelocity.set(offset.x * prm->mSLCoinVelocityXZ.get(),
+				f32 speed                       = prm->mSLCoinVelocityXZ.get();
+				coin->mVelocity.set(offset.x * speed,
 				                    8.0f * rate + prm->mSLCoinVelocityY.get(),
-				                    offset.z * prm->mSLCoinVelocityXZ.get());
+				                    offset.z * speed);
 				coin->offLiveFlag(LIVE_FLAG_NO_BIND);
 				spawned++;
 			}
@@ -204,14 +203,14 @@ void TSamboLeaf::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_CALC_ANIM) {
 		Mtx mtx;
-		MsMtxSetXYZRPH(mtx, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
+		MtxPtr matrix = mtx;
+		MsMtxSetXYZRPH(matrix, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
 
-		const JGeometry::TVec3<f32>& rot = MsGetRotFromZaxis(unk38);
 		Mtx rotMtx;
-		MsMtxSetRotZ(rotMtx, -rot.x);
-		MTXConcat(mtx, rotMtx, mtx);
+		MsMtxSetRotZ(rotMtx, -MsGetRotFromZaxis(unk38).x);
+		MTXConcat(matrix, rotMtx, matrix);
 
-		unk10->setBaseTRMtx(mtx);
+		unk10->setBaseTRMtx(matrix);
 		unk10->setBaseScale(unk2C);
 		unk10->calc();
 	}
@@ -643,12 +642,16 @@ void THanaSambo::init(TLiveManager* manager)
 	}
 
 	unk194 = new THanaSamboHead;
-	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))->add(unk194);
+	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))
+	    ->getChildren()
+	    .push_back(unk194);
+	f32 attackRadius = unk198->mSLHeadAttackRadius.get();
+	f32 attackHeight = unk198->mSLHeadAttackHeight.get();
+	f32 damageRadius = unk198->mSLHeadDamageRadius.get();
+	f32 damageHeight = unk198->mSLHeadDamageHeight.get();
 	unk194->initHitActor(ACTOR_TYPE_SAMBO_HEAD, 2, HIT_CATEGORY_PLAYER,
-	                     unk198->mSLHeadAttackRadius.get() * mBodyScale,
-	                     unk198->mSLHeadAttackHeight.get() * mBodyScale,
-	                     unk198->mSLHeadDamageRadius.get() * mBodyScale,
-	                     unk198->mSLHeadDamageHeight.get() * mBodyScale);
+	                     attackRadius * mBodyScale, attackHeight * mBodyScale,
+	                     damageRadius * mBodyScale, damageHeight * mBodyScale);
 	unk194->unk68 = this;
 }
 
@@ -1024,26 +1027,33 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &velocity, &side);
 
-		JGeometry::TVec3<f32> zAxis(anmMtx[0][2], anmMtx[1][2], anmMtx[2][2]);
-		JGeometry::TVec3<f32> yAxis(anmMtx[0][1], anmMtx[1][1], anmMtx[2][1]);
-		JGeometry::TVec3<f32> xAxis(anmMtx[0][0], anmMtx[1][0], anmMtx[2][0]);
+		f32 angle = gpCurSamboHead->unk1AC;
+		JGeometry::TVec3<f32> xAxis;
+		xAxis.x = anmMtx[0][0];
+		xAxis.y = anmMtx[1][0];
+		xAxis.z = anmMtx[2][0];
+		JGeometry::TVec3<f32> yAxis;
+		yAxis.x = anmMtx[0][1];
+		yAxis.y = anmMtx[1][1];
+		yAxis.z = anmMtx[2][1];
+		JGeometry::TVec3<f32> zAxis;
+		zAxis.x = anmMtx[0][2];
+		zAxis.y = anmMtx[1][2];
+		zAxis.z = anmMtx[2][2];
 
-		f32 rateZ = 0.0f;
-		if (0.0f != zAxis.squared())
-			rateZ = side.dot(zAxis) / zAxis.squared();
+		f32 rateZ = zAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(zAxis) / zAxis.squared();
 
-		f32 rateY = 0.0f;
-		if (0.0f != yAxis.squared())
-			rateY = side.dot(yAxis) / yAxis.squared();
+		f32 rateY = yAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(yAxis) / yAxis.squared();
 
-		f32 rateX = 0.0f;
-		if (0.0f != xAxis.squared())
-			rateX = side.dot(xAxis) / xAxis.squared();
+		f32 rateX = xAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(xAxis) / xAxis.squared();
 
 		JGeometry::TVec3<f32> axis(rateX, rateY, rateZ);
 
 		Mtx rotMtx;
-		MTXRotAxisRad(rotMtx, &axis, 0.017453292f * gpCurSamboHead->unk1AC);
+		MTXRotAxisRad(rotMtx, &axis, 0.017453292f * angle);
 		MTXConcat(anmMtx, rotMtx, anmMtx);
 		MTXConcat(J3DSys::mCurrentMtx, rotMtx, J3DSys::mCurrentMtx);
 	}
@@ -1406,9 +1416,9 @@ DEFINE_NERVE(TNerveSamboHeadAttack, TLiveActor)
 	}
 
 	if (self->mPosition.y > 30.0f + self->getGroundHeight()) {
-		f32 limit                      = self->unk194->mSLJumpAngY.get();
-		JGeometry::TVec3<f32> velocity = self->mVelocity;
-		self->unk1AC = MsClamp(MsGetRotFromZaxis(velocity).x, -limit, limit);
+		f32 limit = self->unk194->mSLJumpAngY.get();
+		self->unk1AC
+		    = MsClamp(MsGetRotFromZaxis(self->getVelocity()).x, -limit, limit);
 	} else {
 		self->unk1AC *= 0.8f;
 	}
