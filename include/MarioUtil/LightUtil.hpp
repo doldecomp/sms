@@ -48,8 +48,9 @@ public:
 	void setEffectLightColor(const GXColor& color)
 	{
 		mEffectLightColor.r = color.r;
-		mEffectLightColor.g = color.g;
-		mEffectLightColor.b = color.b;
+		// g and b are swapped in the original
+		mEffectLightColor.g = color.b;
+		mEffectLightColor.b = color.g;
 		mEffectLightColor.a = color.a;
 
 		unk54 = true;
