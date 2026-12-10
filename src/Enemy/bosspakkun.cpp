@@ -242,7 +242,7 @@ void TBPPolDrop::perform(u32 cue, JDrama::TGraphics* graphics)
 			    = mOwner->getBossPakkunParams()->mSLPollBallStampScale.get();
 			JGeometry::TVec3<f32> stampScale(scale, scale, scale);
 			unk7C->getModel()->setBaseScale(stampScale);
-			MTXCopy(mtx, unk7C->getModel()->getBaseTRMtx());
+			unk7C->getModel()->setBaseTRMtx(mtx);
 		}
 	}
 
@@ -251,11 +251,10 @@ void TBPPolDrop::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (cue & CUE_CALC_VIEW) {
 			TCircleShadowRequest request;
-			request.mPosition   = mPosition;
-			request.mRadiusX    = 400.0f;
-			request.mRadiusZ    = 400.0f;
-			request.mRotationY  = 0.0f;
-			request.mShadowType = SHADOW_TYPE_CIRCLE;
+			request.mPosition = mPosition;
+			request.mRadiusX = request.mRadiusZ = 400.0f;
+			request.mRotationY                  = 0.0f;
+			request.mShadowType                 = SHADOW_TYPE_CIRCLE;
 			gpBindShadowManager->request(request, 0);
 		}
 	}
@@ -900,7 +899,11 @@ void TBossPakkun::rumblePad(int type, const JGeometry::TVec3<f32>& position)
 
 void TBossPakkun::showMessage(u32 message)
 {
+#ifdef VERSION_GMSP01
+	u32 index = message;
+#else
 	u32 index = message - 0xe0000;
+#endif
 	u32 mask;
 	if (index == 1)
 		mask = 0;
@@ -1337,7 +1340,8 @@ void TBossPakkunManager::initJParticle()
 	                 SCENE_BOSSPAKKUN_JPA_MS_BOPA_WATHIT);
 	SMS_LoadParticle("/scene/bosspakkun/jpa/ms_bopa_wathit_w.jpa",
 	                 SCENE_BOSSPAKKUN_JPA_MS_BOPA_WATHIT_W);
-	SMS_LoadParticle("/scene/bosspakkun/jpa/ms_bopa_ase.jpa", 0x15f);
+	SMS_LoadParticle("/scene/bosspakkun/jpa/ms_bopa_ase.jpa",
+	                 SCENE_BOSSPAKKUN_JPA_MS_BOPA_ASE);
 	SMS_LoadParticle("/scene/bosspakkun/jpa/ms_bopa_blur2.jpa",
 	                 SCENE_BOSSPAKKUN_JPA_MS_BOPA_BLUR2);
 	SMS_LoadParticle("/scene/bosspakkun/jpa/ms_bopa_jita.jpa",
@@ -1527,7 +1531,7 @@ DEFINE_NERVE(TNerveBPVomit, TLiveActor)
 			if (!boss->is2ndFightNow()) {
 				if (!(boss->unk1C0 & 1))
 					SMSGetMarDirector()->getConsole()->startAppearBalloon(
-					    0xE0000, true);
+					    VERSION_SELECT(0xE0000, GMSP01(0)), true);
 				boss->unk1C0 |= 1;
 			}
 			return true;
@@ -1673,12 +1677,21 @@ DEFINE_NERVE(TNerveBPTumbleOut, TLiveActor)
 		if (actor->checkCurBckFromIndex(14)) {
 			boss->changeBck(22);
 			if (!boss->is2ndFightNow()) {
+#ifdef VERSION_GMSP01
+				boss->unk1C4 -= 1;
+				if (boss->unk1C4 <= 0) {
+					SMSGetMarDirector()->getConsole()->startAppearBalloon(1,
+					                                                      true);
+					boss->unk1C4 = 3;
+				}
+#else
 				boss->unk1C4 += 1;
 				if (boss->unk1C4 >= 3) {
 					SMSGetMarDirector()->getConsole()->startAppearBalloon(
 					    0xe0001, true);
 					boss->unk1C4 = 0;
 				}
+#endif
 			}
 		} else {
 			spine->pushAfterCurrent(&TNerveBPWait::theNerve());
