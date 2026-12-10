@@ -27,10 +27,9 @@ void TMario::playerRefrection(int param_1)
 void TMario::keepDistance(const JGeometry::TVec3<f32>& target, f32 param_2,
                           f32 param_3)
 {
-	f32 dz = mPosition.z - target.z;
-	f32 dx = mPosition.x - target.x;
-
 	f32 thresh = param_3 + (param_2 + unk15C);
+	f32 dx     = mPosition.x - target.x;
+	f32 dz     = mPosition.z - target.z;
 	f32 dist   = MsSqrtf(dx * dx + dz * dz);
 
 	if (dist == 0.0f)
@@ -69,8 +68,8 @@ void TMario::keepDistance(const JGeometry::TVec3<f32>& target, f32 param_2,
 	newPos.z = target.z + thresh * JMASCos(angle);
 
 	checkWallPlane(&newPos, 60.0f, unk15C);
-	f32 floorY;
 	const TBGCheckData* ground;
+	f32 floorY;
 	checkGroundPlane(newPos.x, newPos.y, newPos.z, &floorY, &ground);
 	if (!ground->isLegal())
 		return;

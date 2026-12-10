@@ -197,10 +197,9 @@ bool CPolarSubCamera::execRoofCheck_(Vec param_1)
 	}
 
 	if (skipCheck || should_clip_fabricated(roof)) {
-		if (mCurrentTarget.mPosition.y
-		    > roofHeight - mSaveEx->mSLRoofHeight.get()) {
-			mCurrentTarget.mPosition.y
-			    = roofHeight - mSaveEx->mSLRoofHeight.get();
+		roofHeight -= mSaveEx->mSLRoofHeight.get();
+		if (mCurrentTarget.mPosition.y > roofHeight) {
+			mCurrentTarget.mPosition.y = roofHeight;
 			moved = true;
 		}
 	}

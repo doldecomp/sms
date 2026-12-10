@@ -135,8 +135,11 @@ void TBaseNPC::bind()
 			nextPos.y = mGroundHeight;
 		}
 
-		if (mGroundPlane) {
-			(void)mGroundPlane;
+		// Probably fake, but better than void cast.
+		// Matches marioL size for TBaseNPC::bind
+		if (!mGroundPlane || mGroundPlane->isIllegalData()) {
+			JUT_REPORT_MSG("%s (%f, %f, %f)", getName(), mPosition.x,
+			               mPosition.y, mPosition.z);
 		}
 	} else {
 		onLiveFlag(LIVE_FLAG_AIRBORNE);

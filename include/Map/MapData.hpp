@@ -135,7 +135,9 @@ public:
 	const JGeometry::TVec3<f32>& getNormal() const { return mNormal; }
 	bool isIllegalData() const
 	{
-		return mFlags & BG_CHECK_FLAG_ILLEGAL ? true : false;
+		if (mFlags & BG_CHECK_FLAG_ILLEGAL)
+			return true;
+		return false;
 	}
 	f32 getActiveJumpPower() const;
 	BGPlaneType getPlaneType();
@@ -180,7 +182,12 @@ public:
 	// fabricated
 	bool checkFlag(u32 flag) const { return mFlags & flag ? true : false; }
 
-	bool isLegal() const { return isIllegalData() == 1 ? false : true; }
+	bool isLegal() const
+	{
+		if (isIllegalData() == true)
+			return false;
+		return true;
+	}
 
 	bool isSand() const
 	{

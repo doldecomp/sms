@@ -32,7 +32,7 @@ void TWireBinder::bind(TLiveActor* actor)
 	getPoint(&unk_20, unk_14);
 
 	if (isnan(unk_20.x) || isnan(unk_20.y) || isnan(unk_20.z))
-		unk_20.set(actor->getPosition());
+		unk_20.set(actor->mPosition);
 
 	f32 fVar = 0.05f + unk_20.y;
 
@@ -42,7 +42,7 @@ void TWireBinder::bind(TLiveActor* actor)
 		actor->onLiveFlag(LIVE_FLAG_AIRBORNE);
 	}
 
-	actor->setPositionDelta(unk_20 - actor->getPosition());
+	actor->setPositionDelta(unk_20 - actor->mPosition);
 }
 
 JGeometry::TVec3<f32> TWireBinder::getDirAtPos(const JGeometry::TVec3<f32>& pos,
