@@ -640,6 +640,9 @@ void TPopo::kill()
 {
 	releaseNozzle();
 	TSmallEnemy::kill();
+#if !defined(VERSION_GMSJ01)
+	unk23C->kill();
+#endif
 }
 
 void TPopo::forceKill()
@@ -936,6 +939,10 @@ DEFINE_NERVE(TNervePopoExplosion, TLiveActor)
 		self->onHitFilter(HIT_FILTER_NO_COLLISION);
 		self->onLiveFlag(LIVE_FLAG_NO_SHADOW);
 		self->explosionEffect();
+#if !defined(VERSION_GMSJ01)
+		SMSGetMSound()->startSoundActor(MSD_SE_EN_POPO_BREAK, &self->mPosition,
+		                                0, nullptr, 0, 4);
+#endif
 	}
 	if (spine->getTime() > self->unk194->mSLExplosionEmitTime.get()) {
 		self->onLiveFlag(LIVE_FLAG_DEAD);
