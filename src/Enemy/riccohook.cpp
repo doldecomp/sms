@@ -4,6 +4,13 @@
 #include <MarioUtil/MathUtil.hpp>
 #include <M3DUtil/MActorAnm.hpp>
 
+#if !defined(VERSION_GMSJ01)
+#include <MSound/MSound.hpp>
+#include <MSound/MSSetSound.hpp>
+#include <MSound/MSoundBGM.hpp>
+#include <MSound/SoundEffects.hpp>
+#endif
+
 // @non-matching -- the issue seems to stem from the JDrama TNameRefGen
 // search/push_back calls.
 THookTake::THookTake(TRiccoHook* owner, const char* name)
@@ -102,9 +109,23 @@ void TRiccoHook::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TSpineEnemy::perform(cue, graphics);
 	mHookTake->perform(cue, graphics);
+#if defined(VERSION_GMSJ01)
 	if ((cue & CUE_MOVE) && mTimer > 0) {
 		mTimer--;
 	}
+#else
+	if (cue & CUE_MOVE) {
+		if (mTimer > 0) {
+			mTimer--;
+		} else if (mInstanceIndex & 1) {
+			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_CRANE_SIDEMOVE1,
+			                                &mPosition, 0, nullptr, 0, 4);
+		} else {
+			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_CRANE_SIDEMOVE2,
+			                                &mPosition, 0, nullptr, 0, 4);
+		}
+	}
+#endif
 }
 
 TRiccoHookManager::TRiccoHookManager(const char* name)
