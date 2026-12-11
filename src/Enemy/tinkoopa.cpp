@@ -373,13 +373,10 @@ void TTinKoopaFlame::emitFlameEffects()
 			unk6C = 1.0f;
 	}
 
-	f32 scaleY;
-	f32 scale;
-	scaleY = scale = unk6C * rate;
+	f32 scale = unk6C * rate;
+	JGeometry::TVec3<f32> scaleVec(scale, scale, scale);
 	if (mOwner->mTimers[TTinKoopa::TIMER_FLAME_REVIVAL] > 0)
-		scaleY *= 0.5f;
-
-	JGeometry::TVec3<f32> scaleVec(scale, scaleY, scale);
+		scaleVec.y *= 0.5f;
 
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
 	    SCENE_TINKOOPA_JPA_MS_MKP_FIRE_A, mtx, 1, this);
@@ -562,9 +559,7 @@ void TTinKoopaPartsBase::emitPartsDisappearEffects()
 	        TTinKoopa_getBreakingAnimationIndex(mIndex)))
 		return;
 
-	J3DFrameCtrl* ctrl = unk104->getFrameCtrl(ANM_TYPE_BCK);
-	int frame          = 60;
-	if (!ctrl->checkPass(frame))
+	if (!unk104->getFrameCtrl(0)->checkPass(60))
 		return;
 
 	if (mIndex == 1)
@@ -815,7 +810,7 @@ const char** TTinKoopa::getBasNameTable() const { return tinkoopa_bastable; }
 
 void TTinKoopa::changeBck(int index)
 {
-	getMActor()->setBckFromIndex(index);
+	mMActor->setBckFromIndex(index);
 	setAnmSound(getBas(index));
 }
 
@@ -843,7 +838,7 @@ void TTinKoopa::hitParts()
 	if (mBreakCount == 4)
 		return;
 
-	startTinKoopaMessage(VERSION_SELECT(0xE0024, GMSP01(36)));
+	startTinKoopaMessage(0xE0024);
 	--mPartsHp;
 	if (mPartsHp <= 0)
 		mSpine->pushNerve(&TNerveTinKoopaBreak::theNerve());
@@ -901,7 +896,7 @@ void TTinKoopa::checkTinKoopaMessage()
 
 void TTinKoopa::checkTinKoopaKillerApproachingMessage()
 {
-	u32 msgId = VERSION_SELECT(0xE0009, GMSP01(9));
+	u32 msgId = 0xE0009;
 	for (int i = 0; i < unk1F0->getActiveObjNum(); ++i) {
 		TCoasterKiller* killer = (TCoasterKiller*)unk1F0->getObj(i);
 		if (killer->checkLiveFlag(LIVE_FLAG_DEAD))
@@ -918,10 +913,8 @@ void TTinKoopa::checkTinKoopaFirstRocketMessage()
 {
 	if (mTruckActor) {
 		J3DFrameCtrl* ctrl = mTruckActor->getFrameCtrl(0);
-		if (mLap == 0 && ctrl->checkPass(300.0f)) {
-			u32 msgId = VERSION_SELECT(0xE000A, GMSP01(10));
-			startTinKoopaMessage(msgId);
-		}
+		if (mLap == 0 && ctrl->checkPass(300.0f))
+			startTinKoopaMessage(0xE000A);
 	}
 }
 
@@ -939,14 +932,12 @@ void TTinKoopa::checkTinKoopaFirstFlameMessage()
 	J3DFrameCtrl* ctrl = mTruckActor->getFrameCtrl(0);
 	if (mBreakCount == 0) {
 		if (ctrl->checkPass(2600.0f)) {
-			u32 msgId = VERSION_SELECT(0xE000B, GMSP01(11));
-			startTinKoopaMessage(msgId);
+			startTinKoopaMessage(0xE000B);
 			mFirstFlameMessageShown = true;
 		}
 	} else {
 		if (ctrl->checkPass(3100.0f)) {
-			u32 msgId = VERSION_SELECT(0xE000B, GMSP01(11));
-			startTinKoopaMessage(msgId);
+			startTinKoopaMessage(0xE000B);
 			mFirstFlameMessageShown = true;
 		}
 	}
@@ -1057,39 +1048,35 @@ void TTinKoopa::emitTinKoopaEffects()
 
 	if (mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
 		if ((mBreakCount == 0 || mBreakCount == 3)
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(100.0f))
+		    && mMActor->getFrameCtrl(0)->checkPass(100.0f))
 			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
 
 		if ((mBreakCount == 1 || mBreakCount == 2)
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(104.0f))
+		    && mMActor->getFrameCtrl(0)->checkPass(104.0f))
 			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
 
 		if ((mBreakCount == 0 || mBreakCount == 3)
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(108.0f))
+		    && mMActor->getFrameCtrl(0)->checkPass(108.0f))
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_TINKOOPA_JPA_MS_MKP_SMOKE1,
 			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(2)), 0, this);
 
-		if (mBreakCount == 0
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(100.0f))
+		if (mBreakCount == 0 && mMActor->getFrameCtrl(0)->checkPass(100.0f))
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14,
 			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(2)), 0, this);
 
-		if (mBreakCount == 3
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(100.0f))
+		if (mBreakCount == 3 && mMActor->getFrameCtrl(0)->checkPass(100.0f))
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14,
 			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(1)), 0, this);
 
-		if (mBreakCount == 1
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(106.0f))
+		if (mBreakCount == 1 && mMActor->getFrameCtrl(0)->checkPass(106.0f))
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23,
 			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(3)), 0, this);
 
-		if (mBreakCount == 2
-		    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(106.0f))
+		if (mBreakCount == 2 && mMActor->getFrameCtrl(0)->checkPass(106.0f))
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23,
 			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(4)), 0, this);
