@@ -138,10 +138,9 @@ void TBEelTearsDrop::generate(JGeometry::TVec3<f32>& position)
 	mRiseSpeed = riseRange.rand();
 	mPosition  = position;
 
-	TMsRange<f32> unused(1.0f, 1.5f);
-	unused.rand();
-
-	f32 scale = mOwner->getTearsParams()->mTearsDropScaleRange.rand();
+	TMsRange<f32> scaleRange(1.0f, 1.5f);
+	f32 scale = scaleRange.rand();
+	scale     = mOwner->getTearsParams()->mTearsDropScaleRange.rand();
 	mScaling.set(scale, scale, scale);
 }
 
@@ -377,12 +376,10 @@ void TBEelTears::calcRootMatrix()
 
 		if (mSpine->getCurrentNerve() == &TNerveBEelTearsGenerate::theNerve()) {
 			TPosition3f transform(mPosition.x, mPosition.y, mPosition.z);
-			transform.ref(0, 3)
-			    = transform.at(0, 3)
-			      + (mSpawnMtx[0][3] - transform.at(0, 3)) * 0.1f;
-			transform.ref(2, 3)
-			    = transform.at(2, 3)
-			      + (mSpawnMtx[2][3] - transform.at(2, 3)) * 0.1f;
+			transform.mMtx[0][3]
+			    += 0.1f * (mSpawnMtx[0][3] - transform.mMtx[0][3]);
+			transform.mMtx[2][3]
+			    += 0.1f * (mSpawnMtx[2][3] - transform.mMtx[2][3]);
 
 			mScaling.setAll(mTearsParams->mSLBodyScaleLow.get());
 			mMActor->getModel()->setBaseScale(mScaling);
@@ -1198,6 +1195,9 @@ void TBossEelHeartCoin::perform(u32 cue, JDrama::TGraphics* graphics)
 			mPosition.set(jointMtx[0][3], jointMtx[1][3], jointMtx[2][3]);
 		}
 		mPosition.y = jointMtx[1][3];
+#ifdef VERSION_GMSP01
+		mPosition.y = -23300.0f;
+#endif
 
 		TPosition3f heartMtx(mPosition.x, mPosition.y, mPosition.z);
 		getMActor()->getModel()->setBaseTRMtx(heartMtx);
@@ -1207,8 +1207,9 @@ void TBossEelHeartCoin::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (calcAnim) {
 		for (s32 i = 0; i < 20; ++i) {
 			MtxPtr coinMtx = getMActor()->getModel()->getAnmMtx(i + 2);
-			mCoins[i]->mPosition.set(coinMtx[0][3], coinMtx[1][3],
-			                         coinMtx[2][3]);
+			mCoins[i]->mPosition.set(
+			    coinMtx[0][3], VERSION_SELECT(coinMtx[1][3], GMSP01(-23300.0f)),
+			    coinMtx[2][3]);
 		}
 	}
 }
@@ -1354,6 +1355,9 @@ void TBossEelAwaCollision::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_CALC_ANIM) {
 		mPosition.x = mCollisionMtx[0][3];
 		mPosition.y = mCollisionMtx[1][3] + 11000.0f;
+#ifdef VERSION_GMSP01
+		mPosition.y = -24300.0f;
+#endif
 		mPosition.z = mCollisionMtx[2][3];
 	}
 	THitActor::perform(cue, graphics);
@@ -1516,12 +1520,12 @@ void TBossEel::init(TLiveManager* manager)
 	{
 		void* heartResource
 		    = JKRGetResource("/scene/bosseel/meoto_heartcoin.bmd");
-		SDLModelData* heartModelData
-		    = new SDLModelData(J3DModelLoaderDataBase::load(
+		mHeartCoin = new TBossEelHeartCoin(
+		    this, 0,
+		    new SDLModelData(J3DModelLoaderDataBase::load(
 		        heartResource, J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
-		                           | (4 << J3DMLF_TevStageNumShift)));
-		mHeartCoin = new TBossEelHeartCoin(this, 0, heartModelData, 3,
-		                                   "めおとウナギハートコイン");
+		                           | (4 << J3DMLF_TevStageNumShift))),
+		    3, "めおとウナギハートコイン");
 	}
 
 	{
@@ -1825,8 +1829,8 @@ void TBossEel::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (mHitPoints != 0) {
 			mForceEat = false;
 			for (s32 i = 0; i < mHeadCollision->getColNum(); ++i) {
-				if (mHeadCollision->getCollision(i)->isActorType(
-				        ACTOR_TYPE_MARIO))
+				if (mHeadCollision->getCollision(i)->getActorType()
+				    == ACTOR_TYPE_MARIO)
 					mForceEat = true;
 			}
 
