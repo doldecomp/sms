@@ -592,6 +592,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 
 	case MARIO_STATUS_TRAMPLE:
 		switch (mAnimationId) {
+		case ANIM_STEP1:
 		default:
 			startVoice(MSD_SE_MV21_JUMP_SMALL_01);
 			setPlayerJumpSpeed(0.25f, mDeParams.mTramplePowStep1.get());
@@ -1384,8 +1385,8 @@ void TMario::checkController(JDrama::TGraphics*)
 	unk108->mStickDist = dist;
 
 	if (unk108->mStickDist > 64.0f) {
-		unk108->mStickH    = unk108->mStickH * (64.0f / unk108->mStickDist);
-		unk108->mStickV    = unk108->mStickV * (64.0f / unk108->mStickDist);
+		unk108->mStickH *= 64.0f / unk108->mStickDist;
+		unk108->mStickV *= 64.0f / unk108->mStickDist;
 		unk108->mStickDist = 64.0f;
 	}
 
@@ -1432,7 +1433,9 @@ void TMario::checkController(JDrama::TGraphics*)
 					               ->getSprayState()
 					           == TNozzleTrigger::SPRAY_STATE_ACTIVE) {
 						onFlag(MARIO_FLAG_FLUDD_EMITTING);
+#if !defined(VERSION_GMSP01)
 						startSoundActor(MSD_SE_PO_SNIPER_TRIGGER);
+#endif
 						if (checkStatusType(MARIO_STATUS_FLAG_SWIMMING))
 							changePlayerStatus(MARIO_STATUS_SWIM_PADDLE, 0,
 							                   false);
