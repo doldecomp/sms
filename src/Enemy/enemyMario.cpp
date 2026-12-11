@@ -124,7 +124,7 @@ void TEnemyMario::initValues()
 	unk468 = 0.0f;
 	unk46C = 0.0f;
 
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	mAnmSound = new MAnmSoundMario(SMSGetMSound());
 #else
 	mAnmSound = new MAnmSound(SMSGetMSound());
@@ -1555,7 +1555,7 @@ void TEnemyMario::checkReturn()
 
 	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	int nodeNum = mEMario->getTracer()->getGraph()->getNodeNum();
 	for (int i = 0; i < nodeNum; ++i) {
 		JGeometry::TVec3<f32> point;
@@ -1751,7 +1751,7 @@ void TEnemyMario::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_MOVE) {
 		if (mStatus != MARIO_STATUS_RUN || mFreezeTimer == 0) {
 			calcAnim(CUE_CALC_ANIM, graphics);
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 			animSound();
 #endif
 		}
@@ -1765,7 +1765,7 @@ void TEnemyMario::perform(u32 cue, JDrama::TGraphics* graphics)
 			mSpecialModel->calcWeightEnvelopeMtx();
 		} else {
 			emarioActor->calcAnm();
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 			animSound();
 #endif
 			for (u16 i = 0;
