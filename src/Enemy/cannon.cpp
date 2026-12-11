@@ -577,7 +577,7 @@ void TCannon::calcRootMatrix()
 MtxPtr TCannon::getTakingMtx()
 {
 	if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 		unk1E4.translation(JGeometry::TVec3<f32>(unk1A8->mPosition.x,
 		                                         unk1A8->mPosition.y + 800.0f,
 		                                         unk1A8->mPosition.z));
