@@ -88,9 +88,9 @@ JMSMesgEntry* TMessageLoader::getMessageEntry(u32 param_1)
 
 int TMessageLoader::readInfoBlock(void* data)
 {
-	int length = *(int*)data;
-	data       = (u8*)data + 4;
-	JSUMemoryInputStream local_38(data, length - 8);
+	int* block = (int*)data;
+	int length = *block++;
+	JSUMemoryInputStream local_38(block, length - 8);
 	local_38.read(&unk0, 2);
 	local_38.readU16();
 	unk2 = local_38.readU16();

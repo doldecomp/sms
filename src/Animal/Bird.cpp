@@ -181,7 +181,7 @@ BOOL TAnimalBird::receiveMessage(THitActor* sender, u32 message)
 
 	if (message == HIT_MESSAGE_UNKB) {
 		mHolder = nullptr;
-		if (!isChanged()) {
+		if (isChangeToItem()) {
 			mSpine->reset();
 			mSpine->setNext(&TNerveAnimalBirdChangeToCoin::theNerve());
 		} else {
@@ -192,7 +192,7 @@ BOOL TAnimalBird::receiveMessage(THitActor* sender, u32 message)
 
 	if (message == HIT_MESSAGE_TRAMPLE
 	    && sender->isActorType(ACTOR_TYPE_POPO)) {
-		if (!isChanged()) {
+		if (isChangeToItem()) {
 			mSpine->reset();
 			mSpine->setNext(&TNerveAnimalBirdChangeToCoin::theNerve());
 		} else {
@@ -270,7 +270,7 @@ void TAnimalBird::checkFalling()
 
 void TAnimalBird::checkChangeToItem()
 {
-	if (!isChangeToItem() && mHitPoints == 0) {
+	if (isChangeToItem() && mHitPoints == 0) {
 		mSpine->reset();
 		mSpine->setNext(&TNerveAnimalBirdChangeToCoin::theNerve());
 	}
@@ -321,10 +321,7 @@ bool TAnimalBird::isFindMario() const
 	                 unk174 * getSaveParam2()->mSearchAware.get());
 }
 
-bool TAnimalBird::isChangeToItem() const
-{
-	return mSpine->isNerve(&TNerveAnimalBirdChangeToCoin::theNerve());
-}
+bool TAnimalBird::isChangeToItem() const { return !isChanged(); }
 
 bool TAnimalBird::isGroundShaken() const { return false; }
 
