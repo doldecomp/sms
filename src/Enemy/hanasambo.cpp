@@ -137,9 +137,10 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 			if (!unk0[i]->unk168)
 				continue;
 
+			f32 rate = (f32)spawned / (f32)total;
+
 			JGeometry::TVec3<f32> offset(0.0f, 0.0f,
 			                             unk0[i]->unk16C->mSLCoinCircleR.get());
-			f32 rate = (f32)spawned / (f32)total;
 
 			MsMtxSetRotY(mtx, 360.0f * rate);
 			MTXMultVec(mtx, &offset, &offset);
@@ -156,10 +157,9 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 				MsVECNormalize(&offset, &offset);
 
 				TSamboFlowerSaveLoadParams* prm = unk0[i]->unk16C;
-				f32 speed                       = prm->mSLCoinVelocityXZ.get();
-				coin->mVelocity.set(offset.x * speed,
+				coin->mVelocity.set(offset.x * prm->mSLCoinVelocityXZ.get(),
 				                    8.0f * rate + prm->mSLCoinVelocityY.get(),
-				                    offset.z * speed);
+				                    offset.z * prm->mSLCoinVelocityXZ.get());
 				coin->offLiveFlag(LIVE_FLAG_NO_BIND);
 				spawned++;
 			}
@@ -1023,18 +1023,9 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &velocity, &side);
 
-		JGeometry::TVec3<f32> xAxis;
-		xAxis.x = anmMtx[0][0];
-		xAxis.y = anmMtx[1][0];
-		xAxis.z = anmMtx[2][0];
-		JGeometry::TVec3<f32> yAxis;
-		yAxis.x = anmMtx[0][1];
-		yAxis.y = anmMtx[1][1];
-		yAxis.z = anmMtx[2][1];
-		JGeometry::TVec3<f32> zAxis;
-		zAxis.x = anmMtx[0][2];
-		zAxis.y = anmMtx[1][2];
-		zAxis.z = anmMtx[2][2];
+		JGeometry::TVec3<f32> zAxis(anmMtx[0][2], anmMtx[1][2], anmMtx[2][2]);
+		JGeometry::TVec3<f32> yAxis(anmMtx[0][1], anmMtx[1][1], anmMtx[2][1]);
+		JGeometry::TVec3<f32> xAxis(anmMtx[0][0], anmMtx[1][0], anmMtx[2][0]);
 
 		f32 rateZ = zAxis.squared() == 0.0f ? 0.0f
 		                                    : side.dot(zAxis) / zAxis.squared();
