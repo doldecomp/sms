@@ -568,12 +568,11 @@ void TItemSlotDrum::generateItem()
 			count  = 3;
 			spread = 20.0f;
 		}
-		Mtx m;
-		MtxPtr matrix = m;
 		for (int i = 0; i < count; ++i) {
-			MsMtxSetRotY(matrix, spread * (f32)i + (mRotation.y - spread));
+			Mtx m;
+			MsMtxSetRotY(m, spread * (f32)i + (mRotation.y - spread));
 			JGeometry::TVec3<f32> off(0.0f, -350.0f, 200.0f);
-			MTXMultVec(matrix, &off, &off);
+			MTXMultVec(m, &off, &off);
 			TMapObjBase* item = gpItemManager->makeObjAppear(
 			    mPosition.x + off.x, mPosition.y, mPosition.z + off.z,
 			    ACTOR_TYPE_COIN, false);
