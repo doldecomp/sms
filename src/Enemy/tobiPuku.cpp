@@ -296,9 +296,10 @@ void TTobiPuku::hitWall()
 	                          0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-		f32 dot    = mVelocity.x * record.mResultWalls[0]->mNormal.x
-		             + mVelocity.y * record.mResultWalls[0]->mNormal.y
-		             + mVelocity.z * record.mResultWalls[0]->mNormal.z;
+		f32 dot = mVelocity.x * record.mResultWalls[0]->mNormal.x
+		          + mVelocity.y * record.mResultWalls[0]->mNormal.y
+		          + mVelocity.z * record.mResultWalls[0]->mNormal.z;
+
 		f32 bounce = -(2.0f * dot);
 
 		mVelocity.x += bounce * record.mResultWalls[0]->mNormal.x;

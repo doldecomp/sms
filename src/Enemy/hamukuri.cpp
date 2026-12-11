@@ -664,7 +664,8 @@ void THamuKuri::setMActorAndKeeper()
 {
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
 	mMActor       = mMActorKeeper->createMActor("default.bmd", 3);
-	int idx       = getModel()->getModelData()->getMaterialName()->getIndex(
+
+	int idx = getModel()->getModelData()->getMaterialName()->getIndex(
 	    "_mat_body_top1");
 	SMS_InitPacket_OneTevKColor(mMActor->getModel(), idx, GX_KCOLOR0, &unk1FC);
 	unk1FC.a = 0x80;
@@ -2665,7 +2666,7 @@ DEFINE_NERVE(TNerveHaneHamuKuriMoveOnGraph, TLiveActor)
 			f32 distToCur                = toCur.length();
 			JGeometry::TVec3<f32> toPrev = prevPos - self->mPosition;
 			f32 distToPrev               = toPrev.length();
-			self->unk230 = curPos.y
+			self->unk230                 = curPos.y
 			               + (distToCur * (prevPos.y - curPos.y))
 			                     / (distToCur + distToPrev);
 			self->walkBehavior(2, 1.0f);
