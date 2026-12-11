@@ -78,7 +78,21 @@ BOOL TMario::canPut()
 	return 1;
 }
 
-void TMario::checkPutStart() { }
+void TMario::checkPutStart()
+{
+	if (mHeldObject != nullptr && (mInput & 0x2000 ? true : false)) {
+		switch (mHeldObject->getActorType()) {
+		case ACTOR_TYPE_MARIO:
+			changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
+			break;
+
+		default:
+			if (canPut())
+				changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
+			break;
+		}
+	}
+}
 
 BOOL TMario::waitingCommonEvents()
 {
@@ -96,10 +110,9 @@ BOOL TMario::waitingCommonEvents()
 		return changePlayerStatus(0xc000227, 0, false);
 
 	if (mInput & 0x1) {
-		s16 diff      = mIntendedYaw - mFaceAngle.y;
-		s16 rotSp     = mDeParams.mWaitingRotSp.get();
-		s16 converged = IConverge(diff, 0, rotSp, rotSp);
-		mFaceAngle.y  = mIntendedYaw - converged;
+		s16 diff     = mIntendedYaw - mFaceAngle.y;
+		s16 rotSp    = mDeParams.mWaitingRotSp.get();
+		mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 		if (mIntendedMag > mControllerParams.mStartToWalkLevel.get()) {
 			emitSmoke(mFaceAngle.y);
 			return changePlayerStatus(MARIO_STATUS_RUN, 0, false);
@@ -225,10 +238,17 @@ BOOL TMario::sleeping()
 {
 	if ((mInput & 0xa41f) || unk108->mAnalogR > 0.0f
 	    || unk108->mAnalogL > 0.0f) {
+#ifdef VERSION_GMSP01
+		if (mStatusState == 0)
+			startVoice(MSD_SE_MV12_REACT_03);
+		else
+			startVoice(MSD_SE_MV17_EXERT_REACT_02);
+#else
 		if (mStatusState == 0)
 			startSoundActor(MSD_SE_MV12_REACT_03);
 		else
 			startSoundActor(MSD_SE_MV17_EXERT_REACT_02);
+#endif
 		return changePlayerStatus(MARIO_STATUS_WAKEUP, mStatusState, false);
 	}
 
@@ -562,18 +582,7 @@ BOOL TMario::waitMain()
 	checkReturn();
 	setNormalAttackArea();
 
-	if (mHeldObject != nullptr && (mInput & 0x2000 ? true : false)) {
-		switch (mHeldObject->getActorType()) {
-		case ACTOR_TYPE_MARIO:
-			changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
-			break;
-
-		default:
-			if (canPut())
-				changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
-			break;
-		}
-	}
+	checkPutStart();
 
 	switch (mStatus) {
 	case MARIO_STATUS_WAIT:
