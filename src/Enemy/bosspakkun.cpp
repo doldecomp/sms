@@ -899,11 +899,7 @@ void TBossPakkun::rumblePad(int type, const JGeometry::TVec3<f32>& position)
 
 void TBossPakkun::showMessage(u32 message)
 {
-#ifdef VERSION_GMSP01
-	u32 index = message;
-#else
 	u32 index = message - 0xe0000;
-#endif
 	u32 mask;
 	if (index == 1)
 		mask = 0;
@@ -1531,7 +1527,7 @@ DEFINE_NERVE(TNerveBPVomit, TLiveActor)
 			if (!boss->is2ndFightNow()) {
 				if (!(boss->unk1C0 & 1))
 					SMSGetMarDirector()->getConsole()->startAppearBalloon(
-					    VERSION_SELECT(0xE0000, GMSP01(0)), true);
+					    0xE0000, true);
 				boss->unk1C0 |= 1;
 			}
 			return true;
