@@ -229,12 +229,10 @@ TSpineEnemy* TBEelTearsManager::createEnemyInstance()
 
 void TBEelTearsManager::createEnemies(int count)
 {
-	SDLModelData* modelData;
-
 	TEnemyManager::createEnemies(count);
 
 	void* resource = JKRGetResource("/scene/bossEelTears/tears_drop.bmd");
-	modelData
+	SDLModelData* modelData
 	    = new SDLModelData(J3DModelLoaderDataBase::load(resource, 0x11240000));
 	TBEelTears* owner = static_cast<TBEelTears*>(getObj(0));
 	for (int i = 0; i < 30; ++i)
@@ -277,8 +275,6 @@ TBEelTears::TBEelTears(const char* name)
 
 void TBEelTears::init(TLiveManager* manager)
 {
-	MActor* waterHitActor;
-
 	TSpineEnemy::init(manager);
 	mActorType = ACTOR_TYPE_BOSS_EEL;
 	onHitFilter(HIT_CATEGORY_PLAYER);
@@ -291,14 +287,14 @@ void TBEelTears::init(TLiveManager* manager)
 	const ResTIMG& screenTexInfo = *screenTexture->getTexture()->getTexInfo();
 
 	J3DSkinDeform* deform = new J3DSkinDeform;
-	MActor* tearsActor    = getActorKeeper()->getMActor("tears.bmd");
+	MActor* tearsActor    = mMActorKeeper->getMActor("tears.bmd");
 	tearsActor->getModel()->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
 	tearsActor->resetDL();
 	SMS_ChangeTextureAll(tearsActor->getModel()->getModelData(), "M_dummy",
 	                     screenTexInfo);
 	tearsActor->setLightType(LIGHT_TYPE_INDIRECT);
 
-	waterHitActor = getActorKeeper()->getMActor("tears_waterhit.bmd");
+	MActor* waterHitActor = mMActorKeeper->getMActor("tears_waterhit.bmd");
 	SMS_ChangeTextureAll(waterHitActor->getModel()->getModelData(), "M_dummy",
 	                     screenTexInfo);
 	waterHitActor->setLightType(LIGHT_TYPE_INDIRECT);
@@ -1695,9 +1691,9 @@ void TBossEel::generateVortex()
 	    = getMActor()->getModel()->getAnmMtx(mMapCollisionJointIndices[2]);
 	mVortex->mPosition.set(vortexMtx[0][3], vortexMtx[1][3], vortexMtx[2][3]);
 	mVortex->mInactive = false;
-	f32 xz             = mSaveParams->mSLVortexScaleXZ.get();
-	f32 y              = mSaveParams->mSLVortexScaleY.get();
-	mVortex->mScaling.set(xz, y, xz);
+	mVortex->mScaling.set(mSaveParams->mSLVortexScaleXZ.get(),
+	                      mSaveParams->mSLVortexScaleY.get(),
+	                      mSaveParams->mSLVortexScaleXZ.get());
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 }
 
@@ -1814,26 +1810,16 @@ void TBossEel::perform(u32 cue, JDrama::TGraphics* graphics)
 		bodyToHeadDistance *= mScaling.y;
 		mHeadCollision->mPosition.y += bodyToHeadDistance;
 
-		{
-			f32 scale        = mScaling.x;
-			f32 attackRadius = mSaveParams->mSLHeadAttackRadius.get();
-			f32 attackHeight = mSaveParams->mSLHeadAttackHeight.get();
-			f32 damageRadius = mSaveParams->mSLHeadDamageRadius.get();
-			f32 damageHeight = mSaveParams->mSLHeadDamageHeight.get();
-			mHeadCollision->setHitParams(
-			    attackRadius * scale, attackHeight * scale,
-			    damageRadius * scale, damageHeight * scale);
-		}
+		mHeadCollision->setHitParams(
+		    mSaveParams->mSLHeadAttackRadius.get() * mScaling.x,
+		    mSaveParams->mSLHeadAttackHeight.get() * mScaling.x,
+		    mSaveParams->mSLHeadDamageRadius.get() * mScaling.x,
+		    mSaveParams->mSLHeadDamageHeight.get() * mScaling.x);
 
-		{
-			f32 scale        = mScaling.x;
-			f32 attackRadius = mSaveParams->mSLBodyAttackRadius.get();
-			f32 attackHeight = mSaveParams->mSLBodyAttackHeight.get();
-			f32 damageRadius = mSaveParams->mSLBodyDamageRadius.get();
-			f32 damageHeight = mSaveParams->mSLBodyDamageHeight.get();
-			setHitParams(attackRadius * scale, attackHeight * scale,
-			             damageRadius * scale, damageHeight * scale);
-		}
+		setHitParams(mSaveParams->mSLBodyAttackRadius.get() * mScaling.x,
+		             mSaveParams->mSLBodyAttackHeight.get() * mScaling.x,
+		             mSaveParams->mSLBodyDamageRadius.get() * mScaling.x,
+		             mSaveParams->mSLBodyDamageHeight.get() * mScaling.x);
 
 		calcAndSetCollisionCubeBite_();
 
@@ -2026,8 +2012,7 @@ static s32 hoseiDiveCameraCallback(uintptr_t actorAddress, u32 state)
 void TBossEel::startMoguCamera()
 {
 	if (!mMoguCameraActive) {
-		SMSGetMarDirector()->getConsole()->startAppearBalloon(
-		    VERSION_SELECT(0xE0015, GMSP01(21)), true);
+		SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0015, true);
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    "meoto_mogu_camera", &mPosition, -1, 0.0f, false,
 		    &hoseiDiveCameraCallback, reinterpret_cast<uintptr_t>(this),
@@ -2045,8 +2030,7 @@ DEFINE_NERVE(TNerveBossEelWaitAppear, TLiveActor)
 		eel->setBckAnm(10);
 
 	if (spine->getTime() == 2500)
-		SMSGetMarDirector()->getConsole()->startAppearBalloon(
-		    VERSION_SELECT(0xE0012, GMSP01(18)), true);
+		SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0012, true);
 
 	JGeometry::TVec3<f32> marioPosition = SMS_GetMarioPos();
 	marioPosition.y += 75.0f;
@@ -2181,8 +2165,8 @@ DEFINE_NERVE_EXECUTE(TNerveBossEelAppear, TLiveActor)
 		eel->mBarrierCollision->onHitFilter(HIT_FILTER_NO_COLLISION);
 		if (eel->mCollisionEnabled) {
 			eel->mCollisionEnabled = false;
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(
-			    VERSION_SELECT(0xE0013, GMSP01(19)), true);
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0013,
+			                                                      true);
 		}
 		return true;
 	}
@@ -2344,8 +2328,7 @@ DEFINE_NERVE(TNerveBossEelDie, TLiveActor)
 	if (spine->getTime() == 0) {
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_UNG_VOICE_LAST,
 		                                &eel->mPosition, 0, nullptr, 0, 4);
-		SMSGetMarDirector()->getConsole()->startAppearBalloon(
-		    VERSION_SELECT(0xE0014, GMSP01(20)), true);
+		SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0014, true);
 		MSBgm::stopTrackBGMs(7, 10);
 		gpCameraShake->startShake(CAM_SHAKE_MODE_UNK1E, 1.0f);
 		eel->setBckAnm(3);
