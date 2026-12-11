@@ -189,8 +189,7 @@ void TRailMapObj::load(JSUMemoryInputStream& stream)
 	mInitialPosition = mPosition;
 	mInitialRotation = mRotation;
 	mInitialScaling  = mScaling;
-	TGraphWeb* graph = gpConductor->getGraphByName(buffer);
-	initGraphTracer(graph);
+	initGraphTracer(gpConductor->getGraphByName(buffer));
 	initMapObj();
 	makeObjAppeared();
 }
