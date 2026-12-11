@@ -78,7 +78,8 @@ DEFINE_NERVE(TNerveSBH_Fall, TLiveActor)
 	TSleepBossHanachan* self = (TSleepBossHanachan*)spine->getBody();
 	if (self->getMActor()->curAnmEndsNext()) {
 		JGeometry::TVec3<f32> pos = self->mShinePosition;
-		TShine* shine             = gpItemManager->makeShineAppearWithDemo(
+
+		TShine* shine = gpItemManager->makeShineAppearWithDemo(
 		    "シャイン（ボス用）", "ボスシャインカメラ", pos.x, pos.y, pos.z);
 		shine->onMapObjFlag(TMapObjBase::MAP_OBJ_FLAG_UNK20000000);
 		self->onLiveFlag(LIVE_FLAG_DEAD);

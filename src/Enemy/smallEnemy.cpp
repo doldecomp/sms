@@ -290,12 +290,8 @@ void TSmallEnemy::reset()
 	f32 damageRadius = getSaveParams()->getSLDamageRadius();
 	f32 damageHeight = getSaveParams()->getSLDamageHeight();
 
-	attackRadius *= mBodyScale;
-	attackHeight *= mBodyScale;
-	damageRadius *= mBodyScale;
-	damageHeight *= mBodyScale;
-
-	setHitParams(attackRadius, attackHeight, damageRadius, damageHeight);
+	setHitParams(attackRadius * mBodyScale, attackHeight * mBodyScale,
+	             damageRadius * mBodyScale, damageHeight * mBodyScale);
 
 	mCanBePickedUp = false;
 
@@ -431,14 +427,8 @@ void TSmallEnemy::moveObject()
 	f32 damageRadius = getSaveParams()->getSLDamageRadius();
 	f32 damageHeight = getSaveParams()->getSLDamageHeight();
 
-	f32 scale = mBodyScale;
-
-	mAttackRadius = attackRadius * scale;
-	mAttackHeight = attackHeight * scale;
-	mDamageRadius = damageRadius * scale;
-	mDamageHeight = damageHeight * scale;
-
-	calcEntryRadius();
+	setHitParams(attackRadius * mBodyScale, attackHeight * mBodyScale,
+	             damageRadius * mBodyScale, damageHeight * mBodyScale);
 	ensureTakeSituation();
 	mPositionDelta.zero();
 	mRotationDelta.zero();
@@ -447,30 +437,14 @@ void TSmallEnemy::moveObject()
 	if (!isInhibitedForceMove())
 		calcRideMomentum();
 
-	for (int i = 0; i < getColNum(); ++i) {
-		THitActor* col = getCollision(i);
+	for (int i = 0; i < mColCount; ++i) {
+		THitActor* col = mCollisions[i];
 		if (col->isActorType(ACTOR_TYPE_MARIO)) {
 			attackToMario();
 			continue;
 		}
 
-		if (!isCollidMove(col))
-			continue;
-
-		JGeometry::TVec3<f32> posDelta;
-		posDelta.zero();
-
-		JGeometry::TVec3<f32> toCol(mPosition.x - col->mPosition.x,
-		                            mPosition.y - col->mPosition.y,
-		                            mPosition.z - col->mPosition.z);
-		if (toCol.x == 0.0f && toCol.y == 0.0f && toCol.z == 0.0f)
-			toCol.x += 1;
-
-		MsVECNormalize(&toCol, &toCol);
-		toCol *= mMarchSpeed * 3.0f * unk158;
-
-		posDelta += toCol;
-		mPositionDelta = posDelta;
+		behaveToHitOthers(col);
 	}
 
 	bind();
@@ -620,9 +594,8 @@ int TSmallEnemy::getChangeBlockTime()
 
 bool TSmallEnemy::changeMove()
 {
-	if (mSpine->getTime() <= TSmallEnemyManager::mBlockWaitTime * 0.2f) {
-		f32 time = TSmallEnemyManager::mBlockWaitTime * 0.2f;
-
+	f32 time = TSmallEnemyManager::mBlockWaitTime * 0.2f;
+	if (mSpine->getTime() <= time) {
 		mJuiceBlock->mPosition.y
 		    = mPosition.y
 		      + TSmallEnemyManager::mBlockWaitMoveY * 2.0f
@@ -677,7 +650,7 @@ bool TSmallEnemy::changeMove()
 				                         mJuiceBlock->mPosition.y + mHeadHeight,
 				                         mJuiceBlock->mPosition.z, &local_2C);
 				if (local_2C && mJuiceBlock->mPosition.y + mHeadHeight > d
-				    && local_2C->mActor != mJuiceBlock)
+				    && local_2C->getActor() != mJuiceBlock)
 					return true;
 				break;
 			}
@@ -705,6 +678,10 @@ bool TSmallEnemy::changeMove()
 		}
 	}
 
+#ifdef VERSION_GMSP01
+	if (mJuiceBlock->checkLiveFlag(LIVE_FLAG_DEAD))
+		return true;
+#endif
 	return false;
 }
 
