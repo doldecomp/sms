@@ -326,8 +326,9 @@ DEFINE_NERVE(TNerveCoasterKillerExplosion, TLiveActor)
 	TCoasterKiller* self = (TCoasterKiller*)spine->getBody();
 
 	if (spine->getTime() == 0) {
-		self->unk1AC      = self->getSaveParam2()->mSLBombRange.get()
-		                    * self->getBodyScale() / self->getAttackRadius();
+		self->unk1AC = self->getSaveParam2()->mSLBombRange.get()
+		               * self->getBodyScale() / self->getAttackRadius();
+
 		self->mRotation.x = 0.0f;
 		self->setDeadAnm();
 		gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
