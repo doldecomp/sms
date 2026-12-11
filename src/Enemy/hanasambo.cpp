@@ -132,8 +132,7 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 
 	if (total > 0) {
 		Mtx mtx;
-		MtxPtr matrix = mtx;
-		int spawned   = 0;
+		int spawned = 0;
 		for (int i = 0; i < unk10; ++i) {
 			if (!unk0[i]->unk168)
 				continue;
@@ -142,8 +141,8 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 			                             unk0[i]->unk16C->mSLCoinCircleR.get());
 			f32 rate = (f32)spawned / (f32)total;
 
-			MsMtxSetRotY(matrix, 360.0f * rate);
-			MTXMultVec(matrix, &offset, &offset);
+			MsMtxSetRotY(mtx, 360.0f * rate);
+			MTXMultVec(mtx, &offset, &offset);
 
 			TMapObjBase* coin = unk0[i]->unk168;
 			if (coin->isActorType(ACTOR_TYPE_COIN))
@@ -203,14 +202,13 @@ void TSamboLeaf::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_CALC_ANIM) {
 		Mtx mtx;
-		MtxPtr matrix = mtx;
-		MsMtxSetXYZRPH(matrix, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
+		MsMtxSetXYZRPH(mtx, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
 
 		Mtx rotMtx;
 		MsMtxSetRotZ(rotMtx, -MsGetRotFromZaxis(unk38).x);
-		MTXConcat(matrix, rotMtx, matrix);
+		MTXConcat(mtx, rotMtx, mtx);
 
-		unk10->setBaseTRMtx(matrix);
+		unk10->setBaseTRMtx(mtx);
 		unk10->setBaseScale(unk2C);
 		unk10->calc();
 	}
@@ -645,13 +643,11 @@ void THanaSambo::init(TLiveManager* manager)
 	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))
 	    ->getChildren()
 	    .push_back(unk194);
-	f32 attackRadius = unk198->mSLHeadAttackRadius.get();
-	f32 attackHeight = unk198->mSLHeadAttackHeight.get();
-	f32 damageRadius = unk198->mSLHeadDamageRadius.get();
-	f32 damageHeight = unk198->mSLHeadDamageHeight.get();
 	unk194->initHitActor(ACTOR_TYPE_SAMBO_HEAD, 2, HIT_CATEGORY_PLAYER,
-	                     attackRadius * mBodyScale, attackHeight * mBodyScale,
-	                     damageRadius * mBodyScale, damageHeight * mBodyScale);
+	                     unk198->mSLHeadAttackRadius.get() * mBodyScale,
+	                     unk198->mSLHeadAttackHeight.get() * mBodyScale,
+	                     unk198->mSLHeadDamageRadius.get() * mBodyScale,
+	                     unk198->mSLHeadDamageHeight.get() * mBodyScale);
 	unk194->unk68 = this;
 }
 
@@ -1027,7 +1023,6 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &velocity, &side);
 
-		f32 angle = gpCurSamboHead->unk1AC;
 		JGeometry::TVec3<f32> xAxis;
 		xAxis.x = anmMtx[0][0];
 		xAxis.y = anmMtx[1][0];
@@ -1053,7 +1048,7 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> axis(rateX, rateY, rateZ);
 
 		Mtx rotMtx;
-		MTXRotAxisRad(rotMtx, &axis, 0.017453292f * angle);
+		MTXRotAxisRad(rotMtx, &axis, 0.017453292f * gpCurSamboHead->unk1AC);
 		MTXConcat(anmMtx, rotMtx, anmMtx);
 		MTXConcat(J3DSys::mCurrentMtx, rotMtx, J3DSys::mCurrentMtx);
 	}
