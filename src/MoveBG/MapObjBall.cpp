@@ -65,15 +65,13 @@ void TMapObjBall::touchWall(JGeometry::TVec3<f32>* pos,
 			mVelocity.z += bounce * wall->getNormal().z;
 			if (isActorType(ACTOR_TYPE_WATERMELON)) {
 				if (mScaling.y >= 5.0f) {
-					f32 volume = abs(getVelocity().length());
 					SMSGetMSound()->startSoundActorWithInfo(
 					    MSD_SE_OBJ_WATERMELON_BROLL, &mPosition, nullptr,
-					    volume, 0, 0, nullptr, 0, 4);
+					    abs(getVelocity().length()), 0, 0, nullptr, 0, 4);
 				} else {
-					f32 volume = abs(getVelocity().length());
 					SMSGetMSound()->startSoundActorWithInfo(
 					    MSD_SE_OBJ_WATERMELON_SROLL, &mPosition, nullptr,
-					    volume, 0, 0, nullptr, 0, 4);
+					    abs(getVelocity().length()), 0, 0, nullptr, 0, 4);
 				}
 			} else {
 				SMSGetMSound()->startSoundActorWithInfo(
@@ -96,17 +94,14 @@ void TMapObjBall::rebound(JGeometry::TVec3<f32>* wall)
 	onLiveFlag(LIVE_FLAG_AIRBORNE);
 
 	if (isActorType(ACTOR_TYPE_WATERMELON)) {
-		f32 soundY;
 		if (mScaling.y >= 5.0f) {
-			soundY = abs(mGroundPlane->getNormal().y);
-			SMSGetMSound()->startSoundActorWithInfo(MSD_SE_OBJ_WATERMELON_BBUND,
-			                                        &mPosition, nullptr, soundY,
-			                                        0, 0, nullptr, 0, 4);
+			SMSGetMSound()->startSoundActorWithInfo(
+			    MSD_SE_OBJ_WATERMELON_BBUND, &mPosition, nullptr,
+			    abs(mGroundPlane->getNormal().y), 0, 0, nullptr, 0, 4);
 		} else {
-			soundY = abs(mGroundPlane->getNormal().y);
-			SMSGetMSound()->startSoundActorWithInfo(MSD_SE_OBJ_WATERMELON_SBUND,
-			                                        &mPosition, nullptr, soundY,
-			                                        0, 0, nullptr, 0, 4);
+			SMSGetMSound()->startSoundActorWithInfo(
+			    MSD_SE_OBJ_WATERMELON_SBUND, &mPosition, nullptr,
+			    abs(mGroundPlane->getNormal().y), 0, 0, nullptr, 0, 4);
 		}
 	} else {
 		u32 soundId = mMapObjData->mSound->mData->mSoundIdTable[4];
@@ -1359,11 +1354,9 @@ void TBigWatermelon::startEvent()
 			    SMS_GetMarioPos().x, SMS_GetMarioPos().y, SMS_GetMarioPos().z,
 			    ACTOR_TYPE_COIN, true));
 			if (item != nullptr) {
-				f32 randZ         = 20.0f * (MsRandF() - 0.5f);
-				f32 randY         = 20.0f * MsRandF() + 20.0f;
-				item->mVelocity.x = 20.0f * (MsRandF() - 0.5f);
-				item->mVelocity.y = randY;
-				item->mVelocity.z = randZ;
+				item->mVelocity.set(20.0f * (MsRandF() - 0.5f),
+				                    20.0f * MsRandF() + 20.0f,
+				                    20.0f * (MsRandF() - 0.5f));
 				item->offLiveFlag(LIVE_FLAG_NO_BIND);
 				item->mDisappearAfterFrames = 960;
 			}

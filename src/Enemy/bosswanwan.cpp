@@ -1,3 +1,7 @@
+// rogue includes needed for matching rodata
+#include <System/Application.hpp>
+#include <Map/MapCollisionEntry.hpp>
+
 #include <Enemy/BossWanwan.hpp>
 #include <MarioUtil/LightUtil.hpp>
 #include <MSound/MSound.hpp>
@@ -93,8 +97,8 @@ TBWLeashNode::TBWLeashNode(TBWLeash* leash, int index, const char* name)
 
 	f32 hitRadius = owner->getTBWParams()->mSLChainHitRadius.get();
 	f32 hitHeight = owner->getTBWParams()->mSLChainHitHeight.get();
-	initHitActor(ACTOR_TYPE_BOSS_UNKC, 1, HIT_CATEGORY_PLAYER, hitRadius * 2.0f,
-	             hitHeight * 2.0f, hitRadius, hitHeight);
+	initHitActor(ACTOR_TYPE_BOSS_UNKC, 1, HIT_CATEGORY_PLAYER, hitRadius * 1.2f,
+	             hitHeight * 1.2f, hitRadius, hitHeight);
 }
 
 void TBWLeashNode::calcTemperature()
@@ -107,16 +111,16 @@ void TBWLeashNode::calcTemperature()
 	f32 step;
 
 	if (delta < 0.0f) {
-		if (delta < 0.1f) {
-			step = 0.02f;
-		} else {
-			step = 0.005f;
-		}
-	} else {
-		if (delta > -0.1f) {
+		if (delta < -0.1f) {
 			step = -0.02f;
 		} else {
 			step = -0.005f;
+		}
+	} else {
+		if (delta > 0.1f) {
+			step = 0.02f;
+		} else {
+			step = 0.005f;
 		}
 	}
 
@@ -317,11 +321,9 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 
 			f32 turnStep;
 			if (angleDiff > 0.0f) {
-				f32 maxTurn = 1.5f * mOwner->mTurnSpeed;
-				turnStep    = angleDiff > maxTurn ? maxTurn : angleDiff;
+				turnStep = MsMin(angleDiff, 1.5f * mOwner->mTurnSpeed);
 			} else {
-				f32 minTurn = 1.5f * -mOwner->mTurnSpeed;
-				turnStep    = angleDiff <= minTurn ? minTurn : angleDiff;
+				turnStep = MsMax(angleDiff, 1.5f * -mOwner->mTurnSpeed);
 			}
 
 			mOwner->mRotation.y
@@ -1082,7 +1084,7 @@ void TBossWanwan::rollNextGraphNode()
 	if (prev >= 0
 	    && graph->getGraphNode(prev).getRailNode()->mConnectionNum >= 2
 	    && gpMarDirector->getMoveTickCount() >= 14400) {
-		showMessage(0xE001C);
+		showMessage(VERSION_SELECT(0xE001C, GMSP01(0x1C)));
 	}
 
 	int next
@@ -1141,11 +1143,9 @@ void TBossWanwan::control()
 		f32 diff = MsAngleDiff(targetAngle, mRotation.y);
 
 		if (diff > 0.0f) {
-			f32 maxStep = mTurnSpeed * 4.0f;
-			diff        = (diff > maxStep) ? diff : maxStep;
+			diff = MsMin(diff, mTurnSpeed * 4.0f);
 		} else {
-			f32 minStep = -mTurnSpeed * 4.0f;
-			diff        = (diff > minStep) ? diff : minStep;
+			diff = MsMax(diff, -mTurnSpeed * 4.0f);
 		}
 
 		mRotation.y = MsWrap<f32>(mRotation.y + diff, 0.0f, 360.0f);
@@ -1326,7 +1326,8 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (unk19C > 600) {
 			if (!(unk198 & 1)) {
-				gpMarDirector->getConsole()->startAppearBalloon(0xE001A, true);
+				gpMarDirector->getConsole()->startAppearBalloon(
+				    VERSION_SELECT(0xE001A, GMSP01(0x1A)), true);
 			}
 			unk198 |= 1;
 		}
@@ -1335,7 +1336,8 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	if ((cue & CUE_MOVE) && unk1A0 == 0
 	    && gpMarDirector->getMoveTickCount() >= 28800) {
 		if (!(unk198 & 8)) {
-			gpMarDirector->getConsole()->startAppearBalloon(0xE001D, true);
+			gpMarDirector->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0xE001D, GMSP01(0x1D)), true);
 		}
 		unk198 |= 8;
 	}
@@ -1377,7 +1379,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_MOVE) {
 		if (&TNerveBWGraphWander::theNerve() == mSpine->getLatestNerve()
 		    && mPicket->isTaken()) {
-			f32 pullDist       = MsSqrtf(mPicketPullDelta.squared());
+			f32 pullDist       = mPicketPullDelta.length();
 			TRopePoint* points = mLeash->mRope->mPoints;
 			SMSGetMSound()->startSoundActorWithInfo(
 			    MSD_SE_BS_WANWAN_M_DRAG, &points[6].unkC, nullptr, pullDist, 0,
@@ -1419,9 +1421,18 @@ TSpineEnemy* TBossWanwanManager::createEnemyInstance()
 void TBossWanwanManager::createModelData()
 {
 	static const TModelDataLoadEntry entry[] = {
-		{ "bwanwan_body.bmd", 0, 0 },
-		{ "bwanwan_chain.bmd", 0, 0 },
-		{ "bwanwan_picket.bmd", 0, 0 },
+		{ "bwanwan_body.bmd",
+		  J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
+		      | (2 << J3DMLF_TevStageNumShift),
+		  0 },
+		{ "bwanwan_chain.bmd",
+		  J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
+		      | (2 << J3DMLF_TevStageNumShift),
+		  0 },
+		{ "bwanwan_picket.bmd",
+		  J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
+		      | (2 << J3DMLF_TevStageNumShift),
+		  0 },
 		{ nullptr, 0, 0 },
 	};
 
@@ -1587,7 +1598,8 @@ DEFINE_NERVE(TNerveBWBark, TLiveActor)
 		spine->pushAfterCurrent(&TNerveBWGraphWander::theNerve());
 
 		if (!(boss->unk198 & 2)) {
-			gpMarDirector->getConsole()->startAppearBalloon(0xE001B, true);
+			gpMarDirector->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0xE001B, GMSP01(0x1B)), true);
 		}
 		boss->unk198 |= 2;
 		return true;
