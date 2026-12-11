@@ -17,7 +17,7 @@
 #endif
 
 MSStage* MSStage::smMSStage;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 MSStageCubeFade* MSStageCubeFade::smInstance             = nullptr;
 MSStageCubeFadeDouble* MSStageCubeFadeDouble::smInstance = nullptr;
 #endif
@@ -47,7 +47,7 @@ namespace MSStageInfo {
 
 } // namespace MSMainProc
 
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 void MSMainProc::setGateKeeperBGMPlayFlag(u32 param_1, bool param_2)
 {
 	MSStageCubeFadeDouble* stage = MSStageCubeFadeDouble::smInstance;
@@ -631,7 +631,7 @@ void MSMainProc::startStageBGM(u8, u8)
 MSStage* MSStage::init(u8 param_1, u8 param_2)
 {
 	smMSStage = nullptr;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 	MSStageCubeFade::smInstance       = nullptr;
 	MSStageCubeFadeDouble::smInstance = nullptr;
 #endif
@@ -669,7 +669,7 @@ MSStage* MSStage::init(u8 param_1, u8 param_2)
 		if (gpCubeSoundChange->unk10 != 0) {
 			if (param_1 == 8)
 				smMSStage = new MSStageCubeFadeMonte;
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 			else if (param_1 == 1 && param_2 == 5)
 				smMSStage = new MSStageCubeFadeDouble;
 #endif
@@ -832,7 +832,7 @@ MSStageCubeFade::MSStageCubeFade()
     , unk8(-1)
     , unkC(MSMainProc::MSStageInfo::cubeFadeRatio)
 {
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 	smInstance = this;
 #endif
 }
@@ -866,7 +866,7 @@ void MSStageCubeFade::proc()
 	unk8 = unk4;
 }
 
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 void MSStageCubeFade::setBgmVolumeForce()
 {
 	s32 cubeNo
