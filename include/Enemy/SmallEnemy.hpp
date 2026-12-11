@@ -146,7 +146,7 @@ public:
 	virtual void forceKill();
 	virtual void setMActorAndKeeper();
 	virtual void initAttacker(THitActor*) { mIsAttacker = true; }
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	virtual bool isHitValid(u32 message)
 	{
 		if (mLiveFlag & LIVE_FLAG_HIDDEN)

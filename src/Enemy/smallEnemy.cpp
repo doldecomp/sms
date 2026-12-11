@@ -678,7 +678,7 @@ bool TSmallEnemy::changeMove()
 		}
 	}
 
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	if (mJuiceBlock->checkLiveFlag(LIVE_FLAG_DEAD))
 		return true;
 #endif
