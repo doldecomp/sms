@@ -13,6 +13,9 @@
 #include <Strategic/ObjManager.hpp>
 #include <Strategic/ObjModel.hpp>
 #include <Strategic/Spine.hpp>
+#if !defined(VERSION_GMSJ01) && !defined(VERSION_GMSE01)
+#include <System/MarDirector.hpp>
+#endif
 
 namespace {
 const char* const cFishoidMdlNames[]
@@ -101,7 +104,12 @@ void TRealoidActor::checkHitActors()
 	for (; it != end; ++it) {
 		switch ((*it)->getActorType()) {
 		case ACTOR_TYPE_MARIO:
+#if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
+#else
+			if (!SMSGetMarDirector()->isTalkOrDemoModeNow())
+				SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
+#endif
 			break;
 		}
 	}
