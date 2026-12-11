@@ -152,9 +152,7 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 			if (coin) {
 				coin->appear();
 
-				JGeometry::TVec3<f32> pos = unk4;
-				pos += offset;
-				coin->mPosition = pos;
+				coin->mPosition = unk4 + offset;
 
 				MsVECNormalize(&offset, &offset);
 
@@ -206,9 +204,8 @@ void TSamboLeaf::perform(u32 cue, JDrama::TGraphics* graphics)
 		Mtx mtx;
 		MsMtxSetXYZRPH(mtx, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
 
-		const JGeometry::TVec3<f32>& rot = MsGetRotFromZaxis(unk38);
 		Mtx rotMtx;
-		MsMtxSetRotZ(rotMtx, -rot.x);
+		MsMtxSetRotZ(rotMtx, -MsGetRotFromZaxis(unk38).x);
 		MTXConcat(mtx, rotMtx, mtx);
 
 		unk10->setBaseTRMtx(mtx);
@@ -643,7 +640,9 @@ void THanaSambo::init(TLiveManager* manager)
 	}
 
 	unk194 = new THanaSamboHead;
-	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))->add(unk194);
+	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))
+	    ->getChildren()
+	    .push_back(unk194);
 	unk194->initHitActor(ACTOR_TYPE_SAMBO_HEAD, 2, HIT_CATEGORY_PLAYER,
 	                     unk198->mSLHeadAttackRadius.get() * mBodyScale,
 	                     unk198->mSLHeadAttackHeight.get() * mBodyScale,
@@ -1028,17 +1027,14 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> yAxis(anmMtx[0][1], anmMtx[1][1], anmMtx[2][1]);
 		JGeometry::TVec3<f32> xAxis(anmMtx[0][0], anmMtx[1][0], anmMtx[2][0]);
 
-		f32 rateZ = 0.0f;
-		if (0.0f != zAxis.squared())
-			rateZ = side.dot(zAxis) / zAxis.squared();
+		f32 rateZ = zAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(zAxis) / zAxis.squared();
 
-		f32 rateY = 0.0f;
-		if (0.0f != yAxis.squared())
-			rateY = side.dot(yAxis) / yAxis.squared();
+		f32 rateY = yAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(yAxis) / yAxis.squared();
 
-		f32 rateX = 0.0f;
-		if (0.0f != xAxis.squared())
-			rateX = side.dot(xAxis) / xAxis.squared();
+		f32 rateX = xAxis.squared() == 0.0f ? 0.0f
+		                                    : side.dot(xAxis) / xAxis.squared();
 
 		JGeometry::TVec3<f32> axis(rateX, rateY, rateZ);
 
@@ -1406,9 +1402,9 @@ DEFINE_NERVE(TNerveSamboHeadAttack, TLiveActor)
 	}
 
 	if (self->mPosition.y > 30.0f + self->getGroundHeight()) {
-		f32 limit                      = self->unk194->mSLJumpAngY.get();
-		JGeometry::TVec3<f32> velocity = self->mVelocity;
-		self->unk1AC = MsClamp(MsGetRotFromZaxis(velocity).x, -limit, limit);
+		f32 limit = self->unk194->mSLJumpAngY.get();
+		self->unk1AC
+		    = MsClamp(MsGetRotFromZaxis(self->getVelocity()).x, -limit, limit);
 	} else {
 		self->unk1AC *= 0.8f;
 	}
