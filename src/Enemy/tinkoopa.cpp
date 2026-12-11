@@ -350,7 +350,7 @@ void TTinKoopaFlame::perform(u32 cue, JDrama::TGraphics* graphics)
 
 void TTinKoopaFlame::checkMario() { }
 
-bool TTinKoopaFlame::isHighPosition() { }
+bool TTinKoopaFlame::isHighPosition() { return mOwner->mBreakCount != 0; }
 
 void TTinKoopaFlame::emitFlameEffects()
 {
@@ -360,7 +360,7 @@ void TTinKoopaFlame::emitFlameEffects()
 	MtxPtr mtx = mOwner->getModel()->getAnmMtx(TTinKoopa_getJointIndex(8));
 
 	f32 rate = 1.0f;
-	if (mOwner->mBreakCount != 0)
+	if (isHighPosition())
 		rate = 1.6f;
 
 	if (mOwner->mTimers[TTinKoopa::TIMER_FLAME_REVIVAL] > 0) {
@@ -448,7 +448,7 @@ TTinKoopaLaunchSchedule::TTinKoopaLaunchSchedule(u8 num, TTinKoopa* owner)
 {
 	mOrders = new TTinKoopaLaunchOrder*[mOrderNum];
 	for (int i = 0; i < mOrderNum; ++i)
-		mOrders[i] = new TTinKoopaLaunchOrder(mOwner);
+		mOrders[i] = new TTinKoopaLaunchOrder(owner);
 }
 
 void TTinKoopaLaunchSchedule::checkOrder()
@@ -617,7 +617,7 @@ void TTinKoopaPartsBase::perform(u32 cue, JDrama::TGraphics* graphics)
 		    mOwner->getModel()->getAnmMtx(TTinKoopa_getJointIndex(mIndex)));
 
 	if ((cue & CUE_CALC_ANIM) && mIsBreaking) {
-		if (unk104 && unk104->curAnmEndsNext(0, nullptr))
+		if (unk104 && unk104->curAnmEndsNext())
 			mIsBreaking = false;
 	}
 
