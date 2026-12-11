@@ -811,8 +811,9 @@ void TNozzleButton::init() { unk378 = 0.0f; }
 
 void TNozzleButton::movement(const TMarioControllerWork& controllerWork)
 {
-	unk378 = controllerWork.mAnalogR;
-	calcGunAngle(controllerWork);
+	if (mFludd->hasWater()
+	    && (controllerWork.mInput & TMarioControllerWork::R) != 0)
+		mButtonState = 1;
 }
 
 void TNozzleButton::animation(int) { }
@@ -1662,7 +1663,7 @@ void TWaterGun::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 }
 
-#if !defined(VERSION_GMSJ01)
+#if !defined(VERSION_GMSJ01) && !defined(VERSION_D38J01)
 bool TWaterGun::isEmitting()
 {
 	if (mCurrentWater == 0)
