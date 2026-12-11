@@ -296,15 +296,12 @@ void TTobiPuku::hitWall()
 	                          0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-		f32 dot = mVelocity.x * record.mResultWalls[0]->mNormal.x
-		          + mVelocity.y * record.mResultWalls[0]->mNormal.y
-		          + mVelocity.z * record.mResultWalls[0]->mNormal.z;
-
+		f32 dot    = mVelocity.dot(record.getResultWall(0)->getNormal());
 		f32 bounce = -(2.0f * dot);
 
-		mVelocity.x += bounce * record.mResultWalls[0]->mNormal.x;
+		mVelocity.x += bounce * record.getResultWall(0)->getNormal().x;
 		mVelocity.y *= 0.5f;
-		mVelocity.z += bounce * record.mResultWalls[0]->mNormal.z;
+		mVelocity.z += bounce * record.getResultWall(0)->getNormal().z;
 
 		unk1D0 = mVelocity;
 		unk1B0 = mPosition.y;
@@ -1125,9 +1122,7 @@ DEFINE_NERVE(TNerveTobiPukuReturnLaunch, TLiveActor)
 		return true;
 	}
 
-	JGeometry::TVec3<f32> diff = self->unk1DC->mPosition;
-	diff.sub(self->mPosition);
-	JGeometry::TVec3<f32> dir = diff;
+	JGeometry::TVec3<f32> dir = self->unk1DC->mPosition - self->mPosition;
 	dir.y                     = 0.0f;
 	MsVECNormalize(&dir, &dir);
 	f32 speed = self->getMarchSpeed();
