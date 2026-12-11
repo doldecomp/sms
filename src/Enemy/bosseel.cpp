@@ -12,13 +12,13 @@
 #include <MarioUtil/ScreenUtil.hpp>
 #include <MarioUtil/TexUtil.hpp>
 #include <MarioUtil/LightUtil.hpp>
-#include <M3DUtil/MActor.hpp>
-#include <M3DUtil/SDLModel.hpp>
 #include <Map/Map.hpp>
 #include <Map/MapData.hpp>
 #include <Map/MapCollisionEntry.hpp>
 #include <MoveBG/Item.hpp>
 #include <MoveBG/ItemManager.hpp>
+#include <M3DUtil/MActor.hpp>
+#include <M3DUtil/SDLModel.hpp>
 #include <MSound/MSound.hpp>
 #include <MSound/SoundEffects.hpp>
 #include <Player/MarioAccess.hpp>
@@ -887,8 +887,11 @@ void TBossEelTooth::perform(u32 cue, JDrama::TGraphics* graphics)
 		f32 attackHeight           = params->mSLToothAttackHeight.get();
 		f32 damageHeight           = params->mSLToothDamageHeight.get();
 		f32 damageRadius           = params->mSLToothDamageRadius.get();
-		setHitParams(attackRadius * scale, attackHeight * scale,
-		             damageRadius * scale, damageHeight * scale);
+		attackRadius *= scale;
+		attackHeight *= scale;
+		damageRadius *= scale;
+		damageHeight *= scale;
+		setHitParams(attackRadius, attackHeight, damageRadius, damageHeight);
 
 		for (s32 i = 0; i < mColCount; ++i) {
 			THitActor* collision = mCollisions[i];
@@ -939,7 +942,7 @@ void TBossEelTooth::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_CALC_ANIM) {
-		TPosition3f toothMtx;
+		Mtx toothMtx;
 		if (mHitPoints > 1 || mToothType == 0 || mToothType == 2)
 			MTXCopy(mSharedParts->getConnectedMtx(), toothMtx);
 		else
@@ -973,10 +976,10 @@ void TBossEelTooth::perform(u32 cue, JDrama::TGraphics* graphics)
 		MTXConcat(toothMtx, transform, toothMtx);
 		MsMtxSetRotRPH(transform, mTrembleRotation.z, mTrembleRotation.z, 0.0f);
 		MTXConcat(toothMtx, transform, toothMtx);
-		toothMtx.mMtx[1][3] += mTrembleRotation.y;
-		mPosition.x = toothMtx.mMtx[0][3];
-		mPosition.y = toothMtx.mMtx[1][3];
-		mPosition.z = toothMtx.mMtx[2][3];
+		toothMtx[1][3] += mTrembleRotation.y;
+		mPosition.x = toothMtx[0][3];
+		mPosition.y = toothMtx[1][3];
+		mPosition.z = toothMtx[2][3];
 		mSharedParts->getMActor()->getModel()->setBaseTRMtx(toothMtx);
 	}
 
