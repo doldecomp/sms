@@ -21,9 +21,9 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
-void TShimmer::near() { }
+void TShimmer::near() { mPosition.set(0.0f, 0.0f, 9600.0f); }
 
-void TShimmer::far() { }
+void TShimmer::far() { mPosition.set(0.0f, 0.0f, 0.0f); }
 
 void TShimmer::perform(u32 cue, JDrama::TGraphics* graphics)
 {
@@ -40,9 +40,9 @@ void TShimmer::perform(u32 cue, JDrama::TGraphics* graphics)
 		    && !gpMarioOriginal->getGroundPlane()->isShadow()
 		    && !gpMarioOriginal->getGroundPlane()->isIndoors()
 		    && !gpMarioOriginal->getGroundPlane()->isPool()) {
-			mPosition.set(0.0f, 0.0f, 9600.0f);
+			near();
 		} else {
-			mPosition.set(0.0f, 0.0f, 0.0f);
+			far();
 		}
 
 		Mtx44 effectMtx;
