@@ -734,7 +734,7 @@ int TTelesaSlot::getForcastResult(int idx)
 	f32 ang = unk13C[idx];
 	f32 cur = unk138[idx];
 
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	int i = 0;
 	do {
 		if (fabsf(cur) > unk160) {
@@ -1336,7 +1336,7 @@ void TBossTelesa::calcRootMatrix()
 	if (!mMActor->checkCurBckFromIndex(4) && !mMActor->checkCurBckFromIndex(6)
 	    && !mMActor->checkCurBckFromIndex(12)
 	    && !mMActor->checkCurBckFromIndex(13)
-#ifdef VERSION_GMSP01
+#if !defined(VERSION_GMSJ01)
 	    && !mMActor->checkCurBckFromIndex(3)
 #endif
 	) {
