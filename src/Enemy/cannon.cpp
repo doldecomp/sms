@@ -139,10 +139,8 @@ void TChorobei::checkHit()
 		THitActor* actor = mCollisions[i];
 		if (actor->isActorType(ACTOR_TYPE_MARIO))
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
-		if (actor->isActorType(ACTOR_TYPE_BOMB_HEI)) {
-			TBombHei* bomb = static_cast<TBombHei*>(actor);
-			unk68->hitHead(bomb);
-		}
+		if (actor->isActorType(ACTOR_TYPE_BOMB_HEI))
+			unk68->hitHead(static_cast<TBombHei*>(actor));
 		if (actor->isActorType(ACTOR_TYPE_ENEMY_UNK1F)) {
 			TKiller* killer = static_cast<TKiller*>(actor);
 			if (killer->isRollFly()) {
