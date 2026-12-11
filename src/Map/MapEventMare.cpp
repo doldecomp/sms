@@ -195,15 +195,14 @@ void TMareWallRock::loadAfter()
 	snprintf(buf, 0x100, "/map/map/building%02d", unkF8 + 1);
 	unk10C[0]->init(buf, 0, this);
 	unk10C[1]->init(buf, 0, this);
-	unk104          = TMapObjBase::getBuildingJointObj(unkF8 + 1);
-	unk108          = unkF8;
-	J3DJoint* joint = unk104->getJoint();
-	const Vec& max  = joint->getMax();
-	const Vec& min  = joint->getMin();
-	mPosition.x     = (max.x + min.x) / 2.0f;
-	mPosition.y     = (max.y + min.y) / 2.0f;
-	mPosition.z     = (max.z + min.z) / 2.0f;
-	unkFC           = 100.0f + (max.z - min.z);
+	unk104         = TMapObjBase::getBuildingJointObj(unkF8 + 1);
+	unk108         = unkF8;
+	const Vec& max = unk104->getJoint()->getMax();
+	const Vec& min = unk104->getJoint()->getMin();
+	mPosition.x    = (max.x + min.x) / 2.0f;
+	mPosition.y    = (max.y + min.y) / 2.0f;
+	mPosition.z    = (max.z + min.z) / 2.0f;
+	unkFC          = 100.0f + (max.z - min.z);
 	TMapObjBase::moveJoint(unk104->getJoint(), 0.0f, 0.0f, unkFC);
 	unk104->sleep();
 	initHitActor(ACTOR_TYPE_MARE_WALL_ROCK, 1, 0, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -240,7 +239,22 @@ TMareEventWallRock::TMareEventWallRock(const char* name)
 	unk14 = nullptr;
 }
 
-void TMareEventDepressWall::finishEvent() { }
+void TMareEventDepressWall::finishEvent()
+{
+	JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
+	unk28[unk48].remove();
+	unk24[unk48].setUpTrans(zero);
+	TMapObjBase::setJointTransX(unk30[unk48], 0.0f);
+	SMSRumbleMgr->stop(0x13);
+	unk48 += 1;
+	if (unk48 == unk10) {
+		unk44 = 4;
+		unk4C = mWaitTimeToWatch;
+	} else {
+		unk4C = unk18[unk48];
+		unk44 = 2;
+	}
+}
 
 void TMareEventDepressWall::setJointPosX(f32 x, int i)
 {
@@ -261,44 +275,25 @@ void TMareEventDepressWall::rising()
 		if (x > 0.0f) {
 			x -= mRiseSpeed;
 			setJointPosX(x, unk48);
-			return;
+		} else {
+			finishEvent();
 		}
-		JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
-		unk28[unk48].remove();
-		unk24[unk48].setUpTrans(zero);
-		TMapObjBase::setJointTransX(unk30[unk48], 0.0f);
-		SMSRumbleMgr->stop(0x13);
-		unk48 += 1;
-		if (unk48 == unk10) {
-			unk44 = 4;
-			unk4C = mWaitTimeToWatch;
-			return;
+	} else {
+		if (x < 0.0f) {
+			x += mRiseSpeed;
+			setJointPosX(x, unk48);
+		} else {
+			finishEvent();
 		}
-		unk4C = unk18[unk48];
-		unk44 = 2;
-		return;
 	}
-	if (x < 0.0f) {
-		x += mRiseSpeed;
-		setJointPosX(x, unk48);
-		return;
-	}
-	JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
-	unk28[unk48].remove();
-	unk24[unk48].setUpTrans(zero);
-	TMapObjBase::setJointTransX(unk30[unk48], 0.0f);
-	SMSRumbleMgr->stop(0x13);
-	unk48 += 1;
-	if (unk48 == unk10) {
-		unk44 = 4;
-		unk4C = mWaitTimeToWatch;
-		return;
-	}
-	unk4C = unk18[unk48];
-	unk44 = 2;
 }
 
-void TMareEventDepressWall::startToRise() { }
+void TMareEventDepressWall::startToRise()
+{
+	unk28[unk48].setUp();
+	unk24[unk48].remove();
+	unk44 = 3;
+}
 
 void TMareEventDepressWall::emitEffect(int i)
 {
@@ -386,9 +381,7 @@ void TMareEventDepressWall::perform(u32 cue, JDrama::TGraphics* graphics)
 		case 2:
 			if (!TMapObjBase::isDemo()) {
 				if (unk4C == 0) {
-					unk28[unk48].setUp();
-					unk24[unk48].remove();
-					unk44 = 3;
+					startToRise();
 					return;
 				}
 				unk4C -= 1;
@@ -462,8 +455,7 @@ void TMareEventDepressWall::initCommon()
 	                     ->getYounger()
 	                     ->getChild();
 
-	int skipCount = 0x43 - (unk14 + (unk10 - 1));
-	for (int i = 0; i < skipCount; ++i)
+	for (int i = 0; i < 0x43 - (unk14 + unk10 - 1); ++i)
 		joint = joint->getYounger();
 
 	for (int i = 0; i < unk10; ++i) {
@@ -588,8 +580,7 @@ void TMareEventBumpyWall::bumpDownZ()
 {
 	f32 z = TMapObjBase::getJointTransZ(unk13C);
 	JGeometry::TVec3<f32> trans(0.0f, 0.0f, z);
-	f32 limit = -unk144;
-	if (z > limit) {
+	if (z > -unk144) {
 		if (!TMapObjBase::isDemo()) {
 			z -= unk140;
 			SMSRumbleMgr->start(0x13, -1, (f32*)nullptr);
@@ -603,8 +594,9 @@ void TMareEventBumpyWall::bumpDownZ()
 		unk14C->moveTrans(trans);
 		return;
 	}
-	trans.z = limit;
-	TMapObjBase::setJointTransZ(unk13C, limit);
+	z       = -unk144;
+	trans.z = z;
+	TMapObjBase::setJointTransZ(unk13C, z);
 	unk14C->remove();
 	unk148->setUpTrans(trans);
 	SMSRumbleMgr->stop(0x13);
@@ -629,8 +621,9 @@ void TMareEventBumpyWall::bumpUpZ()
 		unk14C->moveTrans(trans);
 		return;
 	}
-	trans.z = unk144;
-	TMapObjBase::setJointTransZ(unk13C, unk144);
+	z       = unk144;
+	trans.z = z;
+	TMapObjBase::setJointTransZ(unk13C, z);
 	unk14C->remove();
 	unk148->setUpTrans(trans);
 	SMSRumbleMgr->stop(0x13);
@@ -641,8 +634,7 @@ void TMareEventBumpyWall::bumpDownX()
 {
 	f32 x = TMapObjBase::getJointTransX(unk13C);
 	JGeometry::TVec3<f32> trans(x, 0.0f, 0.0f);
-	f32 limit = -unk144;
-	if (x > limit) {
+	if (x > -unk144) {
 		if (!TMapObjBase::isDemo()) {
 			x -= unk140;
 			SMSRumbleMgr->start(0x13, -1, (f32*)nullptr);
@@ -656,8 +648,9 @@ void TMareEventBumpyWall::bumpDownX()
 		unk14C->moveTrans(trans);
 		return;
 	}
-	trans.x = limit;
-	TMapObjBase::setJointTransX(unk13C, limit);
+	x       = -unk144;
+	trans.x = x;
+	TMapObjBase::setJointTransX(unk13C, x);
 	unk14C->remove();
 	unk148->setUpTrans(trans);
 	SMSRumbleMgr->stop(0x13);
@@ -682,8 +675,9 @@ void TMareEventBumpyWall::bumpUpX()
 		unk14C->moveTrans(trans);
 		return;
 	}
-	trans.x = unk144;
-	TMapObjBase::setJointTransX(unk13C, unk144);
+	x       = unk144;
+	trans.x = x;
+	TMapObjBase::setJointTransX(unk13C, x);
 	unk14C->remove();
 	unk148->setUpTrans(trans);
 	SMSRumbleMgr->stop(0x13);

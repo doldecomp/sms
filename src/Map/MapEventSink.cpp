@@ -344,6 +344,10 @@ void TMapEventSinkBianco::startControl()
 	if (mRaisingBuildingIdx == 0) {
 		SMS_ShowJoint(mRisingTerrainInMirrorJoint->getMesh(), true);
 		SMS_MarioWarpRequest(mMarioWarpPosition, mMarioWarpAngle);
+#ifdef VERSION_GMSP01
+		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CLEAR_SIGN_BIG, 0, nullptr,
+		                                   0);
+#endif
 		mBuildingEventPositions[mRaisingBuildingIdx].set(7170.0f, 3675.0f,
 		                                                 -185.0f);
 		SMSGetMarDirector()->fireStartDemoCamera(

@@ -124,7 +124,11 @@ void TEnemyMario::initValues()
 	unk468 = 0.0f;
 	unk46C = 0.0f;
 
+#ifdef VERSION_GMSP01
+	mAnmSound = new MAnmSoundMario(SMSGetMSound());
+#else
 	mAnmSound = new MAnmSound(SMSGetMSound());
+#endif
 	mAnmSound->initAnmSound(nullptr, 1, 0.0f);
 	unk4EC          = 0;
 	mBlendLogicOp   = 10;
@@ -894,6 +898,9 @@ void TEnemyMario::emReplay()
 		mStampActor->setBck("stamp_koopa_sign_draw1");
 		MActor* stampActor = mStampActor;
 		stampActor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+#ifdef VERSION_GMSP01
+		mStampActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(0.8333333f);
+#endif
 		changeEMDoing(EM_DOING_UNK13);
 		startSoundActor(MSD_SE_MA_KAGE_PAINTS);
 		startSoundActor(MSD_SE_MA_KAGE_PAINTINGWIND);
@@ -1255,6 +1262,9 @@ void TEnemyMario::emEnforceTake()
 	if (tryTake()) {
 		if (mStampActor != nullptr && mSettingParams->mStampFlag.get() == 1) {
 			mStampActor->setBck("stamp_koopa_sign_draw1");
+#ifdef VERSION_GMSP01
+			mStampActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(0.8333333f);
+#endif
 			changeEMDoing(EM_DOING_UNK13);
 		} else {
 			decideDoingAfterCarry();
@@ -1545,6 +1555,19 @@ void TEnemyMario::checkReturn()
 
 	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
+#ifdef VERSION_GMSP01
+	int nodeNum = mEMario->getTracer()->getGraph()->getNodeNum();
+	for (int i = 0; i < nodeNum; ++i) {
+		JGeometry::TVec3<f32> point;
+		mEMario->getTracer()
+		    ->getGraph()
+		    ->getGraphNode((nodeIndex + i) % nodeNum)
+		    .getPoint(&point);
+
+		if (point.distance(SMS_GetMarioPos()) > 1000.0f)
+			mPosition = point;
+	}
+#else
 	BOOL searching = true;
 	while (searching) {
 		JGeometry::TVec3<f32> point;
@@ -1559,6 +1582,7 @@ void TEnemyMario::checkReturn()
 		nodeIndex
 		    = (nodeIndex + 1) % mEMario->getTracer()->getGraph()->getNodeNum();
 	}
+#endif
 }
 
 void TEnemyMario::checkController(JDrama::TGraphics*)
@@ -1725,8 +1749,12 @@ void TEnemyMario::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_MOVE) {
-		if (mStatus != MARIO_STATUS_RUN || mFreezeTimer == 0)
+		if (mStatus != MARIO_STATUS_RUN || mFreezeTimer == 0) {
 			calcAnim(CUE_CALC_ANIM, graphics);
+#ifdef VERSION_GMSP01
+			animSound();
+#endif
+		}
 
 		if (mSpecialModel != nullptr) {
 			for (u16 i = 0;
@@ -1737,6 +1765,9 @@ void TEnemyMario::perform(u32 cue, JDrama::TGraphics* graphics)
 			mSpecialModel->calcWeightEnvelopeMtx();
 		} else {
 			emarioActor->calcAnm();
+#ifdef VERSION_GMSP01
+			animSound();
+#endif
 			for (u16 i = 0;
 			     i < mModel->getModel()->getModelData()->getJointNum(); ++i) {
 				MTXCopy(mModel->getModel()->getAnmMtx(i),
