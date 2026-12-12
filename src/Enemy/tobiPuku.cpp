@@ -191,7 +191,7 @@ void TTobiPukuLaunchPad::reset()
 void TTobiPukuLaunchPad::launch()
 {
 	TTobiPuku* puku = (TTobiPuku*)gpConductor->makeOneEnemyAppear(
-	    mPosition, "とびプクマネージャー", 1);
+	    mPosition, "とびプクマネージャー", TConductor::RECYCLE_OFFSCREEN);
 	if (puku) {
 		forceLaunch(puku);
 		unk1A8 = puku;
@@ -235,7 +235,7 @@ void TTobiPukuLaunchPad::forceLaunch(TTobiPuku* param_1)
 void TMoePukuLaunchPad::launch()
 {
 	TTobiPuku* puku = (TTobiPuku*)gpConductor->makeOneEnemyAppear(
-	    mPosition, "モエプクマネージャー", 1);
+	    mPosition, "モエプクマネージャー", TConductor::RECYCLE_OFFSCREEN);
 	if (puku) {
 		forceLaunch(puku);
 		unk1A8 = puku;
@@ -495,7 +495,7 @@ void TTobiPuku::generateEffectColumWater()
 
 	TEffectColumWater* eff
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー", 0);
+	        mPosition, "エフェクト水柱マネージャー");
 	if (eff)
 		eff->generate(mPosition, mScaling);
 
@@ -778,7 +778,7 @@ void TMoePuku::generateEffectColumWater()
 
 	TEffectColumWater* eff
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー", 0);
+	        mPosition, "エフェクト水柱マネージャー");
 	if (eff)
 		eff->generate(mPosition, mScaling);
 

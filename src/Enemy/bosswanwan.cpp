@@ -1045,7 +1045,7 @@ BOOL TBossWanwan::isHeadPulled()
 {
 	return mPicketPullDelta.squared() < getTBWParams()->mSLPullLimit.get()
 	           ? FALSE
-	           : TRUE;
+			   : TRUE;
 }
 
 void TBossWanwan::calcRootMatrix()
@@ -1519,7 +1519,7 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 
 	boss->unk16C = 0;
 	f32 hpRatio  = (f32)boss->mHitPoints
-	              / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
+	               / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
 
 	if (boss->mPicket->isTaken()) {
 		f32 marioYaw = (f32)gpMarioOriginal->mIntendedYaw * (180.0f / 32768.0f);
@@ -1704,7 +1704,8 @@ DEFINE_NERVE(TNerveBWJumpToBath, TLiveActor)
 
 		TEffectColumWater* effectBase
 		    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-		        boss->mPosition, "エフェクト水柱マネージャー", 1);
+		        boss->mPosition, "エフェクト水柱マネージャー",
+		        TConductor::RECYCLE_OFFSCREEN);
 
 		if (effectBase != nullptr) {
 			JGeometry::TVec3<f32> scale(5.0f, 5.0f, 5.0f);

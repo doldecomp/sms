@@ -807,7 +807,8 @@ void THanaSambo::initFlower()
 {
 	if (!unk1A8) {
 		unk1A8 = (TSamboFlower*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "サンボフラワーマネージャー", 1);
+		    mPosition, "サンボフラワーマネージャー",
+		    TConductor::RECYCLE_OFFSCREEN);
 		unk1A8->reset();
 	}
 
@@ -1210,7 +1211,8 @@ void TSamboHead::initFlower()
 {
 	if (!unk198) {
 		unk198 = (TSamboFlower*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "サンボフラワーマネージャー", 1);
+		    mPosition, "サンボフラワーマネージャー",
+		    TConductor::RECYCLE_OFFSCREEN);
 		unk198->reset();
 	}
 

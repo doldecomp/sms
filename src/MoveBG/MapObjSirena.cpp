@@ -550,7 +550,7 @@ void TItemSlotDrum::generateItem()
 	}
 	if (getSlotResult() == 1) {
 		TTelesa* item = (TTelesa*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "テレサマネージャー", 1);
+		    mPosition, "テレサマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (item != nullptr) {
 			Mtx m;
 			MsMtxSetRotY(m, mRotation.y);

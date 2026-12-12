@@ -435,7 +435,7 @@ void TBiancoGateKeeper::changeBck(int param_1)
 void TBiancoGateKeeper::launchGorogoro()
 {
 	TGorogoro* goro = (TGorogoro*)gpConductor->makeOneEnemyAppear(
-	    mPosition, "ゴロゴロマネージャー", 0);
+	    mPosition, "ゴロゴロマネージャー");
 	if (goro)
 		goro->generateByGateKeeper(mPosition, mRotation);
 }

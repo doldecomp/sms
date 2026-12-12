@@ -688,7 +688,7 @@ bool TBathtubKiller::canChase()
 void TBathtubKiller::generateExplosion()
 {
 	TSpineEnemy* effect = gpConductor->makeOneEnemyAppear(
-	    mPosition, "エフェクト爆発マネージャー", 1);
+	    mPosition, "エフェクト爆発マネージャー", TConductor::RECYCLE_OFFSCREEN);
 	if (effect)
 		static_cast<TEffectExplosion*>(effect)->generate(mPosition, mScaling);
 }

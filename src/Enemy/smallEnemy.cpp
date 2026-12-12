@@ -800,7 +800,7 @@ void TSmallEnemy::generateEffectColumWater()
 
 	TEffectColumWater* enemy
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー", 0);
+	        mPosition, "エフェクト水柱マネージャー");
 
 	if (!enemy)
 		return;

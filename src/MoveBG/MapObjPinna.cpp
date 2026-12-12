@@ -707,7 +707,8 @@ void TAmiKing::moveObject()
 		}
 		TEffectColumWater* effect
 		    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-		        mPosition, "エフェクト水柱マネージャー", 1);
+		        mPosition, "エフェクト水柱マネージャー",
+		        TConductor::RECYCLE_OFFSCREEN);
 		if (effect) {
 			JGeometry::TVec3<f32> scale(4.0f, 4.0f, 4.0f);
 			effect->generate(mPosition, scale);

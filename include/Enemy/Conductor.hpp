@@ -24,6 +24,13 @@ extern TConductor* gpConductor;
 
 class TConductor : public JDrama::TViewObj {
 public:
+	// fabricated
+	enum RecyclingPolicy {
+		RECYCLE_NONE      = 0,
+		RECYCLE_OFFSCREEN = 1,
+		RECYCLE_ANY       = 2,
+	};
+
 	class TCondParams : public TParams {
 	public:
 		TCondParams();
@@ -58,9 +65,11 @@ public:
 	void conduct();
 	void maskNFlagOfChildren(int, u32);
 	int makeEnemyAppear(const JGeometry::TVec3<f32>& position,
-	                    const char* manager_name, int count, int);
+	                    const char* manager_name, int count,
+	                    int recycling_policy = RECYCLE_NONE);
 	TSpineEnemy* makeOneEnemyAppear(const JGeometry::TVec3<f32>& position,
-	                                const char* manager_name, int);
+	                                const char* manager_name,
+	                                int recycling_policy = RECYCLE_NONE);
 	void killEnemiesWithin(const JGeometry::TVec3<f32>& position, f32 radius);
 	void genEnemyFromPollution();
 	void clipAloneActors(JDrama::TGraphics*);

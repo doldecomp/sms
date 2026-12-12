@@ -161,7 +161,7 @@ void TBubble::split()
 	s32 numDivision = unk194->mSLNumDivision.get();
 	for (int i = 0; i < numDivision; ++i) {
 		TBubble* bubble = (TBubble*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "バブルマネージャー", 1);
+		    mPosition, "バブルマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (!bubble)
 			break;
 
@@ -279,17 +279,17 @@ void TBubble::appendEnemy()
 	TSmallEnemy* enemy;
 	if (randValue < 50.0f) {
 		enemy = (TSmallEnemy*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "ポポマネージャー", 1);
+		    mPosition, "ポポマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		enemy->unk154 = 0.6f;
 		enemy->reset();
 	} else if (randValue < 100.0f) {
 		enemy = (TSmallEnemy*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "ボム兵マネージャー", 1);
+		    mPosition, "ボム兵マネージャー", TConductor::RECYCLE_OFFSCREEN);
 		enemy->unk154 = 0.3f;
 		enemy->reset();
 	} else if (randValue < 150.0f) {
 		enemy = (TSmallEnemy*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "テレサマネージャー", 1);
+		    mPosition, "テレサマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (!enemy)
 			return;
 		enemy->unk154 = 0.6f;
@@ -297,7 +297,7 @@ void TBubble::appendEnemy()
 		((TTelesa*)enemy)->setAttacker();
 	} else {
 		enemy = (TSmallEnemy*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "パックンマネージャー", 1);
+		    mPosition, "パックンマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		enemy->unk154 = 0.6f;
 		enemy->reset();
 	}
@@ -1693,7 +1693,7 @@ void TBossTelesa::genAttacker()
 {
 	if (unk150) {
 		TTelesa* telesa = (TTelesa*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "テレサマネージャー", 1);
+		    mPosition, "テレサマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (telesa)
 			telesa->initAttacker(this);
 		return;
@@ -1706,7 +1706,7 @@ void TBossTelesa::genAttacker()
 
 	for (int i = 0; i < count; ++i) {
 		TBubble* bubble = (TBubble*)gpConductor->makeOneEnemyAppear(
-		    mPosition, "バブルマネージャー", 1);
+		    mPosition, "バブルマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (!bubble)
 			return;
 
@@ -1982,7 +1982,7 @@ void TBossTelesa::generateSlotItem()
 			}
 
 			TSmallEnemy* enemy = (TSmallEnemy*)gpConductor->makeOneEnemyAppear(
-			    mPosition, manNameTable[kind], 2);
+			    mPosition, manNameTable[kind], TConductor::RECYCLE_ANY);
 			if (!enemy)
 				continue;
 

@@ -472,7 +472,8 @@ void TKiller::setDeadAnm()
 
 	TEffectExplosion* effect
 	    = (TEffectExplosion*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト爆発マネージャー", 1);
+	        mPosition, "エフェクト爆発マネージャー",
+	        TConductor::RECYCLE_OFFSCREEN);
 	if (effect)
 		effect->generate(mPosition, mScaling);
 
@@ -749,7 +750,8 @@ DEFINE_NERVE(TNerveKillerExplosion, TLiveActor)
 			if (self->getGroundPlane()->isWaterSurface()) {
 				TEffectBombColumWater* effect
 				    = (TEffectBombColumWater*)gpConductor->makeOneEnemyAppear(
-				        self->mPosition, "エフェクト爆発水柱マネージャー", 1);
+				        self->mPosition, "エフェクト爆発水柱マネージャー",
+				        TConductor::RECYCLE_OFFSCREEN);
 				if (effect) {
 					JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 					effect->generate(self->mPosition, scale);
@@ -759,7 +761,8 @@ DEFINE_NERVE(TNerveKillerExplosion, TLiveActor)
 			if (self->getGroundPlane()->isSand()) {
 				TEffectColumSand* effect
 				    = (TEffectColumSand*)gpConductor->makeOneEnemyAppear(
-				        self->mPosition, "エフェクト砂柱マネージャー", 1);
+				        self->mPosition, "エフェクト砂柱マネージャー",
+				        TConductor::RECYCLE_OFFSCREEN);
 				if (effect) {
 					JGeometry::TVec3<f32> scale(0.6f, 0.9f, 0.6f);
 					effect->generate(self->mPosition, scale);

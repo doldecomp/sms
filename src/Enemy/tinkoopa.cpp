@@ -591,7 +591,8 @@ void TTinKoopaPartsBase::emitPartsDisappearEffects(const char** joint_names,
 
 		TEffectExplosion* explosion
 		    = (TEffectExplosion*)gpConductor->makeOneEnemyAppear(
-		        unk108[i], "エフェクト爆発マネージャー", 1);
+		        unk108[i], "エフェクト爆発マネージャー",
+		        TConductor::RECYCLE_OFFSCREEN);
 		if (!explosion)
 			break;
 

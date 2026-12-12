@@ -779,7 +779,7 @@ void TEnemyMario::emWalkGraph()
 	setStickToAngle(angle, 1.0f);
 	++mEMDoingTimer;
 	if (mEMDoingTimer % 100 == 0)
-		gpConductor->makeEnemyAppear(mPosition, "ハムクリマネージャー", 1, 0);
+		gpConductor->makeEnemyAppear(mPosition, "ハムクリマネージャー", 1);
 }
 
 void TEnemyMario::emTurning()

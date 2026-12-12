@@ -157,13 +157,18 @@ BOOL TConductor::isBossDefeated()
 	}
 }
 
-void TConductor::conduct() { }
+void TConductor::conduct()
+{
+	if (SMSGetMarDirector()->isGameplayModeNow())
+		genEnemyFromPollution();
+}
 
+// debug feature, only called from JOR stuff
 void TConductor::maskNFlagOfChildren(int, u32) { }
 
 int TConductor::makeEnemyAppear(const JGeometry::TVec3<f32>& position,
                                 const char* manager_name, int count,
-                                int param_4)
+                                int recycling_policy)
 {
 	TLiveManager* mgr = getManagerByName(manager_name);
 
@@ -182,7 +187,7 @@ int TConductor::makeEnemyAppear(const JGeometry::TVec3<f32>& position,
 		}
 	}
 
-	if (param_4 == 0)
+	if (recycling_policy == RECYCLE_NONE)
 		return result;
 
 	for (int i = 0; i < mgr->getObjNum(); ++i) {
@@ -197,7 +202,7 @@ int TConductor::makeEnemyAppear(const JGeometry::TVec3<f32>& position,
 		}
 	}
 
-	if (param_4 == 1)
+	if (recycling_policy == RECYCLE_OFFSCREEN)
 		return result;
 
 	for (int i = 0; i < mgr->getObjNum(); ++i) {
@@ -217,7 +222,7 @@ int TConductor::makeEnemyAppear(const JGeometry::TVec3<f32>& position,
 
 TSpineEnemy*
 TConductor::makeOneEnemyAppear(const JGeometry::TVec3<f32>& position,
-                               const char* manager_name, int param_3)
+                               const char* manager_name, int recycling_policy)
 {
 	TEnemyManager* mgr = (TEnemyManager*)getManagerByName(manager_name);
 
@@ -232,7 +237,7 @@ TConductor::makeOneEnemyAppear(const JGeometry::TVec3<f32>& position,
 		return result;
 	}
 
-	if (param_3 == 0)
+	if (recycling_policy == RECYCLE_NONE)
 		return nullptr;
 
 	result = (TSpineEnemy*)mgr->getActorByFlag(
@@ -242,7 +247,7 @@ TConductor::makeOneEnemyAppear(const JGeometry::TVec3<f32>& position,
 		return result;
 	}
 
-	if (param_3 == 1)
+	if (recycling_policy == RECYCLE_OFFSCREEN)
 		return nullptr;
 
 	result = mgr->getObj(0);
@@ -284,8 +289,9 @@ void TConductor::genEnemyFromPollution()
 		return;
 
 	JGeometry::TVec3<f32> targetPos = SMS_GetMarioPos();
-	f32 r = MsRandF(mCondParams.mGenerateRadiusMin.get(),
-	                mCondParams.mGenerateRadiusMax.get());
+	f32 min                         = mCondParams.mGenerateRadiusMin.get();
+	f32 max                         = mCondParams.mGenerateRadiusMax.get();
+	f32 r                           = MsRandF(min, max);
 
 	f32 theta = MsRandF() * 360 * (65536.0f / 360.0f);
 	targetPos.x += r * JMASSin(theta);
@@ -382,8 +388,8 @@ JDrama::TNameRef* TConductor::searchF(u16 key, const char* name)
 
 void TConductor::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if ((cue & CUE_MOVE) && SMSGetMarDirector()->isGameplayModeNow())
-		genEnemyFromPollution();
+	if (cue & CUE_MOVE)
+		conduct();
 
 	for (int i = 1; i >= 0; --i) {
 		{

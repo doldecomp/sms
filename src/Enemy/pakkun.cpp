@@ -56,7 +56,7 @@ static int PakkunSeedCallback(J3DNode* node, int type)
 
 		J3DJoint* joint = (J3DJoint*)node;
 		MtxPtr anmMtx   = gpCurPakkunSeed->getMActor()->getModel()->getAnmMtx(
-            joint->getJntNo());
+		    joint->getJntNo());
 
 		Mtx rotation;
 		MsMtxSetRotZ(rotation, gpCurPakkunSeed->unk170);
@@ -78,7 +78,7 @@ static int PakkunRootCallback(J3DNode* node, int type)
 
 			J3DJoint* joint = (J3DJoint*)node;
 			MtxPtr anmMtx   = gpCurPakkun->getMActor()->getModel()->getAnmMtx(
-                joint->getJntNo());
+			    joint->getJntNo());
 
 			TPosition3f scaling;
 			scaling.setTrans(0.0f, 0.0f, 0.0f);
@@ -624,7 +624,7 @@ void TPakkunSeed::rebirth()
 
 	TEffectColumWater* effect
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー", 0);
+	        mPosition, "エフェクト水柱マネージャー");
 	if (effect)
 		effect->generate(mPosition, mScaling);
 }

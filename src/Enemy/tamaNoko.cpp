@@ -417,7 +417,7 @@ bool TTamaNoko::doKeepDistance()
 {
 	return mSpine->getCurrentNerve() == &TNerveTamaNokoSleep::theNerve()
 	           ? true
-	           : false;
+			   : false;
 }
 
 void TTamaNoko::calcRootMatrix()
@@ -787,7 +787,8 @@ DEFINE_NERVE(TNerveTamaNokoDown, TLiveActor)
 			spine->pushAfterCurrent(&TNerveTamaNokoSink::theNerve());
 			if (TEffectColumSand* sand
 			    = (TEffectColumSand*)gpConductor->makeOneEnemyAppear(
-			        self->mPosition, "エフェクト砂柱マネージャー", 1)) {
+			        self->mPosition, "エフェクト砂柱マネージャー",
+			        TConductor::RECYCLE_OFFSCREEN)) {
 				JGeometry::TVec3<f32> local_1c(1.2f, 0.5f, 1.2f);
 				sand->generate(self->mPosition, local_1c);
 			}

@@ -793,7 +793,7 @@ void TMapObjBase::emitColumnWater()
 {
 	TEffectColumWater* eff
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー", 0);
+	        mPosition, "エフェクト水柱マネージャー");
 	if (eff)
 		eff->generate(mPosition, mScaling);
 }

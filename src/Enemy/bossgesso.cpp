@@ -454,7 +454,8 @@ void TBGBinder::bind(TLiveActor* param_1)
 			if (dVar8 > dVar7) {
 				TEffectColumWater* enemy
 				    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-				        gesso->mPosition, "エフェクト水柱マネージャー", 1);
+				        gesso->mPosition, "エフェクト水柱マネージャー",
+				        TConductor::RECYCLE_OFFSCREEN);
 				if (enemy) {
 					f32 scale = gesso->getSaveParams()->mSLColumnScale.get();
 					JGeometry::TVec3<f32> local_5c;

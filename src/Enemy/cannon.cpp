@@ -589,9 +589,9 @@ MtxPtr TCannon::getTakingMtx()
 
 	unk1E4.translation(
 	    JGeometry::TVec3<f32>(unk1A8->mPosition.x,
-	                          unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(
+		                      unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(
 	                              mChorobeiHandJntIdx[0])[1][3],
-	                          unk1A8->mPosition.z));
+		                      unk1A8->mPosition.z));
 	return unk1E4;
 }
 
@@ -605,15 +605,15 @@ void TCannon::bombSet()
 	TSpineEnemy* actor;
 	if (value < rate) {
 		actor = gpConductor->makeOneEnemyAppear(mPosition, "ボム兵マネージャー",
-		                                        1);
+		                                        TConductor::RECYCLE_OFFSCREEN);
 	} else if (TMsRange<s32>(0, 100).rand() % 2 == 1) {
-		actor
-		    = gpConductor->makeOneEnemyAppear(mPosition, "ポポマネージャー", 1);
+		actor = gpConductor->makeOneEnemyAppear(mPosition, "ポポマネージャー",
+		                                        TConductor::RECYCLE_OFFSCREEN);
 		if (actor)
 			static_cast<TPopo*>(actor)->thrownByChorobei();
 	} else {
-		actor = gpConductor->makeOneEnemyAppear(mPosition,
-		                                        "ハムクリマネージャー", 1);
+		actor = gpConductor->makeOneEnemyAppear(
+		    mPosition, "ハムクリマネージャー", TConductor::RECYCLE_OFFSCREEN);
 	}
 
 	if (!unk1A4) {
@@ -707,8 +707,8 @@ void TCannon::updateAttachPos()
 void TCannon::killerShoot()
 {
 	if (unk239) {
-		TKiller* killer = static_cast<TKiller*>(gpConductor->makeOneEnemyAppear(
-		    mPosition, "キラーマネージャー", 0));
+		TKiller* killer = static_cast<TKiller*>(
+		    gpConductor->makeOneEnemyAppear(mPosition, "キラーマネージャー"));
 		if (!killer)
 			return;
 		killer->reset();
@@ -776,7 +776,7 @@ void TCannon::killerShoot()
 		                                &killer->mPosition, 0, nullptr, 0, 4);
 	} else {
 		TIgaiga* igaiga = static_cast<TIgaiga*>(gpConductor->makeOneEnemyAppear(
-		    mPosition, "イガイガマネージャー", 1));
+		    mPosition, "イガイガマネージャー", TConductor::RECYCLE_OFFSCREEN));
 		if (!igaiga)
 			return;
 		igaiga->reset();
@@ -1136,7 +1136,8 @@ DEFINE_NERVE(TNerveCannonDamageDemo, TLiveActor)
 		                                &cannon->mPosition, 0, nullptr, 0, 4);
 		TEffectExplosion* effect
 		    = (TEffectExplosion*)gpConductor->makeOneEnemyAppear(
-		        cannon->mPosition, "エフェクト爆発マネージャー", 1);
+		        cannon->mPosition, "エフェクト爆発マネージャー",
+		        TConductor::RECYCLE_OFFSCREEN);
 		if (effect) {
 			JGeometry::TVec3<f32> scale(2.5f, 2.5f, 2.5f);
 			effect->generate(cannon->mPosition, scale);

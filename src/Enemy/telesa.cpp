@@ -1268,7 +1268,8 @@ DEFINE_NERVE(TNerveKageMarioModokiWait, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_DEAD);
 		self->onHitFilter(HIT_FILTER_NO_COLLISION);
 		TTelesa* telesa = (TTelesa*)gpConductor->makeOneEnemyAppear(
-		    self->mPosition, "テレサマネージャー", 1);
+		    self->mPosition, "テレサマネージャー",
+		    TConductor::RECYCLE_OFFSCREEN);
 
 		if (telesa) {
 			telesa->reset();

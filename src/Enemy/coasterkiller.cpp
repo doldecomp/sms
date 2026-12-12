@@ -314,7 +314,8 @@ void TCoasterKiller::setDeadAnm()
 	setBckAnm(0);
 	TEffectExplosion* effect
 	    = (TEffectExplosion*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト爆発マネージャー", 1);
+	        mPosition, "エフェクト爆発マネージャー",
+	        TConductor::RECYCLE_OFFSCREEN);
 	if (effect != nullptr) {
 		effect->generate(mPosition, mScaling);
 		effect->mScaling *= 0.6f;
