@@ -336,6 +336,7 @@ public:
 	iterator erase(iterator, iterator);
 
 	void push_back(const value_type& value) { insert(end(), value); }
+	void clear() { erase(begin(), end()); }
 
 	void assign(size_t, const value_type&);
 	void resize(size_t, const value_type&);
@@ -351,6 +352,7 @@ template <class T> class TVector_pointer : public TVector_pointer_void {
 
 public:
 	typedef T* iterator;
+	typedef const T* const_iterator;
 
 	TVector_pointer(const TAllocator<void*>& allocator = TAllocator<void*>())
 	    : Base(allocator)
@@ -360,7 +362,9 @@ public:
 	~TVector_pointer() { }
 
 	iterator begin() { return iterator(Base::begin()); }
+	const_iterator begin() const { return const_iterator(Base::begin()); }
 	iterator end() { return iterator(Base::end()); }
+	const_iterator end() const { return const_iterator(Base::end()); }
 	size_t size() const { return Base::size(); }
 
 	T& operator[](size_t i)
