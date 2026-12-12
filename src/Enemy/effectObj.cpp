@@ -114,6 +114,9 @@ void TEffectObjBase::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		moveObject();
 	}
+
+	// debug draw or something. probably even a debug draw cue?
+	if (cue & CUE_DRAW) { }
 }
 
 BOOL TEffectObjBase::receiveMessage(THitActor* sender, u32 message)
@@ -160,7 +163,7 @@ void TEffectObjBase::moveObject()
 			SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
 }
 
-void TEffectObjBase::behaveToWater(THitActor* param_1)
+void TEffectObjBase::behaveToWater(THitActor*)
 {
 	if (mState != STATE_ACTIVE)
 		return;
@@ -218,9 +221,9 @@ void TEffectObjManager::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 }
 
-void TEffectObjManager::addListEffectObj(TEffectObjBase* param_1)
+void TEffectObjManager::addListEffectObj(TEffectObjBase* effect_obj)
 {
-	mEffectObjList.push_back(param_1);
+	mEffectObjList.push_back(effect_obj);
 	++mRegisteredEffectCount;
 }
 
@@ -329,19 +332,19 @@ void TEffectColumWater::reset()
 	mMActor->getFrameCtrl(2)->setFrame(0.0f);
 }
 
-void TEffectColumWater::generate(JGeometry::TVec3<f32>& param_1,
-                                 JGeometry::TVec3<f32>& param_2)
+void TEffectColumWater::generate(JGeometry::TVec3<f32>& position,
+                                 JGeometry::TVec3<f32>& scale)
 {
 	reset();
-	mScaling = param_2 * 1.3f;
+	mScaling = scale * 1.3f;
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        COLUMWATER_JPA_MS_ENEHAMON_A, &param_1, 0, nullptr)) {
+	        COLUMWATER_JPA_MS_ENEHAMON_A, &position, 0, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        COLUMWATER_JPA_MS_ENEHAMON_B, &param_1, 0, nullptr)) {
+	        COLUMWATER_JPA_MS_ENEHAMON_B, &position, 0, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 
@@ -413,24 +416,24 @@ void TEffectBombColumWater::reset()
 	mMActor->getFrameCtrl(2)->setFrame(0.0f);
 }
 
-void TEffectBombColumWater::generate(JGeometry::TVec3<f32>& param_1,
-                                     JGeometry::TVec3<f32>& param_2)
+void TEffectBombColumWater::generate(JGeometry::TVec3<f32>& position,
+                                     JGeometry::TVec3<f32>& scale)
 {
 	reset();
-	mScaling = param_2;
+	mScaling = scale;
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        PARTICLE_MS_M_TOBIKOMI_A, &param_1, 0, nullptr)) {
+	        PARTICLE_MS_M_TOBIKOMI_A, &position, 0, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        PARTICLE_MS_M_TOBIKOMI_B, &param_1, 0, nullptr)) {
+	        PARTICLE_MS_M_TOBIKOMI_B, &position, 0, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        PARTICLE_MS_M_TOBIKOMI_C, &param_1, 2, nullptr)) {
+	        PARTICLE_MS_M_TOBIKOMI_C, &position, 2, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 
@@ -498,15 +501,15 @@ void TEffectColumSand::reset()
 	getMActor()->getFrameCtrl(4)->setFrame(0.0f);
 }
 
-void TEffectColumSand::generate(JGeometry::TVec3<f32>& param_1,
-                                JGeometry::TVec3<f32>& param_2)
+void TEffectColumSand::generate(JGeometry::TVec3<f32>& position,
+                                JGeometry::TVec3<f32>& scale)
 {
 	reset();
-	mScaling  = param_2;
-	f32 fVar1 = param_2.x;
+	mScaling  = scale;
+	f32 fVar1 = scale.x;
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        COLUMSAND_JPA_MS_BOHA_CRASH_A, &param_1, 0, nullptr)) {
+	        COLUMSAND_JPA_MS_BOHA_CRASH_A, &position, 0, nullptr)) {
 		emitter->setGlobalScale(JGeometry::TVec3<f32>(fVar1, fVar1, fVar1));
 	}
 
@@ -576,32 +579,32 @@ void TEffectExplosion::reset()
 	getMActor()->getFrameCtrl(4)->setFrame(0.0f);
 }
 
-void TEffectExplosion::generate(JGeometry::TVec3<f32>& param_1,
-                                JGeometry::TVec3<f32>& param_2)
+void TEffectExplosion::generate(JGeometry::TVec3<f32>& position,
+                                JGeometry::TVec3<f32>& scale)
 {
 	reset();
-	mScaling  = param_2;
-	f32 fVar1 = param_2.x;
-	JGeometry::TVec3<f32> scale(fVar1, fVar1, fVar1);
+	mScaling  = scale;
+	f32 fVar1 = scale.x;
+	JGeometry::TVec3<f32> scale2(fVar1, fVar1, fVar1);
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        EXPLOSION_JPA_MS_BOMB_SMOKE, &param_1, 0, nullptr)) {
-		emitter->setGlobalScale(scale);
+	        EXPLOSION_JPA_MS_BOMB_SMOKE, &position, 0, nullptr)) {
+		emitter->setGlobalScale(scale2);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        EXPLOSION_JPA_MS_BOMB_BOMB, &param_1, 0, nullptr)) {
-		emitter->setGlobalScale(scale);
+	        EXPLOSION_JPA_MS_BOMB_BOMB, &position, 0, nullptr)) {
+		emitter->setGlobalScale(scale2);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        EXPLOSION_JPA_MS_BOMB_HAHEN, &param_1, 0, nullptr)) {
-		emitter->setGlobalScale(scale);
+	        EXPLOSION_JPA_MS_BOMB_HAHEN, &position, 0, nullptr)) {
+		emitter->setGlobalScale(scale2);
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	        PARTICLE_MS_POPO_BOMB_B, &param_1, 0, nullptr)) {
-		emitter->setGlobalScale(scale);
+	        PARTICLE_MS_POPO_BOMB_B, &position, 0, nullptr)) {
+		emitter->setGlobalScale(scale2);
 	}
 
 	onHitFilter(HIT_FILTER_NO_COLLISION);

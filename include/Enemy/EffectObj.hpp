@@ -85,7 +85,7 @@ public:
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 
 	void generateEffect(Vec);
-	void addListEffectObj(TEffectObjBase*);
+	void addListEffectObj(TEffectObjBase* effect_obj);
 
 public:
 	enum { EFFECT_OBJ_POOL_SIZE = 5 };

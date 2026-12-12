@@ -1,6 +1,7 @@
 #ifndef EMITTER_VIE_OBJ_HPP
 #define EMITTER_VIE_OBJ_HPP
 
+#include "JSystem/JParticle/JPAEmitter.hpp"
 #include <JSystem/JDrama/JDRViewObj.hpp>
 #include <JSystem/JParticle/JPACallback.hpp>
 #include <dolphin/mtx.h>
