@@ -472,7 +472,7 @@ void TFruitsBoatManager::createModelData()
 
 void TFruitsBoatManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TFruitsBoatParams("/enemy/fruitsBoat.prm");
+	mParams = new TFruitsBoatParams("/enemy/fruitsBoat.prm");
 	TEnemyManager::load(stream);
 }
 

@@ -129,7 +129,7 @@ void TDebuTelesaManager::load(JSUMemoryInputStream& stream)
 {
 	TDebuTelesaParams* params = new TDebuTelesaParams("/enemy/debuTelesa.prm");
 
-	unk38 = params;
+	mParams = params;
 
 	params->mSLAttackRadius.set(240);
 	params->mSLAttackHeight.set(330);
@@ -170,7 +170,8 @@ void TDebuTelesaManager::clipEnemies(JDrama::TGraphics* graphics)
 		if (debu->checkLiveFlag(LIVE_FLAG_ENABLE_FAST_CUBE_CULLING)
 		    && SMS_IsInOtherFastCube(pos)) {
 			debu->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);
-		} else if (ViewFrustumClipCheck(graphics, &debu->mPosition, unk3C)) {
+		} else if (ViewFrustumClipCheck(graphics, &debu->mPosition,
+		                                mViewClipRadius)) {
 			debu->offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 		} else {
 			debu->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);

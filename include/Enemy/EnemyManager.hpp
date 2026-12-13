@@ -44,7 +44,7 @@ public:
 	virtual void createEnemies(int);
 	virtual void changeDrawBuffer(u32) { }
 
-	void createEnemy();
+	TSpineEnemy* createEnemy();
 	void createSharedMActorSet(const char**);
 	TSharedMActorSet* getSharedMActorSet(int);
 	void setSharedFlags();
@@ -62,20 +62,20 @@ public:
 	bool copyAnmMtx(TSpineEnemy*);
 
 	// fabricated
-	TSpineEnemyParams* getSaveParam() const { return unk38; }
+	TSpineEnemyParams* getSaveParam() const { return mParams; }
 	TSpineEnemy* getObj(int i) { return (TSpineEnemy*)TLiveManager::getObj(i); }
 	const TSpineEnemy* getObj(int i) const
 	{
 		return (const TSpineEnemy*)TLiveManager::getObj(i);
 	}
-	int getSharedSetNum() const { return unk44; }
+	int getSharedSetNum() const { return mSharedMActorSetNum; }
 
 	int getActiveObjNum() const
 	{
-		if (!unk38)
+		if (!mParams)
 			return getObjNum();
 
-		int n = unk38->mSLActiveEnemyNum.get();
+		int n = mParams->mSLActiveEnemyNum.get();
 		return n > getObjNum() ? getObjNum() : n;
 	}
 
@@ -84,10 +84,10 @@ public:
 	static bool mIsCopyAnmMtx;
 
 protected:
-	/* 0x38 */ TSpineEnemyParams* unk38;
-	/* 0x3C */ f32 unk3C;
-	/* 0x40 */ TSharedMActorSet* unk40;
-	/* 0x44 */ s32 unk44;
+	/* 0x38 */ TSpineEnemyParams* mParams;
+	/* 0x3C */ f32 mViewClipRadius;
+	/* 0x40 */ TSharedMActorSet* mSharedMActorSets;
+	/* 0x44 */ s32 mSharedMActorSetNum;
 	/* 0x48 */ Mtx** unk48;
 	/* 0x4C */ s32 unk4C;
 	/* 0x50 */ int unk50;

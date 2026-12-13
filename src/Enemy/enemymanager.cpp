@@ -52,16 +52,20 @@ void TSharedMActorSet::init(MActorAnmData* param_1, J3DModelData* param_2,
 	unk8 = unk0[0]->getCurAnmIdx(ANM_TYPE_BCK);
 }
 
-void TSharedMActorSet::calcAnm() { }
+void TSharedMActorSet::calcAnm()
+{
+	for (int i = 0; i < unk4; ++i)
+		unk0[i]->calcAnm();
+}
 
 void TSharedMActorSet::setScale(const JGeometry::TVec3<f32>&) { }
 
 TEnemyManager::TEnemyManager(const char* name)
     : TLiveManager(name)
-    , unk38(nullptr)
-    , unk3C(1.0f)
-    , unk40(nullptr)
-    , unk44(0)
+    , mParams(nullptr)
+    , mViewClipRadius(1.0f)
+    , mSharedMActorSets(nullptr)
+    , mSharedMActorSetNum(0)
     , unk48(0)
     , unk4C(0xffffffff)
     , unk50(0)
@@ -73,7 +77,7 @@ TEnemyManager::~TEnemyManager() { }
 
 void TEnemyManager::createSharedMActorSet(const char** param_1)
 {
-	if (unk44 <= 0)
+	if (mSharedMActorSetNum <= 0)
 		return;
 
 	u32 num = 0;
@@ -81,25 +85,26 @@ void TEnemyManager::createSharedMActorSet(const char** param_1)
 		++num;
 
 	// TODO: ewwwwwwwwwwww
-	u32 prev = (volatile int&)unk44;
-	unk44    = num;
-	unk40    = new TSharedMActorSet[unk44];
+	u32 prev            = (volatile int&)mSharedMActorSetNum;
+	mSharedMActorSetNum = num;
+	mSharedMActorSets   = new TSharedMActorSet[mSharedMActorSetNum];
 
-	for (int i = 0; i < unk44; ++i) {
-		unk40[i].init(getMActorAnmData(),
-		              getModelDataKeeper()->getNthData(0)->getModelData(),
-		              param_1[i], prev);
+	for (int i = 0; i < mSharedMActorSetNum; ++i) {
+		mSharedMActorSets[i].init(
+		    getMActorAnmData(),
+		    getModelDataKeeper()->getNthData(0)->getModelData(), param_1[i],
+		    prev);
 	}
 }
 
 TSharedMActorSet* TEnemyManager::getSharedMActorSet(int idx)
 {
-	if (!unk40)
+	if (!mSharedMActorSets)
 		return nullptr;
 
-	for (int i = 0; i < unk44; ++i)
-		if (idx == unk40[i].getIdx())
-			return &unk40[i];
+	for (int i = 0; i < mSharedMActorSetNum; ++i)
+		if (idx == mSharedMActorSets[i].getIdx())
+			return &mSharedMActorSets[i];
 
 	return nullptr;
 }
@@ -108,57 +113,63 @@ void TEnemyManager::load(JSUMemoryInputStream& stream)
 {
 	TLiveManager::load(stream);
 	createModelData();
-	stream >> unk44;
+	stream >> mSharedMActorSetNum;
 }
 
 TSpineEnemy* TEnemyManager::createEnemyInstance() { return nullptr; }
 
-void TEnemyManager::createEnemy() { }
+TSpineEnemy* TEnemyManager::createEnemy()
+{
+	TSpineEnemy* enemy = createEnemyInstance();
+
+	if (!enemy)
+		return nullptr;
+
+	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
+	    ->getChildren()
+	    .push_back(enemy);
+
+	enemy->init(this);
+
+	return enemy;
+}
 
 void TEnemyManager::createEnemies(int count)
 {
 	if (count + getObjNum() > getCapacity())
 		count = getCapacity() - getObjNum();
 
-	if (unk38 != nullptr && count + getObjNum() > unk38->mSLInstanceNum.get())
-		count = unk38->mSLInstanceNum.get() - getObjNum();
+	if (mParams != nullptr) {
+		int instanceNum = mParams->mSLInstanceNum.get();
+		if (count + getObjNum() > instanceNum)
+			count = instanceNum - getObjNum();
+	}
 
 	if (count < 0)
 		return;
 
-	for (int i = 0; i < count; ++i) {
-		// TODO: createEnemy() but size won't match :(
-
-		TSpineEnemy* enemy = createEnemyInstance();
-
-		if (!enemy)
-			continue;
-
-		static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-		    ->add(enemy);
-
-		enemy->init(this);
-	}
+	for (int i = 0; i < count; ++i)
+		createEnemy();
 }
 
 void TEnemyManager::clipEnemies(JDrama::TGraphics* graphics)
 {
-	f32 fVar1;
-	f32 fVar2;
-	if (unk38 == nullptr) {
-		fVar1 = 300.0f;
-		fVar2 = gpConductor->getCondParams().mEnemyFarClip.get();
+	f32 actorRadius;
+	f32 clipFar;
+	if (mParams == nullptr) {
+		actorRadius = 300.0f;
+		clipFar     = gpConductor->getCondParams().mEnemyFarClip.get();
 	} else {
-		fVar2 = unk38->mSLFarClip.get();
-		fVar1 = unk38->mSLClipRadius.get();
+		clipFar     = mParams->mSLFarClip.get();
+		actorRadius = mParams->mSLClipRadius.get();
 	}
 
-	TLiveManager::clipActorsAux(graphics, fVar2, fVar1);
+	TLiveManager::clipActorsAux(graphics, clipFar, actorRadius);
 }
 
 void TEnemyManager::setSharedFlags()
 {
-	if (!unk40)
+	if (!mSharedMActorSets)
 		return;
 
 	for (int i = 0; i < getObjNum(); ++i) {
@@ -166,8 +177,8 @@ void TEnemyManager::setSharedFlags()
 		enemy->offLiveFlag(TSpineEnemy::LIVE_FLAG_USE_SHARED_ANIMATION);
 		if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT)) {
 			int idx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
-			for (int i = 0; i < unk44; ++i) {
-				if (idx < 0 || idx == unk40[i].getIdx()) {
+			for (int i = 0; i < mSharedMActorSetNum; ++i) {
+				if (idx < 0 || idx == mSharedMActorSets[i].getIdx()) {
 					enemy->onLiveFlag(
 					    TSpineEnemy::LIVE_FLAG_USE_SHARED_ANIMATION);
 					break;
@@ -179,7 +190,7 @@ void TEnemyManager::setSharedFlags()
 
 void TEnemyManager::updateAnmSoundShared()
 {
-	if (!unk40)
+	if (!mSharedMActorSets)
 		return;
 
 	if (!getObj(0)->getAnmSound())
@@ -189,22 +200,22 @@ void TEnemyManager::updateAnmSoundShared()
 		TSpineEnemy* enemy = getObj(i);
 		if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT)) {
 			int idx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
-			for (int i = 0; i < unk44; ++i) {
-				if (idx < 0 || idx == unk40[i].getIdx()) {
+			for (int i = 0; i < mSharedMActorSetNum; ++i) {
+				if (idx < 0 || idx == mSharedMActorSets[i].getIdx()) {
 					// unused (mistake)
 					J3DFrameCtrl* ctrl2
-					    = unk40[i]
+					    = mSharedMActorSets[i]
 					          .getMActor(enemy->getInstanceIndex())
 					          ->getFrameCtrl(ANM_TYPE_BCK);
 					if (enemy->mAnmSoundPath) {
 						J3DFrameCtrl* ctrl
-						    = unk40[i]
+						    = mSharedMActorSets[i]
 						          .getMActor(enemy->getInstanceIndex())
 						          ->getFrameCtrl(ANM_TYPE_BCK);
 
-						enemy->getAnmSound()->animeLoop(
-						    (Vec*)&enemy->getPosition(), ctrl->getFrame(),
-						    ctrl->getRate(), 0, 4);
+						enemy->getAnmSound()->animeLoop((Vec*)&enemy->mPosition,
+						                                ctrl->getFrame(),
+						                                ctrl->getRate(), 0, 4);
 					}
 					break;
 				}
@@ -226,13 +237,14 @@ void TEnemyManager::copyFromShared()
 		    || enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT))
 			continue;
 
-		int iVar6 = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
-		for (int j = 0; j < unk44; ++j) {
-			if (iVar6 >= 0 && iVar6 != unk40[j].unk8)
+		int anmIdx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
+		for (int j = 0; j < mSharedMActorSetNum; ++j) {
+			if (anmIdx >= 0 && anmIdx != mSharedMActorSets[j].unk8)
 				continue;
 
-			J3DModel* model
-			    = unk40[j].getMActor(enemy->getInstanceIndex())->getModel();
+			J3DModel* model = mSharedMActorSets[j]
+			                      .getMActor(enemy->getInstanceIndex())
+			                      ->getModel();
 			MtxPtr src = enemy->getModel()->getBaseTRMtx();
 			MTXScaleApply(src, src, enemy->mScaling.x, enemy->mScaling.y,
 			              enemy->mScaling.z);
@@ -279,9 +291,8 @@ void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_CALC_ANIM) {
 		clipEnemies(graphics);
-		for (int i = 0; i < unk44; ++i)
-			for (int j = 0; j < unk40[i].unk4; ++j)
-				unk40[i].unk0[j]->calcAnm();
+		for (int i = 0; i < mSharedMActorSetNum; ++i)
+			mSharedMActorSets[i].calcAnm();
 		setSharedFlags();
 		updateAnmSoundShared();
 	}
@@ -322,21 +333,20 @@ void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
 			} else {
 				enemy->getMActor()->matAnmFrameUpdate();
 			}
+		}
 
-			if (cue & CUE_CALC_VIEW)
-				enemy->requestShadow();
+		if (cue & CUE_CALC_VIEW)
+			enemy->requestShadow();
 
-			if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN
-			                          | LIVE_FLAG_CLIPPED_OUT)) {
-				if ((cue & CUE_CALC_VIEW)
-				    && !enemy->checkLiveFlag(
-				        TSpineEnemy::LIVE_FLAG_USE_SHARED_ANIMATION))
-					enemy->getMActor()->viewCalc();
-				if (cue & CUE_ENTRY) {
-					enemy->getMActor()->setLightData(enemy->getGroundPlane(),
-					                                 enemy->mPosition);
-					enemy->getMActor()->entry();
-				}
+		if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT)) {
+			if ((cue & CUE_CALC_VIEW)
+			    && !enemy->checkLiveFlag(
+			        TSpineEnemy::LIVE_FLAG_USE_SHARED_ANIMATION))
+				enemy->getMActor()->viewCalc();
+			if (cue & CUE_ENTRY) {
+				enemy->getMActor()->setLightData(enemy->getGroundPlane(),
+				                                 enemy->mPosition);
+				enemy->getMActor()->entry();
 			}
 		}
 	}
@@ -348,7 +358,7 @@ void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
 void TEnemyManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	changeDrawBuffer(cue);
-	if (unk40) {
+	if (mSharedMActorSets) {
 		performShared(cue, graphics);
 		restoreDrawBuffer(cue);
 		return;
@@ -494,16 +504,15 @@ bool TEnemyManager::copyAnmMtx(TSpineEnemy* enemy)
 	MtxPtr wtf = afStack_5C;
 	MtxPtr mtx = enemy->getMActor()->getModel()->getBaseTRMtx();
 
-	const JGeometry::TVec3<f32>& v = enemy->mScaling;
-	mtx[0][0] *= v.x;
-	mtx[0][1] *= v.y;
-	mtx[0][2] *= v.z;
-	mtx[1][0] *= v.x;
-	mtx[1][1] *= v.y;
-	mtx[1][2] *= v.z;
-	mtx[2][0] *= v.x;
-	mtx[2][1] *= v.y;
-	mtx[2][2] *= v.z;
+	mtx[0][0] *= enemy->mScaling.x;
+	mtx[0][1] *= enemy->mScaling.y;
+	mtx[0][2] *= enemy->mScaling.z;
+	mtx[1][0] *= enemy->mScaling.x;
+	mtx[1][1] *= enemy->mScaling.y;
+	mtx[1][2] *= enemy->mScaling.z;
+	mtx[2][0] *= enemy->mScaling.x;
+	mtx[2][1] *= enemy->mScaling.y;
+	mtx[2][2] *= enemy->mScaling.z;
 
 	for (int i = 0; i < unk50; ++i) {
 		MTXConcat(mtx, unk48[f][i], afStack_5C);

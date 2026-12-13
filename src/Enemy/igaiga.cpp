@@ -275,7 +275,7 @@ TIgaigaManager::TIgaigaManager(const char* param_1)
 void TIgaigaManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TRollEnemySaveLoadParams("/enemy/igaiga.prm");
+	mParams = new TRollEnemySaveLoadParams("/enemy/igaiga.prm");
 	unk68 = new TWaterEmitInfo("/enemy/igaigawater.prm");
 }
 
@@ -718,7 +718,7 @@ TGorogoroManager::TGorogoroManager(const char* param_1)
 void TGorogoroManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TRollEnemySaveLoadParams("/enemy/gorogoro.prm");
+	mParams = new TRollEnemySaveLoadParams("/enemy/gorogoro.prm");
 	static const char* anmlist[] = { "bosspaku_head_move", nullptr };
 	createSharedMActorSet(anmlist);
 }
@@ -778,7 +778,7 @@ void TGorogoroManager::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_MOVE) {
 		++unk60;
 		s32 interval
-		    = ((TRollEnemySaveLoadParams*)unk38)->mSLGenerateInterval.get();
+		    = ((TRollEnemySaveLoadParams*)mParams)->mSLGenerateInterval.get();
 		if (unk60 > interval) {
 			unk60 = 0;
 			if (inArea(SMS_GetMarioPos())) {

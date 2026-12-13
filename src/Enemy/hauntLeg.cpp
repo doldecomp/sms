@@ -50,7 +50,7 @@ THauntLegManager::THauntLegManager(const char* param_1)
 void THauntLegManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TWalkerEnemyParams("/enemy/hauntLeg.prm");
+	mParams = new TWalkerEnemyParams("/enemy/hauntLeg.prm");
 }
 
 TSpineEnemy* THauntLegManager::createEnemyInstance() { return new THauntLeg; }

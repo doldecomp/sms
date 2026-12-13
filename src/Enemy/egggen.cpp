@@ -55,6 +55,6 @@ void TEggGenManager::createModelData()
 
 void TEggGenManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/egggen.prm");
+	mParams = new TSpineEnemyParams("/enemy/egggen.prm");
 	TEnemyManager::load(stream);
 }

@@ -109,7 +109,7 @@ TGessoManager::TGessoManager(const char* name)
 void TGessoManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TGessoSaveLoadParams("/enemy/gesso.prm");
+	mParams = new TGessoSaveLoadParams("/enemy/gesso.prm");
 }
 
 void TGessoManager::loadAfter() { TSmallEnemyManager::loadAfter(); }
@@ -120,12 +120,12 @@ void TGessoManager::clipEnemies(JDrama::TGraphics* param_1)
 {
 	f32 radius;
 	f32 far;
-	if (unk38 == nullptr) {
+	if (mParams == nullptr) {
 		far    = gpConductor->getCondParams().mEnemyFarClip.get();
 		radius = 300.0f;
 	} else {
-		far    = unk38->mSLFarClip.get();
-		radius = unk38->mSLClipRadius.get();
+		far    = mParams->mSLFarClip.get();
+		radius = mParams->mSLClipRadius.get();
 	}
 
 	SetViewFrustumClipCheckPerspective(

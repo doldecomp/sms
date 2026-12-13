@@ -26,7 +26,7 @@ void TAnimalManagerBase::loadSaveParams_(const char* path)
 	mAnimalSave     = new TAnimalSaveIndividual(path);
 	mViewClipNear   = mAnimalSave->mSLViewClipNear.get();
 	mViewClipFarPtr = &mAnimalSave->mSLViewClipFar.get();
-	unk3C           = mAnimalSave->mSLViewClipRadius.get();
+	mViewClipRadius = mAnimalSave->mSLViewClipRadius.get();
 }
 
 void TAnimalManagerBase::clipEnemies(JDrama::TGraphics* graphics)
@@ -44,7 +44,8 @@ void TAnimalManagerBase::clipEnemies(JDrama::TGraphics* graphics)
 		    && SMS_IsInOtherFastCube(pos)) {
 			actor->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 		} else {
-			if (ViewFrustumClipCheck(graphics, &actor->mPosition, unk3C))
+			if (ViewFrustumClipCheck(graphics, &actor->mPosition,
+			                         mViewClipRadius))
 				actor->offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 			else
 				actor->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);

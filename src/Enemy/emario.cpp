@@ -243,7 +243,7 @@ TEMarioManager::TEMarioManager(const char* name)
 
 void TEMarioManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/emario.prm");
+	mParams = new TSpineEnemyParams("/enemy/emario.prm");
 	TEnemyManager::load(stream);
 }
 

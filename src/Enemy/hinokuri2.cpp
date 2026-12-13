@@ -122,7 +122,7 @@ void THinokuri2Manager::createModelData()
 
 void THinokuri2Manager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THino2Params("/enemy/hinokuri2.prm");
+	mParams = new THino2Params("/enemy/hinokuri2.prm");
 	TEnemyManager::load(stream);
 }
 

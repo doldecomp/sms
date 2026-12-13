@@ -100,7 +100,7 @@ TTobiPukuLaunchPadManager::TTobiPukuLaunchPadManager(const char* param_1)
 
 void TTobiPukuLaunchPadManager::load(JSUMemoryInputStream& param_1)
 {
-	unk38 = new TTobiPukuLaunchPadSaveLoadParams("/enemy/tobipukulaunch.prm");
+	mParams = new TTobiPukuLaunchPadSaveLoadParams("/enemy/tobipukulaunch.prm");
 	TSmallEnemyManager::load(param_1);
 }
 
@@ -127,7 +127,7 @@ TTobiPukuManager::TTobiPukuManager(const char* param_1)
 
 void TTobiPukuManager::load(JSUMemoryInputStream& param_1)
 {
-	unk38 = new TTobiPukuSaveLoadParams("/enemy/tobipuku.prm");
+	mParams = new TTobiPukuSaveLoadParams("/enemy/tobipuku.prm");
 	TSmallEnemyManager::load(param_1);
 }
 

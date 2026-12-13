@@ -299,7 +299,7 @@ TFlyEnemyParams::~TFlyEnemyParams() { }
 void TKillerManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TKillerSaveLoadParams("/enemy/killer.prm");
+	mParams = new TKillerSaveLoadParams("/enemy/killer.prm");
 }
 
 void TKillerManager::createModelData()

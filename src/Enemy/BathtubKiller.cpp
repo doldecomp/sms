@@ -807,7 +807,7 @@ void TBathtubKillerManager::load(JSUMemoryInputStream& stream)
 {
 	getActiveObjNum();
 	TSmallEnemyManager::load(stream);
-	unk38 = new TBathtubKillerParams("/enemy/bathtubkiller.prm");
+	mParams = new TBathtubKillerParams("/enemy/bathtubkiller.prm");
 	getActiveObjNum();
 }
 

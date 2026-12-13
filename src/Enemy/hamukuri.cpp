@@ -169,7 +169,7 @@ THamuKuriManager::THamuKuriManager(const char* name)
 
 void THamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THamuKuriSaveLoadParams("/enemy/hamukuri.prm");
+	mParams = new THamuKuriSaveLoadParams("/enemy/hamukuri.prm");
 	TSmallEnemyManager::load(stream);
 
 	static const char* anmlist[] = {
@@ -241,7 +241,7 @@ void THamuKuriManager::setSearchHamuKuri()
 		                        | LIVE_FLAG_CLIPPED_OUT))
 			continue;
 
-		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)unk38;
+		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
 		s32 searchActorTime             = params->mSLSearchActorTimer.get();
 		if (kuri->unk19C >= searchActorTime) {
 			f32 canSearchDist = params->mSLCanSearchDist.get();
@@ -278,7 +278,7 @@ void THamuKuriManager::requestSerialKill(THamuKuri* param_1)
 {
 	int trampled = 1;
 
-	THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)unk38;
+	THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
 
 	s32 trampleBonusNum = params->mSLTrampleBonusNum.get();
 
@@ -301,7 +301,7 @@ void THamuKuriManager::checkSerialKill()
 {
 	if (unk6C != 0) {
 		int count                       = 0;
-		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)unk38;
+		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
 
 		int crashBonusNum    = params->mSLCrashBonusNum.value;
 		int serialCrashFrame = params->mSLSerialCrashFrame.value;
@@ -338,7 +338,7 @@ THaneHamuKuriManager::THaneHamuKuriManager(const char* name)
 
 void THaneHamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THaneHamuKuriSaveLoadParams("/enemy/hanehamukuri.prm");
+	mParams = new THaneHamuKuriSaveLoadParams("/enemy/hanehamukuri.prm");
 	TSmallEnemyManager::load(stream);
 
 	static const char* anmlist[] = { "hanekuri_wait", nullptr };
@@ -371,7 +371,7 @@ TDoroHaneKuriManager::TDoroHaneKuriManager(const char* name)
 
 void TDoroHaneKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THaneHamuKuriSaveLoadParams("/enemy/dorohanekuri.prm");
+	mParams = new THaneHamuKuriSaveLoadParams("/enemy/dorohanekuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 
@@ -406,7 +406,7 @@ TDangoHamuKuriManager::TDangoHamuKuriManager(const char* name)
 
 void TDangoHamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THamuKuriSaveLoadParams("/enemy/dangohamukuri.prm");
+	mParams = new THamuKuriSaveLoadParams("/enemy/dangohamukuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 
@@ -455,7 +455,7 @@ TBossDangoHamuKuriManager::TBossDangoHamuKuriManager(const char* name)
 
 void TBossDangoHamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38
+	mParams
 	    = new TBossDangoHamuKuriSaveLoadParams("/enemy/bossdangohamukuri.prm");
 	TSmallEnemyManager::load(stream);
 }
@@ -490,7 +490,7 @@ TFireHamuKuriManager::TFireHamuKuriManager(const char* name)
 
 void TFireHamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TFireHamuKuriSaveLoadParams("/enemy/firehamukuri.prm");
+	mParams = new TFireHamuKuriSaveLoadParams("/enemy/firehamukuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 
@@ -588,7 +588,7 @@ TDoroHamuKuriManager::TDoroHamuKuriManager(const char* name)
 
 void TDoroHamuKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THamuKuriSaveLoadParams("/enemy/dorohamukuri.prm");
+	mParams = new THamuKuriSaveLoadParams("/enemy/dorohamukuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 

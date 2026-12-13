@@ -29,10 +29,7 @@ public:
 	{
 	}
 
-	virtual void loadSuper(JSUMemoryInputStream&);
-
-	// fabricated
-	void add(THitActor* const& obj) { getChildren().push_back(obj); }
+	virtual void loadSuper(JSUMemoryInputStream& stream);
 
 public:
 	/* 0x20 */ u32 unk20;

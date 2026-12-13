@@ -517,7 +517,7 @@ void TAmenboManager::load(JSUMemoryInputStream& stream)
 {
 	TAmenboParams* params = new TAmenboParams("/enemy/amenbo.prm");
 
-	unk38 = params;
+	mParams = params;
 
 	params->mSLAttackRadius.set(60);
 	params->mSLAttackHeight.set(120);

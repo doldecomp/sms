@@ -69,7 +69,7 @@ TCannonManager::TCannonManager(const char* param_1)
 void TCannonManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TCannonSaveLoadParams("/enemy/cannon.prm");
+	mParams = new TCannonSaveLoadParams("/enemy/cannon.prm");
 }
 
 TSpineEnemy* TCannonManager::createEnemyInstance() { return new TCannon; }

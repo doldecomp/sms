@@ -112,7 +112,7 @@ TChuuHanaManager::TChuuHanaManager(const char* param_1)
 void TChuuHanaManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TChuuHanaSaveLoadParams("/enemy/chuuhana.prm");
+	mParams = new TChuuHanaSaveLoadParams("/enemy/chuuhana.prm");
 }
 
 void TChuuHanaManager::perform(u32 cue, JDrama::TGraphics* graphics)

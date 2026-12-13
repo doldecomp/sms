@@ -306,7 +306,7 @@ void TLimitKoopaJrManager::createModelData()
 void TLimitKoopaJrManager::load(JSUMemoryInputStream& param_1)
 {
 	TEnemyManager::load(param_1);
-	unk38 = new TLimitKoopaJrParams("/enemy/limitkoopajr.prm");
+	mParams = new TLimitKoopaJrParams("/enemy/limitkoopajr.prm");
 }
 
 void TLimitKoopaJrManager::loadAfter() { }

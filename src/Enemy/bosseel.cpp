@@ -181,7 +181,7 @@ TBEelTearsManager::TBEelTearsManager(const char* name)
 
 void TBEelTearsManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBEelTearsSaveLoadParams("/enemy/bossEelTears.prm");
+	mParams = new TBEelTearsSaveLoadParams("/enemy/bossEelTears.prm");
 	TEnemyManager::load(stream);
 }
 

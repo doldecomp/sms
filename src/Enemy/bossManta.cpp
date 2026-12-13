@@ -1026,7 +1026,7 @@ void TBossMantaManager::adaptAdditionalCollision(TBossManta* manta)
 
 void TBossMantaManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBossMantaParams("/enemy/bossmanta.prm");
+	mParams = new TBossMantaParams("/enemy/bossmanta.prm");
 	TEnemyManager::load(stream);
 }
 
@@ -1293,8 +1293,8 @@ void TBossMantaManager::createEnemies(int num)
 	if (num + getObjNum() > getCapacity())
 		num = getCapacity() - getObjNum();
 
-	if (unk38 != nullptr) {
-		u8 limit = unk38->mSLInstanceNum.get();
+	if (mParams != nullptr) {
+		u8 limit = mParams->mSLInstanceNum.get();
 		if (num + getObjNum() > limit)
 			num = limit - getObjNum();
 	}

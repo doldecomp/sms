@@ -169,7 +169,7 @@ void TTamaNokoManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
 
-	unk38 = new TTamaNokoSaveLoadParams("/enemy/tamanoko.prm");
+	mParams = new TTamaNokoSaveLoadParams("/enemy/tamanoko.prm");
 }
 
 void TTamaNokoManager::loadAfter()

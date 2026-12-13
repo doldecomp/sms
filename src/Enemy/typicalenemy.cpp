@@ -35,7 +35,7 @@ TTypicalManager::TTypicalManager(const char* name)
 
 void TTypicalManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TTypicalParams("/enemy/typical.prm");
+	mParams = new TTypicalParams("/enemy/typical.prm");
 	TEnemyManager::load(stream);
 }
 

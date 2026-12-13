@@ -1393,7 +1393,7 @@ void TBossPakkunManager::createModelData()
 
 void TBossPakkunManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBossPakkunParams("/enemy/bosspakkun.prm");
+	mParams = new TBossPakkunParams("/enemy/bosspakkun.prm");
 	TEnemyManager::load(stream);
 
 	initJParticle();

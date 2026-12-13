@@ -188,7 +188,7 @@ void TBiancoGateKeeperManager::initJParticle()
 
 void TBiancoGateKeeperManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TGateKeeperParams("/enemy/gatekeeper.prm");
+	mParams = new TGateKeeperParams("/enemy/gatekeeper.prm");
 	TEnemyManager::load(stream);
 	initJParticle();
 }

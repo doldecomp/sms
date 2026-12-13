@@ -50,7 +50,7 @@ TAmiNokoManager::TAmiNokoManager(const char* name)
 
 void TAmiNokoManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TAmiNokoSaveLoadParams("/enemy/amiNoko.prm");
+	mParams = new TAmiNokoSaveLoadParams("/enemy/amiNoko.prm");
 	TSmallEnemyManager::load(stream);
 }
 

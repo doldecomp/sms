@@ -527,7 +527,7 @@ TAnimalBirdManager::TAnimalBirdManager(const char* name)
 
 void TAnimalBirdManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TAnimalBirdParams("/Animal/bird.prm");
+	mParams = new TAnimalBirdParams("/Animal/bird.prm");
 	TEnemyManager::load(stream);
 }
 

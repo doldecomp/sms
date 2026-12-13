@@ -94,7 +94,7 @@ TTelesaManager::TTelesaManager(const char* name)
 
 void TTelesaManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TTelesaSaveLoadParams("/enemy/telesa.prm");
+	mParams = new TTelesaSaveLoadParams("/enemy/telesa.prm");
 
 	void* data         = JKRGetResource("/scene/telesa/modoki.bmd");
 	mModokiTelesaModel = new SDLModelData(J3DModelLoaderDataBase::load(
@@ -1208,7 +1208,7 @@ DEFINE_NERVE(TNerveTelesaTrample, TLiveActor)
 
 void TKageMarioModokiManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TWalkerEnemyParams("/enemy/kagemariomodoki.prm");
+	mParams = new TWalkerEnemyParams("/enemy/kagemariomodoki.prm");
 	TSmallEnemyManager::load(stream);
 }
 

@@ -1441,7 +1441,7 @@ void TBossWanwanManager::createModelData()
 
 void TBossWanwanManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBWParams("/enemy/bosswanwan.prm");
+	mParams = new TBWParams("/enemy/bosswanwan.prm");
 	TEnemyManager::load(stream);
 	initJParticle();
 }

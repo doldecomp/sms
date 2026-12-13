@@ -64,7 +64,7 @@ TPoiHanaManager::TPoiHanaManager(const char* name)
 void TPoiHanaManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TPoihanaSaveLoadParams("/enemy/poihana.prm");
+	mParams = new TPoihanaSaveLoadParams("/enemy/poihana.prm");
 }
 
 TSmallEnemy* TPoiHanaManager::createEnemyInstance()

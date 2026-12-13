@@ -203,7 +203,7 @@ TLauncherManager::TLauncherManager(const char* name)
 
 void TLauncherManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TLauncherParams("/enemy/launcher.prm");
+	mParams = new TLauncherParams("/enemy/launcher.prm");
 	TEnemyManager::load(stream);
 }
 

@@ -109,7 +109,7 @@ TPopoManager::TPopoManager(const char* param_1)
 void TPopoManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TPopoSaveLoadParams("/enemy/popo.prm");
+	mParams = new TPopoSaveLoadParams("/enemy/popo.prm");
 	unk64 = new TWaterEmitInfo("/enemy/popowater.prm");
 	unk68 = new TWaterEmitInfo("/enemy/popoexpwater.prm");
 }

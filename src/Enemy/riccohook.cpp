@@ -142,7 +142,7 @@ void TRiccoHookManager::createModelData()
 
 void TRiccoHookManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new THookParams("/enemy/riccohook.prm");
+	mParams = new THookParams("/enemy/riccohook.prm");
 	TEnemyManager::load(stream);
 }
 

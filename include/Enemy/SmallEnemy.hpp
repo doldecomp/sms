@@ -88,7 +88,7 @@ public:
 	// fabricated
 	TSmallEnemyParams* getSaveParam2() const
 	{
-		return (TSmallEnemyParams*)unk38;
+		return (TSmallEnemyParams*)mParams;
 	}
 	// fabricated
 	u16 getPollutionStampId() const { return mPollutionStampId; }

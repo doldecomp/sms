@@ -121,7 +121,7 @@ public:
 	// fabricated
 	TFireWanwanSaveLoadParams* getWanwanParams()
 	{
-		return (TFireWanwanSaveLoadParams*)unk38;
+		return (TFireWanwanSaveLoadParams*)mParams;
 	}
 
 public:

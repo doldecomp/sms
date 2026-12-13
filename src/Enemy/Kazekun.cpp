@@ -318,7 +318,7 @@ TKazekunManager::TKazekunManager(const char* param_1)
 void TKazekunManager::load(JSUMemoryInputStream& param_1)
 {
 	TKazekunParams* params = new TKazekunParams("/enemy/kazekun.prm");
-	unk38                  = params;
+	mParams                = params;
 
 	params->mSLAttackRadius.set(50);
 	params->mSLAttackHeight.set(40);

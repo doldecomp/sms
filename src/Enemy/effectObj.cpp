@@ -274,7 +274,7 @@ TEffectColumWaterManager::TEffectColumWaterManager(const char* name)
 
 void TEffectColumWaterManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/watercolum.prm");
+	mParams = new TSpineEnemyParams("/enemy/watercolum.prm");
 	TEnemyManager::load(stream);
 }
 
@@ -358,7 +358,7 @@ TEffectBombColumWaterManager::TEffectBombColumWaterManager(const char* name)
 
 void TEffectBombColumWaterManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/bombwatercolum.prm");
+	mParams = new TSpineEnemyParams("/enemy/bombwatercolum.prm");
 	TEnemyManager::load(stream);
 }
 
@@ -447,7 +447,7 @@ TEffectColumSandManager::TEffectColumSandManager(const char* name)
 
 void TEffectColumSandManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/sandcolum.prm");
+	mParams = new TSpineEnemyParams("/enemy/sandcolum.prm");
 	TEnemyManager::load(stream);
 }
 
@@ -523,7 +523,7 @@ TEffectExplosionManager::TEffectExplosionManager(const char* name)
 
 void TEffectExplosionManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TSpineEnemyParams("/enemy/explosion.prm");
+	mParams = new TSpineEnemyParams("/enemy/explosion.prm");
 	TEnemyManager::load(stream);
 }
 

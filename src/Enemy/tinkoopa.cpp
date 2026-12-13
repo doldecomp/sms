@@ -1107,7 +1107,7 @@ void TTinKoopaManager::createModelData()
 void TTinKoopaManager::load(JSUMemoryInputStream& stream)
 {
 	TEnemyManager::load(stream);
-	unk38 = new TTinKoopaParams("/enemy/tinkoopa.prm");
+	mParams = new TTinKoopaParams("/enemy/tinkoopa.prm");
 }
 
 void TTinKoopaManager::loadAfter()

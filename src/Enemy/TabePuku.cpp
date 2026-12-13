@@ -495,7 +495,7 @@ TTabePukuManager::TTabePukuManager(const char* param_1)
 
 void TTabePukuManager::load(JSUMemoryInputStream& param_1)
 {
-	unk38 = new TTabePukuParams("/enemy/tabepuku.prm");
+	mParams = new TTabePukuParams("/enemy/tabepuku.prm");
 	TSmallEnemyManager::load(param_1);
 }
 

@@ -513,7 +513,7 @@ TKukkuManager::TKukkuManager(const char* name)
 void TKukkuManager::load(JSUMemoryInputStream& stream)
 {
 	TKukkuParams* params = new TKukkuParams("/enemy/kukku.prm");
-	unk38                = params;
+	mParams              = params;
 	params->mSLAttackRadius.set(30);
 	params->mSLAttackHeight.set(30);
 	params->mSLDamageRadius.set(100);

@@ -1003,7 +1003,7 @@ void TKumokunManager::load(JSUMemoryInputStream& stream)
 {
 	TKumokunParams* params = new TKumokunParams("/enemy/kumokun.prm");
 
-	unk38 = params;
+	mParams = params;
 
 	params->mSLAttackRadius.set(60);
 	params->mSLAttackHeight.set(50);

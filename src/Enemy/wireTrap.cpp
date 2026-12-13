@@ -483,7 +483,7 @@ TWireTrapManager::TWireTrapManager(const char* name)
 
 void TWireTrapManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TWireTrapParams("/enemy/wiretrap.prm");
+	mParams = new TWireTrapParams("/enemy/wiretrap.prm");
 	TEnemyManager::load(stream);
 }
 

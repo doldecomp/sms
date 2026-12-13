@@ -249,7 +249,7 @@ TSamboFlowerSaveLoadParams::TSamboFlowerSaveLoadParams(const char* param_1)
 void TSamboFlowerManager::load(JSUMemoryInputStream& param_1)
 {
 	TEnemyManager::load(param_1);
-	unk38 = new TSamboFlowerSaveLoadParams("/enemy/samboflower.prm");
+	mParams = new TSamboFlowerSaveLoadParams("/enemy/samboflower.prm");
 	unk64 = J3DModelLoaderDataBase::loadMaterialTable(
 	    JKRFileLoader::getGlbResource("/scene/samboflower/flower_orange.bmt"));
 }
@@ -354,7 +354,7 @@ void TSamboFlowerManager::dropLeaf(JGeometry::TVec3<f32>& param_1,
 			leaf->generate(param_1);
 
 			TSamboFlowerSaveLoadParams* prm
-			    = (TSamboFlowerSaveLoadParams*)unk38;
+			    = (TSamboFlowerSaveLoadParams*)mParams;
 			f32 velXZ = prm->mSLLeafVelocityXZ.get();
 			f32 velY  = prm->mSLLeafVelocityY.get();
 			TMsRange<f32> speedXZ(velXZ, 1.2f * velXZ);
@@ -557,7 +557,7 @@ THanaSamboManager::THanaSamboManager(const char* param_1)
 void THanaSamboManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new THanaSamboSaveLoadParams("/enemy/hanasambo.prm");
+	mParams = new THanaSamboSaveLoadParams("/enemy/hanasambo.prm");
 }
 
 TSpineEnemy* THanaSamboManager::createEnemyInstance() { return new THanaSambo; }
@@ -1074,7 +1074,7 @@ TSamboHeadManager::TSamboHeadManager(const char* param_1)
 void TSamboHeadManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TSamboHeadSaveLoadParams("/enemy/sambohead.prm");
+	mParams = new TSamboHeadSaveLoadParams("/enemy/sambohead.prm");
 }
 
 void TSamboHeadManager::createModelData()

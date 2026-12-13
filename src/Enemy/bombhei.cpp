@@ -71,7 +71,7 @@ TBombHeiManager::TBombHeiManager(const char* param_1)
 void TBombHeiManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
-	unk38 = new TBombHeiSaveLoadParams("/enemy/bombhei.prm");
+	mParams = new TBombHeiSaveLoadParams("/enemy/bombhei.prm");
 }
 
 void TBombHeiManager::createModelData()

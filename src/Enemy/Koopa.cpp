@@ -1176,7 +1176,7 @@ void TKoopaManager::createModelData()
 void TKoopaManager::load(JSUMemoryInputStream& stream)
 {
 	TEnemyManager::load(stream);
-	unk38 = new TKoopaParams("/enemy/koopa.prm");
+	mParams = new TKoopaParams("/enemy/koopa.prm");
 }
 
 void TKoopaManager::loadAfter()

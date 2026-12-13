@@ -608,7 +608,7 @@ TBeeHiveManager::TBeeHiveManager(const char* name)
 
 void TBeeHiveManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBeeHiveParams("/Animal/beehive.prm");
+	mParams = new TBeeHiveParams("/Animal/beehive.prm");
 	TEnemyManager::load(stream);
 }
 

@@ -15,7 +15,7 @@
 void TEffectEnemyManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TWalkerEnemyParams("/enemy/moveFireEffect.prm");
+	mParams = new TWalkerEnemyParams("/enemy/moveFireEffect.prm");
 }
 
 void TEffectEnemyManager::loadAfter() { JDrama::TNameRef::loadAfter(); }

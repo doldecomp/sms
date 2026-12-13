@@ -71,7 +71,7 @@ TMameGessoManager::TMameGessoManager(const char* name)
 void TMameGessoManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TMameGessoSaveLoadParams("/enemy/MameGesso.prm");
+	mParams = new TMameGessoSaveLoadParams("/enemy/MameGesso.prm");
 }
 
 void TMameGessoManager::loadAfter() { JDrama::TNameRef::loadAfter(); }

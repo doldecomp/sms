@@ -287,7 +287,7 @@ TFireWanwanManager::TFireWanwanManager(const char* name)
 void TFireWanwanManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TFireWanwanSaveLoadParams("/enemy/fireWanwan.prm");
+	mParams = new TFireWanwanSaveLoadParams("/enemy/fireWanwan.prm");
 }
 
 void TFireWanwanManager::createModelData()

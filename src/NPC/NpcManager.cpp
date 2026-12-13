@@ -184,7 +184,7 @@ TNPCManager::TNPCManager(const char* name)
 void TNPCManager::load(JSUMemoryInputStream& stream)
 {
 	TEnemyManager::load(stream);
-	unk3C = 250.0f;
+	mViewClipRadius = 250.0f;
 }
 
 void TNPCManager::makePartsModelData_(u32 npc_type, u32 flags,
@@ -324,7 +324,8 @@ void TNPCManager::clipEnemies(JDrama::TGraphics* graphics)
 			continue;
 		}
 
-		if (ViewFrustumClipCheck(graphics, &actor->mPosition, unk3C)) {
+		if (ViewFrustumClipCheck(graphics, &actor->mPosition,
+		                         mViewClipRadius)) {
 			actor->offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 		} else {
 			actor->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);
@@ -499,7 +500,7 @@ void TRaccoonDogManager::load(JSUMemoryInputStream& stream)
 void TSunflowerLManager::load(JSUMemoryInputStream& stream)
 {
 	TNPCManager::load(stream);
-	unk3C = 500.0f;
+	mViewClipRadius = 500.0f;
 }
 void TMonteMManager::createModelData()
 {

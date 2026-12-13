@@ -547,7 +547,7 @@ void TKoopaJrManager::createModelData()
 void TKoopaJrManager::load(JSUMemoryInputStream& stream)
 {
 	TEnemyManager::load(stream);
-	unk38 = new TKoopaJrParams("/enemy/koopajr.prm");
+	mParams = new TKoopaJrParams("/enemy/koopajr.prm");
 }
 
 void TKoopaJrManager::loadAfter()
@@ -1099,7 +1099,7 @@ void TKoopaJrSubmarineManager::load(JSUMemoryInputStream& stream)
 {
 	getActiveObjNum();
 	TEnemyManager::load(stream);
-	unk38 = new TKoopaJrSubmarineParams("/enemy/koopajrsubmarine.prm");
+	mParams = new TKoopaJrSubmarineParams("/enemy/koopajrsubmarine.prm");
 	getActiveObjNum();
 }
 

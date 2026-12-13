@@ -101,7 +101,7 @@ TNameKuriManager::TNameKuriManager(const char* name)
 
 void TNameKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TNameKuriSaveLoadParams("/enemy/namekuri.prm");
+	mParams = new TNameKuriSaveLoadParams("/enemy/namekuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 
@@ -647,7 +647,7 @@ const char** TNameKuri::getBasNameTable() const { return namekuri2_bastable; }
 
 void TDiffusionNameKuriManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TNameKuriSaveLoadParams("/enemy/diffusionnamekuri.prm");
+	mParams = new TNameKuriSaveLoadParams("/enemy/diffusionnamekuri.prm");
 	TSmallEnemyManager::load(stream);
 }
 

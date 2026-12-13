@@ -1569,7 +1569,7 @@ void TBossGessoManager::initJParticle()
 
 void TBossGessoManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBossGessoParams("/enemy/bossgesso.prm");
+	mParams = new TBossGessoParams("/enemy/bossgesso.prm");
 	TEnemyManager::load(stream);
 	initJParticle();
 }

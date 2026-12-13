@@ -82,7 +82,7 @@ public:
 	void splitTears(JGeometry::TVec3<f32>&);
 	TBEelTearsSaveLoadParams* getSaveParam() const
 	{
-		return static_cast<TBEelTearsSaveLoadParams*>(unk38);
+		return static_cast<TBEelTearsSaveLoadParams*>(mParams);
 	}
 
 public:

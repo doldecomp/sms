@@ -239,5 +239,5 @@ void TBathtubPeachManager::createModelData()
 void TBathtubPeachManager::load(JSUMemoryInputStream& stream)
 {
 	TEnemyManager::load(stream);
-	unk38 = new TBathtubPeachParams("/enemy/bathtubpeach.prm");
+	mParams = new TBathtubPeachParams("/enemy/bathtubpeach.prm");
 }

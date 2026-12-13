@@ -97,7 +97,7 @@ TBubbleManager::TBubbleManager(const char* name)
 
 void TBubbleManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBubbleSaveLoadParams("/enemy/bubble.prm");
+	mParams = new TBubbleSaveLoadParams("/enemy/bubble.prm");
 	TSmallEnemyManager::load(stream);
 }
 
@@ -428,7 +428,7 @@ TBossTelesaManager::TBossTelesaManager(const char* name)
 
 void TBossTelesaManager::load(JSUMemoryInputStream& stream)
 {
-	unk38 = new TBossTelesaSaveLoadParams("/enemy/bosstelesa.prm");
+	mParams = new TBossTelesaSaveLoadParams("/enemy/bosstelesa.prm");
 	TEnemyManager::load(stream);
 }
 

@@ -408,7 +408,7 @@ void TYumboManager::load(JSUMemoryInputStream& param_1)
 {
 	TYumboParams* params = new TYumboParams("/enemy/Yumbo.prm");
 
-	unk38 = params;
+	mParams = params;
 	TSmallEnemyManager::load(param_1);
 
 	params->mSLAttackRadius.set(97);

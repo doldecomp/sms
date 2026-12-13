@@ -367,7 +367,7 @@ void TCoasterKillerManager::load(JSUMemoryInputStream& stream)
 {
 	getActiveObjNum();
 	TSmallEnemyManager::load(stream);
-	unk38 = new TCoasterKillerSaveLoadParams("/enemy/coasterkiller.prm");
+	mParams = new TCoasterKillerSaveLoadParams("/enemy/coasterkiller.prm");
 	getActiveObjNum();
 }
 

@@ -169,7 +169,7 @@ TPakkunManager::TPakkunManager(const char* name)
 void TPakkunManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
-	unk38 = new TPakkunSaveLoadParams("/enemy/pakkun.prm");
+	mParams = new TPakkunSaveLoadParams("/enemy/pakkun.prm");
 	unk60 = new TPakkunSaveLoadParams("/enemy/staypakkun.prm");
 	unk64 = new TWaterEmitInfo("/enemy/pakkunwater.prm");
 	unk68 = new TWaterEmitInfo("/enemy/pakkunhide.prm");
@@ -196,12 +196,12 @@ void TPakkunManager::clipEnemies(JDrama::TGraphics* graphics)
 	// Possibly an inline?
 	f32 radius;
 	f32 farClip;
-	if (unk38 == nullptr) {
+	if (mParams == nullptr) {
 		farClip = gpConductor->getCondParams().mEnemyFarClip.get();
 		radius  = 300.0f;
 	} else {
-		farClip = unk38->mSLFarClip.get();
-		radius  = unk38->mSLClipRadius.get();
+		farClip = mParams->mSLFarClip.get();
+		radius  = mParams->mSLClipRadius.get();
 	}
 
 	SetViewFrustumClipCheckPerspective(gpCamera->getFovy(),
