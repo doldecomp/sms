@@ -2666,7 +2666,7 @@ DEFINE_NERVE(TNerveHaneHamuKuriMoveOnGraph, TLiveActor)
 			f32 distToCur                = toCur.length();
 			JGeometry::TVec3<f32> toPrev = prevPos - self->mPosition;
 			f32 distToPrev               = toPrev.length();
-			self->unk230 = curPos.y
+			self->unk230                 = curPos.y
 			               + (distToCur * (prevPos.y - curPos.y))
 			                     / (distToCur + distToPrev);
 			self->walkBehavior(2, 1.0f);

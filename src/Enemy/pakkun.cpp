@@ -56,7 +56,7 @@ static int PakkunSeedCallback(J3DNode* node, int type)
 
 		J3DJoint* joint = (J3DJoint*)node;
 		MtxPtr anmMtx   = gpCurPakkunSeed->getMActor()->getModel()->getAnmMtx(
-		    joint->getJntNo());
+            joint->getJntNo());
 
 		Mtx rotation;
 		MsMtxSetRotZ(rotation, gpCurPakkunSeed->unk170);
@@ -78,7 +78,7 @@ static int PakkunRootCallback(J3DNode* node, int type)
 
 			J3DJoint* joint = (J3DJoint*)node;
 			MtxPtr anmMtx   = gpCurPakkun->getMActor()->getModel()->getAnmMtx(
-			    joint->getJntNo());
+                joint->getJntNo());
 
 			TPosition3f scaling;
 			scaling.setTrans(0.0f, 0.0f, 0.0f);
@@ -170,9 +170,9 @@ void TPakkunManager::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemyManager::load(stream);
 	mParams = new TPakkunSaveLoadParams("/enemy/pakkun.prm");
-	unk60 = new TPakkunSaveLoadParams("/enemy/staypakkun.prm");
-	unk64 = new TWaterEmitInfo("/enemy/pakkunwater.prm");
-	unk68 = new TWaterEmitInfo("/enemy/pakkunhide.prm");
+	unk60   = new TPakkunSaveLoadParams("/enemy/staypakkun.prm");
+	unk64   = new TWaterEmitInfo("/enemy/pakkunwater.prm");
+	unk68   = new TWaterEmitInfo("/enemy/pakkunhide.prm");
 }
 
 void TPakkunManager::loadAfter() { TSmallEnemyManager::loadAfter(); }

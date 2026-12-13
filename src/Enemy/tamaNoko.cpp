@@ -417,7 +417,7 @@ bool TTamaNoko::doKeepDistance()
 {
 	return mSpine->getCurrentNerve() == &TNerveTamaNokoSleep::theNerve()
 	           ? true
-			   : false;
+	           : false;
 }
 
 void TTamaNoko::calcRootMatrix()
