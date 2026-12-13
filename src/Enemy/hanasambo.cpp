@@ -250,8 +250,8 @@ void TSamboFlowerManager::load(JSUMemoryInputStream& param_1)
 {
 	TEnemyManager::load(param_1);
 	mParams = new TSamboFlowerSaveLoadParams("/enemy/samboflower.prm");
-	unk64 = J3DModelLoaderDataBase::loadMaterialTable(
-	    JKRFileLoader::getGlbResource("/scene/samboflower/flower_orange.bmt"));
+	unk64   = J3DModelLoaderDataBase::loadMaterialTable(
+        JKRFileLoader::getGlbResource("/scene/samboflower/flower_orange.bmt"));
 }
 
 void TSamboFlowerManager::createModelData()

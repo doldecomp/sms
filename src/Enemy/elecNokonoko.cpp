@@ -97,8 +97,8 @@ void TElecNokonokoManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
 	mParams = new TElecNokonokoSaveLoadParams("/enemy/elecNokonoko.prm");
-	unk60 = J3DModelLoaderDataBase::loadMaterialTable(
-	    JKRGetResource("/scene/dennoko/dennoko_model1.bmt"));
+	unk60   = J3DModelLoaderDataBase::loadMaterialTable(
+        JKRGetResource("/scene/dennoko/dennoko_model1.bmt"));
 }
 
 void TElecNokonokoManager::initSetEnemies() { }

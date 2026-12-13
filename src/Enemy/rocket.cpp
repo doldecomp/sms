@@ -71,7 +71,7 @@ void TRocketManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
 	mParams = new TRocketSaveLoadParams("/enemy/rocket.prm");
-	unk68 = new TWaterEmitInfo("/enemy/rocketexpwater.prm");
+	unk68   = new TWaterEmitInfo("/enemy/rocketexpwater.prm");
 }
 
 void TRocketManager::loadAfter() { JDrama::TNameRef::loadAfter(); }

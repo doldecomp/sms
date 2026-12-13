@@ -276,7 +276,7 @@ void TIgaigaManager::load(JSUMemoryInputStream& param_1)
 {
 	TSmallEnemyManager::load(param_1);
 	mParams = new TRollEnemySaveLoadParams("/enemy/igaiga.prm");
-	unk68 = new TWaterEmitInfo("/enemy/igaigawater.prm");
+	unk68   = new TWaterEmitInfo("/enemy/igaigawater.prm");
 }
 
 void TIgaigaManager::createModelData()

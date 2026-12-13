@@ -134,7 +134,7 @@ TSpineEnemy* THinokuri2Manager::createEnemyInstance()
 THino2MtxCalc::THino2MtxCalc(u16 param_1, u16 param_2, u16 param_3, u16 param_4,
                              u16 param_5, u16 param_6, f32 param_7)
     : TMtxCalcFootInv(param_1, param_2, param_3, param_4, param_5, param_6,
-	                  param_7)
+                      param_7)
     , unk78(0.0f)
 {
 }
