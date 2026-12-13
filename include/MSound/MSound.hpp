@@ -15,6 +15,7 @@
 #include <MSound/MSSceneWave.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <MSound/SoundEffects.hpp>
+#include <math.h>
 
 class JAIActor;
 class JAICamera;
@@ -35,6 +36,32 @@ enum MSSeSwBit {
 	MSSeSwBit_RandomIDWeightMask         = 0x70000000,
 	MSSeSwBit_RandomIDWeightShift        = 28,
 	MSSeSwBit_RandomID                   = 0x80000000,
+};
+
+// There are a lot of dynamic values here passed straight from ground collision
+// to audio We should probably add them?
+enum MSActorSoundFlag {
+	MSActorSoundFlag_GroundMask = 0x000000FF,
+	MSActorSoundFlag_GroundWire = 0x15,
+
+	MSActorSoundFlag_SurfaceMask           = 0x00000F00,
+	MSActorSoundFlag_SurfaceNone           = 0,
+	MSActorSoundFlag_SurfaceShallowWater   = 0x100,
+	MSActorSoundFlag_SurfaceDeepWater      = 0x200,
+	MSActorSoundFlag_SurfaceShallowSinking = 0x300,
+	MSActorSoundFlag_SurfaceDeepSinking    = 0x400,
+	MSActorSoundFlag_SurfaceDirty          = 0x500,
+	MSActorSoundFlag_SurfaceDirtySinking   = 0x600,
+	MSActorSoundFlag_SurfaceWet            = 0x700,
+
+	MSActorSoundFlag_NoFludd          = 0x00001000,
+	MSActorSoundFlag_HealthMask       = 0x0F000000,
+	MSActorSoundFlag_HealthShift      = 24,
+	MSActorSoundFlag_Yoshi            = 0x10000000,
+	MSActorSoundFlag_ShadowMario      = 0x20000000,
+	MSActorSoundFlag_MonteMan         = 0x60000000,
+	MSActorSoundFlag_VoiceStatusMask  = 0xF0000000,
+	MSActorSoundFlag_VoiceStatusShift = 28,
 };
 
 enum MSBgmSwBit {
@@ -130,7 +157,7 @@ public:
 	                            u8);
 	void startBeeSe(Vec*, u32);
 
-	u32 startMarioVoice(u32, s16, u8);
+	u32 startMarioVoice(u32 sound_id, s16 health, u8 voice_status);
 	void stopMarioVoice(u32, u8);
 	u32 getMarioVoiceID(u8);
 	void* checkMarioVoicePlaying(u8);
@@ -159,6 +186,34 @@ public:
 	void setOutputMode(u32 mode)
 	{
 		JAIGlobalParameter::setParamSoundOutputMode(mode);
+	}
+
+	// fabricated and wrong place?
+	u32 getSoundCategory(u32 sound_id)
+	{
+		u32 type     = sound_id >> 30;
+		u32 category = (sound_id & 0xF000) >> JAISoundID_CategoryShift;
+
+		if (type == 0)
+			return category;
+
+		if (type == 2)
+			return 0x10;
+
+		if (type == 3)
+			return 0x11;
+
+		return 0xffffffff;
+	}
+
+	// fabricated
+	f32 getPlayerDistance(const Vec* pos, u8 player_index)
+	{
+		const Vec* playerPos = unkAC[player_index].mPosition;
+		f32 distanceSquared  = std::powf(pos->x - playerPos->x, 2.0f)
+		                      + std::powf(pos->y - playerPos->y, 2.0f)
+		                      + std::powf(pos->z - playerPos->z, 2.0f);
+		return std::sqrtf(distanceSquared);
 	}
 
 	// Fabricated, very likely due to real startSoundSystemSE

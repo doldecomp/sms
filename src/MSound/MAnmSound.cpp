@@ -1,6 +1,5 @@
 #include <MSound/MAnmSound.hpp>
 #include <MSound/MSHandle.hpp>
-#include <math.h>
 
 // rogue includes needed for matching sinit & bss
 #include <MSound/MSSetSound.hpp>
@@ -8,59 +7,27 @@
 
 MAnmSound::MAnmSound(MSound* sound) { mData = nullptr; }
 
-void MAnmSound::initAnmSound(void* interface, u32 param_2, f32 frame)
+void MAnmSound::initAnmSound(void* anim_data, u32 playback_direction, f32 frame)
 {
-	initActorAnimSound(interface, param_2, frame);
+	initActorAnimSound(anim_data, playback_direction, frame);
 }
 
 void MAnmSound::animeLoop(Vec* position, f32 frame, f32 speed, u32 ground_no,
-                          u8 param_5)
+                          u8 camera_idx)
 {
 	if (mData != nullptr)
 		setAnimSoundVec(JAIBasic::getInterface(), position, frame, speed,
-		                ground_no, param_5);
+		                ground_no, camera_idx);
 }
 
-// TODO: find a home for this
-static u32 get_thing(u32 param_1)
-{
-	u32 uVar1 = param_1 >> 30;
-	u32 uVar2 = param_1 >> 12 & 0xF;
-
-	if (uVar1 == 0)
-		return uVar2;
-
-	if (uVar1 == 2)
-		return 0x10;
-
-	if (uVar1 == 3)
-		return 0x11;
-
-	return 0xffffffff;
-}
-
-void MAnmSound::startAnimSound(void* interface, u32 id,
+#if !defined(VERSION_GMSJ01)
+void MAnmSound::startAnimSound(void* interface, u32 sound_id,
                                JAISoundHandle* out_handle, JAIActor* actor,
                                u8 camera_idx)
 {
-	if (MSGMSound->gateCheck(id)) {
-		switch (get_thing(id)) {
-		case 0:
-			if ((actor->mGroundNumber & 0x1000) == 0x1000)
-				return;
-			break;
-
-		case 7: {
-			u32 bVar2 = actor->mGroundNumber >> 24;
-			u32 a     = bVar2 & 0xF;
-			u8 b      = bVar2 >> 4;
-			MSGMSound->startMarioVoice(id, a, b);
-			return;
-		}
-		}
-
-		MSoundSESystem::MSoundSE::startSoundActorInner(id, out_handle, actor, 0,
-		                                               camera_idx);
+	if (MSGMSound->gateCheck(sound_id)) {
+		MSoundSESystem::MSoundSE::startSoundActorInner(sound_id, out_handle,
+		                                               actor, 0, camera_idx);
 	}
 }
 
@@ -72,16 +39,57 @@ void MAnmSound::setSpeedModifySound(JAISound* sound,
 	                      MSSeSwBit_AnimeSpeedShift))
 		JAIAnimeSound::setSpeedModifySound(sound, frame_data, speed);
 }
+#endif
+
+#if defined(VERSION_GMSJ01)
+void MAnmSound::startAnimSound(void* interface, u32 sound_id,
+                               JAISoundHandle* out_handle, JAIActor* actor,
+                               u8 camera_idx)
+#else
+void MAnmSoundMario::startAnimSound(void* interface, u32 sound_id,
+                                    JAISoundHandle* out_handle, JAIActor* actor,
+                                    u8 camera_idx)
+#endif
+{
+	if (MSGMSound->gateCheck(sound_id)) {
+		u32 category = MSGMSound->getSoundCategory(sound_id);
+		switch (category) {
+		case 0:
+			if ((actor->mGroundNumber & MSActorSoundFlag_NoFludd)
+			    == MSActorSoundFlag_NoFludd)
+				return;
+			break;
+
+		case 7:
+			MSGMSound->startMarioVoice(
+			    sound_id,
+			    (actor->mGroundNumber & MSActorSoundFlag_HealthMask)
+			        >> MSActorSoundFlag_HealthShift,
+			    (actor->mGroundNumber & MSActorSoundFlag_VoiceStatusMask)
+			        >> MSActorSoundFlag_VoiceStatusShift);
+			return;
+		}
+
+		MSoundSESystem::MSoundSE::startSoundActorInner(sound_id, out_handle,
+		                                               actor, 0, camera_idx);
+	}
+}
+
+#if defined(VERSION_GMSJ01)
+void MAnmSound::setSpeedModifySound(JAISound* sound,
+                                    JAIAnimeFrameSoundData* frame_data,
+                                    f32 speed)
+{
+	if (MSound::getSwitch(sound->getID(), MSSeSwBit_AnimeSpeed,
+	                      MSSeSwBit_AnimeSpeedShift))
+		JAIAnimeSound::setSpeedModifySound(sound, frame_data, speed);
+}
+#endif
 
 f32 MSMarioPosVolume::getDistFromMario(const Vec& pos)
 {
-	if (MSGMSound->cameraLooksAtMario()) {
-		const Vec* mario = MSGMSound->unkAC[0].mPosition;
-		return std::sqrtf(std::powf(pos.x - mario->x, 2.0f)
-		                  + std::powf(pos.y - mario->y, 2.0f)
-		                  + std::powf(pos.z - mario->z, 2.0f));
-	}
-
+	if (MSGMSound->cameraLooksAtMario())
+		return MSGMSound->getPlayerDistance(&pos, 0);
 	return 0.0f;
 }
 
@@ -90,24 +98,24 @@ void MAnmSoundNPC::startAnimSound(void* interface, u32 sound_id,
                                   u8 camera_idx)
 {
 	if (MSGMSound->gateCheck(sound_id)) {
-		JAIAnimeSoundData* ptr = mData;
+		JAIAnimeSoundData* animData = mData;
 
-		if (ptr->mEntries[mDataCounter].unk10 & 0xFFFF0000) {
-			if (ptr->mEntries[mDataCounter].unk10 & 0xFF000000) {
-				u32 uVar5 = mLoopCount;
-				u32 uVar6 = (ptr->mEntries[mDataCounter].unk10 >> 24) + 1;
-				if (uVar5 != 0) {
-					u32 uVar3 = uVar5 + unk98 % uVar6;
-					if (uVar3 % uVar6 != 0)
+		u32 playbackFlags = animData->mEntries[mDataCounter].unk10 & 0xFFFF0000;
+		if (playbackFlags) {
+			if (playbackFlags & 0xFF000000) {
+				u32 loopInterval
+				    = (animData->mEntries[mDataCounter].unk10 >> 24) + 1;
+				if (mLoopCount != 0) {
+					// Probably still wrong? Maybe a modulo inline or something?
+					u32 loopOffset = mLoopOffset % loopInterval;
+					if ((mLoopCount + loopOffset) % loopInterval != 0)
 						return;
 				}
 			}
 
-			if (ptr->mEntries[mDataCounter].unk10 & 0xFF0000) {
-				u8 b = ptr->mEntries[mDataCounter].unk10 >> 16;
-				b += 1;
-				b *= JAIConst::random.get_ufloat_1();
-				if (b != 0)
+			if (playbackFlags & 0xFF0000) {
+				u8 randomWeight = animData->mEntries[mDataCounter].unk10 >> 16;
+				if (JAIConst::random.get_uint8(randomWeight + 1))
 					return;
 			}
 		}
@@ -117,19 +125,19 @@ void MAnmSoundNPC::startAnimSound(void* interface, u32 sound_id,
 			    sound_id, out_handle, actor, 0, camera_idx);
 
 			if (*out_handle != nullptr
-			    && !(ptr->mEntries[mDataCounter].unk10 & 0x8000)) {
+			    && !(animData->mEntries[mDataCounter].unk10 & 0x8000)) {
 
-				f32 dVar10 = 1.0f;
+				f32 volume = 1.0f;
 
-				f32 fVar11
+				f32 distance
 				    = MSMarioPosVolume::getDistFromMario(*actor->mTranslation);
 
-				if (fVar11 != 0.0f)
-					dVar10 = MSHandle::calcVolume(
-					    fVar11, 2000.0f, 600.0f,
-					    ptr->mEntries[mDataCounter].unk10 >> 12 & 7, 8);
+				if (distance != 0.0f)
+					volume = MSHandle::calcVolume(
+					    distance, 2000.0f, 600.0f,
+					    animData->mEntries[mDataCounter].unk10 >> 12 & 7, 8);
 
-				(*out_handle)->setSeInterVolume(0, dVar10, 0, 0);
+				(*out_handle)->setSeInterVolume(0, volume, 0, 0);
 			}
 		}
 	}

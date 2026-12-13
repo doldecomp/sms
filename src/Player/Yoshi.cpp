@@ -207,9 +207,17 @@ void TYoshi::init(TMario* param_1)
 	for (int i = 0; i < 2; ++i)
 		mMirrorModels[i]->getModelData()->onFlag1OnAllShapes();
 
+#if defined(VERSION_GMSJ01)
 	mBodyAnmSound = new MAnmSound(SMSGetMSound());
+#else
+	mBodyAnmSound = new MAnmSoundMario(SMSGetMSound());
+#endif
 	mBodyAnmSound->initAnmSound(nullptr, 1, 0.0f);
+#if defined(VERSION_GMSJ01)
 	mTongueAnmSound = new MAnmSound(SMSGetMSound());
+#else
+	mTongueAnmSound = new MAnmSoundMario(SMSGetMSound());
+#endif
 	mTongueAnmSound->initAnmSound(nullptr, 1, 0.0f);
 
 	{
@@ -1040,9 +1048,9 @@ void TYoshi::calcAnim()
 	mBodyAnmSound->animeLoop(&mTranslation,
 	                         mActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame(),
 	                         mActor->getFrameCtrl(ANM_TYPE_BCK)->getRate(),
-	                         soundFlags + 0x10000000, 4);
+	                         soundFlags + MSActorSoundFlag_Yoshi, 4);
 	mTongueAnmSound->animeLoop(&unkFC, unk5C.getFrame(), unk5C.getRate(),
-	                           soundFlags + 0x10000000, 4);
+	                           soundFlags + MSActorSoundFlag_Yoshi, 4);
 }
 
 void TYoshi::viewCalc()

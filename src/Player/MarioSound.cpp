@@ -626,20 +626,20 @@ void TMario::animSound()
 		if (mPollutionTypeStandingOn == POLLUTION_TYPE_SINK
 		    && mSinkTimer >= mGraffitoParams.mSinkTime.get()
 		                         * mGraffitoParams.mSinkDmgDepth.get())
-			mSoundFlags |= 0x600;
+			mSoundFlags |= MSActorSoundFlag_SurfaceDirtySinking;
 		else
-			mSoundFlags |= 0x500;
+			mSoundFlags |= MSActorSoundFlag_SurfaceDirty;
 	} else {
 		if (checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER)
 		    || mGroundPlane->isWetGround()) {
-			mSoundFlags |= 0x700;
+			mSoundFlags |= MSActorSoundFlag_SurfaceWet;
 		}
 
 		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
 			if (mFloorPosition.z - mPosition.y > 30.0f)
-				mSoundFlags |= 0x200;
+				mSoundFlags |= MSActorSoundFlag_SurfaceDeepWater;
 			else
-				mSoundFlags |= 0x100;
+				mSoundFlags |= MSActorSoundFlag_SurfaceShallowWater;
 		}
 	}
 
@@ -647,26 +647,26 @@ void TMario::animSound()
 		if (-(mSinkTimer / mGraffitoParams.mSinkTime.get())
 		        * mGraffitoParams.mSinkHeight.get()
 		    > 30.0f)
-			mSoundFlags |= 0x400;
+			mSoundFlags |= MSActorSoundFlag_SurfaceDeepSinking;
 		else
-			mSoundFlags |= 0x300;
+			mSoundFlags |= MSActorSoundFlag_SurfaceShallowSinking;
 	}
 
 	if (isOnWire())
-		mSoundFlags |= 0x15;
+		mSoundFlags |= MSActorSoundFlag_GroundWire;
 
 	// TODO: huh?
 	if (checkFlag(MARIO_FLAG_HAS_FLUDD))
 		mSoundFlags |= 0x0;
 	else
-		mSoundFlags |= 0x1000;
+		mSoundFlags |= MSActorSoundFlag_NoFludd;
 
 	if (mPlayerType == PLAYER_TYPE_SHADOW_MARIO)
-		mSoundFlags |= 0x20000000;
+		mSoundFlags |= MSActorSoundFlag_ShadowMario;
 	else if (mPlayerType == PLAYER_TYPE_MONTE_MAN)
-		mSoundFlags |= 0x60000000;
+		mSoundFlags |= MSActorSoundFlag_MonteMan;
 
-	mSoundFlags += mHealth * 0x1000000;
+	mSoundFlags += mHealth * (1 << MSActorSoundFlag_HealthShift);
 
 	if (!onYoshi()) {
 		mAnmSound->animeLoop(&mPosition, getCurrentFrame(0),
