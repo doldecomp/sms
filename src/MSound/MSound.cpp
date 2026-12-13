@@ -627,7 +627,8 @@ void MSound::pauseOn(bool param_1)
 			                                             nullptr, 0);
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+		if (cat != MSoundCategory_System
+		    && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 			getMSound()->setSeCategoryVolume(cat, 0);
 
 	if (param_1)
@@ -647,7 +648,8 @@ void MSound::pauseOff(u8 param_1)
 
 	case 2:
 		for (u8 cat = 0; cat < 16; ++cat) {
-			if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+			if (cat != MSoundCategory_System
+			    && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 				if (JAIBasic::getInterface() != nullptr) {
 					JAIBasic::getInterface()->setSeCategoryVolume(
 					    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f,
@@ -798,7 +800,8 @@ void MSound::fadeOutAllSound(u32 fadeout)
 	mSeGateMask &= MSSeGate_Continuous;
 
 	for (u8 cat = 0; cat < JAIGlobalParameter::getParamSeCategoryMax(); ++cat) {
-		if (mData->mSeTable.mSoundMax[cat] != 0 && cat != 4) {
+		if (mData->mSeTable.mSoundMax[cat] != 0
+		    && cat != MSoundCategory_System) {
 			setCategoryAllVolume(cat, 0.0f, fadeout, 2);
 		}
 	}
@@ -879,34 +882,35 @@ void MSound::playTimer(u32 time)
 	}
 }
 
-u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
+u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 {
-	if (((param_3 & 0x1) ? true : false) == 1)
+	if (((voice_status & MSVoiceStatus_Yoshi) ? true : false) == 1)
 		return 0;
 
-	bool iVar6 = param_3 & 0x2 ? true : false;
-	u32 iVar3  = param_3 & 0x2 ? true : false;
+	bool voiceIndex = voice_status & 0x02 ? true : false;
+	u32 playerIndex = voice_status & 0x02 ? true : false;
 
 	bool r3 = 1;
 
-	if (param_3 == 6) {
+	if (voice_status == MSVoiceStatus_MonteMan) {
 		switch (param_1) {
 		case MSD_SE_MV21_JUMP_SMALL_01:
 		case MSD_SE_MV22_JUMP_MID_01:
 		case MSD_SE_MV23_JUMP_LARGE_01:
 		case MSD_SE_MV24_JUMP_SPECIAL_01:
 		case MSD_SE_MV25A_JUMP_HUGE_01:
-			JAIActor local_38(unkAC[iVar3].mPosition, unkAC[iVar3].mPosition,
-			                  unkAC[iVar3].mPosition, 0);
+			JAIActor local_38(unkAC[playerIndex].mPosition,
+			                  unkAC[playerIndex].mPosition,
+			                  unkAC[playerIndex].mPosition, 0);
 			MSoundSESystem::MSoundSE::startSoundActorInner(
-			    MSD_SE_NPC_VA_MTMAN_JUMP1, unk8C + iVar6, &local_38, 1, 4);
+			    MSD_SE_NPC_VA_MTMAN_JUMP1, unk8C + voiceIndex, &local_38, 1, 4);
 			return MSD_SE_NPC_VA_MTMAN_JUMP1;
 		}
 
 		return -1;
 	}
 
-	if (unk8C[iVar6] != nullptr) {
+	if (unk8C[voiceIndex] != nullptr) {
 		switch (param_1) {
 		case MSD_SE_MV27_SPRISE_01:
 		case MSD_SE_MV20_JMP_PT_REACT_01:
@@ -930,9 +934,11 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 	switch (param_1) {
 	case 0xffff0003:
 #if defined(VERSION_GMSJ01)
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.5f)
 #else
-		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01 && param_3 != 2
+		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01
+		    && voice_status != MSVoiceStatus_KageMario
 		    && JALCalc::getRandom_0_1() < 0.5f)
 #endif
 			param_1 = MSD_SE_MA_VO_JUMP_MID_3;
@@ -952,17 +958,20 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 		break;
 
 	case MSD_SE_MV01_DAMAGE_BIG_01:
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.25f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.25f)
 			param_1 = MSD_SE_MA_VO_DAMAGE_BIG;
 		break;
 
 	case MSD_SE_MV02_DAMAGE_MID_01:
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.25f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.25f)
 			param_1 = MSD_SE_MA_VO_DAMAGE_SMALL;
 		break;
 
 	case MSD_SE_MV03_DAMAGE_LITLE_01:
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.25f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.25f)
 			param_1 = MSD_SE_MA_VO_DAMAGE_SMALL;
 		break;
 
@@ -972,7 +981,8 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 		break;
 
 	case MSD_SE_MV08A_DOWN_01:
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.15f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.15f)
 			param_1 = MSD_SE_MA_VO_DEAD;
 		break;
 
@@ -1010,7 +1020,8 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			param_1 = MSD_SE_MV41_JUMP_T_01;
 			break;
 		}
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.3f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.3f)
 			param_1 = MSD_SE_MA_VO_JUMP_SMALL_0;
 		break;
 
@@ -1020,9 +1031,11 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			break;
 		}
 #if defined(VERSION_GMSJ01)
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.7f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.7f)
 #else
-		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01 && param_3 != 2
+		if (mLastMarioVoice != MSD_SE_MV13_ACTION_SMALL_01
+		    && voice_status != MSVoiceStatus_KageMario
 		    && JALCalc::getRandom_0_1() < 0.7f)
 #endif
 			param_1 = MSD_SE_MA_VO_JUMP_MID_0;
@@ -1033,7 +1046,8 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			param_1 = MSD_SE_MV41_JUMP_T_01;
 			break;
 		}
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.5f)
 			param_1 = MSD_SE_MA_VO_JUMP_BIG_0;
 		break;
 
@@ -1042,7 +1056,8 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			param_1 = MSD_SE_MV41_JUMP_T_01;
 			break;
 		}
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.5f)
 			param_1 = MSD_SE_MA_VO_JUMP_SPECIAL_0;
 		break;
 
@@ -1056,9 +1071,11 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 			param_1 = MSD_SE_MV33_T_01;
 			break;
 		}
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.5f)
 			param_1 = MSD_SE_MA_VO_LAND_HI_0;
-		if (param_3 != 2 && JALCalc::getRandom_0_1() < 0.5f)
+		if (voice_status != MSVoiceStatus_KageMario
+		    && JALCalc::getRandom_0_1() < 0.5f)
 			param_1 = MSD_SE_MA_VO_LAND_LOW_0;
 		break;
 
@@ -1075,75 +1092,76 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 param_3)
 		break;
 	}
 
-	JAIActor local_48(unkAC[iVar3].mPosition, unkAC[iVar3].mPosition,
-	                  unkAC[iVar3].mPosition, 0);
-	MSoundSESystem::MSoundSE::startSoundActorInner(param_1, unk8C + iVar6,
+	JAIActor local_48(unkAC[playerIndex].mPosition,
+	                  unkAC[playerIndex].mPosition,
+	                  unkAC[playerIndex].mPosition, 0);
+	MSoundSESystem::MSoundSE::startSoundActorInner(param_1, unk8C + voiceIndex,
 	                                               &local_48, 1, 4);
 #if !defined(VERSION_GMSJ01)
 	mLastMarioVoice = param_1;
 #endif
-	if (unk8C[iVar6] != nullptr) {
-		if (param_3 == 2) {
-			unk8C[iVar6]->setPortData(11, 1);
-			unk8C[iVar6]->setPitch(1.2f, 0, 0);
-			unk8C[iVar6]->setVolume(0.9f, 0, 0);
+	if (unk8C[voiceIndex] != nullptr) {
+		if (voice_status == MSVoiceStatus_KageMario) {
+			unk8C[voiceIndex]->setPortData(11, 1);
+			unk8C[voiceIndex]->setPitch(1.2f, 0, 0);
+			unk8C[voiceIndex]->setVolume(0.9f, 0, 0);
 		} else {
-			unk8C[iVar6]->setPortData(11, 0);
+			unk8C[voiceIndex]->setPortData(11, 0);
 		}
 	}
 
-	u8 iVar62 = param_3 & 0x2 ? 1 : 0;
-	if (unk8C[iVar62] != nullptr)
-		return unk8C[iVar62]->getID();
+	u8 activeVoiceIndex = voice_status & 0x02 ? 1 : 0;
+	if (unk8C[activeVoiceIndex] != nullptr)
+		return unk8C[activeVoiceIndex]->getID();
 
 	return -1;
 }
 
-u32 MSound::getMarioVoiceID(u8 param_1)
+u32 MSound::getMarioVoiceID(u8 voice_status)
 {
-	u8 iVar1 = param_1 & 2 ? 1 : 0;
-	if (unk8C[iVar1])
-		return unk8C[iVar1]->getID();
+	u8 voiceIndex = voice_status & 0x02 ? 1 : 0;
+	if (unk8C[voiceIndex])
+		return unk8C[voiceIndex]->getID();
 
 	return -1;
 }
 
-void MSound::stopMarioVoice(u32 id, u8 param_2)
+void MSound::stopMarioVoice(u32 id, u8 voice_status)
 {
-	u8 iVar1 = param_2 & 2 ? 1 : 0;
-	if (unk8C[iVar1] != nullptr) {
+	u8 voiceIndex = voice_status & 0x02 ? 1 : 0;
+	if (unk8C[voiceIndex] != nullptr) {
 		if (id != 0xffffffff) {
-			if (id == unk8C[iVar1]->getID())
-				unk8C[iVar1]->stop(1);
+			if (id == unk8C[voiceIndex]->getID())
+				unk8C[voiceIndex]->stop(1);
 		} else {
-			unk8C[iVar1]->stop(1);
+			unk8C[voiceIndex]->stop(1);
 		}
 	}
 }
 
-void* MSound::checkMarioVoicePlaying(u8 param_1)
+void* MSound::checkMarioVoicePlaying(u8 voice_status)
 {
-	u8 iVar1 = param_1 & 2 ? 1 : 0;
-	return unk8C[iVar1];
+	u8 voiceIndex = voice_status & 0x02 ? 1 : 0;
+	return unk8C[voiceIndex];
 }
 
-u32 MSound::getWallSound(u32 param_1, f32 velocity)
+u32 MSound::getWallSound(u32 sound_material, f32 velocity)
 {
 	if (velocity < 15.0f) {
-		if (param_1 == 0x1C)
+		if (sound_material == MSoundGroundCode_WallCol)
 			return MSD_SE_MA_WALL_COL_VERYSOFT;
 		else
 			return MSD_SE_MA_WALL_COL_CMN_VS;
 	}
 
 	if (velocity < 30.0f) {
-		if (param_1 == 0x1C)
+		if (sound_material == MSoundGroundCode_WallCol)
 			return MSD_SE_MA_WALL_COL_SOFT;
 		else
 			return MSD_SE_MA_WALL_COL_CMN_S;
 	}
 
-	if (param_1 == 0x1C)
+	if (sound_material == MSoundGroundCode_WallCol)
 		return MSD_SE_MA_WALL_COL_HARD;
 	else
 		return MSD_SE_MA_WALL_COL_CMN_H;

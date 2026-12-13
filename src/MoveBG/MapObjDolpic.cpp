@@ -435,7 +435,7 @@ void TDemoCannon::startDemo()
 
 #if defined(VERSION_GMSJ01)
 	SMSGetMSound()->startMarioVoice(MSD_SE_MV25A_JUMP_HUGE_01, SMS_GetMarioHP(),
-	                                0);
+	                                MSVoiceStatus_Mario);
 #endif
 
 	mMActor->setBck("democannon_dpt");
@@ -490,10 +490,11 @@ void TDemoCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 		frameCtrl = unk13C->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 		if (frameCtrl->checkPass(204.0f)) {
 			SMSGetMSound()->startMarioVoice(MSD_SE_MV25A_JUMP_HUGE_01,
-			                                SMS_GetMarioHP(), 0);
+			                                SMS_GetMarioHP(),
+			                                MSVoiceStatus_Mario);
 
-			JAISound* voice
-			    = (JAISound*)SMSGetMSound()->checkMarioVoicePlaying(0);
+			JAISound* voice = (JAISound*)SMSGetMSound()->checkMarioVoicePlaying(
+			    MSVoiceStatus_Mario);
 			if (voice)
 				voice->setVolume(0.0f, 60, 0);
 		}

@@ -614,24 +614,6 @@ bool MSoundSE::checkSoundArea(u32 param_1, const Vec& param_2)
 	return result;
 }
 
-// TODO: find a home for this
-static u32 get_thing(u32 param_1)
-{
-	u32 uVar1 = param_1 >> 30;
-	u32 uVar2 = param_1 >> 12 & 0xF;
-
-	if (uVar1 == 0)
-		return uVar2;
-
-	if (uVar1 == 2)
-		return 0x10;
-
-	if (uVar1 == 3)
-		return 0x11;
-
-	return 0xffffffff;
-}
-
 JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
                                          JAIActor* actor, u32 fade,
                                          u8 camera_idx)
@@ -641,14 +623,16 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 		switch (MSGMSound->unkCD) {
 		case 7:
 			if (!checkSoundArea(MSGMSound->unkCD, *actor->mTranslation)) {
-				if (get_thing(id) != 1 && get_thing(id) != 0)
+				if (MSGMSound->getSoundCategory(id) != MSoundCategory_Mario
+				    && MSGMSound->getSoundCategory(id) != MSoundCategory_Fludd)
 					return nullptr;
 			}
 			break;
 
 		case 8:
 			if (!checkSoundArea(MSGMSound->unkCD, *actor->mTranslation)) {
-				if (get_thing(id) != 1 && get_thing(id) != 0)
+				if (MSGMSound->getSoundCategory(id) != MSoundCategory_Mario
+				    && MSGMSound->getSoundCategory(id) != MSoundCategory_Fludd)
 					return nullptr;
 			}
 
@@ -670,8 +654,10 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 		}
 
 		if (uVar2 & JAISeSwBit_GroundVariant) {
-			u32 uVar3 = actor->mGroundNumber & 0x10000000;
-			if (uVar3) {
+			u32 yoshi = actor->mGroundNumber
+			            & (MSVoiceStatus_Yoshi
+			               << MSGroundNumberFlag_VoiceStatusShift);
+			if (yoshi) {
 				switch (id) {
 				case MSD_SE_MA_WALK_STONE_L_HEEL:
 					startSoundActorInner(MSD_SE_YO_WALK_L, nullptr, actor, fade,
@@ -693,7 +679,7 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 			if (id == 0xffffffff)
 				return nullptr;
 
-			if (uVar3) {
+			if (yoshi) {
 				switch (id) {
 				case MSD_SE_MA_WALK_STONE_L_HEEL:
 				case MSD_SE_MA_WALK_STONE_R_HEEL:
@@ -736,7 +722,7 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 {
 	u32 ground = actor->mGroundNumber;
-	if (ground & 0xf00)
+	if (ground & MSGroundNumberFlag_SurfaceCodeMask)
 		return id;
 
 	switch (id) {
@@ -744,7 +730,7 @@ u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 	case MSD_SE_MA_WALK_STONE_L_TIP:
 	case MSD_SE_MA_WALK_STONE_R_HEEL:
 	case MSD_SE_MA_WALK_STONE_R_TIP:
-		id += ground << 3 & 0x7f8;
+		id += (ground & MSGroundNumberFlag_GroundCodeMask) << 3;
 		break;
 	}
 
@@ -753,39 +739,39 @@ u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 
 u32 MSoundSE::getNewIDBySurfaceCode(u32 id, JAIActor* actor)
 {
-	u32 uVar1 = actor->mGroundNumber & 0xf00;
-	if (!uVar1)
+	u32 surfaceCode = actor->mGroundNumber & MSGroundNumberFlag_SurfaceCodeMask;
+	if (surfaceCode == MSoundSurfaceCode_None)
 		return id;
 
 	switch (id) {
 	case MSD_SE_MA_WALK_STONE_L_HEEL:
-		switch (uVar1) {
-		case 0x100:
-		case 0x700:
+		switch (surfaceCode) {
+		case MSoundSurfaceCode_ShallowWater:
+		case MSoundSurfaceCode_Wet:
 			return MSD_SE_MA_WALK_WATER_S_L;
-		case 0x200:
+		case MSoundSurfaceCode_DeepWater:
 			return MSD_SE_MA_WALK_WATER_D_L;
-		case 0x300:
-		case 0x500:
+		case MSoundSurfaceCode_ShallowSinking:
+		case MSoundSurfaceCode_Dirty:
 			return MSD_SE_MA_WALK_MUD_S_L;
-		case 0x400:
-		case 0x600:
+		case MSoundSurfaceCode_DeepSinking:
+		case MSoundSurfaceCode_DirtySinking:
 			return MSD_SE_MA_WALK_MUD_D_L;
 		}
 		break;
 
 	case MSD_SE_MA_WALK_STONE_R_HEEL:
-		switch (uVar1) {
-		case 0x100:
-		case 0x700:
+		switch (surfaceCode) {
+		case MSoundSurfaceCode_ShallowWater:
+		case MSoundSurfaceCode_Wet:
 			return MSD_SE_MA_WALK_WATER_S_R;
-		case 0x200:
+		case MSoundSurfaceCode_DeepWater:
 			return MSD_SE_MA_WALK_WATER_D_R;
-		case 0x300:
-		case 0x500:
+		case MSoundSurfaceCode_ShallowSinking:
+		case MSoundSurfaceCode_Dirty:
 			return MSD_SE_MA_WALK_MUD_S_R;
-		case 0x400:
-		case 0x600:
+		case MSoundSurfaceCode_DeepSinking:
+		case MSoundSurfaceCode_DirtySinking:
 			return MSD_SE_MA_WALK_MUD_D_R;
 		}
 		break;

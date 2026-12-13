@@ -93,7 +93,7 @@ void TMario::soundMovement()
 						                                &mYoshi->mTranslation,
 						                                0, nullptr, 0, 4);
 						SMSGetMSound()->startMarioVoice(MSD_SE_YV_PURU_PURU2, 1,
-						                                1);
+						                                MSVoiceStatus_Yoshi);
 					}
 					mSoundValues.unk20 = 0;
 				}
@@ -212,7 +212,8 @@ void TMario::soundMovement()
 			if (!onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV03_DAMAGE_LITLE_01,
 				                                mHealth, getVoiceStatus());
-			SMSGetMSound()->stopMarioVoice(getVoiceStatus(), 0);
+			SMSGetMSound()->stopMarioVoice(getVoiceStatus(),
+			                               MSVoiceStatus_Mario);
 		}
 
 		BOOL doVoice = mSoundValues.unk00 == MARIO_STATUS_THROWN_DOWN
@@ -626,20 +627,20 @@ void TMario::animSound()
 		if (mPollutionTypeStandingOn == POLLUTION_TYPE_SINK
 		    && mSinkTimer >= mGraffitoParams.mSinkTime.get()
 		                         * mGraffitoParams.mSinkDmgDepth.get())
-			mSoundFlags |= 0x600;
+			mSoundFlags |= MSoundSurfaceCode_DirtySinking;
 		else
-			mSoundFlags |= 0x500;
+			mSoundFlags |= MSoundSurfaceCode_Dirty;
 	} else {
 		if (checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER)
 		    || mGroundPlane->isWetGround()) {
-			mSoundFlags |= 0x700;
+			mSoundFlags |= MSoundSurfaceCode_Wet;
 		}
 
 		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
 			if (mFloorPosition.z - mPosition.y > 30.0f)
-				mSoundFlags |= 0x200;
+				mSoundFlags |= MSoundSurfaceCode_DeepWater;
 			else
-				mSoundFlags |= 0x100;
+				mSoundFlags |= MSoundSurfaceCode_ShallowWater;
 		}
 	}
 
@@ -647,26 +648,28 @@ void TMario::animSound()
 		if (-(mSinkTimer / mGraffitoParams.mSinkTime.get())
 		        * mGraffitoParams.mSinkHeight.get()
 		    > 30.0f)
-			mSoundFlags |= 0x400;
+			mSoundFlags |= MSoundSurfaceCode_DeepSinking;
 		else
-			mSoundFlags |= 0x300;
+			mSoundFlags |= MSoundSurfaceCode_ShallowSinking;
 	}
 
 	if (isOnWire())
-		mSoundFlags |= 0x15;
+		mSoundFlags |= MSoundGroundCode_Wire;
 
 	// TODO: huh?
 	if (checkFlag(MARIO_FLAG_HAS_FLUDD))
 		mSoundFlags |= 0x0;
 	else
-		mSoundFlags |= 0x1000;
+		mSoundFlags |= MSGroundNumberFlag_NoFludd;
 
 	if (mPlayerType == PLAYER_TYPE_SHADOW_MARIO)
-		mSoundFlags |= 0x20000000;
+		mSoundFlags |= MSVoiceStatus_KageMario
+		               << MSGroundNumberFlag_VoiceStatusShift;
 	else if (mPlayerType == PLAYER_TYPE_MONTE_MAN)
-		mSoundFlags |= 0x60000000;
+		mSoundFlags |= MSVoiceStatus_MonteMan
+		               << MSGroundNumberFlag_VoiceStatusShift;
 
-	mSoundFlags += mHealth * 0x1000000;
+	mSoundFlags += mHealth * (1 << MSGroundNumberFlag_HealthShift);
 
 	if (!onYoshi()) {
 		mAnmSound->animeLoop(&mPosition, getCurrentFrame(0),
@@ -686,16 +689,16 @@ void TMario::soundTorocco()
 u8 TMario::getVoiceStatus()
 {
 	if (onYoshi())
-		return 1;
+		return MSVoiceStatus_Yoshi;
 
 	switch (mPlayerType) {
 	case PLAYER_TYPE_SHADOW_MARIO:
-		return 2;
+		return MSVoiceStatus_KageMario;
 	case PLAYER_TYPE_MONTE_MAN:
-		return 6;
+		return MSVoiceStatus_MonteMan;
 	}
 
-	return 0;
+	return MSVoiceStatus_Mario;
 }
 
 u32 TMario::startVoice(u32 param_1)
@@ -708,7 +711,7 @@ u32 TMario::startVoice(u32 param_1)
 
 u32 TMario::startVoiceIfNoVoice(u32 param_1)
 {
-	if (SMSGetMSound()->getMarioVoiceID(0) == -1)
+	if (SMSGetMSound()->getMarioVoiceID(MSVoiceStatus_Mario) == -1)
 		return startVoice(param_1);
 
 	return 0;
@@ -716,7 +719,7 @@ u32 TMario::startVoiceIfNoVoice(u32 param_1)
 
 void TMario::stopVoice()
 {
-	SMSGetMSound()->stopMarioVoice(getVoiceStatus(), 0);
+	SMSGetMSound()->stopMarioVoice(getVoiceStatus(), MSVoiceStatus_Mario);
 }
 
 void TMario::startSoundActor(u32 param_1)

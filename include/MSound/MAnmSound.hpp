@@ -16,12 +16,13 @@ class MAnmSound : public JAIAnimeSound {
 public:
 	MAnmSound(MSound* sound);
 
-	virtual void startAnimSound(void* interface, u32 id,
+	virtual void startAnimSound(void* interface, u32 sound_id,
 	                            JAISoundHandle* out_handle, JAIActor* actor,
 	                            u8 camera_idx);
 
-	void animeLoop(Vec* position, f32 frame, f32 speed, u32 ground_no, u8);
-	void initAnmSound(void* interface, u32 param_2, f32 frame);
+	void animeLoop(Vec* position, f32 frame, f32 speed, u32 ground_no,
+	               u8 camera_idx);
+	void initAnmSound(void* anim_data, u32 playback_direction, f32 frame);
 	void setSpeedModifySound(JAISound* sound,
 	                         JAIAnimeFrameSoundData* frame_data, f32 speed);
 };
@@ -34,7 +35,7 @@ public:
 	{
 	}
 
-	virtual void startAnimSound(void* interface, u32 id,
+	virtual void startAnimSound(void* interface, u32 sound_id,
 	                            JAISoundHandle* out_handle, JAIActor* actor,
 	                            u8 camera_idx);
 };
@@ -44,7 +45,7 @@ class MAnmSoundNPC : public MAnmSound {
 public:
 	MAnmSoundNPC(MSound* sound)
 	    : MAnmSound(sound)
-	    , unk98(JAIConst::random.get_uint8(255))
+	    , mLoopOffset(JAIConst::random.get_uint8(255))
 	{
 	}
 
@@ -53,7 +54,7 @@ public:
 	                            u8 camera_idx);
 
 private:
-	/* 0x98 */ u8 unk98;
+	/* 0x98 */ u8 mLoopOffset;
 };
 
 #endif // MANMSOUND_HPP

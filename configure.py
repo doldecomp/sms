@@ -1044,7 +1044,7 @@ config.libs = [
         "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
-            PCHObject(NonMatching, "MSound/MAnmSound.cpp"),
+            PCHObject(Matching, "MSound/MAnmSound.cpp"),
             PCHObject(NonMatching, "MSound/MSound.cpp"),
             PCHObject(NonMatching, "MSound/MSoundBGM.cpp"),
             Object(Matching, "MSound/MSoundDebug.cpp"),
