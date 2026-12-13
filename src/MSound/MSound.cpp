@@ -1148,20 +1148,20 @@ void* MSound::checkMarioVoicePlaying(u8 voice_status)
 u32 MSound::getWallSound(u32 sound_material, f32 velocity)
 {
 	if (velocity < 15.0f) {
-		if (sound_material == MSoundGroundCode_DeepWallHit)
+		if (sound_material == MSoundGroundCode_WallCol)
 			return MSD_SE_MA_WALL_COL_VERYSOFT;
 		else
 			return MSD_SE_MA_WALL_COL_CMN_VS;
 	}
 
 	if (velocity < 30.0f) {
-		if (sound_material == MSoundGroundCode_DeepWallHit)
+		if (sound_material == MSoundGroundCode_WallCol)
 			return MSD_SE_MA_WALL_COL_SOFT;
 		else
 			return MSD_SE_MA_WALL_COL_CMN_S;
 	}
 
-	if (sound_material == MSoundGroundCode_DeepWallHit)
+	if (sound_material == MSoundGroundCode_WallCol)
 		return MSD_SE_MA_WALL_COL_HARD;
 	else
 		return MSD_SE_MA_WALL_COL_CMN_H;

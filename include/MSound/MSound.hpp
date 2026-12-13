@@ -53,41 +53,41 @@ enum MSSeSwBit {
 	MSSeSwBit_RandomID                   = 0x80000000,
 };
 
-// Based on values here:
+// Based on values names in mSound.asn and
 // https://smswiki.shoutwiki.com/wiki/Docs/Collision#Collision_Sound
 enum MSoundGroundCode {
-	MSoundGroundCode_Stone       = 0x00,
-	MSoundGroundCode_StnSnd      = 0x01,
-	MSoundGroundCode_Marble      = 0x02,
-	MSoundGroundCode_SoilSld     = 0x03,
-	MSoundGroundCode_Soil        = 0x04,
-	MSoundGroundCode_Sand        = 0x05,
-	MSoundGroundCode_Gravel      = 0x06,
-	MSoundGroundCode_WoodBoard   = 0x07,
-	MSoundGroundCode_ThinWood    = 0x08,
-	MSoundGroundCode_Wood        = 0x09,
-	MSoundGroundCode_WoodMesh    = 0x0A,
-	MSoundGroundCode_MetalNet    = 0x0B,
-	MSoundGroundCode_HollowMetal = 0x0C,
-	MSoundGroundCode_FlatMetal   = 0x0D,
-	MSoundGroundCode_Branch      = 0x0E,
-	MSoundGroundCode_TallGrass   = 0x0F,
-	MSoundGroundCode_Lawn        = 0x10,
-	MSoundGroundCode_Straw       = 0x11,
-	MSoundGroundCode_RoofTile    = 0x12,
-	MSoundGroundCode_ZincRoof    = 0x13,
-	MSoundGroundCode_RoofHood    = 0x14,
-	MSoundGroundCode_Wire        = 0x15,
-	MSoundGroundCode_Table       = 0x16,
-	MSoundGroundCode_Bed         = 0x17,
-	MSoundGroundCode_Carpet      = 0x18,
-	MSoundGroundCode_Chair       = 0x19,
-	MSoundGroundCode_UNK1A       = 0x1A,
-	MSoundGroundCode_Glass       = 0x1B,
-	MSoundGroundCode_DeepWallHit = 0x1C,
-	MSoundGroundCode_StallJump   = 0x1D,
-	MSoundGroundCode_Mushroom    = 0x1E,
-	MSoundGroundCode_Carpet2     = 0x1F,
+	MSoundGroundCode_Stone     = 0x00, // MSD_SE_MA_WALK_STONE_L_HEEL
+	MSoundGroundCode_StnSnd    = 0x01, // MSD_SE_MA_WALK_STN_SND_LH
+	MSoundGroundCode_Marble    = 0x02, // MSD_SE_MA_WALK_MARBLE_L_H
+	MSoundGroundCode_SoilSld   = 0x03, // MSD_SE_MA_WALK_SOIL_SLD_LH1
+	MSoundGroundCode_Soil      = 0x04, // MSD_SE_MA_WALK_SOIL_LH
+	MSoundGroundCode_Sand      = 0x05, // MSD_SE_MA_WALK_SAND_L
+	MSoundGroundCode_Gravel    = 0x06, // MSD_SE_MA_WALK_GRAVEL_L
+	MSoundGroundCode_WoodBoard = 0x07, // MSD_SE_MA_WALK_WOODBOARD_LH
+	MSoundGroundCode_WoodThn   = 0x08, // MSD_SE_MA_WALK_WOOD_THN_LH1
+	MSoundGroundCode_Wood      = 0x09, // MSD_SE_MA_WALK_WOOD_LH
+	MSoundGroundCode_WoodSq    = 0x0A, // MSD_SE_MA_WALK_WOOD_SQ_LH1
+	MSoundGroundCode_MetalNet  = 0x0B, // MSD_SE_MA_WALK_METALNET_LH1
+	MSoundGroundCode_MetalVc   = 0x0C, // MSD_SE_MA_WALK_METAL_VC_LH1
+	MSoundGroundCode_MetalSl   = 0x0D, // MSD_SE_MA_WALK_METAL_SL_LH1
+	MSoundGroundCode_Branch    = 0x0E, // MSD_SE_MA_WALK_BRANCH_L1
+	MSoundGroundCode_TallGrass = 0x0F, // MSD_SE_MA_WALK_TALLGRASS_L
+	MSoundGroundCode_Lawn      = 0x10, // MSD_SE_MA_WALK_LAWN_L
+	MSoundGroundCode_Straw     = 0x11, // MSD_SE_MA_WALK_STRAW_LH1
+	MSoundGroundCode_RoofTile  = 0x12, // MSD_SE_MA_WALK_ROOFTILE_LH
+	MSoundGroundCode_RoofTotan = 0x13, // MSD_SE_MA_WALK_ROOFTOTAN_LH
+	MSoundGroundCode_RoofHood  = 0x14, // MSD_SE_MA_WALK_ROOF_HOOD_L1
+	MSoundGroundCode_Wire      = 0x15, // MSD_SE_MA_WALK_WIRE_L1
+	MSoundGroundCode_Table     = 0x16, // MSD_SE_MA_WALK_TABLE_LH
+	MSoundGroundCode_Bed       = 0x17, // MSD_SE_MA_WALK_BED_LH
+	MSoundGroundCode_Carpet    = 0x18, // MSD_SE_MA_WALK_CARPET_LH1
+	MSoundGroundCode_Chair     = 0x19, // MSD_SE_MA_WALK_CHAIR_LH1
+	MSoundGroundCode_UNK1A     = 0x1A, // (dummy) in all eight footstep slots
+	MSoundGroundCode_Glass     = 0x1B, // MSD_SE_MA_WALK_GLASS_LH
+	MSoundGroundCode_WallCol   = 0x1C, // MSD_SE_MA_WALL_COL_SOFT (wall impact)
+	MSoundGroundCode_StallJump = 0x1D, // MSD_SE_MA_STALL_JUMP (force jump)
+	MSoundGroundCode_Kinoko    = 0x1E, // MSD_SE_MA_WALK_KINOKO_L
+	MSoundGroundCode_Carpet2   = 0x1F, // MSD_SE_MA_WALK_CARPET2_LH1
 };
 
 enum MSoundSurfaceCode {
@@ -307,7 +307,7 @@ public:
 			id = MSD_SE_MA_STALL_JUMP;
 			break;
 
-		case MSoundGroundCode_Mushroom:
+		case MSoundGroundCode_Kinoko:
 		default:
 			if (param_4 < 0x1770)
 				id = MSD_SE_MA_ROPE_JUMP_A;
