@@ -786,7 +786,6 @@ void TModelWaterManager::calcDrawVtx(MtxPtr viewMtx)
 				f32 size  = 1.414f * (0.5f * mParticleSizeSOA[i]);
 				f32 lenSq = viewVel.x * viewVel.x + viewVel.y * viewVel.y;
 
-
 				if (lenSq > 1.0f) {
 					f32 len    = MsSqrtf(lenSq);
 					f32 scale  = (1.0f / len) * size;

@@ -1668,10 +1668,10 @@ int TFireWanwan::bindBody(JGeometry::TVec3<f32>* bound_step,
 		JGeometry::TVec3<f32> pointCorrection = boundPointStep - step;
 		currPos += pointCorrection;
 
-		for (int i = 0; i < checkRecord.mResultWallsNum; ++i)
-			*normal_sum += checkRecord.mResultWalls[i]->getNormal();
+		for (int i = 0; i < checkRecord.getResultWallsNum(); ++i)
+			*normal_sum += checkRecord.getResultWall(i)->getNormal();
 
-		collisionNum += checkRecord.mResultWallsNum;
+		collisionNum += checkRecord.getResultWallsNum();
 	}
 	JGeometry::TVec3<f32> totalCorrection = currPos - mPosition;
 
@@ -1767,20 +1767,20 @@ bool TFireWanwan::checkWalls(JGeometry::TVec3<f32>* point,
 		return false;
 
 	if (!isFlying()) {
-		point->x = local_58.mCenter.x;
-		point->z = local_58.mCenter.z;
+		point->x = local_58.getCenter().x;
+		point->z = local_58.getCenter().z;
 		return true;
 	}
 
 	bool bVar1 = false;
-	for (int i = 0, e = local_58.mResultWallsNum; i < e; ++i)
-		bVar1 |= behaveHitWallOnFlying(local_58.mResultWalls[i]);
+	for (int i = 0, e = local_58.getResultWallsNum(); i < e; ++i)
+		bVar1 |= behaveHitWallOnFlying(local_58.getResultWall(i));
 
 	if (bVar1) {
 		checkWalls(point, out_record, radius);
 	} else {
-		point->x = local_58.mCenter.x;
-		point->z = local_58.mCenter.z;
+		point->x = local_58.getCenter().x;
+		point->z = local_58.getCenter().z;
 	}
 
 	return true;

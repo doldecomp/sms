@@ -914,10 +914,10 @@ const TBGCheckData* TKumokun::checkWallPlane(JGeometry::TVec3<f32>* param_1,
 	                          param_3, 1, 0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record))
-		wall = record.mResultWalls[0];
+		wall = record.getResultWall(0);
 
-	param_1->x = record.mCenter.x;
-	param_1->z = record.mCenter.z;
+	param_1->x = record.getCenter().x;
+	param_1->z = record.getCenter().z;
 
 	return wall;
 }

@@ -663,8 +663,8 @@ BOOL TShine::receiveMessage(THitActor* sender, u32 message)
 	mRotation.y = 180.0f * (f32)SMS_GetMarioAngleY() / 32768.0f;
 
 	MsMtxSetXYZRPH(getModel()->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mYOffset, mPosition.z, mRotation.x,
-	               mRotation.y, mRotation.z);
+	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mRotation.x, mRotation.y, mRotation.z);
 
 	if (SMS_IsMarioOnYoshi()) {
 		if (mIsEmpty)

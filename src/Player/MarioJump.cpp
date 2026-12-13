@@ -160,8 +160,8 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 		break;
 
 	case 1: {
-		if (mGroundPlane->mActor != nullptr)
-			((THitActor*)mGroundPlane->mActor)
+		if (mGroundPlane->getActor() != nullptr)
+			((THitActor*)mGroundPlane->getActor())
 			    ->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 
 		bool didTrample = false;
@@ -225,8 +225,9 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 		}
 		if (mWallPlane != nullptr) {
 			if (mWallPlane->isFence()) {
-				const JGeometry::TVec3<f32>& normal = mWallPlane->getNormal();
-				mFaceAngle.y    = matan(normal.z, normal.x) + 0x8000;
+				mFaceAngle.y = matan(mWallPlane->getNormal().z,
+				                     mWallPlane->getNormal().x)
+				               + 0x8000;
 				mModelFaceAngle = mFaceAngle.y;
 				if (mStatus == MARIO_STATUS_U_TURN_JUMP)
 					mModelFaceAngle -= 0x8000;
@@ -243,7 +244,7 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 					rumbleStart(0x15, mMotorParams.mMotorWall.get());
 					gpCameraShake->startShake(CAM_SHAKE_MODE_UNK1, 1.0f);
 					u32 sfx = SMSGetMSound()->getWallSound(
-					    mWallPlane->mSoundMaterial, mForwardVel);
+					    mWallPlane->getSoundMaterial(), mForwardVel);
 					SMSGetMSound()->startSoundActor(sfx, &mPosition, 0, nullptr,
 					                                0, 4);
 				}

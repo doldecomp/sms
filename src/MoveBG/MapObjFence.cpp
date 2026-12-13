@@ -134,7 +134,7 @@ void TRevolvingFenceInner::calcCurrentMtx()
 	MtxPtr mtx = getModel()->getAnmMtx(0);
 	MsMtxSetRotY(mtx, mRotation.y);
 	mtx[0][3] = mPosition.x;
-	mtx[1][3] = mPosition.y - mYOffset;
+	mtx[1][3] = mPosition.y - mCollisionHeightOffset;
 	mtx[2][3] = mPosition.z;
 }
 

@@ -132,19 +132,58 @@ class TBGCheckData {
 public:
 	TBGCheckData();
 
-	const JGeometry::TVec3<f32>& getNormal() const { return mNormal; }
-	bool isIllegalData() const
-	{
-		if (mFlags & BG_CHECK_FLAG_ILLEGAL)
-			return true;
-		return false;
-	}
 	f32 getActiveJumpPower() const;
 	BGPlaneType getPlaneType();
 	void setVertex(const JGeometry::TVec3<f32>& point1,
 	               const JGeometry::TVec3<f32>& point2,
 	               const JGeometry::TVec3<f32>& point3);
 	void updateTrans(const JGeometry::TVec3<f32>& translate_by);
+
+	// real
+	const JGeometry::TVec3<f32>& getNormal() const { return mNormal; }
+	// real
+	bool isIllegalData() const
+	{
+		if (mFlags & BG_CHECK_FLAG_ILLEGAL)
+			return true;
+		return false;
+	}
+
+	// fabricated
+	const JGeometry::TVec3<f32>& getPoint1() const { return mPoint1; }
+	const JGeometry::TVec3<f32>& getPoint2() const { return mPoint2; }
+	const JGeometry::TVec3<f32>& getPoint3() const { return mPoint3; }
+
+	f32 getDistance(const JGeometry::TVec3<f32>& point)
+	{
+		return mNormal.x * point.x + mNormal.y * point.y + mNormal.z * point.z
+		       + mPlaneDistance;
+	}
+
+	f32 getMinY() const { return mMinY; }
+	f32 getMaxY() const { return mMaxY; }
+
+	f32 getPlaneDistance() const { return mPlaneDistance; }
+
+	// polymorphic parameter, means different things for each plane type
+	s16 getData() const { return mData; }
+
+	// the actor this collision is attached to, can be null
+	const TLiveActor* getActor() const { return mActor; }
+
+	// fabricated
+	u8 getSoundMaterial() const { return mSoundMaterial; }
+
+	// fabricated
+	bool checkFlag(u32 flag) const { return mFlags & flag ? true : false; }
+
+	bool isLegal() const
+	{
+		if (isIllegalData() == true)
+			return false;
+		return true;
+	}
+
 	bool isWaterSlip() const
 	{
 		if (mBGType == BG_TYPE_HYDROPHOBIC
@@ -155,7 +194,7 @@ public:
 		else
 			return false;
 	}
-	bool isMarioThrough() const // matching
+	bool isMarioThrough() const
 	{
 		if (mBGType == BG_TYPE_ONLY_MARIO_PHASES_THROUGH
 		    || mBGType == BG_TYPE_CAM_NOCLIP_ONLY_MARIO_PHASES_THROUGH
@@ -169,7 +208,7 @@ public:
 			return true;
 		return false;
 	}
-	bool isWaterSurface() const // matching
+	bool isWaterSurface() const
 	{
 		if (mBGType == BG_TYPE_WATER || mBGType == BG_TYPE_DAMAGING_WATER
 		    || mBGType == BG_TYPE_SEA_WATER
@@ -177,16 +216,6 @@ public:
 		    || mBGType == BG_TYPE_INDOOR_POOL || mBGType == BG_TYPE_SHADED_POOL)
 			return true;
 		return false;
-	}
-
-	// fabricated
-	bool checkFlag(u32 flag) const { return mFlags & flag ? true : false; }
-
-	bool isLegal() const
-	{
-		if (isIllegalData() == true)
-			return false;
-		return true;
 	}
 
 	bool isSand() const
@@ -249,6 +278,15 @@ public:
 	bool isMapChange() const
 	{
 		if (mBGType == BG_TYPE_MAP_CHANGE
+		    || mBGType == BG_TYPE_MAP_CHANGE_PHASE_THROUGH)
+			return true;
+		else
+			return false;
+	}
+
+	bool isFruitThrough() const
+	{
+		if (mBGType == BG_TYPE_EVERYTHING_BUT_MAP_OBJECTS_PHASE_THROUGH
 		    || mBGType == BG_TYPE_MAP_CHANGE_PHASE_THROUGH)
 			return true;
 		else
@@ -472,18 +510,6 @@ public:
 		else
 			return false;
 	}
-
-	const JGeometry::TVec3<f32>& getPoint1() const { return mPoint1; }
-	const JGeometry::TVec3<f32>& getPoint2() const { return mPoint2; }
-	const JGeometry::TVec3<f32>& getPoint3() const { return mPoint3; }
-
-	f32 getPlaneDistance() const { return mPlaneDistance; }
-
-	// polymorphic parameter, means different things for each plane type
-	s16 getData() const { return mData; }
-
-	// the actor this collision is attached to, can be null
-	const TLiveActor* getActor() const { return mActor; }
 
 public:
 	/* 0x0 */ u16 mBGType;

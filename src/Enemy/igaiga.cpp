@@ -1012,13 +1012,13 @@ void TGorogoro::walkBehavior(int param_1, f32 param_2)
 			TBGWallCheckRecord record(mPosition.x, mPosition.y + mHeadHeight,
 			                          mPosition.z, getWallRadius(), 4, 0);
 			if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-				for (int i = 0; i < record.mResultWallsNum; ++i) {
+				for (int i = 0; i < record.getResultWallsNum(); ++i) {
 					const TLiveActor* actor
-					    = record.mResultWalls[i]->getActor();
+					    = record.getResultWall(i)->getActor();
 					if (actor
 					    && actor->mActorType == ACTOR_TYPE_BIA_WATERMILL01) {
 						((TBiancoWatermill*)actor)
-						    ->turnByEnemy(this, record.mResultWalls[i]);
+						    ->turnByEnemy(this, record.getResultWall(i));
 					}
 				}
 				TRollEnemy::walkBehavior(param_1, 0.2f * param_2);

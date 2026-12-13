@@ -81,14 +81,14 @@ void TWalker::bind(TLiveActor* param_1)
 	local_30 += lv;
 	unk1C = 0;
 	if (enemy->isAirborne()) {
-		JGeometry::TVec3<f32> local_3c = enemy->mVelocity;
+		JGeometry::TVec3<f32> local_3c = enemy->getVelocity();
 		local_30 += local_3c;
 		local_3c.y -= enemy->getGravityY();
 		if (local_3c.y < TLiveActor::mVelocityMinY)
 			local_3c.y = TLiveActor::mVelocityMinY;
-		enemy->mVelocity = local_3c;
+		enemy->setVelocity(local_3c);
 	}
-	if (unk30 != 0 || JGeometry::TVec3<f32>(enemy->mVelocity).y < 0.0f) {
+	if (unk30 != 0 || enemy->getVelocity().y < 0.0f) {
 		f32 fVar1;
 		const TBGCheckData* local_40;
 
@@ -164,16 +164,16 @@ void TWalker::bind(TLiveActor* param_1)
 		enemy->unk138 = nullptr;
 	} else {
 		const TBGCheckData* pTVar14 = nullptr;
-		for (int i = 0; i < local_70.mResultWallsNum; ++i)
-			if (!unk4.contain(local_70.mResultWalls[i])) {
-				pTVar14 = local_70.mResultWalls[i];
+		for (int i = 0; i < local_70.getResultWallsNum(); ++i)
+			if (!unk4.contain(local_70.getResultWall(i))) {
+				pTVar14 = local_70.getResultWall(i);
 				break;
 			}
 		if (pTVar14 == nullptr) {
 			unk24 += 1;
 		} else {
 			enemy->unk138 = pTVar14;
-			if (!enemy->isAirborne() && pTVar14->mMaxY - f31 <= unk18
+			if (!enemy->isAirborne() && pTVar14->getMaxY() - f31 <= unk18
 			    && pTVar14->isPool()) {
 				unk1C = 1;
 			}
@@ -243,8 +243,8 @@ void TWalker::bind(TLiveActor* param_1)
 		}
 	}
 
-	local_30.x            = local_70.mCenter.x;
-	local_30.z            = local_70.mCenter.z;
+	local_30.x            = local_70.getCenter().x;
+	local_30.z            = local_70.getCenter().z;
 	enemy->mPositionDelta = local_30 - enemy->mPosition;
 }
 

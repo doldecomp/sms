@@ -397,9 +397,9 @@ void TMapObjGeneral::work()
 void TMapObjGeneral::touchWall(JGeometry::TVec3<f32>* param_1,
                                TBGWallCheckRecord* param_2)
 {
-	param_1->x = param_2->mCenter.x;
-	param_1->z = param_2->mCenter.z;
-	calcReflectingVelocity(param_2->mResultWalls[0],
+	param_1->x = param_2->getCenter().x;
+	param_1->z = param_2->getCenter().z;
+	calcReflectingVelocity(param_2->getResultWall(0),
 	                       mMapObjData->mPhysical->mData->unk8, &mVelocity);
 }
 
@@ -415,7 +415,7 @@ void TMapObjGeneral::checkWallCollision(JGeometry::TVec3<f32>* param_1)
 	param_1->y -= mMapObjData->mPhysical->mData->unk1C;
 
 	if (touched) {
-		unk138 = check.mResultWalls[0];
+		unk138 = check.getResultWall(0);
 		touchWall(param_1, &check);
 	} else {
 		unk138 = 0;
@@ -476,9 +476,7 @@ void TMapObjGeneral::checkGroundCollision(JGeometry::TVec3<f32>* param_1)
 void TMapObjGeneral::calcVelocity()
 {
 	if (isAirborne()) {
-		f32 dVar5 = getGravityY();
-		mVelocity.y -= dVar5;
-
+		mVelocity.y -= getGravityY();
 		mVelocity.y = MsClamp<f32>(mVelocity.y, -mBodyRadius, mBodyRadius);
 	}
 
@@ -489,7 +487,7 @@ void TMapObjGeneral::calcVelocity()
 		mVelocity.x = MsClamp<f32>(mVelocity.x, -mBodyRadius, mBodyRadius);
 		mVelocity.z = MsClamp<f32>(mVelocity.z, -mBodyRadius, mBodyRadius);
 
-		if (mGroundPlane->mNormal.y == 1.0f) {
+		if (mGroundPlane->getNormal().y == 1.0f) {
 			if (abs(mVelocity.x) < mMapObjData->mPhysical->mData->unkC)
 				mVelocity.x = 0.0f;
 			if (abs(mVelocity.z) < mMapObjData->mPhysical->mData->unkC)
@@ -570,8 +568,8 @@ void TMapObjGeneral::calcRootMatrix()
 		}
 	} else {
 		MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-		               mPosition.y - mYOffset, mPosition.z, mRotation.x,
-		               mRotation.y, mRotation.z);
+		               mPosition.y - mCollisionHeightOffset, mPosition.z,
+		               mRotation.x, mRotation.y, mRotation.z);
 	}
 	model->setBaseScale(mScaling);
 }

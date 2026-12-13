@@ -430,12 +430,30 @@ BOOL TMario::startHangLanding(u32 status)
 
 void TMario::hangingCommon(int, int) { }
 
-void TMario::findNearestWall(const TBGWallCheckRecord&) { }
+TBGCheckData* TMario::findNearestWall(const TBGWallCheckRecord& record)
+{
+	TBGCheckData* result = nullptr;
+
+	for (int i = 0; i < record.getResultWallsNum(); i++) {
+		TBGCheckData* w = record.getResultWall(i);
+
+		s16 ang = matan(w->getNormal().z, w->getNormal().x)
+		          - (mFaceAngle.y + 0x8000);
+
+		if (ang > -0x2000 && ang < 0x2000) {
+			JGeometry::TVec3<f32> pos = mPosition;
+			if (w->getDistance(pos) < 50.0f)
+				result = record.getResultWall(i);
+		}
+	}
+
+	return result;
+}
 
 BOOL TMario::hanging()
 {
-	BOOL pulledUp = FALSE;
 	s16 yawDiff   = mIntendedYaw - mFaceAngle.y;
+	BOOL pulledUp = FALSE;
 	BOOL onCeil   = mFloorPosition.x - mFloorPosition.y >= 160.0f;
 
 	if (mStatusTimer == 0)
@@ -457,23 +475,11 @@ BOOL TMario::hanging()
 		return changePlayerStatus(MARIO_STATUS_HANG_JUMPING, 0, false);
 	}
 
-	TBGCheckData* foundWall = nullptr;
-
 	TBGWallCheckRecord record(mPosition.x, mPosition.y - 10.0f, mPosition.z,
 	                          30.0f, 4, 0);
 	gpMap->isTouchedWallsAndMoveXZ(&record);
 
-	for (int i = 0; i < record.mResultWallsNum; i++) {
-		TBGCheckData* w = record.mResultWalls[i];
-		s16 ang = matan(w->mNormal.z, w->mNormal.x) - (mFaceAngle.y + 0x8000);
-		if (ang > -0x2000 && ang < 0x2000) {
-			JGeometry::TVec3<f32> pos = mPosition;
-			f32 d = w->mNormal.x * pos.x + w->mNormal.y * pos.y
-			        + w->mNormal.z * pos.z + w->mPlaneDistance;
-			if (d < 50.0f)
-				foundWall = record.mResultWalls[i];
-		}
-	}
+	TBGCheckData* foundWall = findNearestWall(record);
 
 	if (foundWall == nullptr)
 		changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
@@ -488,9 +494,9 @@ BOOL TMario::hanging()
 	TBGWallCheckRecord record2(mPosition.x, 10.0f + mPosition.y, mPosition.z,
 	                           50.0f, 1, 0);
 	gpMap->isTouchedWallsAndMoveXZ(&record2);
-	mPosition = record2.mCenter;
+	mPosition = record2.getCenter();
 
-	if (mStatusTimer >= 0x28 && (mInput & 0x1)) {
+	if (mStatusTimer >= 40 && (mInput & 0x1)) {
 		if (yawDiff >= -0x400 && yawDiff <= 0x400 && onCeil) {
 			setAnimation(ANIM_HGUP, 1.0f);
 			return changePlayerStatus(MARIO_STATUS_ASCEND, 0, false);
@@ -500,52 +506,47 @@ BOOL TMario::hanging()
 			return startHangLanding(MARIO_STATUS_LAND_SAFE_DOWN);
 
 		if (mStatusTimer < mHangingParams.mRapidTime.get()
-		    && record.mResultWallsNum > 0) {
+		    && record.getResultWallsNum() > 0) {
+			f32 intendedMag;
 			f32 moveSp = mHangingParams.mMoveSp.get();
 			JGeometry::TVec3<f32> newPos;
 			if (yawDiff > 0x400 && yawDiff < 0x71c7) {
-				newPos.x = mPosition.x
-				           - moveSp * (mIntendedMag * foundWall->mNormal.z);
+				intendedMag = mIntendedMag;
+				newPos.x    = mPosition.x
+				           - moveSp * (intendedMag * foundWall->getNormal().z);
 				newPos.y = mPosition.y;
 				newPos.z = mPosition.z
-				           + moveSp * (mIntendedMag * foundWall->mNormal.x);
+				           + moveSp * (intendedMag * foundWall->getNormal().x);
 			}
 			if (yawDiff > -0x71c7 && yawDiff < -0x400) {
-				newPos.x = mPosition.x
-				           + moveSp * (mIntendedMag * foundWall->mNormal.z);
+				intendedMag = mIntendedMag;
+				newPos.x    = mPosition.x
+				           + moveSp * (intendedMag * foundWall->getNormal().z);
 				newPos.y = mPosition.y;
 				newPos.z = mPosition.z
-				           - moveSp * (mIntendedMag * foundWall->mNormal.x);
+				           - moveSp * (intendedMag * foundWall->getNormal().x);
 			}
 
-			TBGCheckData* foundWall2 = nullptr;
-			TBGWallCheckRecord record3(newPos.x, newPos.y, newPos.z, 50.0f, 1,
-			                           0);
+			TBGWallCheckRecord record3(newPos.x, 10.0f + newPos.y, newPos.z,
+			                           50.0f, 1, 0);
 			gpMap->isTouchedWallsAndMoveXZ(&record3);
-			newPos = record3.mCenter;
+			newPos = record3.getCenter();
 
 			const TBGCheckData* groundDummy;
+			f32 newZ;
 			f32 groundY = gpMap->checkGround(newPos.x, 50.0f + newPos.y,
-			                                 newPos.z, &groundDummy);
+			                                 newZ = newPos.z, &groundDummy);
 			if (mPosition.y - 100.0f < groundY
 			    && groundY < 50.0f + mPosition.y) {
-				TBGWallCheckRecord record4(
-				    newPos.x - 30.0f * JMASSin(mFaceAngle.y), groundY - 20.0f,
-				    newPos.z - 30.0f * JMASCos(mFaceAngle.y), 30.0f, 4, 0);
-				gpMap->isTouchedWallsAndMoveXZ(&record4);
+				record3.mCenter.set(newPos.x - 30.0f * JMASSin(mFaceAngle.y),
+				                    groundY - 20.0f,
+				                    newZ - 30.0f * JMASCos(mFaceAngle.y));
+				record3.mRadius     = 30.0f;
+				record3.mMaxResults = 4;
+				record3.mFlags      = 0;
+				gpMap->isTouchedWallsAndMoveXZ(&record3);
 
-				for (int j = 0; j < record4.mResultWallsNum; j++) {
-					TBGCheckData* w = record4.mResultWalls[j];
-					s16 ang         = matan(w->mNormal.z, w->mNormal.x)
-					          - (mFaceAngle.y + 0x8000);
-					if (ang > -0x2000 && ang < 0x2000) {
-						JGeometry::TVec3<f32> pos = mPosition;
-						f32 d = w->mNormal.x * pos.x + w->mNormal.y * pos.y
-						        + w->mNormal.z * pos.z + w->mPlaneDistance;
-						if (d < 50.0f)
-							foundWall2 = record4.mResultWalls[j];
-					}
-				}
+				TBGCheckData* foundWall2 = findNearestWall(record3);
 
 				if (foundWall2 != nullptr
 				    && mDeParams.mHangWallMovableAngle.get()
@@ -559,10 +560,10 @@ BOOL TMario::hanging()
 					mFaceAngle.y = matan(foundWall2->getNormal().z,
 					                     foundWall2->getNormal().x)
 					               + 0x8000;
-					mPosition.x
-					    = record4.mCenter.x - 40.0f * foundWall2->getNormal().x;
-					mPosition.z
-					    = record4.mCenter.z - 40.0f * foundWall2->getNormal().z;
+					mPosition.x = record3.getCenter().x
+					              - 40.0f * foundWall2->getNormal().x;
+					mPosition.z = record3.getCenter().z
+					              - 40.0f * foundWall2->getNormal().z;
 					const TBGCheckData* dummy2;
 					mPosition.y
 					    = gpMap->checkGround(mPosition.x, 160.0f + mPosition.y,
@@ -839,14 +840,10 @@ BOOL TMario::wireWaitToSWaitR()
 
 void TMario::changeWireHanging()
 {
-	bool ok = false;
-	if (mHeldObject == nullptr && !onYoshi())
-		ok = true;
-	if (ok) {
+	if (areHandsFree())
 		changePlayerStatus(MARIO_STATUS_WIRE_HANGING, 0, false);
-	} else {
+	else
 		changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
-	}
 }
 
 BOOL TMario::wireWaitToHang()
@@ -855,12 +852,10 @@ BOOL TMario::wireWaitToHang()
 	mFaceAngle.y = mModelFaceAngle + 0x4000;
 	setAnimation(ANIM_ROPE_WHG, 1.0f);
 	if (isLast1AnimeFrame()) {
-		BOOL noHold = FALSE;
-		if (mHeldObject == nullptr && !onYoshi())
-			noHold = TRUE;
-		if (noHold)
+		if (areHandsFree())
 			return changePlayerStatus(MARIO_STATUS_WIRE_HANGING, 0, false);
-		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
+		else
+			return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	}
 	return 0;
 }
@@ -871,12 +866,10 @@ BOOL TMario::wireSWaitToHang()
 	mModelFaceAngle = mFaceAngle.y;
 	setAnimation(ANIM_ROPE_SWHG, 1.0f);
 	if (isLast1AnimeFrame()) {
-		BOOL noHold = FALSE;
-		if (mHeldObject == nullptr && !onYoshi())
-			noHold = TRUE;
-		if (noHold)
+		if (areHandsFree())
 			return changePlayerStatus(MARIO_STATUS_WIRE_HANGING, 0, false);
-		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
+		else
+			return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	}
 	return 0;
 }
@@ -1099,12 +1092,10 @@ BOOL TMario::wireRolling()
 			unkF6          = 0;
 			mWireBounceVel = 0.0f;
 			mWireSag       = 0.0f;
-			BOOL noHold    = FALSE;
-			if (mHeldObject == nullptr && !onYoshi())
-				noHold = TRUE;
-			if (noHold)
+			if (areHandsFree())
 				return changePlayerStatus(MARIO_STATUS_WIRE_HANGING, 0, false);
-			return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
+			else
+				return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 		}
 	}
 
@@ -1349,7 +1340,7 @@ BOOL TMario::fenceMove()
 			changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
 		}
 
-		mFaceAngle.y = matan(wall->mNormal.z, wall->mNormal.x) + 0x8000;
+		mFaceAngle.y = matan(wall->getNormal().z, wall->getNormal().x) + 0x8000;
 	} else {
 		mFaceAngle.y += 0x8000;
 		mModelFaceAngle = mFaceAngle.y;

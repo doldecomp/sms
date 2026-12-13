@@ -11278,8 +11278,8 @@ void TMapObjBase::initActorData()
 	    JDrama::TNameRefGen::search(mMapObjData->mManagerName));
 	mManager->manageActor(this);
 	if (mMapObjData->mHit)
-		mYOffset = mScaling.y * mMapObjData->mHit->unk8;
-	mPosition.y += mYOffset;
+		mCollisionHeightOffset = mScaling.y * mMapObjData->mHit->unk8;
+	mPosition.y += mCollisionHeightOffset;
 	mScaledBodyRadius = mMapObjData->unk30 * mScaling.x;
 	if (checkMapObjFlag(MAP_OBJ_FLAG_NO_CLIPPING))
 		offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);

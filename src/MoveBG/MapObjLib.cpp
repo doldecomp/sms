@@ -432,7 +432,7 @@ void TMapObjBase::makeRootMtxRotZ(MtxPtr ptr)
 	ptr[1][0] = fVar1;
 	ptr[1][1] = fVar2;
 	ptr[1][2] = 0.0f;
-	ptr[1][3] = mPosition.y - mYOffset;
+	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
 
 	ptr[2][0] = 0.0f;
 	ptr[2][1] = 0.0f;
@@ -458,7 +458,7 @@ void TMapObjBase::makeRootMtxRotY(MtxPtr ptr)
 	ptr[1][0] = 0.0f;
 	ptr[1][1] = 1.0f;
 	ptr[1][2] = 0.0f;
-	ptr[1][3] = mPosition.y - mYOffset;
+	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
 
 	ptr[2][0] = -fVar1;
 	ptr[2][1] = 0.0f;
@@ -484,7 +484,7 @@ void TMapObjBase::makeRootMtxRotX(MtxPtr ptr)
 	ptr[1][0] = 0.0f;
 	ptr[1][1] = fVar2;
 	ptr[1][2] = -fVar1;
-	ptr[1][3] = mPosition.y - mYOffset;
+	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
 
 	ptr[2][0] = 0.0f;
 	ptr[2][1] = fVar1;
@@ -502,7 +502,7 @@ void TMapObjBase::updateRootMtxTrans()
 	MtxPtr mtx = getModel()->getAnmMtx(0);
 	// BUG: oops, all coord go into the same matrix cell!
 	mtx[0][3] = mPosition.x;
-	mtx[0][3] = mPosition.y - mYOffset;
+	mtx[0][3] = mPosition.y - mCollisionHeightOffset;
 	mtx[0][3] = mPosition.z;
 }
 
@@ -513,8 +513,8 @@ void TMapObjBase::setRootMtxTrans() { }
 void TMapObjBase::updateObjMtx()
 {
 	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), mPosition.x,
-	               mPosition.y - mYOffset, mPosition.z, mRotation.x,
-	               mRotation.y, mRotation.z);
+	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mRotation.x, mRotation.y, mRotation.z);
 }
 
 void TMapObjBase::concatOnlyRotFromLeft(MtxPtr param_1, MtxPtr param_2,
@@ -585,7 +585,7 @@ void TMapObjBase::makeObjMtxRotByAxis(const JGeometry::TVec3<f32>& param_1,
 	param_3[1][0] *= mScaling.x;
 	param_3[1][1] *= mScaling.y;
 	param_3[1][2] *= mScaling.z;
-	param_3[1][3] = mPosition.y - mYOffset;
+	param_3[1][3] = mPosition.y - mCollisionHeightOffset;
 
 	param_3[2][0] *= mScaling.x;
 	param_3[2][1] *= mScaling.y;
@@ -694,7 +694,7 @@ f32 TMapObjBase::getDistanceXZ(const JGeometry::TVec3<f32>& param_1) const
 f32 TMapObjBase::getDistance(const JGeometry::TVec3<f32>& param_1) const
 {
 	f32 dx = param_1.x - mPosition.x;
-	f32 dy = param_1.y - (mPosition.y - mYOffset);
+	f32 dy = param_1.y - (mPosition.y - mCollisionHeightOffset);
 	f32 dz = param_1.z - mPosition.z;
 	return MsSqrtf(dx * dx + dy * dy + dz * dz);
 }
@@ -735,7 +735,8 @@ BOOL TMapObjBase::waterHitPlane(THitActor* actor)
 	{
 		const JGeometry::TVec3<f32>& v
 		    = gpModelWaterManager->mParticleVelocitySOA[idx];
-		if (v.x * plane->mNormal.x > 0.0f || v.z * plane->mNormal.z > 0.0f)
+		if (v.x * plane->getNormal().x > 0.0f
+		    || v.z * plane->getNormal().z > 0.0f)
 			return FALSE;
 	}
 
@@ -775,7 +776,7 @@ bool TMapObjBase::marioIsOn() const
 
 bool TMapObjBase::marioHeadAttack() const
 {
-	if (SMS_GetMarioPos().y < (mPosition.y - mYOffset)
+	if (SMS_GetMarioPos().y < (mPosition.y - mCollisionHeightOffset)
 	    && SMS_IsMarioStatusTypeJumping() && SMS_GetMarioSpeedY() > 0.0f)
 		return true;
 	return false;
@@ -1012,7 +1013,7 @@ void TMapObjTurn::control()
 	ptr[0][3]  = mPosition.x;
 	ptr[1][3]  = mPosition.y;
 	ptr[2][3]  = mPosition.z;
-	ptr[1][3] -= mYOffset;
+	ptr[1][3] -= mCollisionHeightOffset;
 	getModel()->setAnmMtx(0, ptr);
 }
 

@@ -239,16 +239,16 @@ void TAmiNoko::calcDirection()
 	int bestIdx = -1;
 	const TBGCheckData* wall;
 	for (int i = 0; i < wallCount; ++i) {
-		wall     = record.mResultWalls[i];
-		f32 dist = fabsf(record.mResultWalls[i]->getNormal().dot(mPosition)
-		                 + record.mResultWalls[i]->getPlaneDistance());
+		wall     = record.getResultWall(i);
+		f32 dist = fabsf(record.getResultWall(i)->getNormal().dot(mPosition)
+		                 + record.getResultWall(i)->getPlaneDistance());
 		if (bestIdx < 0 || minDist > dist || minDist < 0.0f) {
 			minDist = dist;
 			unk198  = PLANE_UNK2;
 			bestIdx = i;
 		}
 	}
-	const TBGCheckData* bestPlane = record.mResultWalls[bestIdx];
+	const TBGCheckData* bestPlane = record.getResultWall(bestIdx);
 
 	gpMap->checkGround(mPosition.x, mPosition.y + getHeadHeight(), mPosition.z,
 	                   &wall);
@@ -471,16 +471,16 @@ void TAmiNoko::calcRootMatrix()
 	int bestIdx = -1;
 	const TBGCheckData* wall;
 	for (int i = 0; i < wallCount; ++i) {
-		wall     = record.mResultWalls[i];
-		f32 dist = fabsf(record.mResultWalls[i]->getNormal().dot(mPosition)
-		                 + record.mResultWalls[i]->getPlaneDistance());
+		wall     = record.getResultWall(i);
+		f32 dist = fabsf(record.getResultWall(i)->getNormal().dot(mPosition)
+		                 + record.getResultWall(i)->getPlaneDistance());
 		if (bestIdx < 0 || minDist > dist || minDist < 0.0f) {
 			minDist = dist;
 			unk198  = PLANE_UNK2;
 			bestIdx = i;
 		}
 	}
-	const TBGCheckData* bestPlane = record.mResultWalls[bestIdx];
+	const TBGCheckData* bestPlane = record.getResultWall(bestIdx);
 
 	gpMap->checkGround(mPosition.x, mPosition.y + getHeadHeight(), mPosition.z,
 	                   &wall);

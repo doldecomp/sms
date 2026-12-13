@@ -800,7 +800,7 @@ void TSmallEnemy::generateEffectColumWater()
 
 	TEffectColumWater* enemy
 	    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
-	        mPosition, "エフェクト水柱マネージャー");
+	        mPosition, "エフェクト水柱マネージャー", TConductor::RECYCLE_NONE);
 
 	if (!enemy)
 		return;
@@ -852,17 +852,17 @@ bool TSmallEnemy::isHitWallInBound()
 	                            0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&local_3C)) {
-		f32 sVar2 = matan(local_3C.mResultWalls[0]->mNormal.z,
-		                  local_3C.mResultWalls[0]->mNormal.x)
-		            * (360.0f / 65536.0f);
+		f32 wallYaw = matan(local_3C.getResultWall(0)->getNormal().z,
+		                    local_3C.getResultWall(0)->getNormal().x)
+		              * (360.0f / 65536.0f);
 
 		JGeometry::TVec3<f32> v(mVelocity.x, 0.0f, mVelocity.z);
-		if (v.dot(local_3C.mResultWalls[0]->getNormal()) > 0.0f)
+		if (v.dot(local_3C.getResultWall(0)->getNormal()) > 0.0f)
 			return false;
 
-		mPosition.x = local_3C.mCenter.x;
-		mPosition.z = local_3C.mCenter.z;
-		mRotation.y = sVar2;
+		mPosition.x = local_3C.getCenter().x;
+		mPosition.z = local_3C.getCenter().z;
+		mRotation.y = wallYaw;
 
 		onLiveFlag(LIVE_FLAG_NO_BIND);
 		onHitFilter(HIT_FILTER_NO_COLLISION);

@@ -334,8 +334,8 @@ bool TMap::isTouchedOneWallAndMoveXZ(f32* x, f32 y, f32* z, f32 radius) const
 
 	int r = mCollisionData->checkWalls(&record);
 	if (r != 0 ? true : false) {
-		*x = record.mCenter.x;
-		*z = record.mCenter.z;
+		*x = record.getCenter().x;
+		*z = record.getCenter().z;
 		return true;
 	} else {
 		return false;

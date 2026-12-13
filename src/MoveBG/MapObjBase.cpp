@@ -27,7 +27,7 @@
 void TMapObjBase::changeObjMtx(MtxPtr mtx)
 {
 	mPosition.x = mtx[0][3];
-	mPosition.y = mtx[1][3] + mYOffset;
+	mPosition.y = mtx[1][3] + mCollisionHeightOffset;
 	mPosition.z = mtx[2][3];
 	if (mMActor) {
 		if (checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS)) {
@@ -108,8 +108,8 @@ void TMapObjBase::setUpCurrentMapCollision()
 		mMapCollisionManager->getActiveCollision()->setUpMtx(
 		    getModel()->getAnmMtx(0));
 	} else {
-		JGeometry::TVec3<f32> pos(mPosition.x, mPosition.y - mYOffset,
-		                          mPosition.z);
+		JGeometry::TVec3<f32> pos(
+		    mPosition.x, mPosition.y - mCollisionHeightOffset, mPosition.z);
 		colman->setUpActiveCollisionTRS(pos, mRotation, mScaling);
 	}
 }
@@ -120,7 +120,8 @@ void TMapObjBase::setUpMapCollision(u16 param_1)
 	    || !mMapObjData->mCollision->mEntries[param_1].mColFileNoExt)
 		return;
 
-	JGeometry::TVec3<f32> pos(mPosition.x, mPosition.y - mYOffset, mPosition.z);
+	JGeometry::TVec3<f32> pos(mPosition.x, mPosition.y - mCollisionHeightOffset,
+	                          mPosition.z);
 
 	mMapCollisionManager->changeCollision(param_1);
 
@@ -262,7 +263,8 @@ void TMapObjBase::startAnim(u16 index)
 
 void TMapObjBase::makeObjDefault()
 {
-	mPosition.set(mInitialPosition.x, mInitialPosition.y + mYOffset,
+	mPosition.set(mInitialPosition.x,
+	              mInitialPosition.y + mCollisionHeightOffset,
 	              mInitialPosition.z);
 
 	mRotation = mInitialRotation;
@@ -331,9 +333,9 @@ void TMapObjBase::makeObjAppeared()
 	if (mMActor)
 		SMS_ShowAllShapePacket(getModel());
 
-	mPosition.y -= mYOffset;
+	mPosition.y -= mCollisionHeightOffset;
 	setUpMapCollision(0);
-	mPosition.y += mYOffset;
+	mPosition.y += mCollisionHeightOffset;
 	mState = STATE_NORMAL;
 }
 
@@ -424,8 +426,8 @@ void TMapObjBase::setGroundCollision()
 			mMapCollisionManager->moveActiveCollisionMtx(
 			    getModel()->getAnmMtx(0));
 		} else {
-			JGeometry::TVec3<f32> pos(mPosition.x, mPosition.y - mYOffset,
-			                          mPosition.z);
+			JGeometry::TVec3<f32> pos(
+			    mPosition.x, mPosition.y - mCollisionHeightOffset, mPosition.z);
 			if (checkMapObjFlag(MAP_OBJ_FLAG_SCALE_AND_ROTATE_COLLISION)) {
 				mMapCollisionManager->getActiveCollision()->offFlag(
 				    TMapCollisionBase::FLAG_UNK8000);
@@ -550,7 +552,7 @@ u32 TMapObjBase::getShadowType()
 
 Mtx* TMapObjBase::getRootJointMtx() const
 {
-	if (checkMapObjFlag(MAP_OBJ_FLAG_UNK8) || mYOffset != 0.0f)
+	if (checkMapObjFlag(MAP_OBJ_FLAG_UNK8) || mCollisionHeightOffset != 0.0f)
 		return (Mtx*)mMActor->getModel()->getAnmMtx(0);
 	return nullptr;
 }
@@ -558,8 +560,9 @@ Mtx* TMapObjBase::getRootJointMtx() const
 void TMapObjBase::calcRootMatrix()
 {
 	J3DModel* model = getModel();
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, mPosition.y - mYOffset,
-	               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
+	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mRotation.x, mRotation.y, mRotation.z);
 	model->setBaseScale(mScaling);
 }
 
@@ -622,7 +625,7 @@ TMapObjBase::TMapObjBase(const char* name)
     , mActiveSoundIndex(0xffff)
     , mMoveCollisionOnContactGraceTimer(0)
     , mStateTimer(0)
-    , mYOffset(0.0f)
+    , mCollisionHeightOffset(0.0f)
     , mMapObjData(nullptr)
     , mEventId(0)
 {

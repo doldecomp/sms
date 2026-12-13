@@ -484,14 +484,14 @@ void TWaterHitPictureHideObj::load(JSUMemoryInputStream& stream)
 
 	f32 yOffset = getModel()->getAnmMtx(0)[1][2];
 	if (yOffset > 0.7f) {
-		mYOffset = 0.0f;
+		mCollisionHeightOffset = 0.0f;
 		setDamageHeight(40.0f);
-		mPosition.y         = mInitialPosition.y + mYOffset;
+		mPosition.y         = mInitialPosition.y + mCollisionHeightOffset;
 		mSprayProgressSpeed = 2.8f;
 	} else if (yOffset < -0.7f) {
-		mYOffset = mScaling.y * -10.0f;
+		mCollisionHeightOffset = mScaling.y * -10.0f;
 		setDamageHeight(30.0f);
-		mPosition.y         = mInitialPosition.y + mYOffset;
+		mPosition.y         = mInitialPosition.y + mCollisionHeightOffset;
 		mSprayProgressSpeed = 2.5f;
 	} else {
 		mSprayProgressSpeed = 1.8f;

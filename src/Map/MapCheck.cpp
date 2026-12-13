@@ -16,9 +16,9 @@ static inline f32 skewProduct(f32 x1, f32 y1, f32 x2, f32 y2)
 // either this or have to use gotos
 inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 {
-	f32 radius = r29->mRadius;
+	f32 radius = r29->getRadius();
 
-	u32 flags = r29->mFlags;
+	u32 flags = r29->getFlags();
 
 	if ((flags & TBGWallCheckRecord::IGNORE_WATER_THROUGH)
 	    && r31->isWaterThrough())
@@ -28,14 +28,14 @@ inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 	    && r31->isWaterSurface())
 		return false;
 
-	f32 cz = r29->mCenter.z;
+	f32 cz = r29->getCenter().z;
 
 	f32 d = r31->getPlaneDistance();
 
-	f32 signedDist
-	    = d
-	      + (r29->mCenter.x * r31->getNormal().x
-	         + r29->mCenter.y * r31->getNormal().y + cz * r31->getNormal().z);
+	f32 signedDist = d
+	                 + (r29->getCenter().x * r31->getNormal().x
+	                    + r29->getCenter().y * r31->getNormal().y
+	                    + cz * r31->getNormal().z);
 
 	if (signedDist < -radius || radius < signedDist)
 		return false;
@@ -52,15 +52,15 @@ inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 			f32 z2 = -r31->getPoint2().z;
 			f32 z3 = -r31->getPoint3().z;
 
-			if (skewProduct(y1 - r29->mCenter.y, z1 - cz, y2 - y1, z2 - z1)
+			if (skewProduct(y1 - r29->getCenter().y, z1 - cz, y2 - y1, z2 - z1)
 			    > 1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->mCenter.y, z2 - cz, y3 - y2, z3 - z2)
+			if (skewProduct(y2 - r29->getCenter().y, z2 - cz, y3 - y2, z3 - z2)
 			    > 1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->mCenter.y, z3 - cz, y1 - y3, z1 - z3)
+			if (skewProduct(y3 - r29->getCenter().y, z3 - cz, y1 - y3, z1 - z3)
 			    > 1.0f)
 				return false;
 		} else {
@@ -70,15 +70,15 @@ inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 			f32 z2 = -r31->getPoint2().z;
 			f32 z3 = -r31->getPoint3().z;
 
-			if (skewProduct(y1 - r29->mCenter.y, z1 - cz, y2 - y1, z2 - z1)
+			if (skewProduct(y1 - r29->getCenter().y, z1 - cz, y2 - y1, z2 - z1)
 			    < -1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->mCenter.y, z2 - cz, y3 - y2, z3 - z2)
+			if (skewProduct(y2 - r29->getCenter().y, z2 - cz, y3 - y2, z3 - z2)
 			    < -1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->mCenter.y, z3 - cz, y1 - y3, z1 - z3)
+			if (skewProduct(y3 - r29->getCenter().y, z3 - cz, y1 - y3, z1 - z3)
 			    < -1.0f)
 				return false;
 		}
@@ -88,18 +88,18 @@ inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 			f32 x2 = r31->getPoint2().x;
 			f32 x3 = r31->getPoint3().x;
 
-			if (skewProduct(y1 - r29->mCenter.y, x1 - r29->mCenter.x, y2 - y1,
-			                x2 - x1)
+			if (skewProduct(y1 - r29->getCenter().y, x1 - r29->getCenter().x,
+			                y2 - y1, x2 - x1)
 			    > 1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->mCenter.y, x2 - r29->mCenter.x, y3 - y2,
-			                x3 - x2)
+			if (skewProduct(y2 - r29->getCenter().y, x2 - r29->getCenter().x,
+			                y3 - y2, x3 - x2)
 			    > 1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->mCenter.y, x3 - r29->mCenter.x, y1 - y3,
-			                x1 - x3)
+			if (skewProduct(y3 - r29->getCenter().y, x3 - r29->getCenter().x,
+			                y1 - y3, x1 - x3)
 			    > 1.0f)
 				return false;
 		} else {
@@ -107,18 +107,18 @@ inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
 			f32 x2 = r31->getPoint2().x;
 			f32 x3 = r31->getPoint3().x;
 
-			if (skewProduct(y1 - r29->mCenter.y, x1 - r29->mCenter.x, y2 - y1,
-			                x2 - x1)
+			if (skewProduct(y1 - r29->getCenter().y, x1 - r29->getCenter().x,
+			                y2 - y1, x2 - x1)
 			    < -1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->mCenter.y, x2 - r29->mCenter.x, y3 - y2,
-			                x3 - x2)
+			if (skewProduct(y2 - r29->getCenter().y, x2 - r29->getCenter().x,
+			                y3 - y2, x3 - x2)
 			    < -1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->mCenter.y, x3 - r29->mCenter.x, y1 - y3,
-			                x1 - x3)
+			if (skewProduct(y3 - r29->getCenter().y, x3 - r29->getCenter().x,
+			                y1 - y3, x1 - x3)
 			    < -1.0f)
 				return false;
 		}
@@ -140,7 +140,7 @@ int TMapCollisionData::checkWallList(const TBGCheckList* param_1,
 		return 0;
 
 	TBGCheckData* data;
-	f32 f27 = param_2->mCenter.y;
+	f32 f27 = param_2->getCenter().y;
 	int num = 0;
 	while (param_1) {
 		data    = param_1->mData;
@@ -156,9 +156,9 @@ int TMapCollisionData::checkWallList(const TBGCheckList* param_1,
 			continue;
 
 		++num;
-		param_2->mResultWalls[param_2->mResultWallsNum] = data;
+		param_2->mResultWalls[param_2->getResultWallsNum()] = data;
 		++param_2->mResultWallsNum;
-		if (param_2->mResultWallsNum >= param_2->mMaxResults)
+		if (param_2->getResultWallsNum() >= param_2->getMaxResults())
 			return num;
 	}
 

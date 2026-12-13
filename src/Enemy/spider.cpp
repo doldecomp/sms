@@ -82,7 +82,7 @@ void TSpider::bind(TLiveActor* param_1)
 	f32 unaff_f29;
 
 	bool b   = gpMap->isTouchedWallsAndMoveXZ(&local_90);
-	local_bc = local_90.mCenter;
+	local_bc = local_90.getCenter();
 	if (!b) {
 		if (unk8 > 0) {
 			unk8 -= 1;
@@ -101,20 +101,20 @@ void TSpider::bind(TLiveActor* param_1)
 		if (mWallAttachRate < 0.0f)
 			mWallAttachRate = 0.0f;
 	} else {
-		JGeometry::TVec3<f32> normal = local_90.mResultWalls[0]->mNormal;
+		JGeometry::TVec3<f32> normal = local_90.getResultWall(0)->getNormal();
 		if (normal.dot(local_114) < 0.0f) {
 			unaff_f29 = enemy->getMarchSpeed();
 			enemy->offLiveFlag(LIVE_FLAG_AIRBORNE);
 			enemy->offLiveFlag(TSpineEnemy::LIVE_FLAG_JUMPING);
-			enemy->mVelocity = JGeometry::TVec3<f32>(0, 0, 0);
+			enemy->setVelocity(JGeometry::TVec3<f32>(0, 0, 0));
 
-			unkC = local_90.mResultWalls[0];
+			unkC = local_90.getResultWall(0);
 
 			enemy->unk138 = unkC;
 
 			unk8 = 0x3C;
 
-			normal.scale(enemy->getWallRadius() * mWallAttachRate);
+			normal *= enemy->getWallRadius() * mWallAttachRate;
 			local_bc -= normal;
 
 			mWallAttachRate += 1.0f / 60.0f;

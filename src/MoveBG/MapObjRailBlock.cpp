@@ -506,12 +506,13 @@ void TRollBlock::calcRootMatrix()
 {
 	J3DModel* model = getModel();
 #ifdef VERSION_GMSP01
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, mPosition.y - mYOffset,
-	               mPosition.z, mInitialRotation.x, mInitialRotation.y,
-	               mInitialRotation.z);
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
+	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mInitialRotation.x, mInitialRotation.y, mInitialRotation.z);
 #else
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, mPosition.y - mYOffset,
-	               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
+	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mRotation.x, mRotation.y, mRotation.z);
 #endif
 	model->setBaseScale(mScaling);
 

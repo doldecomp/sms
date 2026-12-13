@@ -958,7 +958,7 @@ public:
 	TSurfingParams* getSurfingParamsGround();
 	void doSurfing();
 	void doBraking(f32);
-	void changePlayerWaiting();
+	BOOL changePlayerWaiting();
 	void doPushingAnimation(const Vec&);
 	BOOL running();
 	BOOL rotating();
@@ -1016,7 +1016,7 @@ public:
 	BOOL kickRoofRollDown();
 	BOOL startHangLanding(u32);
 	void hangingCommon(int, int);
-	void findNearestWall(const TBGWallCheckRecord&);
+	TBGCheckData* findNearestWall(const TBGWallCheckRecord&);
 	BOOL hanging();
 	BOOL ascend();
 	BOOL descend();
@@ -1204,6 +1204,7 @@ public:
 	s16 getHealth() const { return mHealth; }
 	s16 getAir() const { return mAir; }
 	void setPlayerType(int type) { mPlayerType = type; }
+	BOOL areHandsFree() const { return mHeldObject == nullptr && !onYoshi(); }
 
 	// fabricated
 	bool isOnWire() const

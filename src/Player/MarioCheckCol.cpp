@@ -144,28 +144,23 @@ void TMario::hitBrakable(THitActor* actor)
 void TMario::hangPole(THitActor* actor)
 {
 	if (!checkStatusType(MARIO_STATUS_FLAG_UNK100000)) {
-		// TODO: dirty, needs inlines
-		u8 canHang = 0;
-		if (mHeldObject == nullptr && !onYoshi())
-			canHang = 1;
-
-		u8 inHangStatus;
-		if (canHang == 0) {
-			inHangStatus = 0;
+		bool inHangStatus;
+		if (!areHandsFree()) {
+			inHangStatus = false;
 		} else {
 			// TODO: inlines
 			u32 statLo = mStatus & MARIO_STATUS_TYPE_AND_ID_MASK;
 			if (statLo >= 0x80 && statLo <= 0x9F) {
-				inHangStatus = 1;
+				inHangStatus = true;
 			} else {
 				if (checkStatusType(MARIO_STATUS_FLAG_UNK200000))
-					inHangStatus = 1;
+					inHangStatus = true;
 				else
-					inHangStatus = 0;
+					inHangStatus = false;
 			}
 		}
 
-		if (inHangStatus == 1) {
+		if (inHangStatus == true) {
 			f32 dz   = actor->mPosition.z - mPosition.z;
 			f32 dx   = actor->mPosition.x - mPosition.x;
 			f32 dist = std::sqrtf(dx * dx + dz * dz);

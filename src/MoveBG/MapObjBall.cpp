@@ -52,8 +52,8 @@ void TMapObjBall::touchWall(JGeometry::TVec3<f32>* pos,
 		mVelocity.y += unk184 * speed;
 	}
 
-	for (int i = 0; i < record->mResultWallsNum; ++i) {
-		const TBGCheckData* wall = record->mResultWalls[i];
+	for (int i = 0; i < record->getResultWallsNum(); ++i) {
+		const TBGCheckData* wall = record->getResultWall(i);
 		f32 velDot               = getVelocity().dot(wall->getNormal());
 		if (velDot < 0.0f) {
 			f32 dist = pos->dot(wall->getNormal()) + wall->getPlaneDistance();
@@ -360,7 +360,7 @@ void TMapObjBall::checkWallCollision(JGeometry::TVec3<f32>* wall)
 	TBGWallCheckRecord wallRecord(center, mBodyRadius, 4,
 	                              mMapObjData->mPhysical->mWallCheckFlags);
 	if (gpMap->isTouchedWallsAndMoveXZ(&wallRecord)) {
-		unk138  = wallRecord.mResultWalls[0];
+		unk138  = wallRecord.getResultWall(0);
 		wall->x = center.x;
 		wall->z = center.z;
 		touchWall(wall, &wallRecord);
@@ -648,19 +648,9 @@ void TResetFruit::checkGroundCollision(JGeometry::TVec3<f32>* ground)
 		mGroundHeight = gpMap->checkGround(ground->x, ground->y + mHeadHeight,
 		                                   ground->z, &mGroundPlane);
 
-		bool bVar1;
-		if (mGroundPlane->mBGType
-		        == BG_TYPE_EVERYTHING_BUT_MAP_OBJECTS_PHASE_THROUGH
-		    || mGroundPlane->mBGType == BG_TYPE_MAP_CHANGE_PHASE_THROUGH) {
-			bVar1 = true;
-		} else {
-			bVar1 = false;
-		}
-
-		if (bVar1) {
+		if (mGroundPlane->isFruitThrough())
 			mGroundHeight = gpMap->checkGroundExactY(
 			    ground->x, mGroundHeight - 200.0f, ground->z, &mGroundPlane);
-		}
 
 		mGroundHeight += 1.0f;
 		if (ground->y <= mGroundHeight) {
@@ -1124,8 +1114,8 @@ void TCoverFruit::calcRootMatrix()
 		mPosition.set(takingMtx[0][3], takingMtx[1][3], takingMtx[2][3]);
 	} else {
 		MsMtxSetXYZRPH(getModel()->getBaseTRMtx(), mPosition.x,
-		               mPosition.y - mYOffset, mPosition.z, mRotation.x,
-		               mRotation.y, mRotation.z);
+		               mPosition.y - mCollisionHeightOffset, mPosition.z,
+		               mRotation.x, mRotation.y, mRotation.z);
 	}
 
 	getModel()->setBaseScale(mScaling);

@@ -44,7 +44,7 @@ void TMapObjMonteRoot::initMapObj()
 {
 	TMapObjBase::initMapObj();
 	setDamageHeight(1400.0f * mScaling.y);
-	mPosition.y = mInitialPosition.y + mYOffset;
+	mPosition.y = mInitialPosition.y + mCollisionHeightOffset;
 }
 
 BOOL TJumpMushroom::receiveMessage(THitActor* sender, u32 message)

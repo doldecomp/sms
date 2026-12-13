@@ -159,8 +159,8 @@ void TTPHitActor::bind()
 
 	TBGWallCheckRecord record(pos.x, pos.y, pos.z, mCheckRadius, 1, 0);
 	bool touchedWall = gpMap->isTouchedWallsAndMoveXZ(&record);
-	pos.x            = record.mCenter.x;
-	pos.z            = record.mCenter.z;
+	pos.x            = record.getCenter().x;
+	pos.z            = record.getCenter().z;
 
 	mVelocity    = pos - mPosition;
 	mTouchedWall = touchedWall;

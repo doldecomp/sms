@@ -83,8 +83,7 @@ struct TBGWallCheckRecord {
 		IGNORE_WATER_THROUGH = 0x4,
 	};
 
-	// TODO: the constructors are 99% wrong, need to analyze a bunch of
-	// use-cases. Maybe this was a plain old struct with no methods?
+	// TODO: original constructor signatures are unconfirmed.
 
 	// fabricated
 	TBGWallCheckRecord() { }
@@ -120,7 +119,10 @@ struct TBGWallCheckRecord {
 
 	// fabricated
 	const JGeometry::TVec3<f32>& getCenter() const { return mCenter; }
+	f32 getRadius() const { return mRadius; }
 	int getMaxResults() const { return mMaxResults; }
+	int getResultWallsNum() const { return mResultWallsNum; }
+	u32 getFlags() const { return mFlags; }
 	TBGCheckData* getResultWall(int index) const { return mResultWalls[index]; }
 
 public:

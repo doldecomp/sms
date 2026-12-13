@@ -606,10 +606,10 @@ void TKiller::bind()
 			TBGWallCheckRecord record(mPosition.x, mPosition.y + mHeadHeight,
 			                          mPosition.z, 2.0f * mBodyRadius, 1, 0);
 			if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-				if (record.mResultWalls[0]->getActor()
-				    && record.mResultWalls[0]->getActor()->isActorType(
+				if (record.getResultWall(0)->getActor()
+				    && record.getResultWall(0)->getActor()->isActorType(
 				        ACTOR_TYPE_BASKET_REVERSE))
-					const_cast<TLiveActor*>(record.mResultWalls[0]->getActor())
+					const_cast<TLiveActor*>(record.getResultWall(0)->getActor())
 					    ->kill();
 				mSpine->pushNerve(&TNerveKillerExplosion::theNerve());
 			}

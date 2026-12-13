@@ -79,7 +79,7 @@ void TCogwheelScale::touchPlayer(THitActor* param_1)
 	if (marioIsOn())
 		unk148 = unk13C;
 
-	if (mPosition.y - mYOffset > 150.0f + SMS_GetMarioPos().y) {
+	if (mPosition.y - mCollisionHeightOffset > 150.0f + SMS_GetMarioPos().y) {
 		if ((unk154 && unk158->unk138 > 0.0f)
 		    || (!unk154 && unk158->unk138 < 0.0f)) {
 			unk158->rebound();
@@ -731,14 +731,22 @@ void TMuddyBoat::kill()
 	mState = STATE_UNK2;
 }
 
+static inline f32 fake(TMuddyBoat* boat)
+{
+	return boat->mPosition.y - boat->getObjCollisionHeightOffset();
+}
+
 void TMuddyBoat::touchWall(JGeometry::TVec3<f32>* param_1,
                            const TBGWallCheckRecord& param_2)
 {
-	const TBGCheckData* wall = param_2.mResultWalls[0];
-	unk170                   = JGeometry::TVec3<f32>(
-        param_2.mCenter.x - wall->getNormal().x * (50.0f + param_2.mRadius),
-        100.0f + (mPosition.y - getObjCollisionHeightOffset()),
-        param_2.mCenter.z - wall->getNormal().z * (50.0f + param_2.mRadius));
+	const TBGCheckData* wall = param_2.getResultWall(0);
+
+	unk170.set(param_2.getCenter().x
+	               - wall->getNormal().x * (50.0f + param_2.getRadius()),
+	           100.0f + fake(this),
+	           param_2.getCenter().z
+	               - wall->getNormal().z * (50.0f + param_2.getRadius()));
+
 	*param_1 = mPosition;
 	kill();
 	mPositionDelta.zero();
@@ -767,14 +775,15 @@ void TMuddyBoat::bind()
 	int cubeNo = gpCubeStream->getInCubeNo(SMS_GetMarioPos());
 	if (cubeNo != -1) {
 		TCubeStreamInfo& cube
-		    = (TCubeStreamInfo&)(*gpCubeStream->unk14)[cubeNo];
+		    = (TCubeStreamInfo&)*gpCubeStream->getCubeInfo(cubeNo);
 		Mtx streamMtx;
 		MsMtxSetXYZRPH(streamMtx, 0.0f, 0.0f, 0.0f, cube.unk18.x, cube.unk18.y,
 		               cube.unk18.z);
 		JGeometry::TVec3<f32> direction(mtx[0][2], 0.0f, mtx[2][2]);
 		JGeometry::TVec3<f32> streamDirection(streamMtx[0][2], 0.0f,
 		                                      streamMtx[2][2]);
-		unk140 += 0.0001f * (direction.dot(streamDirection) * cube.unk40);
+		f32 dot = direction.dot(streamDirection);
+		unk140 += 0.0001f * (dot * cube.unk40);
 	}
 	const TBGCheckData* ground;
 	f32 height = gpMap->checkGroundIgnoreWaterSurface(pos, &ground);
@@ -789,12 +798,11 @@ void TMuddyBoat::bind()
 	center.set(pos.x + mtx[0][2] * unk160, bottom, pos.z + mtx[2][2] * unk160);
 	if (bindToWall(center, unk158, &pos))
 		return;
-	center.set(pos.x - mtx[0][2] * unk164,
-	           mPosition.y - getObjCollisionHeightOffset(),
+	center.set(pos.x - mtx[0][2] * unk164, fake(this),
 	           pos.z - mtx[2][2] * unk164);
 	if (bindToWall(center, unk15C, &pos))
 		return;
-	center.set(pos.x, mPosition.y - getObjCollisionHeightOffset(), pos.z);
+	center.set(pos.x, fake(this), pos.z);
 	if (bindToWall(center, unk154, &pos))
 		return;
 	mPositionDelta = pos - mPosition;
@@ -838,7 +846,8 @@ void TMuddyBoat::control()
 		makeObjAppeared();
 		JGeometry::TVec3<f32> scale(2.0f * mScaling.x, 2.0f * mScaling.y,
 		                            3.0f * mScaling.z);
-		unk170.set(mPosition.x, mPosition.y - mYOffset, mPosition.z);
+		unk170.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
+		           mPosition.z);
 		emitAndSRT(PARTICLE_MS_ENM_DISAP_A, 0, &unk170, mRotation, scale);
 		emitAndSRT(PARTICLE_MS_ENM_DISAP_B, 0, &unk170, mRotation, scale);
 		SMSGetMSound()->startSoundActor(MSD_SE_SMOKE_EFFECT, &mPosition, 0,
@@ -851,7 +860,7 @@ void TMuddyBoat::control()
 
 void TMuddyBoat::calc()
 {
-	f32 waveY = mPosition.y - mYOffset;
+	f32 waveY = mPosition.y - mCollisionHeightOffset;
 	waveY += gpMapObjWave->getWaveHeight(mPosition.x, mPosition.z);
 	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), mPosition.x, waveY, mPosition.z,
 	               0.0f, mRotation.y, 0.0f);
@@ -863,7 +872,8 @@ void TMuddyBoat::calc()
 	MTXConcat(getModel()->getAnmMtx(0), scaleMtx, getModel()->getAnmMtx(0));
 
 	if (unk140 != 0.0f) {
-		unk170.set(mPosition.x, mPosition.y - mYOffset, mPosition.z);
+		unk170.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
+		           mPosition.z);
 		JGeometry::TVec3<f32> scale(3.0f * mScaling.x, 2.0f * mScaling.y,
 		                            3.0f * mScaling.z);
 		emitAndBindScale(PARTICLE_MS_M_HAMON_B, 3, &unk170, scale);

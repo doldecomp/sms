@@ -90,7 +90,7 @@ TPool::TPool(const char* name)
 f32 TPoolManager::getWaterLevel(const TBGCheckData* param_1) const
 {
 	if (param_1 == nullptr || param_1->getActor() == nullptr)
-		return param_1->mMinY + 100.0f;
+		return param_1->getMinY() + 100.0f;
 
 	int idx = param_1->getActor()->getInstanceIndex();
 	if (idx == 0xff ? true : false)

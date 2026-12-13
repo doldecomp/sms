@@ -332,7 +332,7 @@ public:
 	static void loadHideObjInfo(JSUMemoryInputStream&, s32*, f32*, f32*, s32*);
 	static bool isDemo();
 	static bool isHideObj(THitActor*);
-	f32 getObjCollisionHeightOffset() const { return mYOffset; }
+	f32 getObjCollisionHeightOffset() const { return mCollisionHeightOffset; }
 
 	// fabricated
 	bool checkMapObjFlag(u32 flag) const { return mMapObjFlags & flag; }
@@ -456,7 +456,7 @@ public:
 	/* 0x100 */ u16 mActiveSoundIndex;
 	/* 0x102 */ s16 mMoveCollisionOnContactGraceTimer;
 	/* 0x104 */ int mStateTimer;
-	/* 0x108 */ f32 mYOffset; // TODO: offset from what to what?
+	/* 0x108 */ f32 mCollisionHeightOffset; // TODO: offset from what to what?
 	/* 0x10C */ JGeometry::TVec3<f32> mInitialPosition;
 	/* 0x118 */ JGeometry::TVec3<f32> mInitialRotation;
 	/* 0x124 */ JGeometry::TVec3<f32> mInitialScaling;

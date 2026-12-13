@@ -234,7 +234,7 @@ void TRocket::bind()
 		TBGWallCheckRecord record(mPosition.x, mPosition.y, mPosition.z,
 		                          getWallRadius(), 1, 0);
 		if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-			const TLiveActor* actor = record.mResultWalls[0]->getActor();
+			const TLiveActor* actor = record.getResultWall(0)->getActor();
 			if (actor)
 				((TLiveActor*)actor)->receiveMessage(this, HIT_MESSAGE_ATTACK);
 			kill();

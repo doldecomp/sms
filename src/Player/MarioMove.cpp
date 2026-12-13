@@ -111,12 +111,12 @@ bool TMario::isForceSlip()
 
 	if (mPollutionTypeStandingOn == POLLUTION_TYPE_SLIP) {
 		if (checkFlag(MARIO_FLAG_DIRTY)) {
-			if (mGroundPlane->mNormal.y < mDirtyParams.mSlopeAngle.get())
+			if (mGroundPlane->getNormal().y < mDirtyParams.mSlopeAngle.get())
 				return true;
 		}
 	}
 
-	if (mGroundPlane->mNormal.y < mDeParams.mForceSlipAngle.get())
+	if (mGroundPlane->getNormal().y < mDeParams.mForceSlipAngle.get())
 		return true;
 
 	return false;
@@ -249,8 +249,8 @@ TBGCheckData* TMario::checkWallPlane(Vec* pos, f32 yOff, f32 radius)
 	TBGWallCheckRecord record(pos->x, pos->y + yOff, pos->z, radius, 4, 0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record) == true) {
-		for (int i = 0; i < record.mResultWallsNum; i++) {
-			TBGCheckData* wall = record.mResultWalls[i];
+		for (int i = 0; i < record.getResultWallsNum(); i++) {
+			TBGCheckData* wall = record.getResultWall(i);
 			if (wall->mActor == unk2C0) {
 				result = wall;
 				break;
@@ -266,8 +266,8 @@ TBGCheckData* TMario::checkWallPlane(Vec* pos, f32 yOff, f32 radius)
 		}
 	}
 
-	pos->x = record.mCenter.x;
-	pos->z = record.mCenter.z;
+	pos->x = record.getCenter().x;
+	pos->z = record.getCenter().z;
 	return result;
 }
 
@@ -1621,29 +1621,31 @@ void TMario::checkCurrentPlane()
 
 	gpMap->isTouchedWallsAndMoveXZ(&record);
 	if (!isInvincible()) {
-		for (int i = 0; i < record.mResultWallsNum; ++i)
-			if (record.mResultWalls[i]->isThing5())
-				damageExec(&mFloorHitActor, record.mResultWalls[i]->getData());
+		for (int i = 0; i < record.getResultWallsNum(); ++i)
+			if (record.getResultWall(i)->isThing5())
+				damageExec(&mFloorHitActor, record.getResultWall(i)->getData());
 
-		if (record.mResultWallsNum == 2
-		    && record.mResultWalls[0]->getNormal().dot(
-		           record.mResultWalls[1]->getNormal())
+		if (record.getResultWallsNum() == 2
+		    && record.getResultWall(0)->getNormal().dot(
+		           record.getResultWall(1)->getNormal())
 		           < -0.9f) {
 
-			JGeometry::TVec3<f32> normal1 = record.mResultWalls[0]->getNormal();
-			JGeometry::TVec3<f32> normal2 = record.mResultWalls[1]->getNormal();
+			JGeometry::TVec3<f32> normal1
+			    = record.getResultWall(0)->getNormal();
+			JGeometry::TVec3<f32> normal2
+			    = record.getResultWall(1)->getNormal();
 
-			f32 planeDist1 = record.mResultWalls[0]->getPlaneDistance();
-			f32 planeDist2 = record.mResultWalls[1]->getPlaneDistance();
+			f32 planeDist1 = record.getResultWall(0)->getPlaneDistance();
+			f32 planeDist2 = record.getResultWall(1)->getPlaneDistance();
 
 			f32 dist1 = normal1.dot(mPosition) + planeDist1;
 			f32 dist2 = normal2.dot(mPosition) + planeDist2;
 
-			if ((record.mResultWalls[0]->getActor() != nullptr
-			     && record.mResultWalls[0]->getActor()->getActorType()
+			if ((record.getResultWall(0)->getActor() != nullptr
+			     && record.getResultWall(0)->getActor()->getActorType()
 			            == ACTOR_TYPE_MOVE_BLOCK)
-			    || (record.mResultWalls[1]->getActor() != nullptr
-			        && record.mResultWalls[1]->getActor()->getActorType()
+			    || (record.getResultWall(1)->getActor() != nullptr
+			        && record.getResultWall(1)->getActor()->getActorType()
 			               == ACTOR_TYPE_MOVE_BLOCK)) {
 
 				if (dist1 < 10.0f || dist2 < 10.0f) {
@@ -1658,9 +1660,9 @@ void TMario::checkCurrentPlane()
 	           0);
 	gpMap->isTouchedWallsAndMoveXZ(&record);
 	if (!isInvincible()) {
-		for (int i = 0; i < record.mResultWallsNum; ++i)
-			if (record.mResultWalls[i]->isThing5())
-				damageExec(&mFloorHitActor, record.mResultWalls[i]->getData());
+		for (int i = 0; i < record.getResultWallsNum(); ++i)
+			if (record.getResultWall(i)->isThing5())
+				damageExec(&mFloorHitActor, record.getResultWall(i)->getData());
 	}
 
 	checkGroundPlane(mPosition.x, mPosition.y + 25.0f, mPosition.z,
@@ -2232,8 +2234,8 @@ void TMario::thinkYoshiHeadCollision()
 	                          mYoshiParams.mHeadRadius.get(), 4, 0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&record) == true) {
-		f32 dx = record.mCenter.x - headPos.x;
-		f32 dz = record.mCenter.z - headPos.z;
+		f32 dx = record.getCenter().x - headPos.x;
+		f32 dz = record.getCenter().z - headPos.z;
 		f32 f4 = std::sqrtf(dx * dx + dz * dz);
 
 		f32 f2 = f4;

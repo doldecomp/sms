@@ -148,9 +148,9 @@ bool CPolarSubCamera::execWallCheck_(Vec* param_1)
 		                          mCurrentTarget.mPosition.z, radius, 4, 0);
 
 		if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-			int n = record.mResultWallsNum;
+			int n = record.getResultWallsNum();
 			for (int i = 0; i < n; ++i) {
-				TBGCheckData* wall = record.mResultWalls[i];
+				TBGCheckData* wall = record.getResultWall(i);
 				if (should_clip_fabricated(wall)) {
 					JGeometry::TVec3<f32> posArg = mCurrentTarget.mPosition;
 					JGeometry::TVec3<f32> posCam = posArg;

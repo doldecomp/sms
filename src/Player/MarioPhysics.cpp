@@ -94,44 +94,33 @@ void TMario::keepDistance(const THitActor& actor, f32 param_2)
 
 void TMario::checkDescent()
 {
-	bool active   = false;
 	f32 descentSp = mHangingParams.mDescentSp.get();
-	if (mHeldObject == nullptr && !onYoshi())
-		active = true;
 
-	if (active != true)
-		return;
+	if (areHandsFree() == TRUE && mForwardVel < descentSp) {
+		TBGWallCheckRecord rec(mPosition.x, mPosition.y - 10.0f, mPosition.z,
+		                       descentSp, 1, 0);
+		if (!gpMap->isTouchedWallsAndMoveXZ(&rec))
+			return;
 
-	if (!(mForwardVel < descentSp))
-		return;
+		f32 floorY;
+		const TBGCheckData* ground;
+		checkGroundPlane(rec.getCenter().x, mPosition.y + 30.0f,
+		                 rec.getCenter().z, &floorY, &ground);
 
-	TBGWallCheckRecord rec(mPosition.x, mPosition.y - 10.0f, mPosition.z,
-	                       descentSp, 1, 0);
-	if (!gpMap->isTouchedWallsAndMoveXZ(&rec))
-		return;
+		if (!ground->isIllegalData() && mPosition.y - floorY > 160.0f) {
+			const TBGCheckData* wall = rec.getResultWall(0);
 
-	f32 floorY;
-	const TBGCheckData* ground;
-	checkGroundPlane(rec.mCenter.x, mPosition.y + 30.0f, rec.mCenter.z, &floorY,
-	                 &ground);
-
-	if (ground->isIllegalData())
-		return;
-
-	if (!(mPosition.y - floorY > 160.0f))
-		return;
-
-	const TBGCheckData* wall = rec.mResultWalls[0];
-
-	s16 wallAng = matan(wall->mNormal.z, wall->mNormal.x);
-	s16 diff    = wallAng - mFaceAngle.y;
-	if (diff > -0x4000 && diff < 0x4000) {
-		f32 dist     = 20.0f + descentSp;
-		mPosition.x  = rec.mCenter.x - dist * wall->mNormal.x;
-		mPosition.z  = rec.mCenter.z - dist * wall->mNormal.z;
-		mFaceAngle.y = wallAng + 0x8000;
-		changePlayerStatus(MARIO_STATUS_DESCEND, 0, false);
-		setAnimation(ANIM_HGDWN, 1.0f);
+			s16 wallAng = matan(wall->getNormal().z, wall->getNormal().x);
+			s16 diff    = wallAng - mFaceAngle.y;
+			if (diff > -0x4000 && diff < 0x4000) {
+				f32 dist     = 20.0f + descentSp;
+				mPosition.x  = rec.getCenter().x - dist * wall->getNormal().x;
+				mPosition.z  = rec.getCenter().z - dist * wall->getNormal().z;
+				mFaceAngle.y = wallAng + 0x8000;
+				changePlayerStatus(MARIO_STATUS_DESCEND, 0, false);
+				setAnimation(ANIM_HGDWN, 1.0f);
+			}
+		}
 	}
 }
 
@@ -388,12 +377,9 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 				if (checkFlag(MARIO_FLAG_VISIBLE))
 					onFlag(MARIO_FLAG_UNK200);
 
-				if (param_2 & 0x2) {
-					BOOL canHang = (mHeldObject == nullptr && !onYoshi());
-					if (canHang && mRoofPlane->isFence())
-						roofCode = 4;
-					else
-						roofCode = 0;
+				if ((param_2 & 0x2) && areHandsFree()
+				    && mRoofPlane->isFence()) {
+					roofCode = 4;
 				} else {
 					roofCode = 0;
 				}
@@ -419,7 +405,7 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 	}
 
 	if ((param_2 & 0x1) && wall1Passable == 1 && wall2Passable == 0
-	    && (mHeldObject == nullptr && !onYoshi()) == TRUE) {
+	    && areHandsFree() == TRUE) {
 		mWallPlane = wall2;
 		if (hangonCheck(wall2, target, pos))
 			wallCode = 3;

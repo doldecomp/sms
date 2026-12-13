@@ -290,7 +290,7 @@ u32 TMapObjBillboard::touchWater(THitActor* param_1)
 		JGeometry::TVec3<f32> rot = mRotation;
 		JGeometry::TVec3<f32> pos = mPosition;
 		rot.y -= 90.0f;
-		pos.y += mYOffset;
+		pos.y += mCollisionHeightOffset;
 		TMapObjBase* obj = mHiddenObj;
 		if (obj->isActorType(ACTOR_TYPE_COIN))
 			obj = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);

@@ -335,9 +335,9 @@ void TLeafBoat::touchActor(THitActor* param_1)
 void TLeafBoat::touchWall(JGeometry::TVec3<f32>* param_1,
                           TBGWallCheckRecord* param_2)
 {
-	int wallsNum = param_2->mResultWallsNum;
+	int wallsNum = param_2->getResultWallsNum();
 	for (int i = 0; i < wallsNum; ++i) {
-		TBGCheckData* data = param_2->mResultWalls[i];
+		TBGCheckData* data = param_2->getResultWall(i);
 		if (getVelocity().dot(data->getNormal()) < 0.0f) {
 			f32 dist
 			    = param_1->dot(data->getNormal()) + data->getPlaneDistance();
@@ -359,8 +359,8 @@ void TLeafBoat::bind()
 	position.z += getVelocity().z;
 	const TBGCheckData* ground;
 	f32 height = gpMap->checkGroundIgnoreWaterSurface(
-	    position.x, mPosition.y - mYOffset, position.z, &ground);
-	if (height > mPosition.y - mYOffset - 50.0f) {
+	    position.x, mPosition.y - mCollisionHeightOffset, position.z, &ground);
+	if (height > mPosition.y - mCollisionHeightOffset - 50.0f) {
 		JGeometry::TVec3<f32> reflection = getVelocity();
 		calcReflectingVelocity(ground, 1.0f, &reflection);
 		mVelocity.x *= -1.0f;
@@ -369,7 +369,7 @@ void TLeafBoat::bind()
 	}
 	JGeometry::TVec3<f32> center;
 	center.x = position.x;
-	center.y = position.y - mYOffset;
+	center.y = position.y - mCollisionHeightOffset;
 	center.z = position.z;
 	TBGWallCheckRecord walls(center, mBodyRadius, 4,
 	                         TBGWallCheckRecord::DONT_MOVE_XZ);
@@ -378,8 +378,8 @@ void TLeafBoat::bind()
 	mPositionDelta = position - mPosition;
 	f32 dx         = SMS_GetMarioPos().x - mPosition.x;
 	f32 dz         = SMS_GetMarioPos().z - mPosition.z;
-	if (SMS_GetMarioPos().y <= mPosition.y - mYOffset
-	    && mPosition.y - mYOffset - 100.0f < SMS_GetMarioPos().y
+	if (SMS_GetMarioPos().y <= mPosition.y - mCollisionHeightOffset
+	    && mPosition.y - mCollisionHeightOffset - 100.0f < SMS_GetMarioPos().y
 	    && dx * dx + dz * dz < mBodyRadius * mBodyRadius)
 		SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 }
@@ -409,7 +409,9 @@ void TLeafBoat::control()
 		mVelocity.z += mtx[2][2] * speed;
 	}
 	mPosition.y += mVelocity.y;
-	mVelocity.y += unk158 * (mInitialPosition.y - (mPosition.y - mYOffset));
+	mVelocity.y
+	    += unk158
+	       * (mInitialPosition.y - (mPosition.y - mCollisionHeightOffset));
 	mVelocity.y *= unk15C;
 	mVelocity.x *= unk148;
 	mVelocity.z *= unk148;
@@ -420,7 +422,8 @@ void TLeafBoat::calc()
 	if (unk144 != 0.0f) {
 		if (unk160 > 8) {
 			if (fabsf(mVelocity.x) + fabsf(mVelocity.z) > 0.1f) {
-				unk164.set(mPosition.x, mPosition.y - mYOffset, mPosition.z);
+				unk164.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
+				           mPosition.z);
 				JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_B, 3, &unk164, scale);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_A, 1, &unk164, scale);
@@ -757,7 +760,7 @@ void TBellWatermill::control()
 			unk1A0 = 0;
 		}
 	}
-	mPosition.y = unk170 + mInitialPosition.y + mYOffset;
+	mPosition.y = unk170 + mInitialPosition.y + mCollisionHeightOffset;
 	unk190      = 0;
 	mRotation.z = unk154;
 	Mtx mtx;
@@ -775,7 +778,7 @@ void TBellWatermill::control()
 	ptr[0][3]  = mPosition.x;
 	ptr[1][3]  = mPosition.y;
 	ptr[2][3]  = mPosition.z;
-	ptr[1][3] -= mYOffset;
+	ptr[1][3] -= mCollisionHeightOffset;
 	getModel()->setAnmMtx(0, ptr);
 }
 
