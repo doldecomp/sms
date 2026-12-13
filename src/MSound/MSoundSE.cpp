@@ -623,16 +623,16 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 		switch (MSGMSound->unkCD) {
 		case 7:
 			if (!checkSoundArea(MSGMSound->unkCD, *actor->mTranslation)) {
-				if (MSGMSound->getSoundCategory(id) != 1
-				    && MSGMSound->getSoundCategory(id) != 0)
+				if (MSGMSound->getSoundCategory(id) != MSoundCategory_Mario
+				    && MSGMSound->getSoundCategory(id) != MSoundCategory_Fludd)
 					return nullptr;
 			}
 			break;
 
 		case 8:
 			if (!checkSoundArea(MSGMSound->unkCD, *actor->mTranslation)) {
-				if (MSGMSound->getSoundCategory(id) != 1
-				    && MSGMSound->getSoundCategory(id) != 0)
+				if (MSGMSound->getSoundCategory(id) != MSoundCategory_Mario
+				    && MSGMSound->getSoundCategory(id) != MSoundCategory_Fludd)
 					return nullptr;
 			}
 

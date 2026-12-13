@@ -627,7 +627,8 @@ void MSound::pauseOn(bool param_1)
 			                                             nullptr, 0);
 
 	for (u8 cat = 0; cat < 16; ++cat)
-		if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+		if (cat != MSoundCategory_System
+		    && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 			getMSound()->setSeCategoryVolume(cat, 0);
 
 	if (param_1)
@@ -647,7 +648,8 @@ void MSound::pauseOff(u8 param_1)
 
 	case 2:
 		for (u8 cat = 0; cat < 16; ++cat) {
-			if (cat != 4 && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
+			if (cat != MSoundCategory_System
+			    && getMSound()->mData->mSeTable.mSoundMax[cat] != 0)
 				if (JAIBasic::getInterface() != nullptr) {
 					JAIBasic::getInterface()->setSeCategoryVolume(
 					    cat, min<u8>(MSHandle::smSeCategory[cat].unk8 * 127.0f,
@@ -798,7 +800,8 @@ void MSound::fadeOutAllSound(u32 fadeout)
 	mSeGateMask &= MSSeGate_Continuous;
 
 	for (u8 cat = 0; cat < JAIGlobalParameter::getParamSeCategoryMax(); ++cat) {
-		if (mData->mSeTable.mSoundMax[cat] != 0 && cat != 4) {
+		if (mData->mSeTable.mSoundMax[cat] != 0
+		    && cat != MSoundCategory_System) {
 			setCategoryAllVolume(cat, 0.0f, fadeout, 2);
 		}
 	}

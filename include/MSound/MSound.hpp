@@ -23,6 +23,21 @@ struct JAIAnimeFrameSoundData;
 class MSModBgm;
 class MSBgmXFade;
 
+// based on values in AudioRes/mSound.asn.
+enum MSoundCategory {
+	MSoundCategory_Fludd       = 0,
+	MSoundCategory_Mario       = 1,
+	MSoundCategory_Enemy       = 2,
+	MSoundCategory_Object      = 3,
+	MSoundCategory_System      = 4,
+	MSoundCategory_Environment = 5,
+	MSoundCategory_Water       = 6,
+	MSoundCategory_MarioVoice  = 7,
+	MSoundCategory_Npc         = 8,
+	MSoundCategory_Bgm         = 16,
+	MSoundCategory_Stream      = 17,
+};
+
 enum MSSeSwBit {
 	MSSeSwBit_AnimeSpeed                 = 0x00100000,
 	MSSeSwBit_AnimeSpeedShift            = 20,
@@ -38,6 +53,8 @@ enum MSSeSwBit {
 	MSSeSwBit_RandomID                   = 0x80000000,
 };
 
+// Based on values here:
+// https://smswiki.shoutwiki.com/wiki/Docs/Collision#Collision_Sound
 enum MSoundGroundCode {
 	MSoundGroundCode_Stone       = 0x00,
 	MSoundGroundCode_StnSnd      = 0x01,
@@ -235,10 +252,10 @@ public:
 			return category;
 
 		if (type == 2)
-			return 0x10;
+			return MSoundCategory_Bgm;
 
 		if (type == 3)
-			return 0x11;
+			return MSoundCategory_Stream;
 
 		return 0xffffffff;
 	}
