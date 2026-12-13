@@ -38,30 +38,67 @@ enum MSSeSwBit {
 	MSSeSwBit_RandomID                   = 0x80000000,
 };
 
-// There are a lot of dynamic values here passed straight from ground collision
-// to audio We should probably add them?
-enum MSActorSoundFlag {
-	MSActorSoundFlag_GroundMask = 0x000000FF,
-	MSActorSoundFlag_GroundWire = 0x15,
+enum MSoundGroundCode {
+	MSoundGroundCode_Stone       = 0x00,
+	MSoundGroundCode_StnSnd      = 0x01,
+	MSoundGroundCode_Marble      = 0x02,
+	MSoundGroundCode_SoilSld     = 0x03,
+	MSoundGroundCode_Soil        = 0x04,
+	MSoundGroundCode_Sand        = 0x05,
+	MSoundGroundCode_Gravel      = 0x06,
+	MSoundGroundCode_WoodBoard   = 0x07,
+	MSoundGroundCode_ThinWood    = 0x08,
+	MSoundGroundCode_Wood        = 0x09,
+	MSoundGroundCode_WoodMesh    = 0x0A,
+	MSoundGroundCode_MetalNet    = 0x0B,
+	MSoundGroundCode_HollowMetal = 0x0C,
+	MSoundGroundCode_FlatMetal   = 0x0D,
+	MSoundGroundCode_Branch      = 0x0E,
+	MSoundGroundCode_TallGrass   = 0x0F,
+	MSoundGroundCode_Lawn        = 0x10,
+	MSoundGroundCode_Straw       = 0x11,
+	MSoundGroundCode_RoofTile    = 0x12,
+	MSoundGroundCode_ZincRoof    = 0x13,
+	MSoundGroundCode_RoofHood    = 0x14,
+	MSoundGroundCode_Wire        = 0x15,
+	MSoundGroundCode_Table       = 0x16,
+	MSoundGroundCode_Bed         = 0x17,
+	MSoundGroundCode_Carpet      = 0x18,
+	MSoundGroundCode_Chair       = 0x19,
+	MSoundGroundCode_UNK1A       = 0x1A,
+	MSoundGroundCode_Glass       = 0x1B,
+	MSoundGroundCode_DeepWallHit = 0x1C,
+	MSoundGroundCode_StallJump   = 0x1D,
+	MSoundGroundCode_Mushroom    = 0x1E,
+	MSoundGroundCode_Carpet2     = 0x1F,
+};
 
-	MSActorSoundFlag_SurfaceMask           = 0x00000F00,
-	MSActorSoundFlag_SurfaceNone           = 0,
-	MSActorSoundFlag_SurfaceShallowWater   = 0x100,
-	MSActorSoundFlag_SurfaceDeepWater      = 0x200,
-	MSActorSoundFlag_SurfaceShallowSinking = 0x300,
-	MSActorSoundFlag_SurfaceDeepSinking    = 0x400,
-	MSActorSoundFlag_SurfaceDirty          = 0x500,
-	MSActorSoundFlag_SurfaceDirtySinking   = 0x600,
-	MSActorSoundFlag_SurfaceWet            = 0x700,
+enum MSoundSurfaceCode {
+	MSoundSurfaceCode_None           = 0,
+	MSoundSurfaceCode_ShallowWater   = 0x100,
+	MSoundSurfaceCode_DeepWater      = 0x200,
+	MSoundSurfaceCode_ShallowSinking = 0x300,
+	MSoundSurfaceCode_DeepSinking    = 0x400,
+	MSoundSurfaceCode_Dirty          = 0x500,
+	MSoundSurfaceCode_DirtySinking   = 0x600,
+	MSoundSurfaceCode_Wet            = 0x700,
+};
 
-	MSActorSoundFlag_NoFludd          = 0x00001000,
-	MSActorSoundFlag_HealthMask       = 0x0F000000,
-	MSActorSoundFlag_HealthShift      = 24,
-	MSActorSoundFlag_Yoshi            = 0x10000000,
-	MSActorSoundFlag_ShadowMario      = 0x20000000,
-	MSActorSoundFlag_MonteMan         = 0x60000000,
-	MSActorSoundFlag_VoiceStatusMask  = 0xF0000000,
-	MSActorSoundFlag_VoiceStatusShift = 28,
+enum MSVoiceStatus {
+	MSVoiceStatus_Mario     = 0,
+	MSVoiceStatus_Yoshi     = 1,
+	MSVoiceStatus_KageMario = 2,
+	MSVoiceStatus_MonteMan  = 6,
+};
+
+enum MSGroundNumberFlag {
+	MSGroundNumberFlag_GroundCodeMask   = 0x000000FF,
+	MSGroundNumberFlag_SurfaceCodeMask  = 0x00000F00,
+	MSGroundNumberFlag_NoFludd          = 0x00001000,
+	MSGroundNumberFlag_HealthMask       = 0x0F000000,
+	MSGroundNumberFlag_HealthShift      = 24,
+	MSGroundNumberFlag_VoiceStatusMask  = 0xF0000000,
+	MSGroundNumberFlag_VoiceStatusShift = 28,
 };
 
 enum MSBgmSwBit {
@@ -158,9 +195,9 @@ public:
 	void startBeeSe(Vec*, u32);
 
 	u32 startMarioVoice(u32 sound_id, s16 health, u8 voice_status);
-	void stopMarioVoice(u32, u8);
-	u32 getMarioVoiceID(u8);
-	void* checkMarioVoicePlaying(u8);
+	void stopMarioVoice(u32 sound_id, u8 voice_status);
+	u32 getMarioVoiceID(u8 voice_status);
+	void* checkMarioVoicePlaying(u8 voice_status);
 
 	void playTimer(u32);
 	void requestShineAppearFanfare();
@@ -242,18 +279,18 @@ public:
 			MSoundSESystem::MSRandPlay::startSeRandPlay(sound_id, vec_idx);
 	}
 
-	void startForceJumpSound(Vec* position, u32 param_2, f32 param_3,
+	void startForceJumpSound(Vec* position, u32 sound_flags, f32 param_3,
 	                         u32 param_4)
 	{
 		u32 id;
-		switch (param_2 & 0xff) {
-		case 0x15:
-		case 0x17:
-		case 0x1D:
+		switch (sound_flags & MSGroundNumberFlag_GroundCodeMask) {
+		case MSoundGroundCode_Wire:
+		case MSoundGroundCode_Bed:
+		case MSoundGroundCode_StallJump:
 			id = MSD_SE_MA_STALL_JUMP;
 			break;
 
-		case 0x1E:
+		case MSoundGroundCode_Mushroom:
 		default:
 			if (param_4 < 0x1770)
 				id = MSD_SE_MA_ROPE_JUMP_A;

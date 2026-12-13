@@ -30,7 +30,6 @@ public:
 #if !defined(VERSION_GMSJ01)
 class MAnmSoundMario : public MAnmSound {
 public:
-	// fabricated
 	MAnmSoundMario(MSound* sound)
 	    : MAnmSound(sound)
 	{

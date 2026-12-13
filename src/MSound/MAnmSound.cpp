@@ -55,18 +55,18 @@ void MAnmSoundMario::startAnimSound(void* interface, u32 sound_id,
 		u32 category = MSGMSound->getSoundCategory(sound_id);
 		switch (category) {
 		case 0:
-			if ((actor->mGroundNumber & MSActorSoundFlag_NoFludd)
-			    == MSActorSoundFlag_NoFludd)
+			if ((actor->mGroundNumber & MSGroundNumberFlag_NoFludd)
+			    == MSGroundNumberFlag_NoFludd)
 				return;
 			break;
 
 		case 7:
 			MSGMSound->startMarioVoice(
 			    sound_id,
-			    (actor->mGroundNumber & MSActorSoundFlag_HealthMask)
-			        >> MSActorSoundFlag_HealthShift,
-			    (actor->mGroundNumber & MSActorSoundFlag_VoiceStatusMask)
-			        >> MSActorSoundFlag_VoiceStatusShift);
+			    (actor->mGroundNumber & MSGroundNumberFlag_HealthMask)
+			        >> MSGroundNumberFlag_HealthShift,
+			    (actor->mGroundNumber & MSGroundNumberFlag_VoiceStatusMask)
+			        >> MSGroundNumberFlag_VoiceStatusShift);
 			return;
 		}
 

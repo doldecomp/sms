@@ -654,8 +654,10 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 		}
 
 		if (uVar2 & JAISeSwBit_GroundVariant) {
-			u32 uVar3 = actor->mGroundNumber & MSActorSoundFlag_Yoshi;
-			if (uVar3) {
+			u32 yoshi = actor->mGroundNumber
+			            & (MSVoiceStatus_Yoshi
+			               << MSGroundNumberFlag_VoiceStatusShift);
+			if (yoshi) {
 				switch (id) {
 				case MSD_SE_MA_WALK_STONE_L_HEEL:
 					startSoundActorInner(MSD_SE_YO_WALK_L, nullptr, actor, fade,
@@ -677,7 +679,7 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 			if (id == 0xffffffff)
 				return nullptr;
 
-			if (uVar3) {
+			if (yoshi) {
 				switch (id) {
 				case MSD_SE_MA_WALK_STONE_L_HEEL:
 				case MSD_SE_MA_WALK_STONE_R_HEEL:
@@ -720,7 +722,7 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 {
 	u32 ground = actor->mGroundNumber;
-	if (ground & MSActorSoundFlag_SurfaceMask)
+	if (ground & MSGroundNumberFlag_SurfaceCodeMask)
 		return id;
 
 	switch (id) {
@@ -728,7 +730,7 @@ u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 	case MSD_SE_MA_WALK_STONE_L_TIP:
 	case MSD_SE_MA_WALK_STONE_R_HEEL:
 	case MSD_SE_MA_WALK_STONE_R_TIP:
-		id += (ground & MSActorSoundFlag_GroundMask) << 3;
+		id += (ground & MSGroundNumberFlag_GroundCodeMask) << 3;
 		break;
 	}
 
@@ -737,39 +739,39 @@ u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 
 u32 MSoundSE::getNewIDBySurfaceCode(u32 id, JAIActor* actor)
 {
-	u32 uVar1 = actor->mGroundNumber & MSActorSoundFlag_SurfaceMask;
-	if (!uVar1)
+	u32 surfaceCode = actor->mGroundNumber & MSGroundNumberFlag_SurfaceCodeMask;
+	if (surfaceCode == MSoundSurfaceCode_None)
 		return id;
 
 	switch (id) {
 	case MSD_SE_MA_WALK_STONE_L_HEEL:
-		switch (uVar1) {
-		case MSActorSoundFlag_SurfaceShallowWater:
-		case MSActorSoundFlag_SurfaceWet:
+		switch (surfaceCode) {
+		case MSoundSurfaceCode_ShallowWater:
+		case MSoundSurfaceCode_Wet:
 			return MSD_SE_MA_WALK_WATER_S_L;
-		case MSActorSoundFlag_SurfaceDeepWater:
+		case MSoundSurfaceCode_DeepWater:
 			return MSD_SE_MA_WALK_WATER_D_L;
-		case MSActorSoundFlag_SurfaceShallowSinking:
-		case MSActorSoundFlag_SurfaceDirty:
+		case MSoundSurfaceCode_ShallowSinking:
+		case MSoundSurfaceCode_Dirty:
 			return MSD_SE_MA_WALK_MUD_S_L;
-		case MSActorSoundFlag_SurfaceDeepSinking:
-		case MSActorSoundFlag_SurfaceDirtySinking:
+		case MSoundSurfaceCode_DeepSinking:
+		case MSoundSurfaceCode_DirtySinking:
 			return MSD_SE_MA_WALK_MUD_D_L;
 		}
 		break;
 
 	case MSD_SE_MA_WALK_STONE_R_HEEL:
-		switch (uVar1) {
-		case MSActorSoundFlag_SurfaceShallowWater:
-		case MSActorSoundFlag_SurfaceWet:
+		switch (surfaceCode) {
+		case MSoundSurfaceCode_ShallowWater:
+		case MSoundSurfaceCode_Wet:
 			return MSD_SE_MA_WALK_WATER_S_R;
-		case MSActorSoundFlag_SurfaceDeepWater:
+		case MSoundSurfaceCode_DeepWater:
 			return MSD_SE_MA_WALK_WATER_D_R;
-		case MSActorSoundFlag_SurfaceShallowSinking:
-		case MSActorSoundFlag_SurfaceDirty:
+		case MSoundSurfaceCode_ShallowSinking:
+		case MSoundSurfaceCode_Dirty:
 			return MSD_SE_MA_WALK_MUD_S_R;
-		case MSActorSoundFlag_SurfaceDeepSinking:
-		case MSActorSoundFlag_SurfaceDirtySinking:
+		case MSoundSurfaceCode_DeepSinking:
+		case MSoundSurfaceCode_DirtySinking:
 			return MSD_SE_MA_WALK_MUD_D_R;
 		}
 		break;

@@ -833,7 +833,8 @@ void TYoshi::movement()
 		if (mActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 			mState = STATE_UNMOUNTED;
 			changeAnimation(0x17);
-			SMSGetMSound()->startMarioVoice(MSD_SE_YV_YOSHI1, 1, 1);
+			SMSGetMSound()->startMarioVoice(MSD_SE_YV_YOSHI1, 1,
+			                                MSVoiceStatus_Yoshi);
 		}
 		break;
 
@@ -1045,12 +1046,17 @@ void TYoshi::calcAnim()
 
 	u32 soundFlags = mMario->mSoundFlags;
 
-	mBodyAnmSound->animeLoop(&mTranslation,
-	                         mActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame(),
-	                         mActor->getFrameCtrl(ANM_TYPE_BCK)->getRate(),
-	                         soundFlags + MSActorSoundFlag_Yoshi, 4);
-	mTongueAnmSound->animeLoop(&unkFC, unk5C.getFrame(), unk5C.getRate(),
-	                           soundFlags + MSActorSoundFlag_Yoshi, 4);
+	mBodyAnmSound->animeLoop(
+	    &mTranslation, mActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame(),
+	    mActor->getFrameCtrl(ANM_TYPE_BCK)->getRate(),
+	    soundFlags
+	        + (MSVoiceStatus_Yoshi << MSGroundNumberFlag_VoiceStatusShift),
+	    4);
+	mTongueAnmSound->animeLoop(
+	    &unkFC, unk5C.getFrame(), unk5C.getRate(),
+	    soundFlags
+	        + (MSVoiceStatus_Yoshi << MSGroundNumberFlag_VoiceStatusShift),
+	    4);
 }
 
 void TYoshi::viewCalc()

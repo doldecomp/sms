@@ -1484,7 +1484,7 @@ BOOL TMario::loserDown()
 		mStatusState++;
 		break;
 	case 1:
-		if (!SMSGetMSound()->checkMarioVoicePlaying(0)) {
+		if (!SMSGetMSound()->checkMarioVoicePlaying(MSVoiceStatus_Mario)) {
 			mStatusTimer = 0;
 			mStatusState++;
 		}
