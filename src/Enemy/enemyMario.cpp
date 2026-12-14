@@ -86,8 +86,8 @@ void TEnemyMario::initValues()
 	unk108->mStickH     = 0.0f;
 	unk108->mStickV     = 0.0f;
 	unk108->mStickDist  = 0.0f;
-	unk108->mInput      = 0;
-	unk108->mFrameInput = 0;
+	unk108->mInput      = TMarioControllerWork::NONE;
+	unk108->mFrameInput = TMarioControllerWork::NONE;
 	unk108->mAnalogRU8  = 0;
 	unk108->mAnalogLU8  = 0;
 	unk10C              = 0.0f;
@@ -243,18 +243,18 @@ void TEnemyMario::initModel()
 	mPinaRail  = nullptr;
 	mKoopaRail = nullptr;
 
-	mMultiMtxEffect                 = new TMultiMtxEffect;
-	mMultiMtxEffect->mNumBones      = 3;
-	u16* boneIDs                    = new u16[3];
-	boneIDs[0]                      = mJointIdChest;
-	boneIDs[1]                      = mJointIdArmR1;
-	boneIDs[2]                      = mJointIdArmL1;
-	mMultiMtxEffect->mBoneIDs       = boneIDs;
-	u8* mtxEffectTypes              = new u8[3];
-	mtxEffectTypes[0]               = 0;
-	mtxEffectTypes[1]               = 0;
-	mtxEffectTypes[2]               = 0;
-	mMultiMtxEffect->mMtxEffectType = mtxEffectTypes;
+	mMultiMtxEffect = new TMultiMtxEffect;
+	mMultiMtxEffect->init(3);
+	u16* boneIDs = new u16[3];
+	boneIDs[0]   = mJointIdChest;
+	boneIDs[1]   = mJointIdArmR1;
+	boneIDs[2]   = mJointIdArmL1;
+	mMultiMtxEffect->setBoneIDs(boneIDs);
+	u8* mtxEffectTypes = new u8[3];
+	mtxEffectTypes[0]  = TMTX_EFFECT_TIME_LAG;
+	mtxEffectTypes[1]  = TMTX_EFFECT_TIME_LAG;
+	mtxEffectTypes[2]  = TMTX_EFFECT_TIME_LAG;
+	mMultiMtxEffect->setMtxEffectType(mtxEffectTypes);
 	mMultiMtxEffect->setup(mModel->getModel(), "Mario");
 }
 
@@ -718,7 +718,8 @@ void TEnemyMario::emJumping()
 		if (mStatusTimer >= 10) {
 			unk108->mInput |= TMarioControllerWork::A;
 		}
-	} else if (mStatus & 0x600) {
+	} else if (mStatus
+	           & (MARIO_STATUS_FLAG_UNK200 | MARIO_STATUS_FLAG_RUNNING)) {
 		gpPollution->pollute(mPosition.x, mPosition.y, mPosition.z, 384.0f);
 		changeEMDoing(EM_DOING_WAITING);
 	}
@@ -1595,8 +1596,8 @@ void TEnemyMario::checkController(JDrama::TGraphics*)
 	u32 previousInput   = unk108->mInput;
 	unk108->mStickHS16  = 0;
 	unk108->mStickVS16  = 0;
-	unk108->mInput      = 0;
-	unk108->mFrameInput = 0;
+	unk108->mInput      = TMarioControllerWork::NONE;
+	unk108->mFrameInput = TMarioControllerWork::NONE;
 	unk108->mAnalogRU8  = 0;
 	unk108->mAnalogLU8  = 0;
 	consider();
@@ -1634,19 +1635,19 @@ void TEnemyMario::checkController(JDrama::TGraphics*)
 	considerAfter();
 
 	if (mIntendedMag > 0.0f)
-		mInput |= 1;
-
-	if (unk108->isAHit())
-		mInput |= 2;
+		mInput |= INPUT_STICK_ACTIVE;
 
 	if (unk108->isAPressed())
-		mInput |= 0x80;
+		mInput |= INPUT_A_PRESSED;
+
+	if (unk108->isAHeld())
+		mInput |= INPUT_A_HELD;
+
+	if (unk108->isBHeld())
+		mInput |= INPUT_B_HELD;
 
 	if (unk108->isBPressed())
-		mInput |= 0x4000;
-
-	if (unk108->isBHit())
-		mInput |= 0x8000;
+		mInput |= INPUT_ACTION_PRESSED;
 }
 
 void TEnemyMario::playerControl(JDrama::TGraphics* graphics)

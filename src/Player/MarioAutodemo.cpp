@@ -59,7 +59,7 @@ BOOL TMario::readBillboard()
 			JGeometry::TVec3<f32> moveDist;
 			moveDist.x = dx / dist * 50.0f * 2.0f + talkingNpc->mPosition.x;
 			moveDist.z = dz / dist * 50.0f * 2.0f + talkingNpc->mPosition.z;
-			moveDist.y = mFloorPosition.y;
+			moveDist.y = mGroundHeight;
 			moveRequest(moveDist);
 		}
 		setAnimation(ANIM_T_WAIT, 1.0f);
@@ -296,8 +296,8 @@ void TMario::startCommon(const JGeometry::TVec3<f32>* warpPos, f32 rotation)
 	}
 
 	checkGroundPlane(mPosition.x, mPosition.y + 25.0f, mPosition.z,
-	                 &mFloorPosition.y, &mGroundPlane);
-	unk2BC = mFloorPosition.y;
+	                 &mGroundHeight, &mGroundPlane);
+	unk2BC = mGroundHeight;
 	setAnimation(ANIM_WAIT, 1.0f);
 }
 
@@ -482,13 +482,13 @@ BOOL TMario::footDowning()
 	switch (mStatusArg) {
 	case 0:
 		setAnimation(ANIM_SANDFILL_LEG, 1.0f);
-		if ((mInput & 2) != 0) {
+		if ((mInput & INPUT_A_PRESSED) != 0) {
 			mStatusArg = 2;
 		}
 		break;
 	case 1:
 		setAnimation(ANIM_SAND_FILL_HEAD, 1.0f);
-		if ((mInput & 2) != 0) {
+		if ((mInput & INPUT_A_PRESSED) != 0) {
 			mStatusArg = 3;
 		}
 		break;

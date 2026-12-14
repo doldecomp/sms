@@ -70,7 +70,7 @@ void TMarioEffect::setJumpIntoWaterEffect()
 	if (absVelY < unk68->mWaterEffectParams.mJumpIntoMdlEffectSpY.get())
 		return;
 
-	if (unk68->mFloorPosition.z - unk68->mFloorPosition.y < 50.0f)
+	if (unk68->mWaterHeight - unk68->mGroundHeight < 50.0f)
 		return;
 
 	int idx = getThing();

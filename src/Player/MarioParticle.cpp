@@ -174,7 +174,7 @@ void TMario::rippleEffectSmall() { }
 void TMario::inOutWaterEffect(f32 waterY)
 {
 	JGeometry::TVec3<f32> pos = mPosition;
-	pos.y                     = mFloorPosition.z;
+	pos.y                     = mWaterHeight;
 
 	if (checkFlag(MARIO_FLAG_IN_SHALLOW_WATER)
 	    || checkPrevFlag(MARIO_FLAG_IN_SHALLOW_WATER)) {
@@ -223,7 +223,7 @@ void TBubbleCallBack::execute(JPABaseEmitter*, JPABaseParticle* particle)
 	if (!gpMarioOriginal->checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
 		JGeometry::TVec3<f32> pos;
 		particle->getCurrentPosition(pos);
-		if (pos.y > gpMarioOriginal->mFloorPosition.z) {
+		if (pos.y > gpMarioOriginal->mWaterHeight) {
 			particle->unk10 |= 2;
 			if (gpMarioOriginal->mParticleParams.mBubbleToRipple.get()
 			    != 0.0f) {
@@ -273,8 +273,7 @@ void TMario::swimmingBubbleEffect()
 {
 	if (isMario()) {
 		if (!checkFlag(MARIO_FLAG_GAME_OVER)) {
-			if ((mHeadPos.y + mParticleParams.mBubbleDepth.get())
-			        < mFloorPosition.z
+			if ((mHeadPos.y + mParticleParams.mBubbleDepth.get()) < mWaterHeight
 			    && isMario()) {
 				JPABaseEmitter* emitter
 				    = gpMarioParticleManager->emitParticleCallBack(
@@ -283,7 +282,7 @@ void TMario::swimmingBubbleEffect()
 					emitter->setGlobalRTMatrix(mHeadMtx);
 			}
 			if ((mCenterPos.y + mParticleParams.mBubbleDepth.get())
-			    < mFloorPosition.z) {
+			    < mWaterHeight) {
 				bubbleFromBody();
 			}
 		}
@@ -337,7 +336,7 @@ void TMario::frontSlipEffect()
 		return;
 	}
 
-	if (!(mPosition.y < mFloorPosition.z)) {
+	if (!(mPosition.y < mWaterHeight)) {
 		if (checkFlag(MARIO_FLAG_ON_SAND)) {
 			calcGroundMtx(mCenterPos);
 			gpMarioParticleManager->emitAndBindToMtxPtr(

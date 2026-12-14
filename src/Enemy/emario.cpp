@@ -152,7 +152,7 @@ void TEMario::checkCollision()
 		} break;
 
 		case ACTOR_TYPE_GESO_SURF_BOARD: {
-			if (!mEnemyMario->checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+			if (!mEnemyMario->checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 				if ((mCollisions[i]->getPosition() - mPosition).length()
 				    < (mCollisions[i]->getAttackRadius()
 				       + mEnemyMario->getDamageRadius())) {

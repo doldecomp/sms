@@ -57,7 +57,7 @@ BOOL TMario::checkPumpEnable()
 	            TNozzleTrigger::SPRAY_STATE_DEAD))
 	    && !mWaterGun->isSwitchingToPrimaryNozzle()
 	    && !mWaterGun->isSwitchingToSecondaryNozzle()
-	    && !checkStatusType(MARIO_STATUS_FLAG_UNK1000)) {
+	    && !checkStatusType(MARIO_STATUS_FLAG_DEMO)) {
 		return TRUE;
 	}
 

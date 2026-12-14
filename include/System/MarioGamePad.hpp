@@ -10,8 +10,10 @@
 
 struct TMarioControllerWork {
 	enum Buttons {
+		NONE  = 0,
 		UNK10 = 0x10,
 		R     = 0x20,
+		UNK40 = 0x40,
 		A     = 0x100,
 		B     = 0x200,
 		L     = 0x4000,
@@ -30,7 +32,7 @@ struct TMarioControllerWork {
 	/* 0x20 */ f32 mAnalogL;
 
 	// Fabricated and definitely fake
-	bool isAHit() const
+	bool isAPressed() const
 	{
 		if (mFrameInput & A) {
 			return true;
@@ -39,7 +41,7 @@ struct TMarioControllerWork {
 	}
 
 	// Fabricated and definitely fake
-	bool isBHit() const
+	bool isBPressed() const
 	{
 		if (mFrameInput & B) {
 			return true;
@@ -48,7 +50,7 @@ struct TMarioControllerWork {
 	}
 
 	// Fabricated and definitely fake
-	bool isAPressed() const
+	bool isAHeld() const
 	{
 		if (mInput & A) {
 			return true;
@@ -57,7 +59,7 @@ struct TMarioControllerWork {
 	}
 
 	// Fabricated and definitely fake
-	bool isBPressed() const
+	bool isBHeld() const
 	{
 		if (mInput & B) {
 			return true;

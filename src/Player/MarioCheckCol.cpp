@@ -143,7 +143,7 @@ void TMario::hitBrakable(THitActor* actor)
 
 void TMario::hangPole(THitActor* actor)
 {
-	if (!checkStatusType(MARIO_STATUS_FLAG_UNK100000)) {
+	if (!checkStatusType(MARIO_STATUS_FLAG_ON_POLE)) {
 		bool inHangStatus;
 		if (!areHandsFree()) {
 			inHangStatus = false;
@@ -153,7 +153,7 @@ void TMario::hangPole(THitActor* actor)
 			if (statLo >= 0x80 && statLo <= 0x9F) {
 				inHangStatus = true;
 			} else {
-				if (checkStatusType(MARIO_STATUS_FLAG_UNK200000))
+				if (checkStatusType(MARIO_STATUS_FLAG_CEILING_HANGING))
 					inHangStatus = true;
 				else
 					inHangStatus = false;
@@ -174,7 +174,7 @@ void TMario::hangPole(THitActor* actor)
 			        + mBarParams.mCatchRadius.get();
 
 			bool canCatch = true;
-			if (mPrevStatus & MARIO_STATUS_FLAG_UNK100000)
+			if (mPrevStatus & MARIO_STATUS_FLAG_ON_POLE)
 				canCatch = false;
 
 			if (a < mBarParams.mCatchAngle.get())
@@ -232,7 +232,7 @@ void TMario::hitNoKeepPull(THitActor* actor)
 
 void TMario::checkCollision()
 {
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+	if (checkStatusType(MARIO_STATUS_FLAG_DEMO))
 		return;
 
 	TYoshi* yoshi = mYoshi;
@@ -251,7 +251,8 @@ void TMario::checkCollision()
 			f32 dist = std::sqrtf(dx * dx + dz * dz);
 
 			if (checkStatusType(MARIO_STATUS_FLAG_JUMPING) && !isHolding()
-			    && mVel.y < 0.0f && yt.y < mPosition.y && mStatus != 0x89C
+			    && mVel.y < 0.0f && yt.y < mPosition.y
+			    && mStatus != MARIO_STATUS_YOSHI_EJECT
 			    && mStatus != MARIO_STATUS_THROWN_DOWN
 			    && mStatus != MARIO_STATUS_BACK_JUMP && dist < 180.0f) {
 				mPosition       = mYoshi->getTranslation();

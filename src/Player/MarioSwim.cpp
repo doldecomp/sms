@@ -13,12 +13,12 @@ void TMario::isSwimWaiting() { }
 
 void TMario::doSwimming()
 {
-	if (mInput & 0x8000) {
+	if (mInput & INPUT_ACTION_PRESSED) {
 		changePlayerStatus(MARIO_STATUS_SWIM_DIVE, 0, false);
 		return;
 	}
 
-	if (mFloorPosition.y + mSwimParams.mEndDepth.get() > mFloorPosition.z) {
+	if (mGroundHeight + mSwimParams.mEndDepth.get() > mWaterHeight) {
 		changePlayerStatus(MARIO_STATUS_WAIT, 0, false);
 		return;
 	}
@@ -44,7 +44,7 @@ void TMario::doSwimming()
 	mVel.y -= mSwimParams.mGravity.get();
 
 	f32 depthRatio
-	    = (mFloorPosition.z - mPosition.y) / mSwimParams.mFloatHeight.get();
+	    = (mWaterHeight - mPosition.y) / mSwimParams.mFloatHeight.get();
 	if (depthRatio < 0.0f)
 		depthRatio = 0.0f;
 	if (depthRatio > 1.0f)
@@ -79,29 +79,29 @@ void TMario::doSwimming()
 		break;
 	}
 
-	if (mFloorPosition.z > mFloorPosition.y + 400.0f
-	    && mPosition.y < mFloorPosition.y + 100.0f
+	if (mWaterHeight > mGroundHeight + 400.0f
+	    && mPosition.y < mGroundHeight + 100.0f
 	    && mStatus != MARIO_STATUS_SWIM_WAIT) {
 		mFootprintPos   = mPosition;
-		mFootprintPos.y = mFloorPosition.y;
+		mFootprintPos.y = mGroundHeight;
 		gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_M_SEASMOKE,
 		                                            &mFootprintPos, 1, this);
 	}
 
-	if (mPosition.y < mFloorPosition.y + 35.0f)
-		mPosition.y = mFloorPosition.y + 35.0f;
+	if (mPosition.y < mGroundHeight + 35.0f)
+		mPosition.y = mGroundHeight + 35.0f;
 }
 
 BOOL TMario::checkSwimJump()
 {
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		if (checkFlag(MARIO_FLAG_FLUDD_EMITTING) && !isUnderWater()) {
-			mPosition.y = 1.0f + mFloorPosition.z;
+			mPosition.y = 1.0f + mWaterHeight;
 			startSoundActor(MSD_SE_MA_SURF_JUMP);
 			return changePlayerJumping(MARIO_STATUS_BROAD_JUMP, 0);
 		}
 
-		if (mFloorPosition.z - mSwimParams.mCanJumpDepth.get() < mPosition.y) {
+		if (mWaterHeight - mSwimParams.mCanJumpDepth.get() < mPosition.y) {
 			bool doJump = false;
 			if (mIntendedMag == 0.0f)
 				doJump = true;
@@ -111,7 +111,7 @@ BOOL TMario::checkSwimJump()
 			if (diff < -0x5555 || diff > 0x5555)
 				doJump = true;
 			if (doJump == true) {
-				inOutWaterEffect(mFloorPosition.z);
+				inOutWaterEffect(mWaterHeight);
 				changePlayerStatus(MARIO_STATUS_JUMP, 0, false);
 				return 1;
 			}
@@ -159,7 +159,7 @@ BOOL TMario::swimWait()
 {
 	setAnimation(ANIM_PADDLE_SWIM_WAIT, 1.0f);
 
-	if (mInput & 0x1)
+	if (mInput & INPUT_STICK_ACTIVE)
 		return changePlayerStatus(MARIO_STATUS_SWIM_WAIT_TO_PADDLE, 0, false);
 
 	doSwimming();
@@ -341,11 +341,11 @@ BOOL TMario::swimMain()
 
 	int result = checkSwimToHangFence();
 
-	f32 limit = mFloorPosition.z - mSwimParams.mFloatHeight.get();
+	f32 limit = mWaterHeight - mSwimParams.mFloatHeight.get();
 	if (mPosition.y >= limit)
 		mPosition.y = limit;
 
-	unk2A8.y = mFloorPosition.z;
+	unk2A8.y = mWaterHeight;
 
 	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING))
 		if (mStatus != MARIO_STATUS_SWIM_PADDLE_START

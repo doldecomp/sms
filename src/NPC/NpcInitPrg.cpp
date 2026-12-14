@@ -86,8 +86,8 @@ inline void TBaseNPC::setMtxEffect_()
 		pInfo += 1;
 	}
 
-	mMultiMtxEffect            = new TMultiMtxEffect;
-	mMultiMtxEffect->mNumBones = pInfo->unkD;
+	mMultiMtxEffect = new TMultiMtxEffect;
+	mMultiMtxEffect->init(pInfo->unkD);
 
 	u16* boneIds       = new u16[pInfo->unkD];
 	u8* mtxEffectTypes = new u8[pInfo->unkD];
@@ -98,8 +98,8 @@ inline void TBaseNPC::setMtxEffect_()
 		mtxEffectTypes[i] = pInfo->unkC;
 	}
 
-	mMultiMtxEffect->mBoneIDs       = boneIds;
-	mMultiMtxEffect->mMtxEffectType = mtxEffectTypes;
+	mMultiMtxEffect->setBoneIDs(boneIds);
+	mMultiMtxEffect->setMtxEffectType(mtxEffectTypes);
 
 	mMultiMtxEffect->setup(getModel(), pInfo->unk8);
 	mMultiMtxEffect->flagOn(0x1);

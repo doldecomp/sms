@@ -16,7 +16,7 @@
 BOOL TMario::startTalking()
 {
 	if (mGroundPlane->isLegal()) {
-		mPosition.y = 1.0f + mFloorPosition.y;
+		mPosition.y = 1.0f + mGroundHeight;
 		changePlayerStatus(MARIO_STATUS_READ_BILLBOARD, 0, true);
 		return 1;
 	}
@@ -35,26 +35,22 @@ bool TMario::canSleep()
 
 	groundY = gpMap->checkGround(mPosition.x - dist, mPosition.y + 30.0f,
 	                             mPosition.z, &gnd);
-	if (groundY < mFloorPosition.y - height
-	    || mFloorPosition.y + height < groundY)
+	if (groundY < mGroundHeight - height || mGroundHeight + height < groundY)
 		return false;
 
 	groundY = gpMap->checkGround(mPosition.x + dist, mPosition.y + 30.0f,
 	                             mPosition.z, &gnd);
-	if (groundY < mFloorPosition.y - height
-	    || mFloorPosition.y + height < groundY)
+	if (groundY < mGroundHeight - height || mGroundHeight + height < groundY)
 		return false;
 
 	groundY = gpMap->checkGround(mPosition.x, mPosition.y + 30.0f,
 	                             mPosition.z - dist, &gnd);
-	if (groundY < mFloorPosition.y - height
-	    || mFloorPosition.y + height < groundY)
+	if (groundY < mGroundHeight - height || mGroundHeight + height < groundY)
 		return false;
 
 	groundY = gpMap->checkGround(mPosition.x, mPosition.y + 30.0f,
 	                             mPosition.z + dist, &gnd);
-	if (groundY < mFloorPosition.y - height
-	    || mFloorPosition.y + height < groundY)
+	if (groundY < mGroundHeight - height || mGroundHeight + height < groundY)
 		return false;
 
 	if (gpMap->isTouchedOneWall(mPosition.x, mPosition.y + 30.0f, mPosition.z,
@@ -80,7 +76,7 @@ BOOL TMario::canPut()
 
 void TMario::checkPutStart()
 {
-	if (mHeldObject != nullptr && (mInput & 0x2000 ? true : false)) {
+	if (mHeldObject != nullptr && (mInput & INPUT_B_PRESSED ? true : false)) {
 		switch (mHeldObject->getActorType()) {
 		case ACTOR_TYPE_MARIO:
 			changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
@@ -96,20 +92,20 @@ void TMario::checkPutStart()
 
 BOOL TMario::waitingCommonEvents()
 {
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		if (considerRotateJumpStart())
 			return 1;
 		return changePlayerJumping(MARIO_STATUS_JUMP, 0);
 	}
 
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
-	if (mInput & 0x8)
+	if (mInput & INPUT_SLIP)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
-	if (mInput & 0x10)
-		return changePlayerStatus(0xc000227, 0, false);
+	if (mInput & INPUT_UNK10)
+		return changePlayerStatus(MARIO_STATUS_UNKC000227, 0, false);
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		s16 diff     = mIntendedYaw - mFaceAngle.y;
 		s16 rotSp    = mDeParams.mWaitingRotSp.get();
 		mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
@@ -127,11 +123,11 @@ BOOL TMario::waitingCommonEvents()
 		return changePlayerStatus(MARIO_STATUS_SQUAT, 0, false);
 	}
 
-	if (mInput & 0x8000)
+	if (mInput & INPUT_ACTION_PRESSED)
 		return changePlayerStatus(MARIO_STATUS_TAKE_POSE, 0, false);
 
 	if (rocketCheck()) {
-		unk314 = mFloorPosition.y + mWaterGun->getParams()->mHHoverHeight.get();
+		unk314 = mGroundHeight + mWaterGun->getParams()->mHHoverHeight.get();
 		return changePlayerStatus(MARIO_STATUS_ROCKET, 0, false);
 	}
 
@@ -236,8 +232,11 @@ BOOL TMario::sleepily()
 
 BOOL TMario::sleeping()
 {
-	if ((mInput & 0xa41f) || unk108->mAnalogR > 0.0f
-	    || unk108->mAnalogL > 0.0f) {
+	if ((mInput
+	     & (INPUT_STICK_ACTIVE | INPUT_A_PRESSED | INPUT_OFF_GROUND | INPUT_SLIP
+	        | INPUT_UNK10 | INPUT_UNK400 | INPUT_B_PRESSED
+	        | INPUT_ACTION_PRESSED))
+	    || unk108->mAnalogR > 0.0f || unk108->mAnalogL > 0.0f) {
 #ifdef VERSION_GMSP01
 		if (mStatusState == 0)
 			startVoice(MSD_SE_MV12_REACT_03);
@@ -280,12 +279,12 @@ BOOL TMario::sleeping()
 
 BOOL TMario::wakeup()
 {
-	if (mInput & 0x4) {
+	if (mInput & INPUT_OFF_GROUND) {
 		sleepingEffectKill();
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	}
 
-	if (mInput & 0x8) {
+	if (mInput & INPUT_SLIP) {
 		sleepingEffectKill();
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
 	}
@@ -328,22 +327,22 @@ void TMario::getSideWalkValues(E_SIDEWALK_TYPE* type, f32* val1, f32* val2)
 
 BOOL TMario::squating()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 
-	if (mInput & 0x8)
+	if (mInput & INPUT_SLIP)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
 
-	if (mInput & 0x10)
+	if (mInput & INPUT_UNK10)
 		return changePlayerStatus(MARIO_STATUS_SQUAT_STANDUP, 0, false);
 
-	if (!(mInput & 0x4000) && !(mInput & 0x200))
+	if (!(mInput & INPUT_B_HELD) && !(mInput & INPUT_R_OR_L_HELD))
 		return changePlayerStatus(MARIO_STATUS_SQUAT_STANDUP, 0, false);
 
 	if (mWaterGun == nullptr || !checkFlag(MARIO_FLAG_HAS_FLUDD))
 		return changePlayerStatus(MARIO_STATUS_SQUAT_STANDUP, 0, false);
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		if ((mGamePad->checkMeaning(TMarioGamePad::MEANING_R))
 		    && mWaterGun != nullptr
 		    && mWaterGun->getCurrentNozzleType() == TWaterGun::Spray) {
@@ -354,7 +353,7 @@ BOOL TMario::squating()
 
 	if (mWaterGun->getCurrentNozzle()->mRocketType.get() == 1
 	    && mWaterGun->isEmitting()) {
-		unk314 = mFloorPosition.y + mWaterGun->getParams()->mHHoverHeight.get();
+		unk314 = mGroundHeight + mWaterGun->getParams()->mHHoverHeight.get();
 		return changePlayerStatus(MARIO_STATUS_ROCKET, 0, false);
 	}
 
@@ -404,13 +403,13 @@ BOOL TMario::squatStart() { return 0; }
 
 BOOL TMario::squatStandup()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
-	if (mInput & 0x8)
+	if (mInput & INPUT_SLIP)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
-	if (mInput & 0x2)
+	if (mInput & INPUT_A_PRESSED)
 		return changePlayerStatus(MARIO_STATUS_JUMP, 0, false);
-	if (mInput & 0x1)
+	if (mInput & INPUT_STICK_ACTIVE)
 		return changePlayerStatus(MARIO_STATUS_RUN, 0, false);
 
 	waitProcess();
@@ -427,10 +426,10 @@ BOOL TMario::squatStandup()
 
 BOOL TMario::pullEnd()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 
-	if (mInput & 0x8)
+	if (mInput & INPUT_SLIP)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
 
 	waitProcess();
@@ -451,15 +450,17 @@ BOOL TMario::jumpEndCommon(int anim, int status)
 
 BOOL TMario::jumpEndEvents(u32 param_1)
 {
-	if (mInput & 0x10)
+	if (mInput & INPUT_UNK10)
 		return changePlayerStatus(MARIO_STATUS_WAIT, 0, false);
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		if (param_1 == 0)
 			return changePlayerTriJump();
 		return changePlayerJumping(param_1, 0);
 	}
-	if (mInput & 0xF)
+	if (mInput
+	    & (INPUT_STICK_ACTIVE | INPUT_A_PRESSED | INPUT_OFF_GROUND
+	       | INPUT_SLIP))
 		return checkAllMotions();
 	return 0;
 }
@@ -521,7 +522,7 @@ BOOL TMario::jumpThrowEnd()
 
 BOOL TMario::fireJumpEnd()
 {
-	mInput &= ~0x2010;
+	mInput &= ~(INPUT_UNK10 | INPUT_B_PRESSED);
 	if (jumpEndEvents(0))
 		return 1;
 
@@ -531,7 +532,7 @@ BOOL TMario::fireJumpEnd()
 
 BOOL TMario::broadJumpEnd()
 {
-	mInput &= ~0x2000;
+	mInput &= ~INPUT_B_PRESSED;
 	if (jumpEndEvents(MARIO_STATUS_JUMP)) {
 		if (mStatus == MARIO_STATUS_RUN)
 			return changePlayerStatus(MARIO_STATUS_SQUAT_STANDUP, 0, false);
@@ -546,9 +547,9 @@ BOOL TMario::broadJumpEnd()
 BOOL TMario::hipAttackEnd()
 {
 	mStatusState = 1;
-	if (mInput & 0x4) {
+	if (mInput & INPUT_OFF_GROUND) {
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
-	} else if (mInput & 0x8) {
+	} else if (mInput & INPUT_SLIP) {
 		return changePlayerStatus(MARIO_STATUS_SLIP_FORE, 0, false);
 	} else {
 		jumpEndCommon(ANIM_HIPED, MARIO_STATUS_SLIP_END);
@@ -558,7 +559,10 @@ BOOL TMario::hipAttackEnd()
 
 BOOL TMario::brakeEnd()
 {
-	if ((mInput & 0x10) == 0 && (mInput & 0xF))
+	if ((mInput & INPUT_UNK10) == 0
+	    && (mInput
+	        & (INPUT_STICK_ACTIVE | INPUT_A_PRESSED | INPUT_OFF_GROUND
+	           | INPUT_SLIP)))
 		return checkAllMotions();
 
 	stopCommon(0x10, MARIO_STATUS_WAIT);
@@ -567,7 +571,9 @@ BOOL TMario::brakeEnd()
 
 BOOL TMario::slipEnd()
 {
-	if (mInput & 0xF)
+	if (mInput
+	    & (INPUT_STICK_ACTIVE | INPUT_A_PRESSED | INPUT_OFF_GROUND
+	       | INPUT_SLIP))
 		return checkAllMotions();
 
 	stopCommon(ANIM_SLPED, MARIO_STATUS_WAIT);

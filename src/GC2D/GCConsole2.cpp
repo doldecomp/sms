@@ -3824,7 +3824,7 @@ void TGCConsole2::performMovement()
 		unk20 = coins;
 	}
 
-	if (gpMarioOriginal->mStatus == 0xC400201
+	if (gpMarioOriginal->mStatus == MARIO_STATUS_WAIT
 	    && SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU
 	    && !unk50) {
 		if (!mShineCountRoot->isInterpolatorAtZero()) {
@@ -4223,7 +4223,7 @@ void TGCConsole2::performMovement()
 
 #if defined(VERSION_GMSJ01)
 	if (!unk3A && !unk3B && mLifeCountRoot->getPane()->isVisible()
-	    && gpMarioOriginal->mStatus != 0xC400201
+	    && gpMarioOriginal->mStatus != MARIO_STATUS_WAIT
 	    && SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU) {
 		++unk70;
 		if (unk70 > 400)
@@ -4231,7 +4231,7 @@ void TGCConsole2::performMovement()
 	}
 #else
 	if (mLifeCountRoot->getPane()->isVisible()
-	    && gpMarioOriginal->mStatus != 0xC400201
+	    && gpMarioOriginal->mStatus != MARIO_STATUS_WAIT
 	    && SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU) {
 		++unk3AE;
 		if (unk3AE > 400)
@@ -4286,7 +4286,7 @@ void TGCConsole2::performMovement()
 	s16 telopWait = unk56C ? unk562 : unk560;
 	if (!unk44 && !unk42 && !unk43 && unk530->unk4 != nullptr
 	    && unk55C >= (u32)(telopWait * 120)
-	    && gpMarioOriginal->mStatus == 0xC400201) {
+	    && gpMarioOriginal->mStatus == MARIO_STATUS_WAIT) {
 		if (unk56C)
 			unk56C = 0;
 		if (unk570 != nullptr) {

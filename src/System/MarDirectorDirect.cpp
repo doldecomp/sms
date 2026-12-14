@@ -339,14 +339,14 @@ int TMarDirector::changeState()
 		} else if (getConsole()->unk94->mScenarioDemoState
 		               == TConsoleStr::SCENARIO_DEMO_WIPER_OPENED
 		           && !gpMarioOriginal->checkStatusType(
-		               MARIO_STATUS_FLAG_UNK1000)) {
+		               MARIO_STATUS_FLAG_DEMO)) {
 			nextState = STATE_UNK4;
 		}
 		break;
 
 	case STATE_UNK2:
 		if (!unkE0->unk26
-		    && !gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+		    && !gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_DEMO))
 			nextState = STATE_UNK4;
 		break;
 

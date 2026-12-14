@@ -15,7 +15,7 @@ TCameraMarioData::TCameraMarioData()
 	unk0.z                        = 0.0f;
 	mFrameMoveDistHorizontal      = 0.0f;
 	mFrameMoveDistVertical        = 0.0f;
-	mLastMarioStatus              = 0;
+	mLastMarioStatus              = MARIO_STATUS_NONE;
 	mFramesSinceMarioStatusChange = 0;
 	unk1C                         = 0.0f;
 }

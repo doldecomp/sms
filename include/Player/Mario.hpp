@@ -1219,7 +1219,7 @@ public:
 	// fabricated
 	bool isTouchGround4cm() const
 	{
-		return mPosition.y <= mFloorPosition.y + 4.0f ? true : false;
+		return mPosition.y <= mGroundHeight + 4.0f ? true : false;
 	}
 
 	bool checkActionThing3()
@@ -1272,10 +1272,7 @@ public:
 	// Fabricated
 	bool isSleeping() const
 	{
-		bool sleepKind = true;
-		if (mStatus != MARIO_STATUS_SLEEPY && mStatus != MARIO_STATUS_SLEEP)
-			sleepKind = false;
-		return sleepKind;
+		return mStatus == MARIO_STATUS_SLEEPY || mStatus == MARIO_STATUS_SLEEP;
 	}
 
 	// Fabricated
@@ -1294,7 +1291,7 @@ public:
 	bool isFencing() const
 	{
 		if ((mStatus & MARIO_STATUS_TYPE_AND_ID_MASK)
-		        >= (MARIO_STATUS_FENCE_MOVE & MARIO_STATUS_TYPE_AND_ID_MASK)
+		        >= (MARIO_STATUS_FENCE_WAIT & MARIO_STATUS_TYPE_AND_ID_MASK)
 		    && (MARIO_STATUS_FENCE_JUMP_CATCH & MARIO_STATUS_TYPE_AND_ID_MASK)
 		           >= (mStatus & MARIO_STATUS_TYPE_AND_ID_MASK))
 			return true;
@@ -1338,10 +1335,7 @@ public:
 	}
 
 	// Fabricated
-	const JGeometry::TVec3<f32>& getFloorPosition() const
-	{
-		return mFloorPosition;
-	}
+	f32 getWaterHeight() const { return mWaterHeight; }
 
 	// Fabricated
 	TWaterGun* const getWaterGun() { return mWaterGun; }
@@ -1364,7 +1358,41 @@ public:
 	// Fabricated
 	u16 getAnimationId() const { return mAnimationId; }
 
+	// Fabricated
+	M3UModelMario* getModel() { return mModel; }
+	ResTIMG* getBodyPollutionTex() { return mBodyPollutionTex; }
+	u8 getJointIdCenter() const { return mJointIdCenter; }
+	u8 getJointIdChest() const { return mJointIdChest; }
+	u8 getJointIdChnChest() const { return mJointIdChnChest; }
+	u8 getJointIdArmR1() const { return mJointIdArmR1; }
+	u8 getJointIdArmL1() const { return mJointIdArmL1; }
+	u8 getJointIdHandR() const { return mJointIdHandR; }
+	u8 getJointIdHandL() const { return mJointIdHandL; }
+	u8 getJointIdChnFootR() const { return mJointIdChnFootR; }
+	u8 getJointIdFootR() const { return mJointIdFootR; }
+	u8 getJointIdChnFootL() const { return mJointIdChnFootL; }
+	u8 getJointIdFootL() const { return mJointIdFootL; }
+	u8 getJointIdHead() const { return mJointIdHead; }
+	u8 getJointIdMHead() const { return mJointIdMHead; }
+
 public:
+	enum InputFlags {
+		INPUT_NONE           = 0,
+		INPUT_STICK_ACTIVE   = 0x1,
+		INPUT_A_PRESSED      = 0x2,
+		INPUT_OFF_GROUND     = 0x4,
+		INPUT_SLIP           = 0x8,
+		INPUT_UNK10          = 0x10,
+		INPUT_IDLE           = 0x20,
+		INPUT_A_HELD         = 0x80,
+		INPUT_R_PRESSED      = 0x100,
+		INPUT_R_OR_L_HELD    = 0x200,
+		INPUT_UNK400         = 0x400,
+		INPUT_B_PRESSED      = 0x2000,
+		INPUT_B_HELD         = 0x4000,
+		INPUT_ACTION_PRESSED = 0x8000,
+	};
+
 	/* 0x74 */ u32 mInput;
 	/* 0x78 */ u32 unk78;
 
@@ -1616,7 +1644,9 @@ public:
 	/* 0xE0 */ const TBGCheckData* mGroundPlane; // TBGCheckData 0xE0
 	/* 0xE4 */ const TBGCheckData* mWaterFloor;  // TBGCheckData 0xE4
 
-	/* 0xE8 */ JGeometry::TVec3<f32> mFloorPosition;
+	/* 0xE8 */ f32 mRoofHeight;
+	/* 0xEC */ f32 mGroundHeight;
+	/* 0xF0 */ f32 mWaterHeight;
 
 	/* 0xF4 */ s16 mSlopeAngle;
 	/* 0xF6 */ s16 unkF6;

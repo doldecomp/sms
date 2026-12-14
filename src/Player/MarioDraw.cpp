@@ -433,7 +433,7 @@ static int MarioHeadCtrl(J3DNode* param_1, int param_2)
 	// TODO: Nonmatching stack layout and register allocation.
 	Mtx transform;
 	if (param_2 == 0) {
-		if (gpMarioForCallBack->mStatus == MARIO_STATUS_READ_BILLBOARD) {
+		if (gpMarioForCallBack->getStatus() == MARIO_STATUS_READ_BILLBOARD) {
 			TBaseNPC* npc = SMSGetMarDirector()->getTalkingNPC();
 			if (npc == nullptr)
 				return 0;
@@ -447,8 +447,8 @@ static int MarioHeadCtrl(J3DNode* param_1, int param_2)
 
 			s16 angle = -matan(mult, other.y);
 			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(angle));
-		} else if (gpMarioForCallBack->mStatus == MARIO_STATUS_ROCKET
-		           && gpMarioForCallBack->mWaterGun->isEmitting() == true) {
+		} else if (gpMarioForCallBack->getStatus() == MARIO_STATUS_ROCKET
+		           && gpMarioForCallBack->getWaterGun()->isEmitting() == true) {
 			s16 headAngle
 			    = gpMarioForCallBack->mUpperBodyParams.mHoverHeadAngle.get();
 			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(headAngle));
@@ -517,9 +517,9 @@ static int MarioWaistCtrl(J3DNode* param_1, int param_2)
 
 static BOOL CheckMarioFootPosCtrl()
 {
-	if ((gpMarioForCallBack->mStatus & MARIO_STATUS_TYPE_MASK)
+	if ((gpMarioForCallBack->getStatus() & MARIO_STATUS_TYPE_MASK)
 	        == MARIO_STATUS_TYPE_WAITING
-	    && gpMarioForCallBack->mStatus != MARIO_STATUS_BRAKE_END
+	    && gpMarioForCallBack->getStatus() != MARIO_STATUS_BRAKE_END
 	    && gpMarioForCallBack->onYoshi() == 0
 	    && !gpMarioForCallBack->isSleeping())
 		return TRUE;
@@ -530,11 +530,11 @@ static int MarioFootPosRCtrl(J3DNode* param_1, int param_2)
 {
 	// volatile u32 padding[9];
 	if (param_2 == 0) {
-
 		if (CheckMarioFootPosCtrl()) {
 
-			MtxPtr footMtx = gpMarioForCallBack->mModel->getModel()->getAnmMtx(
-			    gpMarioForCallBack->mJointIdChnFootR);
+			MtxPtr footMtx
+			    = gpMarioForCallBack->getModel()->getModel()->getAnmMtx(
+			        gpMarioForCallBack->getJointIdChnFootR());
 			const TBGCheckData* checkData;
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
@@ -542,12 +542,12 @@ static int MarioFootPosRCtrl(J3DNode* param_1, int param_2)
 			if (!checkData->isIllegalData()) {
 
 				f32 footMovement = dist - footMtx[1][3] + 10.0f;
-				if (footMovement > 15.0f) {
+				if (footMovement > 15.0f)
 					footMovement = 15.0f;
-				}
-				if (footMovement < -15.0f) {
+
+				if (footMovement < -15.0f)
 					footMovement = -15.0f;
-				}
+
 				J3DSys::mCurrentMtx[1][3] += footMovement;
 			}
 		}
@@ -558,16 +558,14 @@ static int MarioFootPosRCtrl(J3DNode* param_1, int param_2)
 static int MarioFootDirRCtrl(J3DNode* param_1, int param_2)
 {
 	if (param_2 == 0) {
-
 		if (CheckMarioFootPosCtrl()) {
-
-			MtxPtr footMtx = gpMarioForCallBack->mModel->getModel()->getAnmMtx(
-			    gpMarioForCallBack->mJointIdFootR);
+			MtxPtr footMtx
+			    = gpMarioForCallBack->getModel()->getModel()->getAnmMtx(
+			        gpMarioForCallBack->getJointIdFootR());
 			const TBGCheckData* checkData;
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
 			if (!checkData->isIllegalData()) {
-
 				Vec currentMtxDir = (Vec) { J3DSys::mCurrentMtx[0][0],
 					                        J3DSys::mCurrentMtx[1][0],
 					                        J3DSys::mCurrentMtx[2][0] };
@@ -577,12 +575,12 @@ static int MarioFootDirRCtrl(J3DNode* param_1, int param_2)
 
 				Vec currentNormalCross2;
 				Vec currentNormalCross1;
-				PSVECCrossProduct(&currentMtxDir, &normalDir,
-				                  &currentNormalCross1);
-				PSVECCrossProduct(&normalDir, &currentNormalCross1,
-				                  &currentNormalCross2);
-				PSVECNormalize(&currentNormalCross1, &currentNormalCross1);
-				PSVECNormalize(&currentNormalCross2, &currentNormalCross2);
+				VECCrossProduct(&currentMtxDir, &normalDir,
+				                &currentNormalCross1);
+				VECCrossProduct(&normalDir, &currentNormalCross1,
+				                &currentNormalCross2);
+				VECNormalize(&currentNormalCross1, &currentNormalCross1);
+				VECNormalize(&currentNormalCross2, &currentNormalCross2);
 
 				J3DSys::mCurrentMtx[0][0] = currentNormalCross2.x;
 				J3DSys::mCurrentMtx[1][0] = currentNormalCross2.y;
@@ -621,8 +619,9 @@ static int MarioFootPosLCtrl(J3DNode* param_1, int param_2)
 
 		if (CheckMarioFootPosCtrl()) {
 
-			MtxPtr footMtx = gpMarioForCallBack->mModel->getModel()->getAnmMtx(
-			    gpMarioForCallBack->mJointIdChnFootL);
+			MtxPtr footMtx
+			    = gpMarioForCallBack->getModel()->getModel()->getAnmMtx(
+			        gpMarioForCallBack->getJointIdChnFootL());
 			const TBGCheckData* checkData;
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
@@ -630,12 +629,12 @@ static int MarioFootPosLCtrl(J3DNode* param_1, int param_2)
 			if (!checkData->isIllegalData()) {
 
 				f32 footMovement = dist - footMtx[1][3] + 10.0f;
-				if (footMovement > 15.0f) {
+				if (footMovement > 15.0f)
 					footMovement = 15.0f;
-				}
-				if (footMovement < -15.0f) {
+
+				if (footMovement < -15.0f)
 					footMovement = -15.0f;
-				}
+
 				J3DSys::mCurrentMtx[1][3] += footMovement;
 			}
 		}
@@ -646,11 +645,10 @@ static int MarioFootPosLCtrl(J3DNode* param_1, int param_2)
 static int MarioFootDirLCtrl(J3DNode* param_1, int param_2)
 {
 	if (param_2 == 0) {
-
 		if (CheckMarioFootPosCtrl()) {
-
-			MtxPtr footMtx = gpMarioForCallBack->mModel->getModel()->getAnmMtx(
-			    gpMarioForCallBack->mJointIdFootL);
+			MtxPtr footMtx
+			    = gpMarioForCallBack->getModel()->getModel()->getAnmMtx(
+			        gpMarioForCallBack->getJointIdFootL());
 			const TBGCheckData* checkData;
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
@@ -665,12 +663,12 @@ static int MarioFootDirLCtrl(J3DNode* param_1, int param_2)
 
 				Vec currentNormalCross2;
 				Vec currentNormalCross1;
-				PSVECCrossProduct(&currentMtxDir, &normalDir,
-				                  &currentNormalCross1);
-				PSVECCrossProduct(&normalDir, &currentNormalCross1,
-				                  &currentNormalCross2);
-				PSVECNormalize(&currentNormalCross1, &currentNormalCross1);
-				PSVECNormalize(&currentNormalCross2, &currentNormalCross2);
+				VECCrossProduct(&currentMtxDir, &normalDir,
+				                &currentNormalCross1);
+				VECCrossProduct(&normalDir, &currentNormalCross1,
+				                &currentNormalCross2);
+				VECNormalize(&currentNormalCross1, &currentNormalCross1);
+				VECNormalize(&currentNormalCross2, &currentNormalCross2);
 
 				J3DSys::mCurrentMtx[0][0] = currentNormalCross2.x;
 				J3DSys::mCurrentMtx[1][0] = currentNormalCross2.y;
@@ -1357,18 +1355,18 @@ void TMario::initModel()
 		mKoopaRail = nullptr;
 	}
 
-	mMultiMtxEffect                 = new TMultiMtxEffect;
-	mMultiMtxEffect->mNumBones      = 3;
-	u16* boneIds                    = new u16[3];
-	boneIds[0]                      = mJointIdChest;
-	boneIds[1]                      = mJointIdArmR1;
-	boneIds[2]                      = mJointIdArmL1;
-	mMultiMtxEffect->mBoneIDs       = boneIds;
-	u8* mtxTypes                    = new u8[3];
-	mtxTypes[0]                     = 0;
-	mtxTypes[1]                     = 0;
-	mtxTypes[2]                     = 0;
-	mMultiMtxEffect->mMtxEffectType = mtxTypes;
+	mMultiMtxEffect = new TMultiMtxEffect;
+	mMultiMtxEffect->init(3);
+	u16* boneIds = new u16[3];
+	boneIds[0]   = mJointIdChest;
+	boneIds[1]   = mJointIdArmR1;
+	boneIds[2]   = mJointIdArmL1;
+	mMultiMtxEffect->setBoneIDs(boneIds);
+	u8* mtxTypes = new u8[3];
+	mtxTypes[0]  = TMTX_EFFECT_TIME_LAG;
+	mtxTypes[1]  = TMTX_EFFECT_TIME_LAG;
+	mtxTypes[2]  = TMTX_EFFECT_TIME_LAG;
+	mMultiMtxEffect->setMtxEffectType(mtxTypes);
 	mMultiMtxEffect->setup(mModel->unk8, "Mario");
 
 	mTrembleModelEffect = new TTrembleModelEffect();
@@ -1426,7 +1424,7 @@ void TMario::considerWaist()
 	f32 angleChangeRate;
 
 	// Possibly unused get params function?
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		if (mGroundPlane->isWaterSurface()) {
 			maxPitch    = mSurfingParamsWaterRed.mWaistPitchMax.get();
 			targetPitch = mSurfingParamsWaterRed.mWaistPitch.get();
@@ -1466,7 +1464,7 @@ void TMario::considerWaist()
 	f32 targetRoll;
 	s16 diffAngle = mFaceAngle.y - unk9C;
 	// Possibly unused get params function?
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		if (mGroundPlane->isWaterSurface()) {
 			rollMax    = mSurfingParamsWaterRed.mWaistRollMax.get();
 			targetRoll = mSurfingParamsWaterRed.mWaistRoll.get();
@@ -1554,8 +1552,8 @@ void TMario::calcBaseMtxSwim(MtxPtr mtx)
 	ti.mTranslate.y = mPosition.y;
 	ti.mTranslate.z = mPosition.z;
 	ti.mTranslate.y
-	    += gpMapObjWave->getHeight(mPosition.x, mFloorPosition.z, mPosition.z)
-	       - mFloorPosition.z;
+	    += gpMapObjWave->getHeight(mPosition.x, mWaterHeight, mPosition.z)
+	       - mWaterHeight;
 	J3DGetTranslateRotateMtx(ti, mtx);
 }
 
@@ -1566,7 +1564,7 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 		return;
 	}
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK100000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_ON_POLE)) {
 		calcBaseMtxPole(mtx);
 		return;
 	}
@@ -1668,7 +1666,7 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 		J3DGetTranslateRotateMtx(ti, mtx);
 	}
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		if (mGroundPlane->isWaterSurface()) {
 			s16 pitchMax = mSurfingParamsWaterRed.mPitchMax.get();
 
@@ -1934,7 +1932,7 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 		mCap->perform(CUE_CALC_ANIM, graphics);
 	}
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		mSurfGesso->getModel()->setBaseTRMtx(mModel->unk8->getBaseTRMtx());
 		mSurfGesso->perform(CUE_CALC_ANIM, graphics);
 	}
@@ -2000,7 +1998,7 @@ void TMario::calcView(JDrama::TGraphics* graphics)
 		mCap->perform(CUE_CALC_VIEW, graphics);
 	}
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		mSurfGesso->perform(CUE_CALC_VIEW, graphics);
 	}
 
@@ -2024,7 +2022,7 @@ void TMario::entryModels(JDrama::TGraphics* graphics)
 		mCap->perform(CUE_ENTRY, graphics);
 	}
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		mSurfGesso->setLightData(mGroundPlane, mPosition);
 		mSurfGesso->perform(CUE_ENTRY, graphics);
 	}

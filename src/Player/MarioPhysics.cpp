@@ -131,7 +131,7 @@ int TMario::checkGroundAtWalking(Vec* v)
 
 	f32 floorY;
 	const TBGCheckData* ground;
-	if (checkStatusType(0x10000)) {
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		floorY = gpMap->checkGround(v->x, v->y + 30.0f, v->z, &ground);
 	} else {
 		checkGroundPlane(v->x, v->y + 30.0f, v->z, &floorY, &ground);
@@ -147,22 +147,22 @@ int TMario::checkGroundAtWalking(Vec* v)
 		return 2;
 
 	if (v->y > floorY + 100.0f) {
-		mPosition.x      = v->x;
-		mPosition.y      = v->y;
-		mPosition.z      = v->z;
-		mGroundPlane     = ground;
-		mFloorPosition.y = floorY;
+		mPosition.x   = v->x;
+		mPosition.y   = v->y;
+		mPosition.z   = v->z;
+		mGroundPlane  = ground;
+		mGroundHeight = floorY;
 		return 0;
 	}
 
 	if (fabsf(mPosition.y - floorY) > 100000.0f) {
 		mPosition = mPrevPosition;
 	} else {
-		mPosition.x      = v->x;
-		mPosition.y      = floorY;
-		mPosition.z      = v->z;
-		mGroundPlane     = ground;
-		mFloorPosition.y = floorY;
+		mPosition.x   = v->x;
+		mPosition.y   = floorY;
+		mPosition.z   = v->z;
+		mGroundPlane  = ground;
+		mGroundHeight = floorY;
 	}
 
 	if (wall != nullptr && !wall->isMarioThrough()) {
@@ -182,7 +182,7 @@ void TMario::stopProcess()
 {
 	setPlayerVelocity(0.0f);
 	mVel.y          = 0.0f;
-	mPosition.y     = mFloorPosition.y;
+	mPosition.y     = mGroundHeight;
 	mFaceAngle.x    = 0;
 	mModelFaceAngle = mFaceAngle.y;
 }
@@ -190,11 +190,11 @@ void TMario::stopProcess()
 int TMario::waitProcess()
 {
 	setPlayerVelocity(0.0f);
-	if (fabsf(mPosition.y - mFloorPosition.y) > 100000.0f) {
+	if (fabsf(mPosition.y - mGroundHeight) > 100000.0f) {
 		mPosition = mPrevPosition;
 		changePlayerStatus(MARIO_STATUS_ROCKET_LANDING, 0, false);
 	} else {
-		mPosition.y = mFloorPosition.y;
+		mPosition.y = mGroundHeight;
 	}
 	mFaceAngle.x    = 0;
 	mModelFaceAngle = mFaceAngle.y;
@@ -298,7 +298,7 @@ BOOL TMario::hangonCheck(const TBGCheckData* wall, const Vec& prev,
 	if (newPos.y - curr.y <= 100.0f)
 		return false;
 
-	if (mFloorPosition.x < newPos.y + 160.0f)
+	if (mRoofHeight < newPos.y + 160.0f)
 		return false;
 
 	if (ground->isUnk1())
@@ -309,10 +309,10 @@ BOOL TMario::hangonCheck(const TBGCheckData* wall, const Vec& prev,
 
 	mPosition.set(newPos);
 
-	mGroundPlane     = ground;
-	mFloorPosition.y = newPos.y;
-	mSlopeAngle      = matan(ground->getNormal().z, ground->getNormal().x);
-	mFaceAngle.y     = matan(wall->getNormal().z, wall->getNormal().x) + 0x8000;
+	mGroundPlane  = ground;
+	mGroundHeight = newPos.y;
+	mSlopeAngle   = matan(ground->getNormal().z, ground->getNormal().x);
+	mFaceAngle.y  = matan(wall->getNormal().z, wall->getNormal().x) + 0x8000;
 	return true;
 }
 
@@ -322,15 +322,15 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 	TBGCheckData* wall1 = checkWallPlane(&pos, 150.0f, unk15C);
 	TBGCheckData* wall2 = checkWallPlane(&pos, 30.0f, unk15C);
 
-	if (checkStatusType(0x10000)) {
-		mFloorPosition.y
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
+		mGroundHeight
 		    = gpMap->checkGround(pos.x, pos.y + 30.0f, pos.z, &mGroundPlane);
 	} else {
-		checkGroundPlane(pos.x, pos.y + 30.0f, pos.z, &mFloorPosition.y,
+		checkGroundPlane(pos.x, pos.y + 30.0f, pos.z, &mGroundHeight,
 		                 &mGroundPlane);
 	}
 
-	mFloorPosition.x = checkRoofPlane(pos, mPosition.y + 80.0f, &mRoofPlane);
+	mRoofHeight = checkRoofPlane(pos, mPosition.y + 80.0f, &mRoofPlane);
 
 	int groundCode = 7;
 	int wallCode   = 7;
@@ -350,11 +350,12 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 		    && mGroundPlane->isGroundPoundToPassThrough())
 			passable = true;
 
-		if (checkStatusType(0x10000) && mGroundPlane->isWaterSurface())
+		if (checkStatusType(MARIO_STATUS_FLAG_SURFING)
+		    && mGroundPlane->isWaterSurface())
 			passable = false;
 
-		if (passable == 0 && pos.y <= mFloorPosition.y) {
-			mPosition.y = mFloorPosition.y;
+		if (passable == 0 && pos.y <= mGroundHeight) {
+			mPosition.y = mGroundHeight;
 			groundCode  = 1;
 		}
 	}
@@ -363,8 +364,8 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 		unkBC = mVel.y;
 
 	if (mRoofPlane != nullptr && !mRoofPlane->isMarioThrough()) {
-		if (160.0f + pos.y > mFloorPosition.x) {
-			mPosition.y = mFloorPosition.x - 160.0f;
+		if (160.0f + pos.y > mRoofHeight) {
+			mPosition.y = mRoofHeight - 160.0f;
 
 			if (mRoofPlane->getActor() != nullptr)
 				((THitActor*)mRoofPlane->getActor())
@@ -437,10 +438,10 @@ BOOL TMario::isFallCancel()
 	if (!(unk78 & 0x100 ? true : false))
 		return false;
 
-	if (mStatus & 0x21000)
+	if (mStatus & (MARIO_STATUS_FLAG_UNK20000 | MARIO_STATUS_FLAG_DEMO))
 		return false;
 
-	if (!(mInput & 0x80) && mVel.y > 20.0f)
+	if (!(mInput & INPUT_A_HELD) && mVel.y > 20.0f)
 		return true;
 
 	return false;

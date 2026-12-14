@@ -88,7 +88,7 @@ bool TMario::isTakeSituation(THitActor* object)
 	if (mInvincibilityFrames > 0)
 		return false;
 
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK80000000))
+	if (checkStatusType(MARIO_STATUS_FLAG_RELEASING_OBJECT))
 		return false; // Airborn?
 
 	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000000))
@@ -415,7 +415,7 @@ void TMario::considerTake()
 		check = true;
 
 	if (mStatus == MARIO_STATUS_TAKE
-	    || checkStatusType(MARIO_STATUS_FLAG_UNK80000000))
+	    || checkStatusType(MARIO_STATUS_FLAG_RELEASING_OBJECT))
 		check = true;
 
 	if (mStatus == MARIO_STATUS_PULLING || mStatus == MARIO_STATUS_PULL_JUMP
@@ -437,10 +437,15 @@ void TMario::considerTake()
 
 	if (mHolder != nullptr) {
 		BOOL check2 = false;
-		// TODO: status check inline
-		u32 test = mStatus & MARIO_STATUS_TYPE_AND_ID_MASK;
-		if ((0x150 <= test && 0x15c >= test) || (0x140 <= test && test <= 0x143)
-		    || checkStatusType(MARIO_STATUS_FLAG_UNK1000)
+		u32 test    = mStatus & MARIO_STATUS_TYPE_AND_ID_MASK;
+		if (((MARIO_STATUS_WIRE_WAIT & MARIO_STATUS_TYPE_AND_ID_MASK) <= test
+		     && (MARIO_STATUS_WIRE_S_WAIT_TO_WAIT_L
+		         & MARIO_STATUS_TYPE_AND_ID_MASK)
+		            >= test)
+		    || ((MARIO_STATUS_BAR_WAIT & MARIO_STATUS_TYPE_AND_ID_MASK) <= test
+		        && test <= (MARIO_STATUS_BAR_CLIMB
+		                    & MARIO_STATUS_TYPE_AND_ID_MASK))
+		    || checkStatusType(MARIO_STATUS_FLAG_DEMO)
 		    || mStatus == MARIO_STATUS_TAKEN) {
 			check2 = true;
 		}

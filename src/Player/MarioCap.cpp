@@ -22,10 +22,11 @@ TMarioCap::TMarioCap(TMario* mario)
 	    JKRFileLoader::getGlbResource("/mario/bmd/ma_cap1.bmd"),
 	    J3DMLF_MaterialPEFull | (16 << J3DMLF_TevStageNumShift));
 	// Might be an inlined function?
-	maCap1ModelData->getTexture()->setResTIMG(
-	    0,
-	    *mMario->mModel->getModel()->getModelData()->getTexture()->getResTIMG(
-	        0));
+	maCap1ModelData->getTexture()->setResTIMG(0, *mMario->getModel()
+	                                                  ->getModel()
+	                                                  ->getModelData()
+	                                                  ->getTexture()
+	                                                  ->getResTIMG(0));
 	DCFlushRange(maCap1ModelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
 	unk10[0] = new J3DModel(maCap1ModelData, 0, 1);
 
@@ -33,17 +34,18 @@ TMarioCap::TMarioCap(TMario* mario)
 	    JKRFileLoader::getGlbResource("/mario/bmd/ma_cap3.bmd"),
 	    J3DMLF_MaterialPEFull | (16 << J3DMLF_TevStageNumShift));
 	// I could see this being an inlined
-	maCap3ModelData->getTexture()->setResTIMG(
-	    0,
-	    *mMario->mModel->getModel()->getModelData()->getTexture()->getResTIMG(
-	        0));
+	maCap3ModelData->getTexture()->setResTIMG(0, *mMario->getModel()
+	                                                  ->getModel()
+	                                                  ->getModelData()
+	                                                  ->getTexture()
+	                                                  ->getResTIMG(0));
 	DCFlushRange(maCap3ModelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
 	unk10[1] = new J3DModel(maCap3ModelData, 0, 1);
 
-	if (mMario->mBodyPollutionTex != 0) {
+	if (mMario->getBodyPollutionTex() != 0) {
 		for (int i = 0; i < 2; ++i) {
 			SMS_ChangeTextureAll(unk10[i]->getModelData(), cDirtyTexName,
-			                     *mMario->mBodyPollutionTex);
+			                     *mMario->getBodyPollutionTex());
 			SMS_MakeDLAndLock(unk10[i]);
 		}
 	}
@@ -61,45 +63,45 @@ TMarioCap::TMarioCap(TMario* mario)
 	// Mmmh, nintendo plz? I hope this is forgotten and not a check to crash the
 	// game if it is missing this bone
 	unk10[2]->getModelData()->getJointName()->getIndex("null_airtube");
-	MtxPtr mtx = mMario->mModel->getModel()->getAnmMtx(mMario->mJointIdMHead);
+	MtxPtr mtx
+	    = mMario->getModel()->getModel()->getAnmMtx(mMario->getJointIdMHead());
 
 	unk10[0]->setBaseTRMtx(mtx);
 	unk10[0]->calc();
 	unk10[1]->setBaseTRMtx(mtx);
 	unk10[1]->calc();
 	unk10[2]->setBaseTRMtx(
-	    mMario->mModel->getModel()->getAnmMtx(mMario->mJointIdHead));
+	    mMario->mModel->getModel()->getAnmMtx(mMario->getJointIdHead()));
 	unk10[2]->calc();
 
-	unk20 = new TMultiMtxEffect();
-	unk24 = new TMultiMtxEffect();
+	unk20 = new TMultiMtxEffect;
+	unk24 = new TMultiMtxEffect;
 
-	// This feels very wrong
-	// Probably some inline constructor?
-	unk20->mNumBones      = 1;
-	u16* unk20unk8Ptr     = new u16[1];
-	unk20unk8Ptr[0]       = 1;
-	unk20->mBoneIDs       = unk20unk8Ptr;
-	u8* unk20unk4Ptr      = new u8[1];
-	unk20unk4Ptr[0]       = TMTX_EFFECT_TIME_LAG;
-	unk20->mMtxEffectType = unk20unk4Ptr;
+	unk20->init(1);
+	u16* boneIds1 = new u16[1];
+	boneIds1[0]   = 1;
+	unk20->setBoneIDs(boneIds1);
+	u8* mtxTypes1 = new u8[1];
+	mtxTypes1[0]  = TMTX_EFFECT_TIME_LAG;
+	unk20->setMtxEffectType(mtxTypes1);
 	unk20->setup(unk10[0], "Mario/MarioCap");
 
-	unk24->mNumBones      = 1;
-	u16* unk24unk8Ptr     = new u16[1];
-	unk24unk8Ptr[0]       = 1;
-	unk24->mBoneIDs       = unk24unk8Ptr;
-	u8* unk24unk4Ptr      = new u8[1];
-	unk24unk4Ptr[0]       = TMTX_EFFECT_TIME_LAG;
-	unk24->mMtxEffectType = unk24unk4Ptr;
+	unk24->init(1);
+	u16* boneIds2 = new u16[1];
+	boneIds2[0]   = 1;
+	unk24->setBoneIDs(boneIds2);
+	u8* mtxTypes2 = new u8[1];
+	mtxTypes2[0]  = TMTX_EFFECT_TIME_LAG;
+	unk24->setMtxEffectType(mtxTypes2);
 	unk24->setup(unk10[1], "Mario/MarioCap");
+
 	unk4 = E_CAP_MODEL_HAT;
 
 	unkC = unk10[0];
 
-	int thingIdx = 0;
-	unk30        = new TTrembleModelEffect;
-	unk30->init(unk10[thingIdx]);
+	int thingIdx    = 0;
+	unk30[thingIdx] = new TTrembleModelEffect;
+	unk30[thingIdx]->init(unk10[thingIdx]);
 	unk34 = 4.0f;
 
 	for (int idx = 0; idx < 2; idx++) {
@@ -134,7 +136,7 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 	// volatile u32 padding[42];
 
 	if ((cue & CUE_CALC_ANIM) != 0) {
-		if (mMario->mAnimationId == TMario::ANIM_DEMO_GATE_OUT_GET2) {
+		if (mMario->getAnimationId() == TMario::ANIM_DEMO_GATE_OUT_GET2) {
 			J3DFrameCtrl& frameCtrl = mMario->getMotionFrameCtrl();
 			if (frameCtrl.getFrame() < 157.0f) {
 				unkC = unk10[1];
@@ -153,28 +155,26 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 			bool doTremble = false;
 
 			f32 distance = (mMario->mPosition - mMario->mPrevPosition).length();
-			if (mMario->mStatus == MARIO_STATUS_SURF && distance > 20.0f) {
+			if (mMario->getStatus() == MARIO_STATUS_SURF && distance > 20.0f)
 				doTremble = true;
-			}
-			if (mMario->mStatus == 0x281089A) {
+
+			if (mMario->getStatus() == MARIO_STATUS_SURF_JUMP)
 				doTremble = true;
-			}
-			if (mMario->mStatus == 0x81089B) {
+
+			if (mMario->getStatus() == MARIO_STATUS_SURF_FALL)
 				doTremble = true;
-			}
 
 			if (mMario->checkStatusType(MARIO_STATUS_FLAG_JUMPING)
-			    && distance > 20.0f) {
+			    && distance > 20.0f)
 				doTremble = true;
-			}
-			if (mMario->mStatus == MARIO_STATUS_DIVE) {
+
+			if (mMario->getStatus() == MARIO_STATUS_DIVE)
 				doTremble = false;
-			}
 
 			if (doTremble == true) {
-				unk30->clash(unk34);
+				unk30[0]->clash(unk34);
 			} else {
-				unk30->clash(0.0f);
+				unk30[0]->clash(0.0f);
 			}
 		} else {
 
@@ -223,7 +223,7 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if ((cue & CUE_UNK10000000) != 0 && isModelActive(E_CAP_MODEL_HAT)) {
-		unk30->movement();
+		unk30[0]->movement();
 	}
 }
 

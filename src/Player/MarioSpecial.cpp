@@ -24,7 +24,7 @@ BOOL TMario::barWait()
 	if (mHolder == nullptr)
 		return changePlayerStatus(MARIO_STATUS_LAND_SAFE_DOWN, 0, false);
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		mPosition.x -= 200.0f * JMASSin(mFaceAngle.y);
 		mPosition.z -= 200.0f * JMASCos(mFaceAngle.y);
 		mFaceAngle.y += 0x8000;
@@ -35,7 +35,7 @@ BOOL TMario::barWait()
 	mPosition.y = mHolder->mPosition.y + mHolderHeightDiff;
 	mPosition.z = mHolder->mPosition.z;
 
-	if ((mInput & 0x8000) || mHolderHeightDiff <= 100.0f) {
+	if ((mInput & INPUT_ACTION_PRESSED) || mHolderHeightDiff <= 100.0f) {
 		setPlayerVelocity(-2.0f);
 		mPosition.x -= 200.0f * JMASSin(mFaceAngle.y);
 		mPosition.z -= 200.0f * JMASCos(mFaceAngle.y);
@@ -114,7 +114,7 @@ BOOL TMario::barClimb()
 	if (mHolder == nullptr)
 		return changePlayerStatus(MARIO_STATUS_LAND_SAFE_DOWN, 0, false);
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		mPosition.x -= 200.0f * JMASSin(mFaceAngle.y);
 		mPosition.z -= 200.0f * JMASCos(mFaceAngle.y);
 		mFaceAngle.y += 0x8000;
@@ -228,11 +228,11 @@ int TMario::hangingCheckRoof(JGeometry::TVec3<f32>* pos)
 	if (space > 30.0f)
 		return 2;
 
-	pos->y           = mFloorPosition.x - 160.0f;
-	mGroundPlane     = ground;
-	mFloorPosition.y = groundY;
-	mRoofPlane       = roof;
-	mFloorPosition.x = roofY;
+	pos->y        = mRoofHeight - 160.0f;
+	mGroundPlane  = ground;
+	mGroundHeight = groundY;
+	mRoofPlane    = roof;
+	mRoofHeight   = roofY;
 	return 0;
 }
 
@@ -273,17 +273,17 @@ void TMario::doRoofWaitingProcess()
 	mForwardVel = 0.0f;
 	mSlideVelX  = 0.0f;
 	mSlideVelZ  = 0.0f;
-	mPosition.y = mFloorPosition.x - 160.0f;
+	mPosition.y = mRoofHeight - 160.0f;
 	mVel.zero();
 }
 
 BOOL TMario::roofCommonEvents()
 {
-	if (mInput & 0x8000) {
-		mInput &= ~0x8000;
+	if (mInput & INPUT_ACTION_PRESSED) {
+		mInput &= ~INPUT_ACTION_PRESSED;
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	}
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		const TLiveActor* actor = mRoofPlane->mActor;
 		if (actor != nullptr) {
 			((THitActor*)actor)
@@ -302,11 +302,11 @@ BOOL TMario::roofCommonEvents()
 
 BOOL TMario::hangRoof()
 {
-	mFloorPosition.x = gpMap->checkRoof(mPosition.x, 80.0f + mPosition.y,
-	                                    mPosition.z, &mRoofPlane);
+	mRoofHeight = gpMap->checkRoof(mPosition.x, 80.0f + mPosition.y,
+	                               mPosition.z, &mRoofPlane);
 	mStatusTimer += 1;
 
-	if ((mInput & 0x1) && mStatusTimer > 120)
+	if ((mInput & INPUT_STICK_ACTIVE) && mStatusTimer > 120)
 		return changePlayerStatus(MARIO_STATUS_WAIT_ROOF, 0, false);
 
 	if (roofCommonEvents())
@@ -326,7 +326,7 @@ BOOL TMario::waitRoof()
 {
 	if (roofCommonEvents())
 		return 1;
-	if (mInput & 0x1)
+	if (mInput & INPUT_STICK_ACTIVE)
 		return changePlayerStatus(MARIO_STATUS_MOVE_ROOF, mStatusArg, false);
 	if (mStatusArg & 1)
 		setAnimation(ANIM_LADDER_HANG_WAIT_L, 1.0f);
@@ -342,7 +342,7 @@ BOOL TMario::moveRoof()
 	if (roofCommonEvents())
 		return 1;
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		switch (doRoofMovingProcess()) {
 		case 2:
 			return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
@@ -352,7 +352,7 @@ BOOL TMario::moveRoof()
 		}
 	}
 
-	if (mInput & 0x20)
+	if (mInput & INPUT_IDLE)
 		return changePlayerStatus(MARIO_STATUS_WAIT_ROOF, mStatusArg, false);
 
 	f32 dist = (mPosition - mPrevPosition).length();
@@ -376,7 +376,7 @@ BOOL TMario::kickRoof()
 	kickRoofEffect();
 
 	if (isLast1AnimeFrame()) {
-		mInput &= ~0x2;
+		mInput &= ~INPUT_A_PRESSED;
 		return changePlayerStatus(MARIO_STATUS_WAIT_ROOF, 0, false);
 	}
 	return 0;
@@ -392,8 +392,8 @@ BOOL TMario::kickRoofRollUp()
 
 	if (isLast1AnimeFrame()) {
 		mPosition.y += 160.0f;
-		mFloorPosition.y = mPosition.y;
-		mInput &= ~0x4;
+		mGroundHeight = mPosition.y;
+		mInput &= ~INPUT_OFF_GROUND;
 		return changePlayerStatus(MARIO_STATUS_WAIT, 0, false);
 	}
 
@@ -454,7 +454,7 @@ BOOL TMario::hanging()
 {
 	s16 yawDiff   = mIntendedYaw - mFaceAngle.y;
 	BOOL pulledUp = FALSE;
-	BOOL onCeil   = mFloorPosition.x - mFloorPosition.y >= 160.0f;
+	BOOL onCeil   = mRoofHeight - mGroundHeight >= 160.0f;
 
 	if (mStatusTimer == 0)
 		unkF6 = 0;
@@ -462,15 +462,15 @@ BOOL TMario::hanging()
 	if (mStatusTimer < mHangingParams.mLimitTime.get())
 		mStatusTimer += 1;
 
-	if ((mInput & 0x8004) || mGroundPlane->isUnk1()
-	    || mGroundPlane->isNoLedgeGrab()) {
-		mInput &= ~0x4;
-		mInput &= ~0x8000;
+	if ((mInput & (INPUT_OFF_GROUND | INPUT_ACTION_PRESSED))
+	    || mGroundPlane->isUnk1() || mGroundPlane->isNoLedgeGrab()) {
+		mInput &= ~INPUT_OFF_GROUND;
+		mInput &= ~INPUT_ACTION_PRESSED;
 
 		return startHangLanding(MARIO_STATUS_WALL_SLIDE);
 	}
 
-	if ((mInput & 0x2) && onCeil) {
+	if ((mInput & INPUT_A_PRESSED) && onCeil) {
 		startVoice(MSD_SE_MV15_EXERT_INST_01);
 		return changePlayerStatus(MARIO_STATUS_HANG_JUMPING, 0, false);
 	}
@@ -496,7 +496,7 @@ BOOL TMario::hanging()
 	gpMap->isTouchedWallsAndMoveXZ(&record2);
 	mPosition = record2.getCenter();
 
-	if (mStatusTimer >= 40 && (mInput & 0x1)) {
+	if (mStatusTimer >= 40 && (mInput & INPUT_STICK_ACTIVE)) {
 		if (yawDiff >= -0x400 && yawDiff <= 0x400 && onCeil) {
 			setAnimation(ANIM_HGUP, 1.0f);
 			return changePlayerStatus(MARIO_STATUS_ASCEND, 0, false);
@@ -585,7 +585,7 @@ BOOL TMario::hanging()
 
 	setPlayerVelocity(0.0f);
 	mVel.y          = 0.0f;
-	mPosition.y     = mFloorPosition.y;
+	mPosition.y     = mGroundHeight;
 	mModelFaceAngle = mFaceAngle.y;
 
 	if (pulledUp == TRUE) {
@@ -607,7 +607,7 @@ BOOL TMario::hanging()
 
 BOOL TMario::ascend()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return startHangLanding(MARIO_STATUS_LAND_SAFE_DOWN);
 	waitProcess();
 	setAnimation(ANIM_HGUP, 1.0f);
@@ -618,7 +618,7 @@ BOOL TMario::ascend()
 
 BOOL TMario::descend()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return startHangLanding(MARIO_STATUS_LAND_SAFE_DOWN);
 	waitProcess();
 	setAnimation(ANIM_HGDWN, 1.0f);
@@ -629,7 +629,7 @@ BOOL TMario::descend()
 
 BOOL TMario::hangJumping()
 {
-	if (mInput & 0x4)
+	if (mInput & INPUT_OFF_GROUND)
 		return startHangLanding(MARIO_STATUS_LAND_SAFE_DOWN);
 	waitProcess();
 	setAnimation(ANIM_HGJMP, 1.0f);
@@ -703,7 +703,7 @@ BOOL TMario::wireWait()
 	s16 wireAngle;
 	getOnWirePosAngle(&mPosition, &wireAngle);
 
-	if (mInput & 0x2)
+	if (mInput & INPUT_A_PRESSED)
 		onFlag(MARIO_FLAG_UNK100);
 
 	if (checkFlag(MARIO_FLAG_UNK100) == true) {
@@ -730,12 +730,12 @@ BOOL TMario::wireWait()
 		}
 	}
 
-	if (mInput & 0x8000) {
+	if (mInput & INPUT_ACTION_PRESSED) {
 		mWireBounceVel = 5.0f;
 		return changePlayerStatus(MARIO_STATUS_WIRE_WAIT_TO_HANG, 0, false);
 	}
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		s16 diff = wireAngle - mIntendedYaw;
 		if (diff > -0x2000 && diff < 0x2000) {
 			f32 anmRate = 0.05f * mIntendedMag;
@@ -773,7 +773,7 @@ BOOL TMario::wireSWait()
 
 	getOnWirePosAngle(&mPosition, &wireAngle);
 
-	if (mInput & 0x2)
+	if (mInput & INPUT_A_PRESSED)
 		onFlag(MARIO_FLAG_UNK100);
 
 	if (checkFlag(MARIO_FLAG_UNK100) == true) {
@@ -788,13 +788,13 @@ BOOL TMario::wireSWait()
 		}
 	}
 
-	if (mInput & 0x8000) {
+	if (mInput & INPUT_ACTION_PRESSED) {
 		mWireBounceVel = 5.0f;
 		startVoice(MSD_SE_MV30_FRIGHT_01);
 		return changePlayerStatus(MARIO_STATUS_WIRE_WAIT_TO_HANG, 0, false);
 	}
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		s16 diff = mIntendedYaw - wireAngle;
 		if (diff > -0x4000 && diff < 0x4000)
 			return changePlayerStatus(MARIO_STATUS_WIRE_S_WAIT_TO_WAIT_L, 0,
@@ -889,14 +889,14 @@ BOOL TMario::wireHanging()
 	s16 wireAngle;
 	getOnWirePosAngle(&mPosition, &wireAngle);
 
-	BOOL b = mFloorPosition.x - mFloorPosition.y >= 160.0f;
+	BOOL b = mRoofHeight - mGroundHeight >= 160.0f;
 
-	if ((mInput & 0x2) && b) {
+	if ((mInput & INPUT_A_PRESSED) && b) {
 		mWireBounceVel = 5.0f;
 		return changePlayerStatus(MARIO_STATUS_WIRE_RETURN, 0, false);
 	}
 
-	if (mInput & 0x8000) {
+	if (mInput & INPUT_ACTION_PRESSED) {
 		((THitActor*)mHolder)->receiveMessage(this, HIT_MESSAGE_DETACH);
 		mHolder = nullptr;
 
@@ -908,7 +908,7 @@ BOOL TMario::wireHanging()
 	mFaceAngle.y    = wireAngle + 0x4000;
 	mModelFaceAngle = wireAngle;
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		s16 diff = wireAngle - mIntendedYaw;
 		if (diff > -0x2000 && diff < 0x3555) {
 			if (wireMove(3.0f))
@@ -982,7 +982,7 @@ BOOL TMario::wireRolling()
 	s16 wireAngle;
 	getOnWirePosAngle(&mPosition, &wireAngle);
 
-	if (mInput & 0x2)
+	if (mInput & INPUT_A_PRESSED)
 		mStatusState |= 1;
 
 	s16 rotSpeedMax = mWireParams.mRotSpeedMax.get();
@@ -998,7 +998,7 @@ BOOL TMario::wireRolling()
 			return changePlayerStatus(MARIO_STATUS_WIRE_ROLL_JUMP, 1, false);
 	}
 
-	if (mInput & 0x1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		s16 diff = wireAngle - mIntendedYaw;
 		if (diff > -0x2000 && diff < 0x3555)
 			wireMove(3.0f);
@@ -1013,7 +1013,7 @@ BOOL TMario::wireRolling()
 
 	unkF6 -= (s16)((f32)mWireParams.mRotGravity.get() * JMASSin(mFaceAngle.x));
 
-	if ((mInput & 0x4000) ? true : false)
+	if ((mInput & INPUT_B_HELD) ? true : false)
 		unkF6 = (s16)((f32)unkF6 * mWireParams.mRotBrake.get());
 
 	if (unkF6 < -rotSpeedMax)
@@ -1170,7 +1170,7 @@ void TMario::setPullingAnm(const JGeometry::TVec3<f32>& delta, f32 anim_rate)
 
 BOOL TMario::pulling()
 {
-	if (mInput & 0x4) {
+	if (mInput & INPUT_OFF_GROUND) {
 		((THitActor*)mHeldObject)->receiveMessage(this, HIT_MESSAGE_DETACH);
 		mHeldObject = nullptr;
 		startVoice(MSD_SE_MV30_FRIGHT_01);
@@ -1184,7 +1184,7 @@ BOOL TMario::pulling()
 		return changePlayerStatus(MARIO_STATUS_PULL_END, 0, false);
 	}
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		setAnimation(ANIM_HOLD_TO_HANG, 1.0f);
 		return changePlayerJumping(MARIO_STATUS_PULL_JUMP, 0);
 	}
@@ -1272,11 +1272,11 @@ BOOL TMario::fenceCatch()
 	fenceFootCheck();
 
 	if (isLast1AnimeFrame()) {
-		if (5.0f + mFloorPosition.y > mPosition.y)
+		if (5.0f + mGroundHeight > mPosition.y)
 			mPosition.y += 5.0f;
-		if (mFloorPosition.x - 5.0f < mPosition.y)
+		if (mRoofHeight - 5.0f < mPosition.y)
 			mPosition.y -= 5.0f;
-		return changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
+		return changePlayerStatus(MARIO_STATUS_FENCE_WAIT, 0, false);
 	}
 
 	return 0;
@@ -1288,7 +1288,7 @@ BOOL TMario::fenceJumpCatch()
 	fenceFootCheck();
 
 	if (isLast1AnimeFrame())
-		return changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
+		return changePlayerStatus(MARIO_STATUS_FENCE_WAIT, 0, false);
 
 	return 0;
 }
@@ -1301,7 +1301,7 @@ BOOL TMario::fenceMove()
 
 	TBGCheckData* wall = checkWallPlane(&frontPos, 80.0f, 50.0f);
 	if (wall != nullptr) {
-		if (mInput & 0x1) {
+		if (mInput & INPUT_STICK_ACTIVE) {
 			JGeometry::TVec3<f32> newPos = mPosition;
 			newPos.y
 			    += 0.015625f * unk108->mStickV * mJumpParams.mFenceSpeed.get();
@@ -1331,13 +1331,13 @@ BOOL TMario::fenceMove()
 			    = checkWallPlane(&sideFront2, 140.0f, 50.0f);
 			if (sideWall1 != nullptr && (sideWall1->isFence())
 			    && sideWall2 != nullptr && (sideWall2->isFence())) {
-				if (mStatus == MARIO_STATUS_FENCE_MOVE)
-					changePlayerStatus(0x30000569, 0, false);
+				if (mStatus == MARIO_STATUS_FENCE_WAIT)
+					changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
 				mPosition = newPos;
 			}
 		} else {
 			setAnimation(ANIM_FENCE_WAIT, 1.0f);
-			changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
+			changePlayerStatus(MARIO_STATUS_FENCE_WAIT, 0, false);
 		}
 
 		mFaceAngle.y = matan(wall->getNormal().z, wall->getNormal().x) + 0x8000;
@@ -1362,30 +1362,30 @@ BOOL TMario::fenceMove()
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	case 3:
 		mPosition.x += 50.0f * JMASSin(mFaceAngle.y);
-		mPosition.y = 1.0f + mFloorPosition.y;
+		mPosition.y = 1.0f + mGroundHeight;
 		mPosition.z += 50.0f * JMASCos(mFaceAngle.y);
 		setAnimation(ANIM_HGUP, 1.0f);
-		mInput &= ~0x4;
+		mInput &= ~INPUT_OFF_GROUND;
 		return changePlayerDropping(MARIO_STATUS_ASCEND, 0);
 	case 2:
 	default:
 		if (mRoofPlane != nullptr) {
-			f32 roofY = mFloorPosition.x;
+			f32 roofY = mRoofHeight;
 			if (roofY < 160.0f + mPosition.y) {
 				mPosition.y = roofY - 160.0f;
-				changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
+				changePlayerStatus(MARIO_STATUS_FENCE_WAIT, 0, false);
 			}
 		}
 
-		if (mInput & 0x2) {
+		if (mInput & INPUT_A_PRESSED) {
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_FENCE_PUNCH, &mPosition,
 			                                0, nullptr, 0, 4);
 			rumbleStart(0x15, mMotorParams.mMotorWall.get());
 			return startJumpWall();
 		}
 
-		if (mInput & 0x8000) {
-			mInput &= ~0x8000;
+		if (mInput & INPUT_ACTION_PRESSED) {
+			mInput &= ~INPUT_ACTION_PRESSED;
 			return changePlayerStatus(MARIO_STATUS_FENCE_PUNCH, 0, false);
 		}
 
@@ -1439,7 +1439,7 @@ BOOL TMario::fencePunch()
 	pos.z += 0.5f * (50.0f * JMASCos(mFaceAngle.y));
 	TBGCheckData* wall = checkWallPlane(&pos, 80.0f, 50.0f);
 
-	if (mInput & 0x2) {
+	if (mInput & INPUT_A_PRESSED) {
 		SMSGetMSound()->startSoundActor(MSD_SE_MA_FENCE_PUNCH, &mPosition, 0,
 		                                nullptr, 0, 4);
 		rumbleStart(0x15, mMotorParams.mMotorWall.get());
@@ -1489,7 +1489,7 @@ BOOL TMario::fencePunch()
 	}
 
 	if (isLast1AnimeFrame()) {
-		changePlayerStatus(MARIO_STATUS_FENCE_MOVE, 0, false);
+		changePlayerStatus(MARIO_STATUS_FENCE_WAIT, 0, false);
 		return 1;
 	}
 	return 0;
@@ -1624,8 +1624,8 @@ BOOL TMario::specMain()
 		result = fenceJumpCatch();
 		break;
 
-	case 0x30000569:
 	case MARIO_STATUS_FENCE_MOVE:
+	case MARIO_STATUS_FENCE_WAIT:
 		result = fenceMove();
 		break;
 

@@ -105,7 +105,7 @@ bool TRailMapObj::checkMarioRiding()
 		if (data && data->getActor() == this && SMS_IsMarioTouchGround4cm()) {
 			u32 status = SMS_GetMarioStatus(SMS_GetMarioHitActor());
 			if ((status & MARIO_STATUS_FLAG_UNK200)
-			    && !(status & MARIO_STATUS_FLAG_UNK200000)) {
+			    && !(status & MARIO_STATUS_FLAG_CEILING_HANGING)) {
 				onRailFlag(1);
 				offRailFlag(2);
 			}

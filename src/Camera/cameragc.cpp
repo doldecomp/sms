@@ -366,7 +366,7 @@ bool CPolarSubCamera::isMarioReadyGun_() const
 	// NOTE: it is a complete MYSTERY to me as to why this
 	// checkStatusType isn't inlined...
 	return gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)
-	       && gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_UNK8000);
+	       && gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_SQUATTING);
 }
 
 bool CPolarSubCamera::isMarioAimWithGun_() const

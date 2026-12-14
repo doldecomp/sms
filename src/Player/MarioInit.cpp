@@ -85,10 +85,10 @@ TMario::TMario()
 	         | UNK114_FLAG_VISIBLE;
 
 	unk116          = 0;
-	mInput          = 0;
+	mInput          = INPUT_NONE;
 	unk78           = 0;
-	mStatus         = 0x133f;
-	mPrevStatus     = 0x133f;
+	mStatus         = MARIO_STATUS_DISAPPEAR;
+	mPrevStatus     = MARIO_STATUS_DISAPPEAR;
 	mStatusState    = 0;
 	mStatusTimer    = 0;
 	mStatusArg      = 0;
@@ -122,9 +122,9 @@ TMario::TMario()
 	mGroundPlane = TMap::getIllegalCheckData();
 	mWaterFloor  = nullptr;
 
-	mFloorPosition.x     = 0.0f;
-	mFloorPosition.y     = 0.0f;
-	mFloorPosition.z     = 0.0f;
+	mRoofHeight          = 0.0f;
+	mGroundHeight        = 0.0f;
+	mWaterHeight         = 0.0f;
 	mSlopeAngle          = 0;
 	unkF6                = 0;
 	mLightID             = 0;
@@ -373,8 +373,8 @@ void TMario::initValues()
 	unk108->mStickH     = 0.0f;
 	unk108->mStickV     = 0.0f;
 	unk108->mStickDist  = 0.0f;
-	unk108->mInput      = 0;
-	unk108->mFrameInput = 0;
+	unk108->mInput      = TMarioControllerWork::NONE;
+	unk108->mFrameInput = TMarioControllerWork::NONE;
 	unk108->mAnalogRU8  = 0;
 	unk108->mAnalogLU8  = 0;
 

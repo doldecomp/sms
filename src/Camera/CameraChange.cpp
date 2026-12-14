@@ -590,7 +590,7 @@ void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
 	int prevMode = mMode;
 
 	if (gpMarioOriginal->isSleeping() || SMS_CheckMarioFlag(2)
-	    || (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_UNK10000)
+	    || (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_SURFING)
 	    || gpCameraMario->isMarioRocketing()
 	    || gpMarioOriginal->checkFlag(MARIO_FLAG_FLUDD_EMITTING)
 	    || gpCameraMario->isMarioClimb(SMS_GetMarioStatus())) {
@@ -672,7 +672,7 @@ void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
 		           || (prevStatus == MARIO_STATUS_WIRE_JUMP
 		               && status == MARIO_STATUS_HIP_DROP)) {
 			newMode = CAMERA_MODE_WIRE;
-		} else if (status & MARIO_STATUS_FLAG_UNK10000) {
+		} else if (status & MARIO_STATUS_FLAG_SURFING) {
 			newMode = CAMERA_MODE_SURFING;
 		} else if ((status & MARIO_STATUS_FLAG_UNK20000000)
 		           && gpMarioOriginal->unk2C0 != nullptr
@@ -682,8 +682,8 @@ void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
 		} else {
 			bool isFenceish = false;
 			switch (SMS_GetMarioStatus()) {
-			case 0x30000569:
 			case MARIO_STATUS_FENCE_MOVE:
+			case MARIO_STATUS_FENCE_WAIT:
 			case MARIO_STATUS_FENCE_PUNCH:
 			case MARIO_STATUS_FENCE_CATCH:
 			case MARIO_STATUS_FENCE_JUMP_CATCH:
@@ -713,7 +713,7 @@ void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
 					newMode = CAMERA_MODE_HOVERING;
 				else
 					newMode = CAMERA_MODE_ROCKET_JUMP;
-			} else if ((status & MARIO_STATUS_FLAG_UNK200000)
+			} else if ((status & MARIO_STATUS_FLAG_CEILING_HANGING)
 			           && status != MARIO_STATUS_KICK_ROOF_ROLL_UP) {
 				if (currentMap == 8)
 					newMode = CAMERA_MODE_MONTE_HANG;

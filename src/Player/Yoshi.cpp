@@ -324,7 +324,7 @@ u16 TYoshi::changeHand()
 			return 11;
 		if (status == MARIO_STATUS_CATCH || status == MARIO_STATUS_OIL_SLIP
 		    || status == MARIO_STATUS_OIL_SLOPE
-		    || ((status & MARIO_STATUS_FLAG_UNK40000) ? true : false))
+		    || ((status & MARIO_STATUS_FLAG_SLIPPING) ? true : false))
 			return 19;
 		return 15;
 	}
@@ -352,7 +352,8 @@ u16 TYoshi::changeHand()
 		return 18;
 	}
 
-	if ((status & MARIO_STATUS_FLAG_UNK8000) ? true : false) {
+	// TODO: inline
+	if ((status & MARIO_STATUS_FLAG_SQUATTING) ? true : false) {
 		if (mMario->mGamePad->checkMeaning(TMarioGamePad::MEANING_L)) {
 			E_SIDEWALK_TYPE type;
 			f32 a, b;
@@ -522,7 +523,7 @@ void TYoshi::thinkAnimation()
 			newIdx = 15;
 			if (status == MARIO_STATUS_CATCH || status == MARIO_STATUS_OIL_SLIP
 			    || status == MARIO_STATUS_OIL_SLOPE
-			    || (status & MARIO_STATUS_FLAG_UNK40000 ? true : false)) {
+			    || (status & MARIO_STATUS_FLAG_SLIPPING ? true : false)) {
 				newIdx = 19;
 			}
 		}
@@ -555,7 +556,8 @@ void TYoshi::thinkAnimation()
 	               || status == MARIO_STATUS_SLIP_END)) {
 		newIdx = 18;
 	} else {
-		bool sliding = (status & MARIO_STATUS_FLAG_UNK8000) ? true : false;
+		// TODO: inline
+		bool sliding = (status & MARIO_STATUS_FLAG_SQUATTING) ? true : false;
 		if (sliding) {
 			if (mMario->mGamePad->checkMeaning(TMarioGamePad::MEANING_L)) {
 				E_SIDEWALK_TYPE type;
@@ -821,7 +823,7 @@ void TYoshi::movement()
 	if (!SMSGetMarDirector()->isInnerDemoModeNow()
 	    && !SMSGetMarDirector()->isTalkingDemoModeNow()
 	    && !SMSGetMarDirector()->isTalkModeNow()) {
-		if (!mMario->checkStatusType(MARIO_STATUS_FLAG_UNK1000) && unkC > 0) {
+		if (!mMario->checkStatusType(MARIO_STATUS_FLAG_DEMO) && unkC > 0) {
 			unkC -= 1;
 		}
 	}

@@ -113,7 +113,7 @@ s16 SMS_GetMarioHPMax() { return 0; }
 
 f32 SMS_GetMarioDamageRadius() { return gpMarioOriginal->mDamageRadius; }
 
-f32 SMS_GetMarioGrLevel() { return gpMarioOriginal->mFloorPosition.y; }
+f32 SMS_GetMarioGrLevel() { return gpMarioOriginal->mGroundHeight; }
 
 f32 SMS_GetMarioGravity()
 {

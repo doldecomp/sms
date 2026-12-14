@@ -1223,18 +1223,18 @@ void TWaterGun::init()
 	        "jnt_G_handle");
 
 	{
-		mMultiMtxEffect            = new TMultiMtxEffect;
-		mMultiMtxEffect->mNumBones = 2;
+		mMultiMtxEffect = new TMultiMtxEffect;
+		mMultiMtxEffect->init(2);
 
-		u16* boneIds              = new u16[2];
-		boneIds[0]                = 0;
-		boneIds[1]                = handleIdx;
-		mMultiMtxEffect->mBoneIDs = boneIds;
+		u16* boneIds = new u16[2];
+		boneIds[0]   = 0;
+		boneIds[1]   = handleIdx;
+		mMultiMtxEffect->setBoneIDs(boneIds);
 
-		u8* mtxEffectTypes              = new u8[2];
-		mtxEffectTypes[0]               = TMTX_EFFECT_TIME_LAG;
-		mtxEffectTypes[1]               = TMTX_EFFECT_SWING_RZ;
-		mMultiMtxEffect->mMtxEffectType = mtxEffectTypes;
+		u8* mtxEffectTypes = new u8[2];
+		mtxEffectTypes[0]  = TMTX_EFFECT_TIME_LAG;
+		mtxEffectTypes[1]  = TMTX_EFFECT_SWING_RZ;
+		mMultiMtxEffect->setMtxEffectType(mtxEffectTypes);
 
 		mMultiMtxEffect->setup(mFluddModel->getModel(), "Mario/WaterGun");
 	}
@@ -1809,7 +1809,7 @@ void TWaterGun::emit()
 	                         | MARIO_FLAG_IN_WATER)) {
 		MtxPtr nozzleEmitMtx = getEmitMtx(0);
 		if (nozzleEmitMtx != nullptr) {
-			if (nozzleEmitMtx[1][3] < mMario->getFloorPosition().z + 20.0f) {
+			if (nozzleEmitMtx[1][3] < mMario->getWaterHeight() + 20.0f) {
 				return;
 			}
 		}

@@ -25,7 +25,7 @@ BOOL TMario::startJumpWall()
 
 	mVel.y = 52.0f;
 	mFaceAngle.y += 0x8000;
-	if (mVel.y + (160.0f + mPosition.y) >= mFloorPosition.x)
+	if (mVel.y + (160.0f + mPosition.y) >= mRoofHeight)
 		mVel.y = 1.0f;
 
 	return changePlayerStatus(MARIO_STATUS_WALL_JUMP, 0, 0);
@@ -34,14 +34,14 @@ BOOL TMario::startJumpWall()
 void TMario::checkJumpingThrowStart()
 {
 	if (mHeldObject != nullptr)
-		if (mInput & 0x2000 ? true : false)
+		if (mInput & INPUT_B_PRESSED ? true : false)
 			changePlayerStatus(MARIO_STATUS_JUMP_THROW, 0, 0);
 }
 
 void TMario::doSlipJumping()
 {
 	mForwardVel *= mJumpParams.mJumpSpeedBrake.get();
-	if (mInput & 1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		u16 angleDiff    = mIntendedYaw - mFaceAngle.y;
 		f32 velIncrement = 0.03125f * mIntendedMag;
 
@@ -80,12 +80,11 @@ void TMario::doJumping()
 	f32 sideVel = 0.0f;
 	mForwardVel *= mJumpParams.mJumpSpeedBrake.get();
 
-	if (mInput & 1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		f32 mag       = mIntendedMag;
 		s16 angleDiff = mIntendedYaw - mFaceAngle.y;
 
-		if (mStatus == MARIO_STATUS_ROCKET
-		    && checkFlag(MARIO_STATUS_FLAG_UNK8000)) {
+		if (mStatus == MARIO_STATUS_ROCKET && checkFlag(MARIO_FLAG_HAS_FLUDD)) {
 			if (mWaterGun->isEmitting())
 				mag = 2.5f * mIntendedMag;
 		}
@@ -296,7 +295,7 @@ BOOL TMario::considerJumpRotate()
 
 BOOL TMario::checkBackTrig()
 {
-	if (mInput & 0x8000) {
+	if (mInput & INPUT_ACTION_PRESSED) {
 		if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_L)) {
 			return changePlayerStatus(MARIO_STATUS_HIP_DROP, 0, 0);
 		}
@@ -326,7 +325,7 @@ BOOL TMario::jumping()
 		return 1;
 
 	switch (mStatus) {
-	case 0x89C:
+	case MARIO_STATUS_YOSHI_EJECT:
 		jumpingBasic(MARIO_STATUS_THROWN_DOWN, ANIM_THROWN, 0);
 		break;
 	case MARIO_STATUS_FORCE_JUMP: {
@@ -474,7 +473,7 @@ BOOL TMario::jumpWall()
 
 BOOL TMario::jumpCatch()
 {
-	if ((mInput & 0x8000) != 0
+	if ((mInput & INPUT_ACTION_PRESSED) != 0
 	    && (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_L))) {
 		return changePlayerStatus(MARIO_STATUS_HIP_DROP, 0, false);
 	}
@@ -606,7 +605,7 @@ BOOL TMario::stayWall()
 	if (mStatusTimer > 60)
 		mStatusTimer = 60;
 
-	if (mInput & 2)
+	if (mInput & INPUT_A_PRESSED)
 		return startJumpWall();
 
 	if (checkBackTrig())
@@ -677,7 +676,7 @@ BOOL TMario::catchStop()
 BOOL TMario::slipFalling()
 {
 	mStatusTimer += 1;
-	if (mStatusTimer > 120 && mPosition.y - mFloorPosition.y > 500.0f)
+	if (mStatusTimer > 120 && mPosition.y - mGroundHeight > 500.0f)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 1, false);
 
 	doSlipJumping();
@@ -710,10 +709,10 @@ BOOL TMario::fireDowning()
 		startVoice(MSD_SE_MV05_DAMAGE_FIRE_01);
 	mStatusTimer += 1;
 
-	if (!(mInput & 1))
+	if (!(mInput & INPUT_STICK_ACTIVE))
 		mForwardVel = FConverge(mForwardVel, 0.0f, 0.35f, 0.35f);
 
-	if (mInput & 1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		u16 angleDiff = mIntendedYaw - mFaceAngle.y;
 		f32 velIncrement
 		    = 0.03125f * mIntendedMag * mJumpParams.mFireDownControl.get();
@@ -798,7 +797,7 @@ BOOL TMario::trample()
 
 BOOL TMario::missJumping()
 {
-	if (mInput & 0x8000)
+	if (mInput & INPUT_ACTION_PRESSED)
 		return changePlayerStatus(MARIO_STATUS_JUMP_CATCH, 0, 0);
 
 	setPlayerVelocity(0.98f * mForwardVel);
@@ -941,7 +940,7 @@ BOOL TMario::rocketing()
 	if (!isUpperState(UPPER_STATE_PUMPING) || !mWaterGun->isEmitting())
 		return changePlayerStatus(MARIO_STATUS_ROCKET_LANDING, 0, 0);
 
-	if (mInput & 1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		switch (mWaterGun->getCurrentNozzleType()) {
 		case TWaterGun::Hover:
 			f32 mag       = mIntendedMag;
@@ -1011,8 +1010,8 @@ BOOL TMario::rocketing()
 	}
 
 	if (mRoofPlane != nullptr)
-		if (160.0f + mPosition.y > mFloorPosition.x)
-			mPosition.y = mFloorPosition.x - 160.0f;
+		if (160.0f + mPosition.y > mRoofHeight)
+			mPosition.y = mRoofHeight - 160.0f;
 
 	setAnimation(ANIM_LAND, 1.0f);
 	return 0;
@@ -1096,13 +1095,13 @@ BOOL TMario::hipAttacking()
 		// fallthrough
 
 	case 1:
-		if (mFloorPosition.y > mPosition.y) {
-			mPosition.y = 1.0f + mFloorPosition.y;
+		if (mGroundHeight > mPosition.y) {
+			mPosition.y = 1.0f + mGroundHeight;
 			changePlayerStatus(MARIO_STATUS_HIP_ATTACK_END, 0, 0);
 		}
 		if (mStatusTimer < 0x28) {
 			f32 lift = (0x28 - mStatusTimer) / 2.0f;
-			if (160.0f + (mPosition.y + lift) < mFloorPosition.x) {
+			if (160.0f + (mPosition.y + lift) < mRoofHeight) {
 				mPosition.y += lift / 4.0f;
 				unk104 = mPosition.y;
 			}
@@ -1230,7 +1229,7 @@ BOOL TMario::diving()
 		return 0;
 	}
 
-	if (mInput & 1) {
+	if (mInput & INPUT_STICK_ACTIVE) {
 		f32 mag       = mIntendedMag;
 		s16 angleDiff = mIntendedYaw - mFaceAngle.y;
 
@@ -1312,7 +1311,7 @@ BOOL TMario::jumpMain()
 
 	switch (mStatus) {
 	case MARIO_STATUS_FORCE_JUMP:
-	case 0x89C:
+	case MARIO_STATUS_YOSHI_EJECT:
 	case MARIO_STATUS_JUMP:
 		result = jumping();
 		break;
@@ -1362,8 +1361,8 @@ BOOL TMario::jumpMain()
 		result = rotateBroadJumping();
 		break;
 
-	case 0x281089A:
-	case 0x81089B:
+	case MARIO_STATUS_SURF_JUMP:
+	case MARIO_STATUS_SURF_FALL:
 		result = boardJumping();
 		break;
 

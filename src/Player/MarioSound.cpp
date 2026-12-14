@@ -36,7 +36,7 @@ void TMario::soundMovement()
 			    MSD_SE_YV_WATER, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 		}
 
-		if (curStatus & MARIO_STATUS_FLAG_UNK40000) {
+		if (curStatus & MARIO_STATUS_FLAG_SLIPPING) {
 			SMSGetMSound()->startSoundActor(
 			    MSD_SE_MA_SLIP, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 			if (curStatus == MARIO_STATUS_SLIP_FORE
@@ -69,8 +69,8 @@ void TMario::soundMovement()
 		}
 
 		if (mSoundValues.unk00 != MARIO_STATUS_HIP_DROP) {
-			BOOL inputBit   = !!(mInput & 4);
-			BOOL prevInpBit = !!(mSoundValues.unk0C & 4);
+			BOOL inputBit   = !!(mInput & INPUT_OFF_GROUND);
+			BOOL prevInpBit = !!(mSoundValues.unk0C & INPUT_OFF_GROUND);
 
 			if (inputBit != 0 && prevInpBit == 0)
 				mSoundValues.unk1C = 0;
@@ -217,7 +217,8 @@ void TMario::soundMovement()
 		}
 
 		BOOL doVoice = mSoundValues.unk00 == MARIO_STATUS_THROWN_DOWN
-		               && (!(mInput & 4) && (mSoundValues.unk0C & 4));
+		               && (!(mInput & INPUT_OFF_GROUND)
+		                   && (mSoundValues.unk0C & INPUT_OFF_GROUND));
 
 		if (mSoundValues.unk24 != 0)
 			mSoundValues.unk24 -= 1;
@@ -272,9 +273,9 @@ void TMario::soundMovement()
 				mSoundValues.unk28 = 0;
 		}
 
-		if (mStatus & 0x20000) {
+		if (mStatus & MARIO_STATUS_FLAG_UNK20000) {
 			BOOL isDownLike
-			    = (u32)(mStatus == 0x20466)
+			    = (u32)(mStatus == MARIO_STATUS_CATCH_DOWN)
 			      | (u32)(mStatus == MARIO_STATUS_JUMP_SHORT_BACK_DOWN)
 			      | (u32)(mStatus == MARIO_STATUS_JUMP_BACK_DOWN);
 			if (mSoundValues.unk00 == MARIO_STATUS_RUN
@@ -331,7 +332,7 @@ void TMario::soundMovement()
 			mSoundValues.unk04 |= 8;
 		}
 
-		if ((mInput & 0x100) && mWaterGun->getCurrentWater() == 0) {
+		if ((mInput & INPUT_R_PRESSED) && mWaterGun->getCurrentWater() == 0) {
 			SMSGetMSound()->startSoundActor(MSD_SE_PO_ACTION_ON_EMPTY,
 			                                &mPosition, 0, nullptr, 0, 4);
 		}
@@ -369,10 +370,12 @@ void TMario::soundMovement()
 		}
 
 		if (curStatus == MARIO_STATUS_PULLING
-		    || curStatus == MARIO_STATUS_OIL_PULLING || curStatus == 0x894) {
+		    || curStatus == MARIO_STATUS_OIL_PULLING
+		    || curStatus == MARIO_STATUS_PULL_JUMP) {
 			u32 prevSt = mSoundValues.unk00;
 			if (prevSt != MARIO_STATUS_PULLING
-			    && prevSt != MARIO_STATUS_OIL_PULLING && prevSt != 0x894) {
+			    && prevSt != MARIO_STATUS_OIL_PULLING
+			    && prevSt != MARIO_STATUS_PULL_JUMP) {
 				if (mHealth > 2) {
 					if (!onYoshi())
 						SMSGetMSound()->startMarioVoice(
@@ -383,7 +386,8 @@ void TMario::soundMovement()
 					                                mHealth, getVoiceStatus());
 				}
 				mSoundValues.unk2B = 0x78;
-			} else if (curStatus == 0x894 && prevSt != 0x894) {
+			} else if (curStatus == MARIO_STATUS_PULL_JUMP
+			           && prevSt != MARIO_STATUS_PULL_JUMP) {
 				if (mHealth > 2) {
 					if (!onYoshi())
 						SMSGetMSound()->startMarioVoice(
@@ -399,7 +403,7 @@ void TMario::soundMovement()
 		if (mSoundValues.unk2B != 0)
 			mSoundValues.unk2B -= 1;
 
-		if (mHeldObject != nullptr && (curStatus & 0x400)
+		if (mHeldObject != nullptr && (curStatus & MARIO_STATUS_FLAG_RUNNING)
 		    && mSoundValues.unk2B == 0 && mSoundValues.unk18 == 0
 		    && !onYoshi()) {
 			SMSGetMSound()->startMarioVoice(MSD_SE_MV16_EXERT_CONT_01, mHealth,
@@ -413,8 +417,8 @@ void TMario::soundMovement()
 				hasShineHolder = true;
 		}
 
-		if (curStatus & 0x10000) {
-			if (!(mSoundValues.unk00 & 0x10000)) {
+		if (curStatus & MARIO_STATUS_FLAG_SURFING) {
+			if (!(mSoundValues.unk00 & MARIO_STATUS_FLAG_SURFING)) {
 				mSoundValues.unk2C = 0x1E;
 				if (mSoundValues.unk04 & 0x200)
 					mSoundValues.unk04 ^= 0x200;
@@ -443,7 +447,7 @@ void TMario::soundMovement()
 			break;
 		case MARIO_STATUS_SURF:
 			mSoundValues.unk04 |= 0x100;
-			if (mSoundValues.unk00 == 0x281089A) {
+			if (mSoundValues.unk00 == MARIO_STATUS_SURF_JUMP) {
 				if (!hasShineHolder) {
 					SMSGetMSound()->startSoundActor(
 					    MSD_SE_MA_SURF_JUMP, &mPosition, 0, nullptr, 0, 4);
@@ -459,7 +463,7 @@ void TMario::soundMovement()
 			}
 			break;
 
-		case 0x281089A:
+		case MARIO_STATUS_SURF_JUMP:
 			if (!hasShineHolder && (mSoundValues.unk04 & 0x100)) {
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_SURF_JUMP, &mPosition,
 				                                0, nullptr, 0, 4);
@@ -496,7 +500,8 @@ void TMario::soundMovement()
 			}
 		}
 
-		if ((mSoundValues.unk00 & 0x800) && curStatus == MARIO_STATUS_HANGING) {
+		if ((mSoundValues.unk00 & MARIO_STATUS_FLAG_JUMPING)
+		    && curStatus == MARIO_STATUS_HANGING) {
 			if (mHealth > 2) {
 				if (!onYoshi())
 					SMSGetMSound()->startMarioVoice(MSD_SE_MV15_EXERT_INST_02,
@@ -540,7 +545,7 @@ void TMario::soundMovement()
 			case MARIO_STATUS_WIRE_S_WAIT:
 			case MARIO_STATUS_WIRE_WAIT_TO_S_WAIT_L:
 			case MARIO_STATUS_WIRE_WAIT_TO_S_WAIT_R:
-				if ((u32)(prev500_2 - 0x892) > 1) {
+				if ((u32)(prev500_2 - MARIO_STATUS_WIRE_JUMP) > 1) {
 					if (mHealth > 2) {
 						if (!onYoshi())
 							SMSGetMSound()->startMarioVoice(
@@ -565,7 +570,7 @@ void TMario::soundMovement()
 		if (mSoundValues.unk00 == MARIO_STATUS_HIP_DROP
 		    && curStatus != MARIO_STATUS_HIP_DROP) {
 			if (!(curStatus & MARIO_STATUS_FLAG_UNK20000)
-			    && !(curStatus & MARIO_STATUS_FLAG_UNK80000000)) {
+			    && !(curStatus & MARIO_STATUS_FLAG_RELEASING_OBJECT)) {
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_HIP_ATTACK,
 				                                &mPosition, 0, nullptr, 0, 4);
 			}
@@ -576,7 +581,9 @@ void TMario::soundMovement()
 		}
 
 		u32 statLo = mStatus & MARIO_STATUS_TYPE_AND_ID_MASK;
-		if (statLo >= 0x150 && statLo <= 0x15C
+		if (statLo >= (MARIO_STATUS_WIRE_WAIT & MARIO_STATUS_TYPE_AND_ID_MASK)
+		    && statLo <= (MARIO_STATUS_WIRE_S_WAIT_TO_WAIT_L
+		                  & MARIO_STATUS_TYPE_AND_ID_MASK)
 		    && mStatus != MARIO_STATUS_WIRE_ROLLING) {
 			if (mWireBounceVelPrev > 0.0f && mWireBounceVel <= 0.0f) {
 				SMSGetMSound()->startSoundActorWithInfo(
@@ -637,7 +644,7 @@ void TMario::animSound()
 		}
 
 		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
-			if (mFloorPosition.z - mPosition.y > 30.0f)
+			if (mWaterHeight - mPosition.y > 30.0f)
 				mSoundFlags |= MSoundSurfaceCode_DeepWater;
 			else
 				mSoundFlags |= MSoundSurfaceCode_ShallowWater;
@@ -729,9 +736,9 @@ void TMario::startSoundActor(u32 param_1)
 
 TMarioSoundValues::TMarioSoundValues()
 {
-	unk00 = 0;
+	unk00 = MARIO_STATUS_NONE;
 	unk04 = -1;
-	unk08 = 0;
+	unk08 = MARIO_STATUS_NONE;
 	unk0C = 0;
 	unk10 = 0;
 	unk14 = 0;

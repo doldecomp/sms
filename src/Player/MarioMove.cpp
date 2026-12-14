@@ -50,7 +50,7 @@ bool TMario::canSquat() const
 	if (checkFlag(MARIO_FLAG_HAS_FLUDD) && mWaterGun
 	    && !mWaterGun->checkCurrentNozzleRocketType(TWaterGun::Rocket)
 	    && mWaterGun->getCurrentNozzleType() != TWaterGun::Turbo
-	    && (mInput & 0x200))
+	    && (mInput & INPUT_R_OR_L_HELD))
 		return true;
 	else
 		return false;
@@ -59,7 +59,7 @@ bool TMario::canSquat() const
 bool TMario::isUnderWater() const
 {
 	if (checkFlag(MARIO_FLAG_IN_ANY_WATER)
-	    && mHeadPos.y < mFloorPosition.z - mSwimParams.mCanBreathDepth.get())
+	    && mHeadPos.y < mWaterHeight - mSwimParams.mCanBreathDepth.get())
 		return true;
 	else
 		return false;
@@ -73,13 +73,13 @@ bool TMario::isInvincible() const
 	if (checkFlag(MARIO_FLAG_NPC_TALKING))
 		return true;
 
-	if (mStatus == 0x89C)
+	if (mStatus == MARIO_STATUS_YOSHI_EJECT)
 		return true;
 
 	if (SMSGetMarDirector()->isInnerDemoModeNow()
 	    || SMSGetMarDirector()->isTalkingDemoModeNow()
 	    || SMSGetMarDirector()->isTalkModeNow()
-	    || checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+	    || checkStatusType(MARIO_STATUS_FLAG_DEMO))
 		return true;
 
 	return false;
@@ -215,9 +215,11 @@ BOOL TMario::considerRotateJumpStart()
 BOOL TMario::canBendBody()
 {
 	u32 act = mStatus & MARIO_STATUS_TYPE_AND_ID_MASK;
-	if (act >= 0x14B && act <= 0x14F)
+	if (act >= (MARIO_STATUS_HANGING & MARIO_STATUS_TYPE_AND_ID_MASK)
+	    && act <= (MARIO_STATUS_HANG_JUMPING & MARIO_STATUS_TYPE_AND_ID_MASK))
 		return FALSE;
-	if (act >= 0x140 && act <= 0x143)
+	if (act >= (MARIO_STATUS_BAR_WAIT & MARIO_STATUS_TYPE_AND_ID_MASK)
+	    && act <= (MARIO_STATUS_BAR_CLIMB & MARIO_STATUS_TYPE_AND_ID_MASK))
 		return FALSE;
 	return TRUE;
 }
@@ -438,7 +440,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 
 	switch (status) {
 	case MARIO_STATUS_JUMP:
-	case 0x89C:
+	case MARIO_STATUS_YOSHI_EJECT:
 		setPlayerJumpSpeed(0.25f, 42.0f);
 		mForwardVel *= 0.8f;
 
@@ -497,7 +499,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 		mForwardVel = 8.0f;
 		break;
 
-	case 0x281089A: {
+	case MARIO_STATUS_SURF_JUMP: {
 		startVoice(MSD_SE_MV21_JUMP_SMALL_01);
 
 		const TBGCheckData* landingPlane;
@@ -673,7 +675,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 	}
 
 	unk104 = mPosition.y;
-	if (nextStatus & MARIO_STATUS_FLAG_UNK2000000)
+	if (nextStatus & MARIO_STATUS_FLAG_CONTROL_JUMP_HEIGHT)
 		unk78 |= 0x100;
 	else
 		unk78 &= ~0x100;
@@ -723,7 +725,7 @@ int TMario::changePlayerStatus(u32 status, u32 arg, bool force)
 	if (!force) {
 		if (status == mStatus)
 			return 0;
-		if (checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+		if (checkStatusType(MARIO_STATUS_FLAG_DEMO))
 			return 0;
 	}
 
@@ -789,19 +791,19 @@ int TMario::changePlayerDropping(u32 status, u32 arg)
 
 int TMario::checkAllMotions()
 {
-	if (mInput & 2) {
+	if (mInput & INPUT_A_PRESSED) {
 		if (considerRotateJumpStart())
 			return 1;
 		return changePlayerStatus(MARIO_STATUS_JUMP, 0, 0);
 	}
 
-	if (mInput & 4)
+	if (mInput & INPUT_OFF_GROUND)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, 0);
 
-	if (mInput & 1)
+	if (mInput & INPUT_STICK_ACTIVE)
 		return changePlayerStatus(MARIO_STATUS_RUN, 0, 0);
 
-	if (mInput & 8)
+	if (mInput & INPUT_SLIP)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, 0);
 
 	return 0;
@@ -828,7 +830,7 @@ void TMario::checkGraffitoFire()
 	if (checkFlag(MARIO_FLAG_GAME_OVER))
 		return;
 
-	if (mPosition.y - mFloorPosition.y > mGraffitoParams.mFireHeight.get())
+	if (mPosition.y - mGroundHeight > mGraffitoParams.mFireHeight.get())
 		return;
 
 	if (mStatus == MARIO_STATUS_FIRE_DOWN
@@ -1006,7 +1008,7 @@ void TMario::checkGraffito()
 	case POLLUTION_TYPE_GLASS_WALL:
 	case POLLUTION_TYPE_UNK7: {
 		pos.x = mPosition.x;
-		pos.y = mFloorPosition.y;
+		pos.y = mGroundHeight;
 		pos.z = mPosition.z;
 
 		isDirty = 1;
@@ -1038,7 +1040,7 @@ void TMario::checkGraffito()
 
 	case POLLUTION_TYPE_ELECTRIC: {
 		pos.x = mPosition.x;
-		pos.y = mFloorPosition.y;
+		pos.y = mGroundHeight;
 		pos.z = mPosition.z;
 		if (gpPollution->isPolluted(pos.x, pos.y, pos.z))
 			isDirty = 1;
@@ -1132,7 +1134,7 @@ void TMario::thinkDirty()
 	}
 
 	if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
-		if (mPosition.y > mFloorPosition.z - 200.0f)
+		if (mPosition.y > mWaterHeight - 200.0f)
 			meltInWaterEffect();
 		mFootPrintTimer = 0;
 		mDirty -= mDirtyParams.mDecSwimming.get();
@@ -1155,7 +1157,7 @@ void TMario::thinkDirty()
 void TMario::thinkHeight()
 {
 	if (checkStatusType(MARIO_STATUS_FLAG_JUMPING)) {
-		f32 height = mPosition.y - mFloorPosition.y;
+		f32 height = mPosition.y - mGroundHeight;
 		if (unk36C < height)
 			unk36C = height;
 	} else {
@@ -1181,7 +1183,7 @@ void TMario::checkSink()
 	if (mGroundPlane->isIllegalData())
 		return;
 
-	if (mFloorPosition.y + 100.0f < mPosition.y) {
+	if (mGroundHeight + 100.0f < mPosition.y) {
 		mSinkTimer = 0.0f;
 		return;
 	}
@@ -1329,8 +1331,8 @@ void TMario::checkController(JDrama::TGraphics*)
 		unk108->mStickVS16 *= sinkScale;
 	}
 
-	unk108->mInput      = (TMarioControllerWork::Buttons)0;
-	unk108->mFrameInput = (TMarioControllerWork::Buttons)0;
+	unk108->mInput      = TMarioControllerWork::NONE;
+	unk108->mFrameInput = TMarioControllerWork::NONE;
 
 	if (mGamePad->checkMeaning(TMarioGamePad::MEANING_A))
 		unk108->mInput |= TMarioControllerWork::A;
@@ -1441,7 +1443,7 @@ void TMario::checkController(JDrama::TGraphics*)
 							                   false);
 					}
 				}
-				if (((mStatus + 0xFC000000) & 0xFFFFFFFF) != 0x440
+				if (mStatus != MARIO_STATUS_RUN
 				    && mStatus != MARIO_STATUS_SWIM_PADDLE) {
 					mDashTimer = 0;
 					offFlag(MARIO_FLAG_FLUDD_EMITTING);
@@ -1466,8 +1468,7 @@ void TMario::checkController(JDrama::TGraphics*)
 		}
 
 		if (mWaterGun->getCurrentNozzleType() == TWaterGun::Turbo
-		    && ((mStatus + 0xF3C00000) == 0x201
-		        || ((mStatus + 0xFC000000) & 0xFFFFFFFF) == 0x440)) {
+		    && (mStatus == MARIO_STATUS_WAIT || mStatus == MARIO_STATUS_RUN)) {
 			f32 propRot = mIntendedMag * 0.03125f;
 
 			((TNozzleTurbo*)mWaterGun->getCurrentNozzle())->unk714 = propRot;
@@ -1476,35 +1477,35 @@ void TMario::checkController(JDrama::TGraphics*)
 
 	// mInput bit synthesis
 	if (mIntendedMag > 0.0f)
-		mInput |= 0x1;
+		mInput |= INPUT_STICK_ACTIVE;
 
 	if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_A))
-		mInput |= 0x2;
+		mInput |= INPUT_A_PRESSED;
 
 	if (mGamePad->checkMeaning(TMarioGamePad::MEANING_A))
-		mInput |= 0x80;
+		mInput |= INPUT_A_HELD;
 
-	if (unk108->mInput & 0x200)
-		mInput |= 0x4000;
+	if (unk108->mInput & TMarioControllerWork::B)
+		mInput |= INPUT_B_HELD;
 
-	if (!onYoshi() && (unk108->mFrameInput & 0x200)) {
-		mInput |= 0x8000;
-		mInput |= 0x2000;
+	if (!onYoshi() && (unk108->mFrameInput & TMarioControllerWork::B)) {
+		mInput |= INPUT_ACTION_PRESSED;
+		mInput |= INPUT_B_PRESSED;
 	}
 
 	if ((mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_L))
-	    || (unk108->mFrameInput & 0x40)) {
+	    || (unk108->mFrameInput & TMarioControllerWork::UNK40)) {
 		if (checkStatusType(MARIO_STATUS_FLAG_JUMPING) == true)
-			mInput |= 0x8000;
+			mInput |= INPUT_ACTION_PRESSED;
 	}
 
 	if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
 		if (!checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
 			if ((mGamePad->checkMeaning(TMarioGamePad::MEANING_R))
 			    || (mGamePad->checkMeaning(TMarioGamePad::MEANING_L)))
-				mInput |= 0x200;
+				mInput |= INPUT_R_OR_L_HELD;
 			if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_R))
-				mInput |= 0x100;
+				mInput |= INPUT_R_PRESSED;
 		}
 	}
 }
@@ -1608,7 +1609,7 @@ BOOL TMario::checkGroundPlane(f32 x, f32 y, f32 z, f32* outHeight,
 
 void TMario::checkCurrentPlane()
 {
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+	if (checkStatusType(MARIO_STATUS_FLAG_DEMO))
 		return;
 
 	if (onYoshi())
@@ -1666,18 +1667,18 @@ void TMario::checkCurrentPlane()
 	}
 
 	checkGroundPlane(mPosition.x, mPosition.y + 25.0f, mPosition.z,
-	                 &mFloorPosition.y, &mGroundPlane);
+	                 &mGroundHeight, &mGroundPlane);
 
-	mFloorPosition.x = gpMap->checkRoof(mPosition.x, mPosition.y + 80.0f,
-	                                    mPosition.z, &mRoofPlane);
+	mRoofHeight = gpMap->checkRoof(mPosition.x, mPosition.y + 80.0f,
+	                               mPosition.z, &mRoofPlane);
 	if (!isInvincible()) {
 		if ((isTouchGround4cm()) && mGroundPlane->isThing5()
-		    && !checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+		    && !checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 
 			damageExec(&mFloorHitActor, mGroundPlane->getData());
 		}
 
-		if (mPosition.y + 160.0f > mFloorPosition.x && mRoofPlane->isThing5()) {
+		if (mPosition.y + 160.0f > mRoofHeight && mRoofPlane->isThing5()) {
 			damageExec(&mFloorHitActor, mRoofPlane->getData());
 		}
 	}
@@ -1687,10 +1688,10 @@ void TMario::checkCurrentPlane()
 		    = matan(mGroundPlane->getNormal().z, mGroundPlane->getNormal().x);
 
 		if (isSlipStart() || checkFlag(MARIO_FLAG_GROUND_POUND_SIT_UP))
-			mInput |= 0x8;
+			mInput |= INPUT_SLIP;
 
-		if (mPosition.y > mFloorPosition.y + 100.0f)
-			mInput |= 0x4;
+		if (mPosition.y > mGroundHeight + 100.0f)
+			mInput |= INPUT_OFF_GROUND;
 	}
 	offFlag(MARIO_FLAG_GROUND_POUND_SIT_UP);
 }
@@ -1755,13 +1756,13 @@ void TMario::checkRideReCalc()
 
 void TMario::checkPlayerAction(JDrama::TGraphics* graphics)
 {
-	mInput = 0;
+	mInput = INPUT_NONE;
 	checkController(graphics);
 	makeHistory();
 	checkCurrentPlane();
 	checkRideMovement();
-	if (!(mInput & 3))
-		mInput |= 0x20;
+	if (!(mInput & (INPUT_STICK_ACTIVE | INPUT_A_PRESSED)))
+		mInput |= INPUT_IDLE;
 }
 
 void TMario::stateMachine()
@@ -1910,7 +1911,7 @@ void TMario::thinkSituation()
 	                         mPosition.z, unk1F0);
 
 	mLightID = 0;
-	if (mGroundPlane->isShadow() && mFloorPosition.y + 200.0f > mPosition.y) {
+	if (mGroundPlane->isShadow() && mGroundHeight + 200.0f > mPosition.y) {
 		mLightID = mGroundPlane->getData();
 		if (mLightID == 1)
 			onFlag(MARIO_FLAG_UNK_20);
@@ -1952,7 +1953,7 @@ void TMario::thinkSituation()
 	if (SMSGetMarDirector()->isInnerDemoModeNow()
 	    || SMSGetMarDirector()->isTalkingDemoModeNow()
 	    || SMSGetMarDirector()->isTalkModeNow()
-	    || checkStatusType(MARIO_STATUS_FLAG_UNK1000))
+	    || checkStatusType(MARIO_STATUS_FLAG_DEMO))
 		onFlag(MARIO_FLAG_NPC_TALKING);
 	else
 		offFlag(MARIO_FLAG_NPC_TALKING);
@@ -1960,7 +1961,7 @@ void TMario::thinkSituation()
 
 void TMario::thinkWaterSurface()
 {
-	if (checkStatusType(MARIO_STATUS_FLAG_UNK10000))
+	if (checkStatusType(MARIO_STATUS_FLAG_SURFING))
 		return;
 
 	BOOL wasInWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
@@ -1968,14 +1969,14 @@ void TMario::thinkWaterSurface()
 	if (checkFlag(MARIO_FLAG_IN_ANY_WATER) == true)
 		isInWater = true;
 	else
-		mFloorPosition.z = mPosition.y;
+		mWaterHeight = mPosition.y;
 
 	offFlag(MARIO_FLAG_IN_SHALLOW_WATER);
 	offFlag(MARIO_FLAG_IN_WATER);
 
 	if (mGroundPlane->isPool()) {
-		mFloorPosition.z = gpPoolManager->getWaterLevel(mGroundPlane);
-		if (mFloorPosition.z > mPosition.y) {
+		mWaterHeight = gpPoolManager->getWaterLevel(mGroundPlane);
+		if (mWaterHeight > mPosition.y) {
 			isInWater = true;
 			onFlag(MARIO_FLAG_IN_SHALLOW_WATER);
 		}
@@ -1987,12 +1988,12 @@ void TMario::thinkWaterSurface()
 
 	f32 waterFloorY = gpMap->checkGround(
 	    mPosition.x,
-	    mFloorPosition.z - dy + mSwimParams.mWaterLevelCheckHeight.get(),
+	    mWaterHeight - dy + mSwimParams.mWaterLevelCheckHeight.get(),
 	    mPosition.z, &mWaterFloor);
 
 	if (mWaterFloor->isWaterSurface()) {
-		mFloorPosition.z = waterFloorY;
-		if (mFloorPosition.z >= mPosition.y) {
+		mWaterHeight = waterFloorY;
+		if (mWaterHeight >= mPosition.y) {
 			isInWater = true;
 			onFlag(MARIO_FLAG_IN_WATER);
 		}
@@ -2005,8 +2006,8 @@ void TMario::thinkWaterSurface()
 		}
 	}
 
-	if (isInWater && mPosition.y < mFloorPosition.z) {
-		if (mFloorPosition.z > mPosition.y + mRunParams.mSwimDepth.get()) {
+	if (isInWater && mPosition.y < mWaterHeight) {
+		if (mWaterHeight > mPosition.y + mRunParams.mSwimDepth.get()) {
 			// deep water: Mario plunges in
 			if (onYoshi()) {
 				mYoshi->disappear();
@@ -2016,7 +2017,7 @@ void TMario::thinkWaterSurface()
 				}
 			}
 
-			if (mPosition.y + 160.0f > mFloorPosition.z)
+			if (mPosition.y + 160.0f > mWaterHeight)
 				rippleEffect();
 			swimmingBubbleEffect();
 
@@ -2042,13 +2043,13 @@ void TMario::thinkWaterSurface()
 				} else if (checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
 					changePlayerStatus(MARIO_STATUS_SWIM_PADDLE, 0, true);
 					mVel.y      = 0.0f;
-					mPosition.y = mFloorPosition.z;
+					mPosition.y = mWaterHeight;
 					startSoundActor(MSD_SE_MA_SURF_JUMP);
 				} else {
 					changePlayerStatus(MARIO_STATUS_SWIM_START, 0, true);
 				}
 			}
-		} else if (mFloorPosition.z
+		} else if (mWaterHeight
 		           < mPosition.y
 		                 + mWaterEffectParams.mRunningRippleDepth.get()) {
 			if (mStatus == MARIO_STATUS_RUN) {
@@ -2069,17 +2070,17 @@ void TMario::thinkWaterSurface()
 
 	BOOL nowInWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
 
-	J3DGetTranslateRotateMtx(0, mModelFaceAngle, 0, mPosition.x,
-	                         mFloorPosition.z, mPosition.z, unk220);
+	J3DGetTranslateRotateMtx(0, mModelFaceAngle, 0, mPosition.x, mWaterHeight,
+	                         mPosition.z, unk220);
 
 	mWaterRipplePos.x = mPosition.x;
-	mWaterRipplePos.y = mFloorPosition.z;
+	mWaterRipplePos.y = mWaterHeight;
 	mWaterRipplePos.z = mPosition.z;
 	MTXCopy(mModel->getModel()->getAnmMtx(mJointIdHead), mHeadMtx);
 
 	if (nowInWater != wasInWater) {
-		inOutWaterEffect(mFloorPosition.z);
-		f32 depth = mFloorPosition.z - mFloorPosition.y;
+		inOutWaterEffect(mWaterHeight);
+		f32 depth = mWaterHeight - mGroundHeight;
 		if (wasInWater == true && nowInWater == false) {
 			// exited water
 			mWetWaterParticleTimer = 120;
@@ -2155,7 +2156,7 @@ void TMario::thinkParams()
 		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
 			if (!isUnderWater()) {
 				if (mWaterFloor->isThing5() && mWaterFloor->isThing5()
-				    && !checkStatusType(MARIO_STATUS_FLAG_UNK10000)) {
+				    && !checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 					floorDamageExec(getDmgMapCode(mWaterFloor->getData()));
 				}
 			}
@@ -2190,10 +2191,10 @@ void TMario::thinkParams()
 
 void TMario::getOffYoshi(bool fly)
 {
-	mInput &= ~0x8000;
+	mInput &= ~INPUT_ACTION_PRESSED;
 
 	if (fly) {
-		changePlayerStatus(0x89C, 0, 0);
+		changePlayerStatus(MARIO_STATUS_YOSHI_EJECT, 0, 0);
 		mYoshi->getOff(true);
 	} else {
 		changePlayerStatus(MARIO_STATUS_BACK_JUMP, 0, 0);
@@ -2289,7 +2290,7 @@ void TMario::checkWet()
 	if (floor->isWaterSurface())
 		return;
 
-	if (mFloorPosition.z > mPosition.y)
+	if (mWaterHeight > mPosition.y)
 		return;
 
 	if (checkStatusType(MARIO_STATUS_FLAG_UNK200))

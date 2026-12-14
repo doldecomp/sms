@@ -38,7 +38,9 @@ bool TMario::getNozzle(THitActor* sender, TWaterGun::TNozzleType type)
 
 void TMario::getGesso(THitActor* param_1)
 {
-	if (mStatus != 0x10000) {
+	// BUG: nothing sets this status value anywhere ever,
+	// so it should probably be a & check?
+	if (mStatus != MARIO_STATUS_FLAG_SURFING) {
 		mFaceAngle.y    = DEG2SHORTANGLE(param_1->mRotation.y);
 		mModelFaceAngle = mFaceAngle.y;
 		changePlayerStatus(MARIO_STATUS_SURF, 0, false);
@@ -730,7 +732,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 
 	case ACTOR_TYPE_BATHTUB_KILLER:
 		if (!isInvincible() && message == HIT_MESSAGE_ATTACK
-		    && (((mStatus - 0x800000) != 0x8A9) || mStatusState != 3)) {
+		    && (mStatus != MARIO_STATUS_HIP_DROP || mStatusState != 3)) {
 			damageExec(sender, mDmgParamsBGTentacle.mDamage.get(),
 			           mDmgParamsBGTentacle.mDownType.get(),
 			           mDmgParamsBGTentacle.mWaterEmit.get(),
@@ -758,7 +760,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		break;
 
 	case ACTOR_TYPE_DOOR: {
-		if (mInput & 0x8000) {
+		if (mInput & INPUT_ACTION_PRESSED) {
 			s16 attackAngle = getAttackAngle(sender);
 			s16 prevYaw     = mFaceAngle.y;
 			s16 attackYaw   = attackAngle - prevYaw;

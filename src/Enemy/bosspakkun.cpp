@@ -847,7 +847,7 @@ BOOL TBossPakkun::checkMarioRiding()
 		    && SMS_IsMarioTouchGround4cm()) {
 			u32 status = SMS_GetMarioStatus();
 			if ((status & MARIO_STATUS_FLAG_UNK200)
-			    && !(status & MARIO_STATUS_FLAG_UNK200000)) {
+			    && !(status & MARIO_STATUS_FLAG_CEILING_HANGING)) {
 				unk190 = 1;
 				return true;
 			}

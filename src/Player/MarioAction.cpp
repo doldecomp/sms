@@ -7,7 +7,7 @@
 
 BOOL TMario::taking()
 {
-	if ((mInput & 4) != 0) {
+	if ((mInput & INPUT_OFF_GROUND) != 0) {
 		return changePlayerDropping(MARIO_STATUS_LANDING, 0);
 	}
 
@@ -33,7 +33,7 @@ BOOL TMario::taking()
 
 BOOL TMario::takePose()
 {
-	if ((mInput & 4) != 0)
+	if ((mInput & INPUT_OFF_GROUND) != 0)
 		return changePlayerDropping(MARIO_STATUS_LANDING, 0);
 
 	if (isLast1AnimeFrame()) {
@@ -47,17 +47,17 @@ BOOL TMario::takePose()
 
 BOOL TMario::catchLost()
 {
-	if ((mInput & 2) != 0) {
+	if ((mInput & INPUT_A_PRESSED) != 0) {
 		if (considerRotateJumpStart())
 			return TRUE;
 
 		return changePlayerJumping(MARIO_STATUS_JUMP, false);
 	}
 
-	if ((mInput & 4) != 0)
+	if ((mInput & INPUT_OFF_GROUND) != 0)
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 
-	if ((mInput & 8) != 0)
+	if ((mInput & INPUT_SLIP) != 0)
 		return changePlayerStatus(MARIO_STATUS_SLIP, 0, false);
 
 	stopCommon(ANIM_LOST, MARIO_STATUS_WAIT);
@@ -66,7 +66,7 @@ BOOL TMario::catchLost()
 
 BOOL TMario::putting()
 {
-	if ((mInput & 4) != 0)
+	if ((mInput & INPUT_OFF_GROUND) != 0)
 		return changePlayerDropping(MARIO_STATUS_LANDING, 0);
 
 	stopCommon(ANIM_PUT, MARIO_STATUS_WAIT);
@@ -80,7 +80,7 @@ BOOL TMario::putting()
 
 BOOL TMario::pitching()
 {
-	if ((mInput & 4) != 0)
+	if ((mInput & INPUT_OFF_GROUND) != 0)
 		return changePlayerDropping(MARIO_STATUS_LANDING, 0);
 
 	stopCommon(ANIM_THROW, MARIO_STATUS_WAIT);

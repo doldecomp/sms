@@ -121,6 +121,13 @@ int TMtxSwingRZReverseXZCallBack(J3DNode*, int);
 
 class TMultiMtxEffect {
 public:
+	// fabricated
+	void init(u16 count) { mNumBones = count; }
+	// fabricated
+	void setBoneIDs(u16* bone_ids) { mBoneIDs = bone_ids; }
+	// fabricated
+	void setMtxEffectType(u8* effect_types) { mMtxEffectType = effect_types; }
+
 	void setup(J3DModel*, const char*);
 	void setUserArea();
 
