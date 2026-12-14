@@ -35,7 +35,7 @@
 
 static s32 switchSnd;
 
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 static f32 rotate_frame_rate = 1.0f;
 #endif
 
@@ -740,13 +740,13 @@ void TAmiKing::moveObject()
 	}
 }
 
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+#if !defined(VERSION_GMSJ01)
 void TAmiKing::calc()
 #else
 void TAmiKing::calcRootMatrix()
 #endif
 {
-#ifndef VERSION_GMSP01
+#if defined(VERSION_GMSJ01)
 	TMapObjBase::calcRootMatrix();
 #endif
 	gpMarioParticleManager->emitAndBindToMtxPtr(
