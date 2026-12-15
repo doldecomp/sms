@@ -140,17 +140,17 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 			J3DFrameCtrl& frameCtrl = mMario->getMotionFrameCtrl();
 			if (frameCtrl.getFrame() < 157.0f) {
 				unkC = unk10[1];
-				unk10[0]->getModelData()->onFlag1OnAllShapes();
-				unk10[1]->getModelData()->offFlag1OnAllShapes();
+				unk10[0]->getModelData()->hide();
+				unk10[1]->getModelData()->show();
 			} else {
 				unkC = unk10[0];
-				unk10[0]->getModelData()->offFlag1OnAllShapes();
-				unk10[1]->getModelData()->onFlag1OnAllShapes();
+				unk10[0]->getModelData()->show();
+				unk10[1]->getModelData()->hide();
 			}
 		} else if (isModelActive(E_CAP_MODEL_HAT)) {
 			unkC = unk10[0];
-			unk10[0]->getModelData()->offFlag1OnAllShapes();
-			unk10[1]->getModelData()->onFlag1OnAllShapes();
+			unk10[0]->getModelData()->show();
+			unk10[1]->getModelData()->hide();
 
 			bool doTremble = false;
 
@@ -179,8 +179,8 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 		} else {
 
 			unkC = unk10[1];
-			unk10[0]->getModelData()->onFlag1OnAllShapes();
-			unk10[1]->getModelData()->offFlag1OnAllShapes();
+			unk10[0]->getModelData()->hide();
+			unk10[1]->getModelData()->show();
 		}
 
 		if (mMario->checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
@@ -188,9 +188,9 @@ void TMarioCap::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 
 		if (isModelActive(E_CAP_MODEL_HELMET))
-			unk10[2]->getModelData()->offFlag1OnAllShapes();
+			unk10[2]->getModelData()->show();
 		else
-			unk10[2]->getModelData()->onFlag1OnAllShapes();
+			unk10[2]->getModelData()->hide();
 
 		if (isModelActive(E_CAP_MODEL_SUNGLASSES)) {
 			unk10[3]->calc();

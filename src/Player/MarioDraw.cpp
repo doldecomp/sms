@@ -835,21 +835,6 @@ BOOL TMario::isAnimeLoopOrStop()
 	return FALSE;
 }
 
-// Fabricated - Probably somewhere else
-void flagOnAllShapes(J3DModelData* modelData, u32 flag)
-{
-	for (u16 i = 0; i < modelData->getShapeNum(); ++i)
-		modelData->getShapeNodePointer(i)->onFlag(flag);
-}
-
-// Fabricated - Probably somewhere else
-void flagOffAllShapes(J3DModelData* modelData, u32 flag)
-{
-	for (u16 i = 0; i < modelData->getShapeNum(); ++i) {
-		modelData->getShapeNodePointer(i)->offFlag(flag);
-	}
-}
-
 void TMario::changeHand(int idx)
 {
 	if (mHandModels[0][0] == nullptr)
@@ -857,41 +842,32 @@ void TMario::changeHand(int idx)
 	switch (idx) {
 	default:
 	case 0:
-		// 100% an inline
-		mModel->unk8->getModelData()->getShapeNodePointer(5)->offFlag(
-		    J3DShpFlag_Visible);
-		mModel->unk8->getModelData()->getShapeNodePointer(6)->offFlag(
-		    J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][0]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][1]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[1][0]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[1][1]->getModelData(), J3DShpFlag_Visible);
+		mModel->unk8->getModelData()->getShapeNodePointer(5)->show();
+		mModel->unk8->getModelData()->getShapeNodePointer(6)->show();
+		mHandModels[0][0]->getModelData()->hide();
+		mHandModels[0][1]->getModelData()->hide();
+		mHandModels[1][0]->getModelData()->hide();
+		mHandModels[1][1]->getModelData()->hide();
 		break;
 	case 1:
-		// 100% an inline
-		mModel->unk8->getModelData()->getShapeNodePointer(5)->onFlag(
-		    J3DShpFlag_Visible);
-		mModel->unk8->getModelData()->getShapeNodePointer(6)->onFlag(
-		    J3DShpFlag_Visible);
-		flagOffAllShapes(mHandModels[0][0]->getModelData(), J3DShpFlag_Visible);
-		flagOffAllShapes(mHandModels[0][1]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[1][0]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[1][1]->getModelData(), J3DShpFlag_Visible);
+		mModel->unk8->getModelData()->getShapeNodePointer(5)->hide();
+		mModel->unk8->getModelData()->getShapeNodePointer(6)->hide();
+		mHandModels[0][0]->getModelData()->show();
+		mHandModels[0][1]->getModelData()->show();
+		mHandModels[1][0]->getModelData()->hide();
+		mHandModels[1][1]->getModelData()->hide();
 		break;
 	case 2:
-		// 100% an inline
-		mModel->unk8->getModelData()->getShapeNodePointer(5)->onFlag(
-		    J3DShpFlag_Visible);
-		mModel->unk8->getModelData()->getShapeNodePointer(6)->onFlag(
-		    J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][0]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][1]->getModelData(), J3DShpFlag_Visible);
-		flagOffAllShapes(mHandModels[1][0]->getModelData(), J3DShpFlag_Visible);
-		flagOffAllShapes(mHandModels[1][1]->getModelData(), J3DShpFlag_Visible);
+		mModel->unk8->getModelData()->getShapeNodePointer(5)->hide();
+		mModel->unk8->getModelData()->getShapeNodePointer(6)->hide();
+		mHandModels[0][0]->getModelData()->hide();
+		mHandModels[0][1]->getModelData()->hide();
+		mHandModels[1][0]->getModelData()->show();
+		mHandModels[1][1]->getModelData()->show();
 		break;
 	}
 
-	flagOnAllShapes(mRHand4ndModel->getModelData(), J3DShpFlag_Visible);
+	mRHand4ndModel->getModelData()->hide();
 }
 
 void TMario::changeHandByRate(f32 rate)
@@ -1151,7 +1127,7 @@ void TMario::initModel()
 	DCFlushRange(mRHand4ndModel->getModelData()->getTexture()->getResTIMG(0),
 	             0x20);
 
-	mBodyModelData->getShapeNodePointer(4)->onFlag(J3DShpFlag_Visible);
+	mBodyModelData->getShapeNodePointer(4)->hide();
 
 	if (mBodyPollutionTex != nullptr) {
 		for (int handIdx = 0; handIdx < 2; ++handIdx) {
@@ -1960,23 +1936,18 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (mAnimationId == ANIM_DEMO_GATE_OUT_GET2) {
-		mModel->unk8->getModelData()->getShapeNodePointer(5)->onFlag(
-		    J3DShpFlag_Visible);
-		mModel->unk8->getModelData()->getShapeNodePointer(6)->onFlag(
-		    J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][0]->getModelData(), J3DShpFlag_Visible);
-		flagOnAllShapes(mHandModels[0][1]->getModelData(), J3DShpFlag_Visible);
-		flagOffAllShapes(mHandModels[1][1]->getModelData(), J3DShpFlag_Visible);
+		mModel->unk8->getModelData()->getShapeNodePointer(5)->hide();
+		mModel->unk8->getModelData()->getShapeNodePointer(6)->hide();
+		mHandModels[0][0]->getModelData()->hide();
+		mHandModels[0][1]->getModelData()->hide();
+		mHandModels[1][1]->getModelData()->show();
 
 		if (getMotionFrameCtrl().getFrame() < 158.0f) {
-			flagOnAllShapes(mHandModels[1][0]->getModelData(),
-			                J3DShpFlag_Visible);
-			flagOffAllShapes(mRHand4ndModel->getModelData(),
-			                 J3DShpFlag_Visible);
+			mHandModels[1][0]->getModelData()->hide();
+			mRHand4ndModel->getModelData()->show();
 		} else {
-			flagOffAllShapes(mHandModels[1][0]->getModelData(),
-			                 J3DShpFlag_Visible);
-			flagOnAllShapes(mRHand4ndModel->getModelData(), J3DShpFlag_Visible);
+			mHandModels[1][0]->getModelData()->show();
+			mRHand4ndModel->getModelData()->hide();
 		}
 	}
 }

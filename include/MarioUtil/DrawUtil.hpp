@@ -86,7 +86,7 @@ class J3DShape;
 
 void SMS_UnifyMaterial(J3DModel*);
 void SMS_CalcMatAnmAndMakeDL(J3DModel* model, u16 mat_idx);
-void SMS_ShowJoint(J3DMaterial*, bool);
+void SMS_ShowJoint(J3DMaterial* material, bool visible);
 void SMS_DrawInit();
 void SMS_MakeDLAndLock(J3DModel*);
 void SMS_DrawShape(J3DModelData*, u16);

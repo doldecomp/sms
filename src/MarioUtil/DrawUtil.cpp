@@ -788,14 +788,14 @@ void SMS_DrawInit()
 	SMS_ResetTexCacheRegion();
 }
 
-void SMS_ShowJoint(J3DMaterial* param_1, bool param_2)
+void SMS_ShowJoint(J3DMaterial* material, bool visible)
 {
-	if (param_2) {
-		for (; param_1 != nullptr; param_1 = param_1->getNext())
-			param_1->getShape()->offFlag(J3DShpFlag_Visible);
+	if (visible) {
+		for (; material != nullptr; material = material->getNext())
+			material->getShape()->show();
 	} else {
-		for (; param_1 != nullptr; param_1 = param_1->getNext())
-			param_1->getShape()->onFlag(J3DShpFlag_Visible);
+		for (; material != nullptr; material = material->getNext())
+			material->getShape()->hide();
 	}
 }
 

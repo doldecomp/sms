@@ -109,8 +109,8 @@ public:
 };
 
 enum J3DShpFlag {
-	/// The shape is drawn. Cleared to hide it.
-	J3DShpFlag_Visible = 0x1,
+	/// Shape is hidden and so not rendered.
+	J3DShpFlag_Hidden = 0x1,
 	/// Positions are already transformed, so load the view matrix instead.
 	J3DShpFlag_SkinPosCpu = 0x4,
 	/// Normals are already transformed, so load the view matrix instead.
@@ -166,6 +166,9 @@ public:
 	bool checkFlag(u32 flag) const { return (mFlags & flag) ? TRUE : FALSE; }
 	void onFlag(u32 flag) { mFlags |= flag; }
 	void offFlag(u32 flag) { mFlags &= ~flag; }
+
+	void show() { offFlag(J3DShpFlag_Hidden); }
+	void hide() { onFlag(J3DShpFlag_Hidden); }
 
 	u32 getIndex() const { return mIndex; }
 	GXVtxDescList* getVtxDesc() const { return mVtxDesc; }

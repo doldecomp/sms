@@ -18,7 +18,7 @@ void TJointObj::stand()
 
 	if (checkFlag(FLAG_SITTING)) {
 		for (int i = 0; i < getShapeNum(); ++i)
-			mShapes[i]->offFlag(J3DShpFlag_Visible);
+			mShapes[i]->show();
 
 		offFlag(FLAG_SITTING);
 	}
@@ -31,7 +31,7 @@ void TJointObj::sit()
 
 	if (!checkFlag(FLAG_SITTING | FLAG_ASLEEP | FLAG_DEAD)) {
 		for (int i = 0; i < getShapeNum(); ++i)
-			mShapes[i]->onFlag(J3DShpFlag_Visible);
+			mShapes[i]->hide();
 
 		onFlag(FLAG_SITTING);
 	}
@@ -44,7 +44,7 @@ void TJointObj::awake()
 
 	if (checkFlag(FLAG_SITTING | FLAG_ASLEEP)) {
 		for (int i = 0; i < getShapeNum(); ++i)
-			mShapes[i]->offFlag(J3DShpFlag_Visible);
+			mShapes[i]->show();
 
 		offFlag(FLAG_SITTING);
 		offFlag(FLAG_ASLEEP);
@@ -58,7 +58,7 @@ void TJointObj::sleep()
 
 	if (!checkFlag(FLAG_DEAD) && !checkFlag(FLAG_ASLEEP)) {
 		for (int i = 0; i < getShapeNum(); ++i)
-			mShapes[i]->onFlag(J3DShpFlag_Visible);
+			mShapes[i]->hide();
 
 		offFlag(FLAG_SITTING);
 		onFlag(FLAG_ASLEEP);
@@ -71,7 +71,7 @@ void TJointObj::alive()
 		mChildren[i]->alive();
 
 	for (int i = 0; i < getShapeNum(); ++i)
-		mShapes[i]->offFlag(J3DShpFlag_Visible);
+		mShapes[i]->show();
 
 	offFlag(FLAG_DEAD);
 	offFlag(FLAG_ASLEEP);
@@ -85,7 +85,7 @@ void TJointObj::kill()
 
 	if (!checkFlag(FLAG_DEAD)) {
 		for (int i = 0; i < getShapeNum(); ++i)
-			mShapes[i]->onFlag(J3DShpFlag_Visible);
+			mShapes[i]->hide();
 
 		onFlag(FLAG_DEAD);
 		offFlag(FLAG_ASLEEP);

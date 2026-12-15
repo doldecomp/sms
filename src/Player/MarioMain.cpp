@@ -58,11 +58,9 @@ void TMario::thinkCube()
 void TMario::thinkAloha()
 {
 	if (checkFlag(MARIO_FLAG_HAS_SHIRT)) {
-		mModel->getModel()->getModelData()->getShapeNodePointer(10)->offFlag(
-		    J3DShpFlag_Visible);
+		mModel->getModel()->getModelData()->getShapeNodePointer(10)->show();
 	} else {
-		mModel->getModel()->getModelData()->getShapeNodePointer(10)->onFlag(
-		    J3DShpFlag_Visible);
+		mModel->getModel()->getModelData()->getShapeNodePointer(10)->hide();
 	}
 }
 

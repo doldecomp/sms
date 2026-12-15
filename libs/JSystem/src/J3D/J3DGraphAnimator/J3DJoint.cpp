@@ -287,7 +287,7 @@ void J3DJoint::updateIn()
 	    ->setZMtx(j3dSys.getModel()->getAnmMtx(getJntNo()));
 
 	for (J3DMaterial* mesh = mMesh; mesh != nullptr;) {
-		if (mesh->getShape()->checkFlag(J3DShpFlag_Visible)) {
+		if (mesh->getShape()->checkFlag(J3DShpFlag_Hidden)) {
 			mesh = mesh->getNext();
 		} else {
 			J3DMatPacket* matPacket
@@ -354,7 +354,7 @@ void J3DJoint::entryIn()
 	    ->setZMtx(j3dSys.getModel()->getAnmMtx(getJntNo()));
 
 	for (J3DMaterial* mesh = mMesh; mesh != nullptr;) {
-		if (mesh->getShape()->checkFlag(J3DShpFlag_Visible)) {
+		if (mesh->getShape()->checkFlag(J3DShpFlag_Hidden)) {
 			mesh = mesh->getNext();
 		} else {
 			J3DMatPacket* matPacket

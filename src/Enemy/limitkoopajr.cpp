@@ -64,7 +64,7 @@ void TLimitKoopaJr::init(TLiveManager* manager)
 	f32 scale = ((TLimitKoopaJrParams*)getSaveParam())->mSLKoopaJrScale.get();
 	mScaling.set(scale, scale, scale);
 	resetLimitKoopaJr();
-	getModel()->getModelData()->onFlag1OnAllShapes();
+	getModel()->getModelData()->hide();
 }
 
 void TLimitKoopaJr::reset()

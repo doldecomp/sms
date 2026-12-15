@@ -66,7 +66,7 @@ SampleCtrlShape::SampleCtrlShape(J3DShape* param_1)
     : unk4(nullptr)
 {
 	unk4 = param_1;
-	if (unk4->checkFlag(J3DShpFlag_Visible))
+	if (unk4->checkFlag(J3DShpFlag_Hidden))
 		unk8 = false;
 	else
 		unk8 = true;

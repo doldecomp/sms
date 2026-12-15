@@ -154,16 +154,16 @@ public:
 	bool checkFlag(u32 flag) const { return unkC & flag ? true : false; }
 	u32 getFlag() const { return unkC; }
 
-	void onFlag1OnAllShapes()
+	void hide()
 	{
 		for (u16 j = 0; j < mShapeNum; ++j)
-			mShapeNodePointer[j]->onFlag(J3DShpFlag_Visible);
+			mShapeNodePointer[j]->hide();
 	}
 
-	void offFlag1OnAllShapes()
+	void show()
 	{
 		for (u16 j = 0; j < mShapeNum; ++j)
-			mShapeNodePointer[j]->offFlag(J3DShpFlag_Visible);
+			mShapeNodePointer[j]->show();
 	}
 
 public:

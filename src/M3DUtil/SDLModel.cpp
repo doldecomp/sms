@@ -81,7 +81,7 @@ void SDLModelData::entryNode(J3DNode* node, SDLDrawBufToken* token)
 	J3DJoint* joint       = (J3DJoint*)node;
 	J3DMaterial* material = joint->getMesh();
 	while (material != nullptr) {
-		if (material->getShape()->checkFlag(J3DShpFlag_Visible)) {
+		if (material->getShape()->checkFlag(J3DShpFlag_Hidden)) {
 			material = material->getNext();
 		} else {
 			entrySameMat(material, token);

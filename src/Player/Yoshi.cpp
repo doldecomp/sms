@@ -197,7 +197,7 @@ void TYoshi::init(TMario* param_1)
 	    mMario->mModel->getModel()->getBaseTRMtx());
 	mActor->getModel()->calc();
 
-	mActor->getModel()->getModelData()->onFlag1OnAllShapes();
+	mActor->getModel()->getModelData()->hide();
 
 	mMirrorModels[0]->setBaseTRMtx(mActor->getModel()->getAnmMtx(37));
 	mMirrorModels[1]->setBaseTRMtx(mActor->getModel()->getAnmMtx(32));
@@ -205,7 +205,7 @@ void TYoshi::init(TMario* param_1)
 	mMirrorModels[1]->calc();
 
 	for (int i = 0; i < 2; ++i)
-		mMirrorModels[i]->getModelData()->onFlag1OnAllShapes();
+		mMirrorModels[i]->getModelData()->hide();
 
 #if defined(VERSION_GMSJ01)
 	mBodyAnmSound = new MAnmSound(SMSGetMSound());
@@ -947,13 +947,13 @@ void TYoshi::movement()
 			}
 		}
 
-		mActor->getModel()->getModelData()->offFlag1OnAllShapes();
-		mMirrorModels[0]->getModelData()->offFlag1OnAllShapes();
-		mMirrorModels[1]->getModelData()->offFlag1OnAllShapes();
+		mActor->getModel()->getModelData()->show();
+		mMirrorModels[0]->getModelData()->show();
+		mMirrorModels[1]->getModelData()->show();
 	} else {
-		mActor->getModel()->getModelData()->onFlag1OnAllShapes();
-		mMirrorModels[0]->getModelData()->onFlag1OnAllShapes();
-		mMirrorModels[1]->getModelData()->onFlag1OnAllShapes();
+		mActor->getModel()->getModelData()->hide();
+		mMirrorModels[0]->getModelData()->hide();
+		mMirrorModels[1]->getModelData()->hide();
 	}
 
 	if (mMario->onYoshi())
@@ -1003,20 +1003,16 @@ void TYoshi::calcAnim()
 		case 10:
 		case 12:
 		case 15:
-			mActor->getModel()->getModelData()->getShapeNodePointer(0)->onFlag(
-			    J3DShpFlag_Visible);
-			mActor->getModel()->getModelData()->getShapeNodePointer(1)->onFlag(
-			    J3DShpFlag_Visible);
-			mMirrorModels[0]->getModelData()->offFlag1OnAllShapes();
-			mMirrorModels[1]->getModelData()->offFlag1OnAllShapes();
+			mActor->getModel()->getModelData()->getShapeNodePointer(0)->hide();
+			mActor->getModel()->getModelData()->getShapeNodePointer(1)->hide();
+			mMirrorModels[0]->getModelData()->show();
+			mMirrorModels[1]->getModelData()->show();
 			break;
 		default:
-			mActor->getModel()->getModelData()->getShapeNodePointer(0)->offFlag(
-			    J3DShpFlag_Visible);
-			mActor->getModel()->getModelData()->getShapeNodePointer(1)->offFlag(
-			    J3DShpFlag_Visible);
-			mMirrorModels[0]->getModelData()->onFlag1OnAllShapes();
-			mMirrorModels[1]->getModelData()->onFlag1OnAllShapes();
+			mActor->getModel()->getModelData()->getShapeNodePointer(0)->show();
+			mActor->getModel()->getModelData()->getShapeNodePointer(1)->show();
+			mMirrorModels[0]->getModelData()->hide();
+			mMirrorModels[1]->getModelData()->hide();
 			break;
 		}
 
