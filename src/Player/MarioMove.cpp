@@ -1804,7 +1804,15 @@ void TMario::stateMachine()
 
 void TMario::canReadBillboard(int) { }
 
-void TMario::talkMove() { }
+BOOL TMario::talkMove()
+{
+	if (SMSGetMarDirector()->isTalkStartModeNow()
+	    && !isStatus(MARIO_STATUS_READ_BILLBOARD)) {
+		changePlayerStatus(MARIO_STATUS_READ_BILLBOARD, 0, false);
+		return TRUE;
+	}
+	return FALSE;
+}
 
 void TMario::view1stMove() { }
 
@@ -2373,11 +2381,9 @@ void TMario::playerControl(JDrama::TGraphics* param_1)
 {
 	unk9C         = mFaceAngle.y;
 	mPrevPosition = mPosition;
-	offUnk114(UNK114_FLAG_UNK8);
+	offUnk114(UNK114_FLAG_ALIGN_TO_GROUND);
 
-	if (SMSGetMarDirector()->isTalkStartModeNow()
-	    && !isStatus(MARIO_STATUS_READ_BILLBOARD))
-		changePlayerStatus(MARIO_STATUS_READ_BILLBOARD, 0, false);
+	talkMove();
 
 	if (gpMarioOriginal == this) {
 		if (gpCamera->isLButtonCamera()

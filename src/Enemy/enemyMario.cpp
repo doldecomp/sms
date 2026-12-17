@@ -1654,7 +1654,7 @@ void TEnemyMario::playerControl(JDrama::TGraphics* graphics)
 {
 	unk9C         = mFaceAngle.y;
 	mPrevPosition = mPosition;
-	offUnk114(UNK114_FLAG_UNK8);
+	offUnk114(UNK114_FLAG_ALIGN_TO_GROUND);
 	checkPlayerAction(graphics);
 	stateMachine();
 	stateMachineUpper();

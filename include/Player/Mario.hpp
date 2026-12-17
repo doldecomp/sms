@@ -900,7 +900,7 @@ public:
 	void checkPlayerAction(JDrama::TGraphics*);
 	void stateMachine();
 	void canReadBillboard(int);
-	void talkMove();
+	BOOL talkMove();
 	void view1stMove();
 	void calcGroundMtx(const JGeometry::TVec3<f32>&);
 	void thinkSituation();
@@ -937,10 +937,10 @@ public:
 	BOOL isThrowStart();
 	void postureControl();
 	void clashStandard(u32, u32);
-	void changePlayerPower(f32, u32, u32);
+	BOOL changePlayerPower(f32, u32, u32);
 	BOOL isRunningSlipStart();
 	BOOL isRunningTurnning();
-	void changePlayerCatching();
+	BOOL changePlayerCatching();
 	bool isRunningInWater();
 	f32 getRunningInWaterBrake();
 	BOOL doRunningAnimation();
@@ -951,13 +951,13 @@ public:
 	void slideProcess(f32, f32);
 	BOOL doSliding(f32);
 	void slopeProcess();
-	void doSlipping(f32);
-	void doStopping();
+	BOOL doSlipping(f32);
+	BOOL doStopping();
 	void doRunning();
 	TSurfingParams* getSurfingParamsWater();
 	TSurfingParams* getSurfingParamsGround();
 	void doSurfing();
-	void doBraking(f32);
+	BOOL doBraking(f32);
 	BOOL changePlayerWaiting();
 	void doPushingAnimation(const Vec&);
 	BOOL running();
@@ -1667,8 +1667,8 @@ public:
 		UNK114_FLAG_PROFILE = 0x1,
 		// turns on mario drawing
 		UNK114_FLAG_VISIBLE = 0x2,
-		// tilts mario towards ground slope?
-		UNK114_FLAG_UNK8 = 0x8,
+		// Align mario to the ground below (during slipping & stuff)
+		UNK114_FLAG_ALIGN_TO_GROUND = 0x8,
 		// sillhouette drawing?
 		UNK114_FLAG_UNK10 = 0x10,
 		// Some electroshock related effect drawing?

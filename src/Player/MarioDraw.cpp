@@ -1561,7 +1561,7 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 		mFaceAngle.x = 0;
 	}
 
-	if (checkUnk114(UNK114_FLAG_UNK8)) {
+	if (checkUnk114(UNK114_FLAG_ALIGN_TO_GROUND)) {
 		// Sample ground heights at three points around mario to form a
 		// triangle, then build a rotation matrix oriented to its normal.
 		JGeometry::TVec3<f32> p1, p2, p3;
