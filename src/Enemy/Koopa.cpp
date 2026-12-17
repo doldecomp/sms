@@ -98,13 +98,6 @@ inline BOOL TNerveKoopaTurnL::execute(TSpineBase<TLiveActor>* spine) const
 	return true;
 }
 
-enum TKoopaPartType {
-	KOOPA_PART_TYPE_FLAME = 0x08000029,
-	KOOPA_PART_TYPE_HEAD  = 0x0800002A,
-	KOOPA_PART_TYPE_BODY  = 0x0800002A,
-	KOOPA_PART_TYPE_HAND  = 0x0800002B,
-};
-
 enum TKoopaTargetSide {
 	KOOPA_TARGET_SIDE_LEFT  = -1,
 	KOOPA_TARGET_SIDE_FRONT = 0,
@@ -390,7 +383,7 @@ void TKoopaParts::remove()
 
 // Unused
 TKoopaFlame::TKoopaFlame(TKoopa* koopa)
-    : TKoopaParts("クッパの吐く炎", KOOPA_PART_TYPE_FLAME, koopa, 100.0f)
+    : TKoopaParts("クッパの吐く炎", ACTOR_TYPE_KOOPA_FLAME, koopa, 100.0f)
 {
 	resetFlame();
 }
@@ -460,7 +453,7 @@ void TKoopaFlame::attack_(THitActor* target)
 
 // Unused
 TKoopaHand::TKoopaHand(TKoopa* koopa)
-    : TKoopaParts("クッパの手", KOOPA_PART_TYPE_HAND, koopa, 100.0f)
+    : TKoopaParts("クッパの手", ACTOR_TYPE_KOOPA_HAND, koopa, 100.0f)
 {
 }
 
@@ -473,7 +466,7 @@ void TKoopaHand::attack_(THitActor* target)
 
 // Unused
 TKoopaHead::TKoopaHead(TKoopa* koopa)
-    : TKoopaParts("クッパの頭", KOOPA_PART_TYPE_HEAD, koopa, 100.0f)
+    : TKoopaParts("クッパの頭", ACTOR_TYPE_KOOPA_HEAD_BODY, koopa, 100.0f)
 {
 }
 
@@ -505,7 +498,7 @@ void TKoopaHead::attack_(THitActor* target)
 
 // Unused
 TKoopaBody::TKoopaBody(TKoopa* koopa)
-    : TKoopaParts("クッパの体", KOOPA_PART_TYPE_BODY, koopa, 100.0f)
+    : TKoopaParts("クッパの体", ACTOR_TYPE_KOOPA_HEAD_BODY, koopa, 100.0f)
 {
 }
 

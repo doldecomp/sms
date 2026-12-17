@@ -1126,7 +1126,7 @@ void TMario::getCurrentPullParams(f32* outV, f32* outH)
 {
 	TPullParams* params = nullptr;
 	switch (mHeldObject->getActorType()) {
-	case ACTOR_TYPE_BOSS_UNK8:
+	case ACTOR_TYPE_BOSS_GESSO_BEAK_TAKE_HIT:
 		params = &mPullParamsBGBeak;
 		break;
 	case ACTOR_TYPE_BOSS_GESSO_TENTACLE:
@@ -1233,7 +1233,8 @@ BOOL TMario::pulling()
 		// assignment operator, but it is not clear how to achieve that
 		JGeometry::TVec3<f32> delta;
 		if (getHeldObject()->isActorType(ACTOR_TYPE_BOSS_GESSO_TENTACLE)
-		    || getHeldObject()->isActorType(ACTOR_TYPE_BOSS_UNK8)) {
+		    || getHeldObject()->isActorType(
+		        ACTOR_TYPE_BOSS_GESSO_BEAK_TAKE_HIT)) {
 			delta = pos - mPrevPosition;
 		} else {
 			delta = mPosition - mPrevPosition;

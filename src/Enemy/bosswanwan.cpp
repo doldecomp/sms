@@ -97,8 +97,8 @@ TBWLeashNode::TBWLeashNode(TBWLeash* leash, int index, const char* name)
 
 	f32 hitRadius = owner->getTBWParams()->mSLChainHitRadius.get();
 	f32 hitHeight = owner->getTBWParams()->mSLChainHitHeight.get();
-	initHitActor(ACTOR_TYPE_BOSS_UNKC, 1, HIT_CATEGORY_PLAYER, hitRadius * 1.2f,
-	             hitHeight * 1.2f, hitRadius, hitHeight);
+	initHitActor(ACTOR_TYPE_BOSS_WANWAN_LEASH_NODE, 1, HIT_CATEGORY_PLAYER,
+	             hitRadius * 1.2f, hitHeight * 1.2f, hitRadius, hitHeight);
 }
 
 void TBWLeashNode::calcTemperature()
@@ -851,16 +851,16 @@ void TBossWanwan::init(TLiveManager* manager)
 	unk184             = 0;
 	goToRandomNextGraphNode();
 
-	initHitActor(ACTOR_TYPE_BOSS_UNKB, 1, HIT_CATEGORY_PLAYER, 0.0f, 0.0f, 0.0f,
-	             0.0f);
+	initHitActor(ACTOR_TYPE_BOSS_WANWAN_BODY, 1, HIT_CATEGORY_PLAYER, 0.0f,
+	             0.0f, 0.0f, 0.0f);
 
 	mHits[0] = new TBWHit(this, 3);
-	mHits[0]->initHitActor(ACTOR_TYPE_BOSS_UNKB, 3,
+	mHits[0]->initHitActor(ACTOR_TYPE_BOSS_WANWAN_BODY, 3,
 	                       HIT_CATEGORY_PLAYER | HIT_CATEGORY_ITEM, 500.0f,
 	                       500.0f, 450.0f, 500.0f);
 
 	mHits[1] = new TBWHit(this, -1);
-	mHits[1]->initHitActor(ACTOR_TYPE_BOSS_UNKB, 3,
+	mHits[1]->initHitActor(ACTOR_TYPE_BOSS_WANWAN_BODY, 3,
 	                       HIT_CATEGORY_PLAYER | HIT_CATEGORY_ITEM, 300.0f,
 	                       500.0f, 270.0f, 500.0f);
 

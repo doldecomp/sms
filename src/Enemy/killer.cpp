@@ -355,7 +355,7 @@ TKiller::TKiller(const char* name)
 void TKiller::init(TLiveManager* manager)
 {
 	TFlyEnemy::init(manager);
-	mActorType    = ACTOR_TYPE_ENEMY_UNK1F;
+	mActorType    = ACTOR_TYPE_KILLER;
 	unk150        = 0x11;
 	mKillerParams = (TKillerSaveLoadParams*)getSaveParam();
 	mSpine->initWith(&TNerveFlyEnemyNormalFly::theNerve());

@@ -62,10 +62,10 @@ TBossHanachanPartsBase::TBossHanachanPartsBase(TBossHanachan* owner,
 	initHitActor(actor_type, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	switch (actor_type) {
-	case ACTOR_TYPE_BOSS_UNK15:
+	case ACTOR_TYPE_BOSS_HANACHAN_BODY:
 		mScaledBodyRadius = mOwner->unk1BC->mSLBodyShadowSize.get();
 		break;
-	case ACTOR_TYPE_BOSS_UNK14:
+	case ACTOR_TYPE_BOSS_HANACHAN_HEAD:
 		mScaledBodyRadius = mOwner->unk1BC->mSLHeadShadowSize.get();
 		break;
 	}
@@ -78,7 +78,7 @@ TBossHanachanPartsBase::TBossHanachanPartsBase(TBossHanachan* owner,
 
 TBossHanachanPartsBody::TBossHanachanPartsBody(TBossHanachan* owner,
                                                const char* name)
-    : TBossHanachanPartsBase(owner, ACTOR_TYPE_BOSS_UNK15, 0, name)
+    : TBossHanachanPartsBase(owner, ACTOR_TYPE_BOSS_HANACHAN_BODY, 0, name)
     , unk114(0)
     , unk120(0.0f)
     , unk124(0.0f, 0.0f, 0.0f)
@@ -97,7 +97,7 @@ TBossHanachanPartsBody::TBossHanachanPartsBody(TBossHanachan* owner,
 
 TBossHanachanPartsHead::TBossHanachanPartsHead(TBossHanachan* owner,
                                                const char* name)
-    : TBossHanachanPartsBase(owner, ACTOR_TYPE_BOSS_UNK14, 1, name)
+    : TBossHanachanPartsBase(owner, ACTOR_TYPE_BOSS_HANACHAN_HEAD, 1, name)
 {
 	J3DModel* model   = getModel();
 	JUTNameTab* names = model->getModelData()->getJointName();
@@ -115,9 +115,9 @@ void TBossHanachanPartsBase::initMapCollisionAndHitActor_(TIdxGroupObj* group)
 	f32 damageHeight = params->mSLBodyDamageHeight.get();
 	f32 offsetY      = params->mSLBodyHitOffsetY.get();
 	switch (mActorType) {
-	case ACTOR_TYPE_BOSS_UNK15:
+	case ACTOR_TYPE_BOSS_HANACHAN_BODY:
 		break;
-	case ACTOR_TYPE_BOSS_UNK14:
+	case ACTOR_TYPE_BOSS_HANACHAN_HEAD:
 		fileName     = cHeadMapCollisionFileName;
 		attackRadius = params->mSLHeadAttackRadius.get();
 		attackHeight = params->mSLHeadAttackHeight.get();
@@ -219,7 +219,7 @@ void TBossHanachanPartsBase::entryCircleShadow_()
 void TBossHanachanPartsBase::setDamageFog_(JDrama::TGraphics* graphics)
 {
 	bool body = true;
-	if (mActorType == ACTOR_TYPE_BOSS_UNK14)
+	if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_HEAD)
 		body = false;
 	J3DModelData* data = mMActor->getModel()->getModelData();
 	u16 materialCount  = data->getMaterialNum();
@@ -305,7 +305,7 @@ bool TBossHanachanPartsBase::isReactToTrampleOrHipDrop_() const
 	const TNerveBase<TLiveActor>* nerve = mOwner->mSpine->getLatestNerve();
 	if (nerve == &TNerveBossHanachanTumble::theNerve()
 	    || nerve == &TNerveBossHanachanDown::theNerve()) {
-		if (mActorType == ACTOR_TYPE_BOSS_UNK15) {
+		if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_BODY) {
 			bool complete = (mRotation.z == -179.0f || mRotation.z == 179.0f)
 			                    ? true
 			                    : false;
@@ -341,7 +341,7 @@ void TBossHanachanPartsBase::considerSetAnm_(EnumBossHanachanNerveAnm nerve_anm)
 		case BOSS_HANACHAN_ANM_UNK16:
 		case BOSS_HANACHAN_ANM_UNK17:
 			if (isCurBckAlreadyEnd_()) {
-				if (mActorType == ACTOR_TYPE_BOSS_UNK15 && marioOn)
+				if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_BODY && marioOn)
 					setAnm_(BOSS_HANACHAN_ANM_UNK2,
 					        BOSS_HANACHAN_STOP_MOTION_BLEND_ON);
 				else
@@ -350,7 +350,7 @@ void TBossHanachanPartsBase::considerSetAnm_(EnumBossHanachanNerveAnm nerve_anm)
 			}
 			break;
 		default:
-			if (mActorType == ACTOR_TYPE_BOSS_UNK15
+			if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_BODY
 			    && !(unk110->isMotionBlending()
 			         || unk110->isForcedBlendRatio())) {
 				if (mCurAnm == BOSS_HANACHAN_ANM_UNK2) {

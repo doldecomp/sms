@@ -141,7 +141,7 @@ void TBossHanachan::init(TLiveManager* manager)
 	mSpine->initWith(&TNerveBossHanachanGraphWander::theNerve());
 	unk124->reset();
 	goToShortestNextGraphNode();
-	initHitActor(ACTOR_TYPE_BOSS_UNK14, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
+	initHitActor(ACTOR_TYPE_BOSS_HANACHAN_HEAD, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
 		mBodyParts[i]         = new TBossHanachanPartsBody(this);

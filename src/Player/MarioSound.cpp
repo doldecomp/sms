@@ -259,8 +259,8 @@ void TMario::soundMovement()
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV10B_CRY_JUMP_01,
 				                                mHealth, getVoiceStatus());
 			break;
-		case ACTOR_TYPE_BOSS_UNK14:
-		case ACTOR_TYPE_BOSS_UNK15:
+		case ACTOR_TYPE_BOSS_HANACHAN_HEAD:
+		case ACTOR_TYPE_BOSS_HANACHAN_BODY:
 		default:
 			if (mSoundValues.mThrownDownTimer == 30 && !onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV25A_JUMP_HUGE_01,

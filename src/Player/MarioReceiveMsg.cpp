@@ -217,7 +217,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 			return getNozzle(sender, TWaterGun::Hover);
 		case ACTOR_TYPE_BACK_NOZZLE_ITEM:
 			return getNozzle(sender, TWaterGun::Turbo);
-		case ACTOR_TYPE_ITEM_UNK2B:
+		case ACTOR_TYPE_UNDERWATER_NOZZLE_ITEM:
 			changePlayerStatus(MARIO_STATUS_DIVE, 0, false);
 			return getNozzle(sender, TWaterGun::Underwater);
 		case ACTOR_TYPE_WATERGUN_ITEM:
@@ -442,7 +442,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 			             0.0f);
 			return TRUE;
 
-		case ACTOR_TYPE_ENEMY_UNK1F:
+		case ACTOR_TYPE_KILLER:
 			if ((message == HIT_MESSAGE_BURN || message == HIT_MESSAGE_ATTACK)
 			    && !isInvincible()) {
 				damageExec(sender, mDmgParamsKiller.mDamage.get(),
@@ -482,7 +482,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		case ACTOR_TYPE_HANA_SAMBO:
 		case ACTOR_TYPE_SAMBO_HEAD:
 		case ACTOR_TYPE_DPT_CANNON:
-		case ACTOR_TYPE_ENEMY_UNK1D:
+		case ACTOR_TYPE_CHOROBEI:
 		case ACTOR_TYPE_EFFECT_OBJ:
 		case ACTOR_TYPE_BIANCO_GATE_KEEPER:
 		case ACTOR_TYPE_SEAL:
@@ -492,7 +492,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		case ACTOR_TYPE_KUMOKUN:
 		case ACTOR_TYPE_AMENBO:
 		case ACTOR_TYPE_KUKKU_BALL:
-		case ACTOR_TYPE_ENEMY_UNK2F:
+		case ACTOR_TYPE_BEE:
 		case ACTOR_TYPE_DEBU_TELESA:
 		case ACTOR_TYPE_ENEMY_DAMAGE_OBJ:
 			if (message == HIT_MESSAGE_ATTACK && !isInvincible()) {
@@ -576,7 +576,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 	}
 
 	switch (sender->mActorType) {
-	case ACTOR_TYPE_BOSS_UNK29:
+	case ACTOR_TYPE_KOOPA_FLAME:
 		if (message == HIT_MESSAGE_BURN) {
 			if (!isInvincible()) {
 				damageExec(sender, mDmgParamsFire.mDamage.get(),
@@ -597,7 +597,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		}
 		return FALSE;
 
-	case ACTOR_TYPE_BOSS_UNK2A:
+	case ACTOR_TYPE_KOOPA_HEAD_BODY:
 	case ACTOR_TYPE_BOSS_UNK2C:
 		if (message == HIT_MESSAGE_ATTACK && !isInvincible()) {
 			damageExec(sender, mDmgParamsEnemyCommon.mDamage.get(),
@@ -666,8 +666,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		}
 		break;
 
-	case ACTOR_TYPE_BOSS_UNKB:
-	case ACTOR_TYPE_BOSS_UNKC:
+	case ACTOR_TYPE_BOSS_WANWAN_BODY:
+	case ACTOR_TYPE_BOSS_WANWAN_LEASH_NODE:
 	case ACTOR_TYPE_BOSS_WANWAN:
 	case ACTOR_TYPE_BOSS_UNKE:
 		if (message == HIT_MESSAGE_BURN && !isInvincible()) {
@@ -691,13 +691,13 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 	case ACTOR_TYPE_BOSS_MANTA:
 	case ACTOR_TYPE_BOSS_GESSO_TENTACLE:
 	case ACTOR_TYPE_BOSS_GESSO_TAKE_HIT:
-	case ACTOR_TYPE_BOSS_UNK8:
+	case ACTOR_TYPE_BOSS_GESSO_BEAK_TAKE_HIT:
 	case ACTOR_TYPE_COASTER_KILLER:
 	case ACTOR_TYPE_BOSS_EEL_TOOTH:
 	case ACTOR_TYPE_BOSS_EEL_COLLISION:
 	case ACTOR_TYPE_TIN_KOOPA_FLAME:
 	case ACTOR_TYPE_HANE_HAMU_KURI:
-	case ACTOR_TYPE_ENEMY_UNK35:
+	case ACTOR_TYPE_TABE_PUKU:
 		switch (message) {
 		case HIT_MESSAGE_TAKE:
 			if (!isInvincible() && mHeldObject == nullptr
@@ -745,8 +745,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		}
 		// fallthrough
 
-	case ACTOR_TYPE_BOSS_UNK14:
-	case ACTOR_TYPE_BOSS_UNK15:
+	case ACTOR_TYPE_BOSS_HANACHAN_HEAD:
+	case ACTOR_TYPE_BOSS_HANACHAN_BODY:
 		if (message == HIT_MESSAGE_ATTACK && !isInvincible()) {
 			damageExec(sender, mDmgParamsHanachanBoss.mDamage.get(),
 			           mDmgParamsHanachanBoss.mDownType.get(),

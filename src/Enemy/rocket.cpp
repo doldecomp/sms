@@ -288,7 +288,7 @@ bool TRocket::isCollidMove(THitActor* param_1)
 #else
 	if (mSpine->getCurrentNerve() == &TNerveRocketFly::theNerve()
 	    && (param_1->isHitCategory(HIT_CATEGORY_BOSS)
-	        || param_1->isActorType(ACTOR_TYPE_ENEMY_UNK1F))
+	        || param_1->isActorType(ACTOR_TYPE_KILLER))
 	    && param_1->receiveMessage(this, HIT_MESSAGE_TRAMPLE))
 		kill();
 #endif

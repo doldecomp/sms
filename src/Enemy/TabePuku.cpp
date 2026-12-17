@@ -68,8 +68,8 @@ TTPHitActor::TTPHitActor(TTabePuku& param_1)
 
 void TTPHitActor::init()
 {
-	initHitActor(0x10000035, 1, HIT_CATEGORY_PLAYER, 10.0f, 10.0f, 10.0f,
-	             10.0f);
+	initHitActor(ACTOR_TYPE_TABE_PUKU, 1, HIT_CATEGORY_PLAYER, 10.0f, 10.0f,
+	             10.0f, 10.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	onHitFilter(HIT_FILTER_NO_DAMAGE);
 
@@ -200,7 +200,7 @@ void TTabePuku::reset() { mScaledBodyRadius = 130.0f; }
 
 void TTabePuku::initCollision()
 {
-	initHitActor(0x10000035, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
+	initHitActor(ACTOR_TYPE_TABE_PUKU, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	unk194 = new TTPHitActor(*this);
 	unk194->init();

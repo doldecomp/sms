@@ -126,8 +126,8 @@ TBGBeakHit::TBGBeakHit(TBossGesso* owner, const char* name)
 	    ->getChildren()
 	    .push_back(this);
 
-	initHitActor(ACTOR_TYPE_BOSS_UNK8, 1, HIT_CATEGORY_PLAYER, 0.0f, 0.0f,
-	             mOwner->getSaveParams()->mSLBeakDamageRadius.get(),
+	initHitActor(ACTOR_TYPE_BOSS_GESSO_BEAK_TAKE_HIT, 1, HIT_CATEGORY_PLAYER,
+	             0.0f, 0.0f, mOwner->getSaveParams()->mSLBeakDamageRadius.get(),
 	             mOwner->getSaveParams()->mSLBeakDamageHeight.get());
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	unkA4.zero();
@@ -291,8 +291,8 @@ TBGEyeHit::TBGEyeHit(TBossGesso* owner, int joint_index, const char* name)
 	    ->getChildren()
 	    .push_back(this);
 
-	initHitActor(ACTOR_TYPE_BOSS_GESSO_BEAK, 1, HIT_CATEGORY_WATER, 0.0f, 0.0f,
-	             mOwner->getSaveParams()->mSLEyeDamageRadius.get(),
+	initHitActor(ACTOR_TYPE_BOSS_GESSO_EYE_HIT, 1, HIT_CATEGORY_WATER, 0.0f,
+	             0.0f, mOwner->getSaveParams()->mSLEyeDamageRadius.get(),
 	             mOwner->getSaveParams()->mSLEyeDamageHeight.get());
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 }

@@ -501,7 +501,7 @@ bool CPolarSubCamera::isChangeToBossGesoCamera_() const
 	THitActor* held = gpMarioOriginal->getHeldObject();
 	if (held != nullptr
 	    && (held->getActorType() == ACTOR_TYPE_BOSS_GESSO_TENTACLE
-	        || held->getActorType() == ACTOR_TYPE_BOSS_UNK8)) {
+	        || held->getActorType() == ACTOR_TYPE_BOSS_GESSO_BEAK_TAKE_HIT)) {
 		TBossGesso* gesso = static_cast<TBossGesso*>(unk2A8);
 		if (gesso != nullptr && (gesso->beakHeld() || gesso->tentacleHeld()))
 			result = true;

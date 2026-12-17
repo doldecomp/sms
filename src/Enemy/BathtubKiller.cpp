@@ -556,12 +556,12 @@ bool TBathtubKiller::isCollidMove(THitActor* actor)
 {
 	if (isDying())
 		return false;
-	if (actor->isActorType(ACTOR_TYPE_BOSS_UNK29)) {
+	if (actor->isActorType(ACTOR_TYPE_KOOPA_FLAME)) {
 		explodeBathtubKiller();
 		return true;
 	}
 	if (actor->isActorType(ACTOR_TYPE_BOSS_UNK21)
-	    || actor->isActorType(ACTOR_TYPE_BOSS_UNK2A)
+	    || actor->isActorType(ACTOR_TYPE_KOOPA_HEAD_BODY)
 	    || actor->isActorType(ACTOR_TYPE_BOSS_UNK2C)) {
 		explodeBathtubKiller();
 		actor->receiveMessage(this, HIT_MESSAGE_ATTACK);

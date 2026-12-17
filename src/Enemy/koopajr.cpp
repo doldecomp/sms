@@ -578,7 +578,7 @@ void TKoopaJrSubmarine::init(TLiveManager* manager)
 	mManager->manageActor(this);
 	initAnmSound();
 	f32 height = getParam()->mSLDamageHeight.get();
-	initHitActor(0x08000020, 0, 0, 0.0f, 0.0f,
+	initHitActor(ACTOR_TYPE_BOSS_KOOPA_JR_SUBMARINE, 0, 0, 0.0f, 0.0f,
 	             getParam()->mSLDamageRadius.get(), height);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	unk1A4 = new TCallbackHitActor("サブマリンリアボディ", 0x0800002D,

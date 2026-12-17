@@ -142,7 +142,7 @@ void TChorobei::checkHit()
 		if (actor->isActorType(ACTOR_TYPE_BOMB_HEI)) {
 			unk68->hitHead(static_cast<TBombHei*>(actor));
 		}
-		if (actor->isActorType(ACTOR_TYPE_ENEMY_UNK1F)) {
+		if (actor->isActorType(ACTOR_TYPE_KILLER)) {
 			TKiller* killer = static_cast<TKiller*>(actor);
 			if (killer->isRollFly()) {
 				unk68->mSpine->pushNerve(&TNerveCannonDamage::theNerve());
@@ -308,7 +308,7 @@ void TCannon::init(TLiveManager* manager)
 		                       ->getModelData()
 		                       ->getJointNum();
 		     ++i) { }
-		unk1A8->initHitActor(ACTOR_TYPE_ENEMY_UNK1D, 3,
+		unk1A8->initHitActor(ACTOR_TYPE_CHOROBEI, 3,
 		                     HIT_CATEGORY_PLAYER | HIT_CATEGORY_ENEMY,
 		                     unk28C->mSLChorobeiAttackRadius.get(),
 		                     unk28C->mSLChorobeiAttackHeight.get(),
