@@ -25,9 +25,9 @@ void TMario::soundMovement()
 	u32 curStatus       = mStatus;
 
 	if (SMSGetMSound()->mSeGateMask & MSSeGate_Continuous)
-		mSoundValues.unk18 = 0;
+		mSoundValues.mContinuousSoundDisabled = false;
 	else
-		mSoundValues.unk18 = 1;
+		mSoundValues.mContinuousSoundDisabled = true;
 
 	if (onYoshi()) {
 		if (mWaterGun->isEmitting()
@@ -40,47 +40,47 @@ void TMario::soundMovement()
 			SMSGetMSound()->startSoundActor(
 			    MSD_SE_MA_SLIP, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 			if (curStatus == MARIO_STATUS_SLIP_FORE
-			    && mSoundValues.unk00 != MARIO_STATUS_SLIP_FORE) {
+			    && mSoundValues.mPrevStatus != MARIO_STATUS_SLIP_FORE) {
 				SMSGetMSound()->startSoundActor(
 				    MSD_SE_YV_FUNBARI, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 			}
-		} else if (mSoundValues.unk00 == MARIO_STATUS_SLIP_FORE) {
+		} else if (mSoundValues.mPrevStatus == MARIO_STATUS_SLIP_FORE) {
 			SMSGetMSound()->startSoundActor(
 			    MSD_SE_YV_PURU_PURU2, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 		}
 
 		if ((curStatus & MARIO_STATUS_FLAG_JUMPING)
-		    && !(mSoundValues.unk00 & MARIO_STATUS_FLAG_JUMPING)) {
+		    && !(mSoundValues.mPrevStatus & MARIO_STATUS_FLAG_JUMPING)) {
 			SMSGetMSound()->startSoundActor(
 			    MSD_SE_YV_JUMP1, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 		}
 
 		if (curStatus == MARIO_STATUS_HIP_DROP
-		    && mSoundValues.unk00 != MARIO_STATUS_HIP_DROP) {
+		    && mSoundValues.mPrevStatus != MARIO_STATUS_HIP_DROP) {
 			SMSGetMSound()->startSoundActor(MSD_SE_YV_PURU_POWERFUL,
 			                                &mYoshi->mTranslation, 0, nullptr,
 			                                0, 4);
 		}
 
 		if (curStatus == MARIO_STATUS_HIP_ATTACK_END
-		    && mSoundValues.unk00 == MARIO_STATUS_HIP_DROP) {
+		    && mSoundValues.mPrevStatus == MARIO_STATUS_HIP_DROP) {
 			SMSGetMSound()->startSoundActor(
 			    MSD_SE_YO_HIP_ATTACK, &mYoshi->mTranslation, 0, nullptr, 0, 4);
 		}
 
-		if (mSoundValues.unk00 != MARIO_STATUS_HIP_DROP) {
+		if (mSoundValues.mPrevStatus != MARIO_STATUS_HIP_DROP) {
 			BOOL inputBit   = !!(mInput & INPUT_OFF_GROUND);
-			BOOL prevInpBit = !!(mSoundValues.unk0C & INPUT_OFF_GROUND);
+			BOOL prevInpBit = !!(mSoundValues.mPrevInput & INPUT_OFF_GROUND);
 
 			if (inputBit != 0 && prevInpBit == 0)
-				mSoundValues.unk1C = 0;
+				mSoundValues.mYoshiAirborneTimer = 0;
 			if (inputBit != 0)
-				mSoundValues.unk1C += 1;
+				mSoundValues.mYoshiAirborneTimer += 1;
 
-			u8 unk20 = mSoundValues.unk20;
+			u8 unk20 = mSoundValues.mYoshiLandingSoundTimer;
 			if (unk20 != 0) {
-				mSoundValues.unk20 = unk20 - 1;
-				u8 unk20New        = mSoundValues.unk20;
+				mSoundValues.mYoshiLandingSoundTimer = unk20 - 1;
+				u8 unk20New = mSoundValues.mYoshiLandingSoundTimer;
 				if (unk20New == 0) {
 					if (inputBit == 0) {
 						SMSGetMSound()->startSoundActor(MSD_SE_MA_BOUND,
@@ -95,15 +95,15 @@ void TMario::soundMovement()
 						SMSGetMSound()->startMarioVoice(MSD_SE_YV_PURU_PURU2, 1,
 						                                MSVoiceStatus_Yoshi);
 					}
-					mSoundValues.unk20 = 0;
+					mSoundValues.mYoshiLandingSoundTimer = 0;
 				}
 			}
 
 			if (inputBit == 0 && prevInpBit != 0) {
-				if (mSoundValues.unk1C > 0x78 && mVel.y < -74.0f)
-					mSoundValues.unk20 = 8;
+				if (mSoundValues.mYoshiAirborneTimer > 120 && mVel.y < -74.0f)
+					mSoundValues.mYoshiLandingSoundTimer = 8;
 				else
-					mSoundValues.unk20 = 4;
+					mSoundValues.mYoshiLandingSoundTimer = 4;
 			}
 		}
 	} else {
@@ -111,28 +111,31 @@ void TMario::soundMovement()
 		                 | (mStatus == MARIO_STATUS_RIGHT_ROTATE_JUMP);
 
 		if (isRotJump) {
-			if (mSoundValues.unk04 & 0x10) {
+			if (mSoundValues.mSoundEventFlags
+			    & MARIO_SOUND_EVENT_SPIN_JUMP_VOICE_READY) {
 				if (!onYoshi())
 					SMSGetMSound()->startMarioVoice(MSD_SE_MV24_JUMP_SPECIAL_01,
 					                                mHealth, getVoiceStatus());
 
-				mSoundValues.unk04 ^= 0x10;
+				mSoundValues.mSoundEventFlags
+				    ^= MARIO_SOUND_EVENT_SPIN_JUMP_VOICE_READY;
 			}
 		} else {
-			mSoundValues.unk04 |= 0x10;
+			mSoundValues.mSoundEventFlags
+			    |= MARIO_SOUND_EVENT_SPIN_JUMP_VOICE_READY;
 		}
 
 		if (isRotJump) {
-			mSoundValues.unk22 += 1;
-			if (mSoundValues.unk22 == 10)
+			mSoundValues.mSpinJumpTimer += 1;
+			if (mSoundValues.mSpinJumpTimer == 10)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_ROLL_JUMP, &mPosition,
 				                                0, nullptr, 0, 4);
 		} else {
-			mSoundValues.unk22 = 0;
+			mSoundValues.mSpinJumpTimer = 0;
 		}
 
 		if (mStatus == MARIO_STATUS_FORCE_JUMP
-		    && mSoundValues.unk08 != MARIO_STATUS_FORCE_JUMP) {
+		    && mSoundValues.mPrevFinalStatus != MARIO_STATUS_FORCE_JUMP) {
 			if (mGroundPlane != nullptr
 			    && mGroundPlane->getActor() != nullptr) {
 				startForceJumpSound2(&mPosition, mSoundFlags, 0.0f,
@@ -140,11 +143,11 @@ void TMario::soundMovement()
 			}
 		}
 
-		u8 surfType = 0;
-		u32 prev500 = mSoundValues.unk00;
-		if (prev500 == MARIO_STATUS_TAKE)
+		u8 surfType    = 0;
+		u32 prevStatus = mSoundValues.mPrevStatus;
+		if (prevStatus == MARIO_STATUS_TAKE)
 			surfType = 1;
-		if (prev500 == MARIO_STATUS_PUTTING)
+		if (prevStatus == MARIO_STATUS_PUTTING)
 			surfType = 2;
 
 		if (surfType != 0) {
@@ -159,16 +162,20 @@ void TMario::soundMovement()
 				case ACTOR_TYPE_RED_PEPPER:
 				case ACTOR_TYPE_FRUIT_COVER_PINE:
 					if (surfType == 1) {
-						if (mSoundValues.unk04 & 0x40) {
+						if (mSoundValues.mSoundEventFlags
+						    & MARIO_SOUND_EVENT_TAKE_PUT_READY) {
 							SMSGetMSound()->startSoundActor(
 							    MSD_SE_MA_TAKE_DRIAN, &mPosition, 0, nullptr, 0,
 							    4);
-							mSoundValues.unk04 ^= 0x40;
+							mSoundValues.mSoundEventFlags
+							    ^= MARIO_SOUND_EVENT_TAKE_PUT_READY;
 						}
-					} else if (mSoundValues.unk04 & 0x40) {
+					} else if (mSoundValues.mSoundEventFlags
+					           & MARIO_SOUND_EVENT_TAKE_PUT_READY) {
 						SMSGetMSound()->startSoundActor(
 						    MSD_SE_MA_PUT_DRIAN, &mPosition, 0, nullptr, 0, 4);
-						mSoundValues.unk04 ^= 0x40;
+						mSoundValues.mSoundEventFlags
+						    ^= MARIO_SOUND_EVENT_TAKE_PUT_READY;
 					}
 					break;
 				case ACTOR_TYPE_PLANT_FLOWER:
@@ -179,36 +186,42 @@ void TMario::soundMovement()
 				case ACTOR_TYPE_FOOTBALL:
 				case ACTOR_TYPE_FOOTBALL_GOAL:
 					if (surfType == 1) {
-						if (mSoundValues.unk04 & 0x40) {
+						if (mSoundValues.mSoundEventFlags
+						    & MARIO_SOUND_EVENT_TAKE_PUT_READY) {
 							SMSGetMSound()->startSoundActor(
 							    MSD_SE_MA_TAKE_BARREL, &mPosition, 0, nullptr,
 							    0, 4);
-							mSoundValues.unk04 ^= 0x40;
+							mSoundValues.mSoundEventFlags
+							    ^= MARIO_SOUND_EVENT_TAKE_PUT_READY;
 						}
-					} else if (mSoundValues.unk04 & 0x40) {
+					} else if (mSoundValues.mSoundEventFlags
+					           & MARIO_SOUND_EVENT_TAKE_PUT_READY) {
 						SMSGetMSound()->startSoundActor(
 						    MSD_SE_MA_PUT_BARREL, &mPosition, 0, nullptr, 0, 4);
-						mSoundValues.unk04 ^= 0x40;
+						mSoundValues.mSoundEventFlags
+						    ^= MARIO_SOUND_EVENT_TAKE_PUT_READY;
 					}
 					break;
 				}
 			}
 		} else {
-			mSoundValues.unk04 |= 0x40;
+			mSoundValues.mSoundEventFlags |= MARIO_SOUND_EVENT_TAKE_PUT_READY;
 		}
 
 		if (mStatus == MARIO_STATUS_FOOT_DOWN) {
-			if (mSoundValues.unk04 & 4) {
+			if (mSoundValues.mSoundEventFlags
+			    & MARIO_SOUND_EVENT_FOOT_DOWN_READY) {
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_UMARI, &mPosition, 0,
 				                                nullptr, 0, 4);
-				mSoundValues.unk04 ^= 4;
+				mSoundValues.mSoundEventFlags
+				    ^= MARIO_SOUND_EVENT_FOOT_DOWN_READY;
 			}
 		} else {
-			mSoundValues.unk04 |= 4;
+			mSoundValues.mSoundEventFlags |= MARIO_SOUND_EVENT_FOOT_DOWN_READY;
 		}
 
 		if (mStatus == MARIO_STATUS_FOOT_DOWN
-		    && mSoundValues.unk00 != MARIO_STATUS_FOOT_DOWN) {
+		    && mSoundValues.mPrevStatus != MARIO_STATUS_FOOT_DOWN) {
 			if (!onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV03_DAMAGE_LITLE_01,
 				                                mHealth, getVoiceStatus());
@@ -216,61 +229,60 @@ void TMario::soundMovement()
 			                               MSVoiceStatus_Mario);
 		}
 
-		BOOL doVoice = mSoundValues.unk00 == MARIO_STATUS_THROWN_DOWN
+		BOOL doVoice = mSoundValues.mPrevStatus == MARIO_STATUS_THROWN_DOWN
 		               && (!(mInput & INPUT_OFF_GROUND)
-		                   && (mSoundValues.unk0C & INPUT_OFF_GROUND));
+		                   && (mSoundValues.mPrevInput & INPUT_OFF_GROUND));
 
-		if (mSoundValues.unk24 != 0)
-			mSoundValues.unk24 -= 1;
+		if (mSoundValues.mThrownDownVoiceCooldown != 0)
+			mSoundValues.mThrownDownVoiceCooldown -= 1;
 
 		if (doVoice) {
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_FALL_AFTER, &mPosition, 0,
 			                                nullptr, 0, 4);
-			if (mSoundValues.unk24 == 0) {
-				if (!onYoshi()) {
+			if (mSoundValues.mThrownDownVoiceCooldown == 0) {
+				if (!onYoshi())
 					SMSGetMSound()->startMarioVoice(MSD_SE_MV03_DAMAGE_LITLE_01,
 					                                mHealth, getVoiceStatus());
-				}
-				mSoundValues.unk24 = 0xB4;
+
+				mSoundValues.mThrownDownVoiceCooldown = 180;
 			}
 		}
 
 		if (curStatus == MARIO_STATUS_THROWN_DOWN)
-			mSoundValues.unk26 += 1;
+			mSoundValues.mThrownDownTimer += 1;
 		else
-			mSoundValues.unk26 = 0;
+			mSoundValues.mThrownDownTimer = 0;
 
-		switch (mSoundValues.unk14) {
+		switch (mSoundValues.mLastCollisionActorType) {
 		case ACTOR_TYPE_POI_HANA:
-			if (mSoundValues.unk26 == 0x3C && !onYoshi()) {
+			if (mSoundValues.mThrownDownTimer == 60 && !onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV10B_CRY_JUMP_01,
 				                                mHealth, getVoiceStatus());
-			}
 			break;
 		case ACTOR_TYPE_BOSS_UNK14:
 		case ACTOR_TYPE_BOSS_UNK15:
 		default:
-			if (mSoundValues.unk26 == 0x1E && !onYoshi()) {
+			if (mSoundValues.mThrownDownTimer == 30 && !onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV25A_JUMP_HUGE_01,
 				                                mHealth, getVoiceStatus());
-			}
 			break;
 		}
 
 		if (mColCount != 0) {
 			if (mCollisions[0] != nullptr) {
-				mSoundValues.unk29 = 4;
-				mSoundValues.unk14 = mCollisions[0]->mActorType;
+				mSoundValues.mCollisionSoundTimer = 4;
+				mSoundValues.mLastCollisionActorType
+				    = mCollisions[0]->getActorType();
 				if (mCollisions[0]->isHitCategory(HIT_CATEGORY_NPC))
-					mSoundValues.unk28 = 1;
+					mSoundValues.mCollisionSoundType = 1;
 				else
-					mSoundValues.unk28 = 2;
+					mSoundValues.mCollisionSoundType = 2;
 			}
 		} else {
-			if (mSoundValues.unk29 != 0)
-				mSoundValues.unk29 -= 1;
-			if (mSoundValues.unk29 == 0)
-				mSoundValues.unk28 = 0;
+			if (mSoundValues.mCollisionSoundTimer != 0)
+				mSoundValues.mCollisionSoundTimer -= 1;
+			if (mSoundValues.mCollisionSoundTimer == 0)
+				mSoundValues.mCollisionSoundType = 0;
 		}
 
 		if (mStatus & MARIO_STATUS_FLAG_UNK20000) {
@@ -278,58 +290,75 @@ void TMario::soundMovement()
 			    = (u32)(mStatus == MARIO_STATUS_CATCH_DOWN)
 			      | (u32)(mStatus == MARIO_STATUS_JUMP_SHORT_BACK_DOWN)
 			      | (u32)(mStatus == MARIO_STATUS_JUMP_BACK_DOWN);
-			if (mSoundValues.unk00 == MARIO_STATUS_RUN
+
+			if (mSoundValues.mPrevStatus == MARIO_STATUS_RUN
 			    && curStatus == MARIO_STATUS_SHORT_BACK_DOWN
-			    && (mSoundValues.unk04 & 8) && !onYoshi()) {
+			    && (mSoundValues.mSoundEventFlags
+			        & MARIO_SOUND_EVENT_IMPACT_SOUND_READY)
+			    && !onYoshi())
 				SMSGetMSound()->startMarioVoice(MSD_SE_MV03_DAMAGE_LITLE_01,
 				                                mHealth, getVoiceStatus());
-			}
-			if (isDownLike != 0) {
-				if ((mSoundValues.unk04 & 8) && !onYoshi()) {
+
+			if (isDownLike) {
+				if ((mSoundValues.mSoundEventFlags
+				     & MARIO_SOUND_EVENT_IMPACT_SOUND_READY)
+				    && !onYoshi())
 					SMSGetMSound()->startMarioVoice(MSD_SE_MV03_DAMAGE_LITLE_01,
 					                                mHealth, getVoiceStatus());
-				}
-				switch (mSoundValues.unk28) {
+
+				switch (mSoundValues.mCollisionSoundType) {
 				case 0:
-					if (isDownLike != 0) {
-						if (mSoundValues.unk04 & 8) {
+					if (isDownLike) {
+						if (mSoundValues.mSoundEventFlags
+						    & MARIO_SOUND_EVENT_IMPACT_SOUND_READY) {
 							SMSGetMSound()->startSoundActor(
 							    MSD_SE_MA_WALL_COL_HEAD, &mPosition, 0, nullptr,
 							    0, 4);
-							mSoundValues.unk04 ^= 8;
+							mSoundValues.mSoundEventFlags
+							    ^= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 						}
 					} else {
-						mSoundValues.unk04 |= 8;
+						mSoundValues.mSoundEventFlags
+						    |= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 					}
 					break;
+
 				case 1:
-					if (isDownLike != 0) {
-						if (mSoundValues.unk04 & 8) {
+					if (isDownLike) {
+						if (mSoundValues.mSoundEventFlags
+						    & MARIO_SOUND_EVENT_IMPACT_SOUND_READY) {
 							SMSGetMSound()->startSoundActor(
 							    MSD_SE_MA_WALL_COL_CMN_S, &mPosition, 0,
 							    nullptr, 0, 4);
-							mSoundValues.unk04 ^= 8;
+							mSoundValues.mSoundEventFlags
+							    ^= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 						}
 					} else {
-						mSoundValues.unk04 |= 8;
+						mSoundValues.mSoundEventFlags
+						    |= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 					}
 					break;
+
 				case 2:
-					if (isDownLike != 0) {
-						if (mSoundValues.unk04 & 8) {
+					if (isDownLike) {
+						if (mSoundValues.mSoundEventFlags
+						    & MARIO_SOUND_EVENT_IMPACT_SOUND_READY) {
 							SMSGetMSound()->startSoundActor(
 							    MSD_SE_MA_WALL_COL_CMN_H, &mPosition, 0,
 							    nullptr, 0, 4);
-							mSoundValues.unk04 ^= 8;
+							mSoundValues.mSoundEventFlags
+							    ^= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 						}
 					} else {
-						mSoundValues.unk04 |= 8;
+						mSoundValues.mSoundEventFlags
+						    |= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 					}
 					break;
 				}
 			}
 		} else {
-			mSoundValues.unk04 |= 8;
+			mSoundValues.mSoundEventFlags
+			    |= MARIO_SOUND_EVENT_IMPACT_SOUND_READY;
 		}
 
 		if ((mInput & INPUT_R_PRESSED) && mWaterGun->getCurrentWater() == 0) {
@@ -339,40 +368,46 @@ void TMario::soundMovement()
 
 		const TWaterGun* gun = mWaterGun;
 		s32 pressureScale    = (s32)(100.0f * gun->getHouseProgress());
-		if (mSoundValues.unk2A == 0 && (u8)pressureScale != 0) {
+
+		if (mSoundValues.mPrevFluddHousePercent == 0 && (u8)pressureScale != 0)
 			SMSGetMSound()->startSoundActor(MSD_SE_PO_HAND_OFF, &mPosition, 0,
 			                                nullptr, 0, 4);
-		}
-		if (mSoundValues.unk2A == 0x12 && (u8)pressureScale == 0x13
-		    && gun->getCurrentNozzleType() == 0) {
+
+		if (mSoundValues.mPrevFluddHousePercent == 18 && (u8)pressureScale == 19
+		    && gun->getCurrentNozzleType() == 0)
 			SMSGetMSound()->startSoundActor(MSD_SE_PO_NOZZLE_OFF, &mPosition, 0,
 			                                nullptr, 0, 4);
-		}
-		if (mSoundValues.unk2A == 0x31 && (u8)pressureScale == 0x32) {
+
+		if (mSoundValues.mPrevFluddHousePercent == 49
+		    && (u8)pressureScale == 50)
 			SMSGetMSound()->startSoundActor(MSD_SE_PO_DOWN_OFF, &mPosition, 0,
 			                                nullptr, 0, 4);
-		}
-		mSoundValues.unk2A = (u8)pressureScale;
+
+		mSoundValues.mPrevFluddHousePercent = (u8)pressureScale;
 
 		if (isWearingCap()) {
-			if (!(mSoundValues.unk04 & 0x80)) {
+			if (!(mSoundValues.mSoundEventFlags
+			      & MARIO_SOUND_EVENT_PREV_WEARING_CAP))
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_HAT_STOLEN,
 				                                &mPosition, 0, nullptr, 0, 4);
-			}
-			mSoundValues.unk04 |= 0x80;
+
+			mSoundValues.mSoundEventFlags |= MARIO_SOUND_EVENT_PREV_WEARING_CAP;
 		} else {
-			if (mSoundValues.unk04 & 0x80) {
+			if (mSoundValues.mSoundEventFlags
+			    & MARIO_SOUND_EVENT_PREV_WEARING_CAP)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_TAKE_HAT, &mPosition,
 				                                0, nullptr, 0, 4);
-			}
-			if (mSoundValues.unk04 & 0x80)
-				mSoundValues.unk04 ^= 0x80;
+
+			if (mSoundValues.mSoundEventFlags
+			    & MARIO_SOUND_EVENT_PREV_WEARING_CAP)
+				mSoundValues.mSoundEventFlags
+				    ^= MARIO_SOUND_EVENT_PREV_WEARING_CAP;
 		}
 
 		if (curStatus == MARIO_STATUS_PULLING
 		    || curStatus == MARIO_STATUS_OIL_PULLING
 		    || curStatus == MARIO_STATUS_PULL_JUMP) {
-			u32 prevSt = mSoundValues.unk00;
+			u32 prevSt = mSoundValues.mPrevStatus;
 			if (prevSt != MARIO_STATUS_PULLING
 			    && prevSt != MARIO_STATUS_OIL_PULLING
 			    && prevSt != MARIO_STATUS_PULL_JUMP) {
@@ -385,7 +420,7 @@ void TMario::soundMovement()
 					SMSGetMSound()->startMarioVoice(MSD_SE_MV34_ACTION_T_01,
 					                                mHealth, getVoiceStatus());
 				}
-				mSoundValues.unk2B = 0x78;
+				mSoundValues.mExertVoiceCooldown = 120;
 			} else if (curStatus == MARIO_STATUS_PULL_JUMP
 			           && prevSt != MARIO_STATUS_PULL_JUMP) {
 				if (mHealth > 2) {
@@ -400,15 +435,14 @@ void TMario::soundMovement()
 			}
 		}
 
-		if (mSoundValues.unk2B != 0)
-			mSoundValues.unk2B -= 1;
+		if (mSoundValues.mExertVoiceCooldown != 0)
+			mSoundValues.mExertVoiceCooldown -= 1;
 
 		if (mHeldObject != nullptr && (curStatus & MARIO_STATUS_FLAG_RUNNING)
-		    && mSoundValues.unk2B == 0 && mSoundValues.unk18 == 0
-		    && !onYoshi()) {
+		    && mSoundValues.mExertVoiceCooldown == 0
+		    && !mSoundValues.mContinuousSoundDisabled && !onYoshi())
 			SMSGetMSound()->startMarioVoice(MSD_SE_MV16_EXERT_CONT_01, mHealth,
 			                                getVoiceStatus());
-		}
 
 		if (mGroundPlane != nullptr) {
 			if (mGroundPlane->isWaterSurface() || mGroundPlane->isSea())
@@ -418,36 +452,35 @@ void TMario::soundMovement()
 		}
 
 		if (curStatus & MARIO_STATUS_FLAG_SURFING) {
-			if (!(mSoundValues.unk00 & MARIO_STATUS_FLAG_SURFING)) {
-				mSoundValues.unk2C = 0x1E;
-				if (mSoundValues.unk04 & 0x200)
-					mSoundValues.unk04 ^= 0x200;
+			if (!(mSoundValues.mPrevStatus & MARIO_STATUS_FLAG_SURFING)) {
+				mSoundValues.mSurfStartTimer = 30;
+				if (mSoundValues.mSoundEventFlags & MARIO_SOUND_EVENT_UNK200)
+					mSoundValues.mSoundEventFlags ^= MARIO_SOUND_EVENT_UNK200;
 			}
-			if (mSoundValues.unk2C != 0) {
+			if (mSoundValues.mSurfStartTimer != 0) {
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_SURF_TAME, &mPosition,
 				                                0, nullptr, 0, 4);
-				mSoundValues.unk2C -= 1;
-				if (mSoundValues.unk2C == 0) {
+				mSoundValues.mSurfStartTimer -= 1;
+				if (mSoundValues.mSurfStartTimer == 0)
 					SMSGetMSound()->startSoundActor(MSD_SE_MA_SURF_START_ACCEL,
 					                                &mPosition, 0, nullptr, 0,
 					                                4);
-				}
 			}
 			SMSGetMSound()->startSoundActorWithInfo(
 			    MSD_SE_MA_SURF_AIR, &mPosition, nullptr, mForwardVel, 0, 0,
 			    nullptr, 0, 4);
 
 		} else {
-			mSoundValues.unk2C = 0;
-			mSoundValues.unk04 |= 0x200;
+			mSoundValues.mSurfStartTimer = 0;
+			mSoundValues.mSoundEventFlags |= MARIO_SOUND_EVENT_UNK200;
 		}
 
 		switch (curStatus) {
 		case MARIO_STATUS_JUMP_BACK_DOWN:
 			break;
 		case MARIO_STATUS_SURF:
-			mSoundValues.unk04 |= 0x100;
-			if (mSoundValues.unk00 == MARIO_STATUS_SURF_JUMP) {
+			mSoundValues.mSoundEventFlags |= MARIO_SOUND_EVENT_SURF_JUMP_READY;
+			if (mSoundValues.mPrevStatus == MARIO_STATUS_SURF_JUMP) {
 				if (!hasShineHolder) {
 					SMSGetMSound()->startSoundActor(
 					    MSD_SE_MA_SURF_JUMP, &mPosition, 0, nullptr, 0, 4);
@@ -455,7 +488,7 @@ void TMario::soundMovement()
 			} else {
 				u32 sfx = hasShineHolder ? MSD_SE_MA_SURF_SLIP
 				                         : MSD_SE_MA_SURF_WATER;
-				if (mSoundValues.unk2C == 0) {
+				if (mSoundValues.mSurfStartTimer == 0) {
 					SMSGetMSound()->startSoundActorWithInfo(
 					    sfx, &mPosition, nullptr, mForwardVel, 0, 0, nullptr, 0,
 					    4);
@@ -464,17 +497,20 @@ void TMario::soundMovement()
 			break;
 
 		case MARIO_STATUS_SURF_JUMP:
-			if (!hasShineHolder && (mSoundValues.unk04 & 0x100)) {
+			if (!hasShineHolder
+			    && (mSoundValues.mSoundEventFlags
+			        & MARIO_SOUND_EVENT_SURF_JUMP_READY)) {
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_SURF_JUMP, &mPosition,
 				                                0, nullptr, 0, 4);
-				mSoundValues.unk04 ^= 0x100;
+				mSoundValues.mSoundEventFlags
+				    ^= MARIO_SOUND_EVENT_SURF_JUMP_READY;
 			}
 			break;
 		}
 
 		if (checkFlag(MARIO_FLAG_VISIBLE)) {
 			if (curStatus == MARIO_STATUS_FORCE_JUMP
-			    && mSoundValues.unk00 != MARIO_STATUS_FORCE_JUMP) {
+			    && mSoundValues.mPrevStatus != MARIO_STATUS_FORCE_JUMP) {
 				if (mHealth > 2) {
 					if (!onYoshi())
 						SMSGetMSound()->startMarioVoice(
@@ -486,7 +522,7 @@ void TMario::soundMovement()
 				}
 			}
 		} else if (curStatus == MARIO_STATUS_FORCE_JUMP
-		           && mSoundValues.unk00 != MARIO_STATUS_FORCE_JUMP
+		           && mSoundValues.mPrevStatus != MARIO_STATUS_FORCE_JUMP
 		           && SMSGetApplication()->getCurrArea().getStage() == 2) {
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_ROPE_JUMP_C, &mPosition,
 			                                0, nullptr, 0, 4);
@@ -500,7 +536,7 @@ void TMario::soundMovement()
 			}
 		}
 
-		if ((mSoundValues.unk00 & MARIO_STATUS_FLAG_JUMPING)
+		if ((mSoundValues.mPrevStatus & MARIO_STATUS_FLAG_JUMPING)
 		    && curStatus == MARIO_STATUS_HANGING) {
 			if (mHealth > 2) {
 				if (!onYoshi())
@@ -512,19 +548,19 @@ void TMario::soundMovement()
 			}
 		}
 
-		if (mSoundValues.unk00 != MARIO_STATUS_TAKEN
+		if (mSoundValues.mPrevStatus != MARIO_STATUS_TAKEN
 		    && curStatus == MARIO_STATUS_TAKEN && !onYoshi()) {
 			SMSGetMSound()->startMarioVoice(MSD_SE_MV06_DAMAGE_WATER_01,
 			                                mHealth, getVoiceStatus());
 		}
 
-		if (mSoundValues.unk00 == MARIO_STATUS_LAND_SLIP
+		if (mSoundValues.mPrevStatus == MARIO_STATUS_LAND_SLIP
 		    && curStatus == MARIO_STATUS_LANDING && !onYoshi()) {
 			SMSGetMSound()->startMarioVoice(MSD_SE_MV_UNTEI_03, mHealth,
 			                                getVoiceStatus());
 		}
 
-		u32 prev500_2 = mSoundValues.unk00;
+		u32 prev500_2 = mSoundValues.mPrevStatus;
 		if (prev500_2 & MARIO_STATUS_FLAG_JUMPING) {
 			switch (curStatus) {
 			case MARIO_STATUS_WIRE_HANGING:
@@ -562,12 +598,12 @@ void TMario::soundMovement()
 
 		if ((curStatus == MARIO_STATUS_SLIP_FORE
 		     || curStatus == MARIO_STATUS_SLIP_BACK)
-		    && mSoundValues.unk18 == 0 && !isRunningInWater()) {
+		    && !mSoundValues.mContinuousSoundDisabled && !isRunningInWater()) {
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_SLIP, &mPosition, 0,
 			                                nullptr, 0, 4);
 		}
 
-		if (mSoundValues.unk00 == MARIO_STATUS_HIP_DROP
+		if (mSoundValues.mPrevStatus == MARIO_STATUS_HIP_DROP
 		    && curStatus != MARIO_STATUS_HIP_DROP) {
 			if (!(curStatus & MARIO_STATUS_FLAG_UNK20000)
 			    && !(curStatus & MARIO_STATUS_FLAG_RELEASING_OBJECT)) {
@@ -575,7 +611,7 @@ void TMario::soundMovement()
 				                                &mPosition, 0, nullptr, 0, 4);
 			}
 		} else if (curStatus == MARIO_STATUS_KICK_ROOF_ROLL_DOWN
-		           && mSoundValues.unk00 == MARIO_STATUS_HIP_DROP) {
+		           && mSoundValues.mPrevStatus == MARIO_STATUS_HIP_DROP) {
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_HIP_ATTACK, &mPosition, 0,
 			                                nullptr, 0, 4);
 		}
@@ -620,10 +656,10 @@ void TMario::soundMovement()
 			                                0, nullptr, 0, 4);
 	}
 
-	mSoundValues.unk08 = mStatus;
-	mSoundValues.unk00 = curStatus;
-	mSoundValues.unk0C = mInput;
-	mSoundValues.unk10 = unk78;
+	mSoundValues.mPrevFinalStatus = mStatus;
+	mSoundValues.mPrevStatus      = curStatus;
+	mSoundValues.mPrevInput       = mInput;
+	mSoundValues.unk10            = unk78;
 }
 
 void TMario::animSound()
@@ -736,21 +772,21 @@ void TMario::startSoundActor(u32 param_1)
 
 TMarioSoundValues::TMarioSoundValues()
 {
-	unk00 = MARIO_STATUS_NONE;
-	unk04 = -1;
-	unk08 = MARIO_STATUS_NONE;
-	unk0C = 0;
-	unk10 = 0;
-	unk14 = 0;
-	unk18 = 0;
-	unk1C = 0;
-	unk20 = 0;
-	unk22 = 0;
-	unk24 = 0;
-	unk26 = 0;
-	unk14 = 0;
-	unk29 = 0;
-	unk2A = 1;
-	unk2B = 0;
-	unk2C = 0;
+	mPrevStatus              = MARIO_STATUS_NONE;
+	mSoundEventFlags         = MARIO_SOUND_EVENT_DEFAULT;
+	mPrevFinalStatus         = MARIO_STATUS_NONE;
+	mPrevInput               = 0;
+	unk10                    = 0;
+	mLastCollisionActorType  = 0;
+	mContinuousSoundDisabled = false;
+	mYoshiAirborneTimer      = 0;
+	mYoshiLandingSoundTimer  = 0;
+	mSpinJumpTimer           = 0;
+	mThrownDownVoiceCooldown = 0;
+	mThrownDownTimer         = 0;
+	mLastCollisionActorType  = 0;
+	mCollisionSoundTimer     = 0;
+	mPrevFluddHousePercent   = 1;
+	mExertVoiceCooldown      = 0;
+	mSurfStartTimer          = 0;
 }

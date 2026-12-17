@@ -69,23 +69,23 @@ public:
 	TMarioSoundValues();
 
 public:
-	/* 0x00 */ u32 unk00;
-	/* 0x04 */ int unk04;
-	/* 0x08 */ u32 unk08;
-	/* 0x0C */ int unk0C;
+	/* 0x00 */ u32 mPrevStatus;
+	/* 0x04 */ int mSoundEventFlags;
+	/* 0x08 */ u32 mPrevFinalStatus;
+	/* 0x0C */ int mPrevInput;
 	/* 0x10 */ int unk10;
-	/* 0x14 */ int unk14;
-	/* 0x18 */ u8 unk18;
-	/* 0x1C */ u32 unk1C;
-	/* 0x20 */ u8 unk20;
-	/* 0x22 */ u16 unk22;
-	/* 0x24 */ u8 unk24;
-	/* 0x26 */ u16 unk26;
-	/* 0x28 */ u8 unk28;
-	/* 0x29 */ u8 unk29;
-	/* 0x2A */ u8 unk2A;
-	/* 0x2B */ u8 unk2B;
-	/* 0x2C */ u8 unk2C;
+	/* 0x14 */ int mLastCollisionActorType;
+	/* 0x18 */ bool mContinuousSoundDisabled;
+	/* 0x1C */ u32 mYoshiAirborneTimer;
+	/* 0x20 */ u8 mYoshiLandingSoundTimer;
+	/* 0x22 */ u16 mSpinJumpTimer;
+	/* 0x24 */ u8 mThrownDownVoiceCooldown;
+	/* 0x26 */ u16 mThrownDownTimer;
+	/* 0x28 */ u8 mCollisionSoundType;
+	/* 0x29 */ u8 mCollisionSoundTimer;
+	/* 0x2A */ u8 mPrevFluddHousePercent;
+	/* 0x2B */ u8 mExertVoiceCooldown;
+	/* 0x2C */ u8 mSurfStartTimer;
 };
 
 class TMarioGamePad;
