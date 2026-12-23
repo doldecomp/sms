@@ -4,6 +4,7 @@
 #include <JSystem/J3D/J3DGraphBase/J3DShape.hpp>
 #include <JSystem/J3D/J3DGraphBase/J3DMaterial.hpp>
 #include <JSystem/J3D/J3DGraphLoader/J3DModelLoader.hpp>
+#include <MarioUtil/LightUtil.hpp>
 #include <MarioUtil/MathUtil.hpp>
 #include <MarioUtil/ModelUtil.hpp>
 #include <MarioUtil/RumbleMgr.hpp>
@@ -13,6 +14,7 @@
 #include <M3DUtil/M3UModelMario.hpp>
 #include <System/EmitterViewObj.hpp>
 #include <System/MarDirector.hpp>
+#include <System/Particles.hpp>
 #include <Map/Map.hpp>
 #include <Map/MapData.hpp>
 #include <Strategic/question.hpp>
@@ -40,13 +42,15 @@ static const GXColor bodyColor[4] = {
 	{ 0xFF, 0xA0, 0xBE, 0xFF },
 };
 
-void TYoshi::startVoice(u32 param_1) { }
+void TYoshi::startVoice(u32 voice)
+{
+	SMSGetMSound()->startMarioVoice(voice, 1, MSVoiceStatus_Yoshi);
+}
 
-BOOL YoshiHeadCtrl(J3DNode* param_1, int param_2)
+static BOOL YoshiHeadCtrl(J3DNode* param_1, int param_2)
 {
 	if (param_2 == 0) {
-		const TWaterGun* waterGun = SMS_GetMarioWaterGun();
-		s16 angle                 = waterGun->getCurrentNozzle()->getGunAngle();
+		s16 angle = SMS_GetMarioWaterGun()->getCurrentNozzle()->getGunAngle();
 		Mtx mtx;
 		MsMtxSetRotRPH(mtx, 0.0f, 0.0f, SHORTANGLE2DEG(angle));
 		MTXConcat(J3DSys::mCurrentMtx, mtx, J3DSys::mCurrentMtx);
@@ -56,22 +60,22 @@ BOOL YoshiHeadCtrl(J3DNode* param_1, int param_2)
 
 J3DFrameCtrl* TYoshi::getFrameCtrl() const
 {
-	return mActor->getFrameCtrl(ANM_TYPE_BCK);
+	return getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 }
 
 MtxPtr TYoshi::getMtxPtrFootL() const
 {
-	return mActor->getModel()->getAnmMtx(mJointIdxFootL);
+	return getMActor()->getModel()->getAnmMtx(mJointIdxFootL);
 }
 
 MtxPtr TYoshi::getMtxPtrFootR() const
 {
-	return mActor->getModel()->getAnmMtx(mJointIdxFootR);
+	return getMActor()->getModel()->getAnmMtx(mJointIdxFootR);
 }
 
-void TYoshi::init(TMario* param_1)
+void TYoshi::init(TMario* mario)
 {
-	mMario = param_1;
+	mMario = mario;
 	mState = STATE_EGG;
 	unk1   = 0;
 	unk2   = unk6;
@@ -150,9 +154,9 @@ void TYoshi::init(TMario* param_1)
 	mTongue = new TYoshiTongue;
 	mTongue->init(this);
 	unk80   = 0.01f;
-	unk84.x = (f32)bodyColor[0].r;
-	unk84.y = (f32)bodyColor[0].g;
-	unk84.z = (f32)bodyColor[0].b;
+	unk84.x = (f32)bodyColor[GREEN].r;
+	unk84.y = (f32)bodyColor[GREEN].g;
+	unk84.z = (f32)bodyColor[GREEN].b;
 	unk90   = 160.0f;
 	unk94   = new TRidingInfo;
 	unk98   = 20.0f;
@@ -170,7 +174,7 @@ void TYoshi::init(TMario* param_1)
 	mMaxFlutterTimer     = 120;
 	mMaxVSpdStartFlutter = -5.0f;
 	mFlutterAcceleration = 1.2f;
-	mType                = 0;
+	mType                = GREEN;
 	unkD8                = 2000;
 	unkD4                = unkD8;
 	unkDC                = 0;
@@ -183,18 +187,20 @@ void TYoshi::init(TMario* param_1)
 	mBtpIndex            = 4;
 	mEgg                 = nullptr;
 
-	unkF6 = mActor->getModel()->getModelData()->getJointName()->getIndex(
-	    "jnt_mouth");
-	unkF8 = mActor->getModel()->getModelData()->getJointName()->getIndex(
-	    "jnt_neck_2");
-	unkFC.zero();
-	unk108.zero();
+	mJointIdxMouth
+	    = mActor->getModel()->getModelData()->getJointName()->getIndex(
+	        "jnt_mouth");
+	mJointIdxNeck2
+	    = mActor->getModel()->getModelData()->getJointName()->getIndex(
+	        "jnt_neck_2");
+	mMouthPos.zero();
+	mNeck2Pos.zero();
 	unk114 = 80.0f;
 	mActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(0.5f);
 	mActor->getFrameCtrl(ANM_TYPE_BTP)->setRate(0.5f);
 
 	mActor->getModel()->setBaseTRMtx(
-	    mMario->mModel->getModel()->getBaseTRMtx());
+	    mMario->getModel()->getModel()->getBaseTRMtx());
 	mActor->getModel()->calc();
 
 	mActor->getModel()->getModelData()->hide();
@@ -314,86 +320,36 @@ void TYoshi::changeAnimation(int id)
 	}
 }
 
-u16 TYoshi::changeHand()
+void TYoshi::changeHand()
 {
-	u16 curIdx = mActor->getCurAnmIdx(ANM_TYPE_BCK);
-	u32 status = mMario->mStatus;
-
-	if (status & MARIO_STATUS_FLAG_RUNNING) {
-		if (curIdx == 12)
-			return 11;
-		if (status == MARIO_STATUS_CATCH || status == MARIO_STATUS_OIL_SLIP
-		    || status == MARIO_STATUS_OIL_SLOPE
-		    || ((status & MARIO_STATUS_FLAG_SLIPPING) ? true : false))
-			return 19;
-		return 15;
+	switch (mActor->getCurAnmIdx(ANM_TYPE_BCK)) {
+	case 10:
+	case 12:
+	case 15:
+		mActor->getModel()->getModelData()->getShapeNodePointer(0)->hide();
+		mActor->getModel()->getModelData()->getShapeNodePointer(1)->hide();
+		mMirrorModels[0]->getModelData()->show();
+		mMirrorModels[1]->getModelData()->show();
+		break;
+	default:
+		mActor->getModel()->getModelData()->getShapeNodePointer(0)->show();
+		mActor->getModel()->getModelData()->getShapeNodePointer(1)->show();
+		mMirrorModels[0]->getModelData()->hide();
+		mMirrorModels[1]->getModelData()->hide();
+		break;
 	}
-
-	if (status & MARIO_STATUS_FLAG_JUMPING) {
-		if (mFlutterState == FLUTTER_STATE_ACTIVE)
-			return 9;
-		if (status == MARIO_STATUS_HIP_DROP) {
-			u16 actionState = mMario->mStatusState;
-			if ((s16)actionState < 2) {
-				if ((s16)actionState >= 0)
-					return 8;
-			} else if ((s16)actionState < 4) {
-				return 7;
-			}
-		}
-		if (mMario->mVel.y > 0.0f)
-			return 10;
-		return 12;
-	}
-	if ((status & MARIO_STATUS_FLAG_UNK200)
-	    && (status == MARIO_STATUS_CATCH_LOST
-	        || status == MARIO_STATUS_BRAKE_END
-	        || status == MARIO_STATUS_SLIP_END)) {
-		return 18;
-	}
-
-	// TODO: inline
-	if ((status & MARIO_STATUS_FLAG_SQUATTING) ? true : false) {
-		if (mMario->mGamePad->checkMeaning(TMarioGamePad::MEANING_L)) {
-			E_SIDEWALK_TYPE type;
-			f32 a, b;
-			mMario->getSideWalkValues(&type, &a, &b);
-			switch ((s32)type) {
-			case 0:
-				return 22;
-			case 1:
-				return 16;
-			case 2:
-				return 17;
-			}
-		}
-		if (mMario->mGamePad->checkMeaning(TMarioGamePad::MEANING_R))
-			return 13;
-	}
-
-	u32 a2 = mMario->mStatus;
-	if (a2 == 0x8023C)
-		return 6;
-	if (a2 == MARIO_STATUS_WIN_DEMO)
-		return 2;
-	return 22;
 }
 
-#pragma dont_inline on
-void TYoshi::getEmitPosDir(JGeometry::TVec3<f32>* dir,
-                           JGeometry::TVec3<f32>* pos) const
+void TYoshi::getEmitPosDir(JGeometry::TVec3<f32>* pos,
+                           JGeometry::TVec3<f32>* dir) const
 {
 	MtxPtr mtx = mActor->getModel()->getAnmMtx(mJointIdxTongue);
 
-	pos->x = mtx[0][0];
-	pos->y = mtx[1][0];
-	pos->z = mtx[2][0];
-
-	dir->x = mtx[0][3];
-	dir->y = mtx[1][3];
-	dir->z = mtx[2][3];
+	for (int i = 0; i < 3; ++i)
+		(&dir->x)[i] = mtx[i][0];
+	for (int i = 0; i < 3; ++i)
+		(&pos->x)[i] = mtx[i][3];
 }
-#pragma dont_inline off
 
 void TYoshi::setEggYoshiPtr(TEggYoshi* egg) { mEgg = egg; }
 
@@ -410,10 +366,12 @@ bool TYoshi::appearFromEgg(const JGeometry::TVec3<f32>& pos, f32 yrot,
 
 	changeAnimation(0);
 
-	TTakeActor* fruit = (TTakeActor*)egg->getFruit();
+	THitActor* fruit      = egg->getFruit();
+	TTakeActor* heldFruit = (TTakeActor*)fruit;
 	if (mMario->getHeldObject() == fruit) {
-		fruit->receiveMessage(mMario->getFloorHitActor(), HIT_MESSAGE_DETACH);
-		fruit->mHolder      = nullptr;
+		heldFruit->receiveMessage(mMario->getFloorHitActor(),
+		                          HIT_MESSAGE_DETACH);
+		heldFruit->mHolder  = nullptr;
 		mMario->mHeldObject = nullptr;
 	}
 
@@ -434,12 +392,12 @@ bool TYoshi::disappear()
 
 		if (mMario->checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
 			mState = STATE_DROWNING;
-			changeAnimation(MSD_SE_PO_SPREAD);
+			changeAnimation(25);
 		} else {
 			mState = STATE_DYING;
 		}
 
-		mType = 0;
+		mType = GREEN;
 		unk2  = 30;
 		return true;
 	}
@@ -449,7 +407,6 @@ bool TYoshi::disappear()
 
 void TYoshi::kill()
 {
-
 	disappear();
 	mBodyAnmSound->stop();
 	mTongueAnmSound->stop();
@@ -471,14 +428,14 @@ void TYoshi::ride()
 	SMSGetMarDirector()->fireRideYoshi(this);
 }
 
-void TYoshi::getOff(bool param_1)
+void TYoshi::getOff(bool knocked_off)
 {
 	if (mState == STATE_MOUNTED) {
 		unk2C  = 0.0f;
 		mState = STATE_UNMOUNTED;
 		unk2   = unk4;
 
-		if (param_1 == true) {
+		if (knocked_off == true) {
 			changeAnimation(1);
 
 			SMSGetMSound()->startSoundActor(MSD_SE_YV_DAMAGE, &mTranslation, 0,
@@ -497,7 +454,7 @@ void TYoshi::getOff(bool param_1)
 		MSBgm::setStageBgmYoshiPercussion(false);
 	}
 #if !defined(VERSION_GMSJ01)
-	mTongue->mState = 0;
+	mTongue->mState = TYoshiTongue::STATE_IDLE;
 #endif
 }
 
@@ -510,87 +467,94 @@ BOOL TYoshi::thinkJumpEnd(u16 cur_idx, u16* new_idx)
 	return FALSE;
 }
 
-// TODO: tons of missing inlines
-void TYoshi::thinkAnimation()
+inline void TYoshi::selectAnimation(u16 cur_idx, u16* new_idx, f32* rate)
 {
-	f32 nextFrame = mMario->getMotionFrameCtrl().getRate();
-	u16 curIdx    = mActor->getCurAnmIdx(ANM_TYPE_BCK);
-	u16 newIdx    = curIdx;
-	u32 status    = mMario->mStatus;
+	if (mMario->getStatus() & MARIO_STATUS_FLAG_RUNNING) {
+		if (thinkJumpEnd(cur_idx, new_idx))
+			return;
 
-	if (status & MARIO_STATUS_FLAG_RUNNING) {
-		if (!thinkJumpEnd(curIdx, &newIdx)) {
-			newIdx = 15;
-			if (status == MARIO_STATUS_CATCH || status == MARIO_STATUS_OIL_SLIP
-			    || status == MARIO_STATUS_OIL_SLOPE
-			    || (status & MARIO_STATUS_FLAG_SLIPPING ? true : false)) {
-				newIdx = 19;
-			}
-		}
-	} else if (status & MARIO_STATUS_FLAG_JUMPING) {
+		*new_idx = 15;
+		if (mMario->getStatus() == MARIO_STATUS_CATCH
+		    || mMario->getStatus() == MARIO_STATUS_OIL_SLIP
+		    || mMario->getStatus() == MARIO_STATUS_OIL_SLOPE
+		    || mMario->checkStatusType(MARIO_STATUS_FLAG_SLIPPING))
+			*new_idx = 19;
+		return;
+	}
+
+	if (mMario->getStatus() & MARIO_STATUS_FLAG_JUMPING) {
 		if (mFlutterState == FLUTTER_STATE_ACTIVE) {
-			newIdx = 9;
-		} else if (status == MARIO_STATUS_HIP_DROP) {
+			*new_idx = 9;
+			return;
+		}
+		if (mMario->getStatus() == MARIO_STATUS_HIP_DROP) {
 			switch (mMario->mStatusState) {
 			case 0:
 			case 1:
-				newIdx = 8;
-				break;
+				*new_idx = 8;
+				return;
 			case 2:
 			case 3:
-				newIdx = 7;
-				break;
-			default:
-				goto fallback;
+				*new_idx = 7;
+				return;
 			}
-		} else {
-		fallback:
-			if (mMario->mVel.y > 0.0f)
-				newIdx = 10;
-			else
-				newIdx = 12;
 		}
-	} else if ((status & MARIO_STATUS_FLAG_UNK200)
-	           && (status == MARIO_STATUS_CATCH_LOST
-	               || status == MARIO_STATUS_BRAKE_END
-	               || status == MARIO_STATUS_SLIP_END)) {
-		newIdx = 18;
-	} else {
-		// TODO: inline
-		bool sliding = (status & MARIO_STATUS_FLAG_SQUATTING) ? true : false;
-		if (sliding) {
-			if (mMario->mGamePad->checkMeaning(TMarioGamePad::MEANING_L)) {
-				E_SIDEWALK_TYPE type;
-				f32 dummy;
-				mMario->getSideWalkValues(&type, &nextFrame, &dummy);
-				switch (type) {
-				case 0:
-					newIdx = 22;
-					break;
-				case 1:
-					newIdx = 16;
-					break;
-				case 2:
-					newIdx = 17;
-					break;
-				}
-			} else if (mMario->mGamePad->checkMeaning(
-			               TMarioGamePad::MEANING_R)) {
-				newIdx = 13;
-			} else {
-				goto walking;
+		if (mMario->mVel.y > 0.0f) {
+			*new_idx = 10;
+			return;
+		}
+		*new_idx = 12;
+		return;
+	}
+
+	if ((mMario->getStatus() & MARIO_STATUS_FLAG_UNK200)
+	    && (mMario->getStatus() == MARIO_STATUS_CATCH_LOST
+	        || mMario->getStatus() == MARIO_STATUS_BRAKE_END
+	        || mMario->getStatus() == MARIO_STATUS_SLIP_END)) {
+		*new_idx = 18;
+		return;
+	}
+
+	if (mMario->checkStatusType(MARIO_STATUS_FLAG_SQUATTING)) {
+		if (mMario->getGamePad()->checkMeaning(TMarioGamePad::MEANING_L)) {
+			f32 sideSpeed;
+			E_SIDEWALK_TYPE type;
+			mMario->getSideWalkValues(&type, rate, &sideSpeed);
+			switch (type) {
+			case SIDEWALK_TYPE_UNK0:
+				*new_idx = 22;
+				return;
+			case SIDEWALK_TYPE_UNK1:
+				*new_idx = 16;
+				return;
+			case SIDEWALK_TYPE_UNK2:
+				*new_idx = 17;
+				return;
 			}
-		} else {
-		walking:
-			u32 act = mMario->mStatus;
-			if (act == MARIO_STATUS_HIP_ATTACK_END)
-				newIdx = 6;
-			else if (act == MARIO_STATUS_WIN_DEMO)
-				newIdx = 2;
-			else
-				newIdx = 22;
+		}
+		if (mMario->getGamePad()->checkMeaning(TMarioGamePad::MEANING_R)) {
+			*new_idx = 13;
+			return;
 		}
 	}
+
+	if (mMario->getStatus() == MARIO_STATUS_HIP_ATTACK_END) {
+		*new_idx = 6;
+		return;
+	}
+	if (mMario->getStatus() == MARIO_STATUS_WIN_DEMO) {
+		*new_idx = 2;
+		return;
+	}
+	*new_idx = 22;
+}
+
+void TYoshi::thinkAnimation()
+{
+	f32 rate   = mMario->getMotionFrameCtrl().getRate();
+	u16 curIdx = mActor->getCurAnmIdx(ANM_TYPE_BCK);
+	u16 newIdx = curIdx;
+	selectAnimation(curIdx, &newIdx, &rate);
 
 	if (curIdx == 24)
 		curIdx = 15;
@@ -609,28 +573,29 @@ void TYoshi::thinkAnimation()
 	}
 
 	if (newIdx == 15) {
-		f32 base  = unk98;
-		f32 ratio = (mMario->mForwardVel - base) / (unk9C - base);
+		f32 minSpeed = unk98;
+		f32 maxSpeed = unk9C;
+		f32 ratio    = (mMario->mForwardVel - minSpeed) / (maxSpeed - minSpeed);
 		if (ratio < 0.0f)
 			ratio = 0.0f;
 		if (ratio > 1.0f)
 			ratio = 1.0f;
 
-		f32 tmp = 1.0f - ratio;
-		mActor->setBckMotionBlendRatio(tmp);
+		f32 blendRatio = 1.0f - ratio;
+		mActor->setBckMotionBlendRatio(blendRatio);
 
 		J3DAnmTransform* oldAnm = mActor->getBckOldMotionBlendAnmPtr();
 		oldAnm->setFrame(mActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame());
 
-		if (mMario->mStatus == MARIO_STATUS_OIL_RUN)
-			nextFrame = mMario->getMotionFrameCtrl().getRate();
+		if (mMario->getStatus() == MARIO_STATUS_OIL_RUN)
+			rate = mMario->getMotionFrameCtrl().getRate();
 		else
-			nextFrame = unkA0 + unkA4 * mMario->mForwardVel;
+			rate = unkA0 + unkA4 * mMario->mForwardVel;
 	} else {
 		mActor->setBckMotionBlendRatio(0.0f);
 	}
 
-	mActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(nextFrame);
+	getFrameCtrl()->setRate(rate);
 }
 
 void TYoshi::thinkUpper()
@@ -677,14 +642,13 @@ void TYoshi::emitTongue()
 	JGeometry::TVec3<f32> pos;
 	JGeometry::TVec3<f32> dir;
 	getEmitPosDir(&pos, &dir);
-	JGeometry::TVec3<f32> vel;
-	vel.set(mMario->mVel);
+	const Vec& vel = mMario->mVel;
 	mTongue->emit(pos, dir, vel);
 
 	int tries = 0;
 	do {
 		mTongue->movement();
-		if ((mTongue->mTipPos - pos).length() > unk90)
+		if ((mTongue->getTipPos() - pos).length() > unk90)
 			break;
 		++tries;
 	} while (tries < 10);
@@ -742,48 +706,50 @@ void TYoshi::doSearch()
 	}
 }
 
-void TYoshi::doEat(u32 param_1)
+void TYoshi::doEat(u32 actor_type)
 {
-	int r31;
-	BOOL bVar1 = true;
+	Color color;
+	BOOL changesColor = TRUE;
 
-	switch (param_1) {
+	switch (actor_type) {
 	case ACTOR_TYPE_FRUIT_PAPAYA:
 	case ACTOR_TYPE_FRUIT_PINE:
-		r31 = 1;
+		color = ORANGE;
 		break;
 	case ACTOR_TYPE_FRUIT_DURIAN:
 	case ACTOR_TYPE_RED_PEPPER:
-		r31 = 2;
+		color = PURPLE;
 		break;
 	case ACTOR_TYPE_FRUIT_BANANA:
 	case ACTOR_TYPE_FRUIT_COCONUT:
-		r31 = 3;
+		color = PINK;
 		break;
 	default:
-		bVar1 = FALSE;
+		changesColor = FALSE;
 		break;
 	}
 
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    0x3D, mActor->getModel()->getAnmMtx(unkF6), 0, this);
+	    PARTICLE_MS_YOS_NOMU_A, mActor->getModel()->getAnmMtx(mJointIdxMouth),
+	    0, this);
 
-	if (bVar1 == TRUE) {
-		mType = r31;
+	if (changesColor == TRUE) {
+		mType = color;
 		unkC  = unk8;
-		gpMarioParticleManager->emitAndBindToPosPtr(0x3E, &unk108, 0, this);
-		SMSGetMSound()->startSoundActor(MSD_SE_YO_TONGUE_GOKKUN,
-		                                &mTongue->mTipPos, 0, nullptr, 0, 4);
+		gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_YOS_NOMU_B,
+		                                            &mNeck2Pos, 0, this);
+		SMSGetMSound()->startSoundActor(
+		    MSD_SE_YO_TONGUE_GOKKUN, &mTongue->getTipPos(), 0, nullptr, 0, 4);
 	}
 }
 
 void TYoshi::thinkEat()
 {
-	if (mTongue->mActorTypeInMouth != 0) {
-		doEat(mTongue->mActorTypeInMouth);
+	if (mTongue->getActorTypeInMouth() != 0) {
+		doEat(mTongue->getActorTypeInMouth());
 		if (mMario->onYoshi())
 			SMSRumbleMgr->start(0x15, 0x14, (f32*)nullptr);
-		mTongue->mActorTypeInMouth = 0;
+		mTongue->setActorTypeInMouth(0);
 	}
 }
 
@@ -797,7 +763,8 @@ void TYoshi::thinkHoldOut()
 		break;
 	case FLUTTER_STATE_ACTIVE:
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    0x119, mActor->getModel()->getAnmMtx(unkF6), 1, this);
+		    PARTICLE_MS_YOS_ASE, mActor->getModel()->getAnmMtx(mJointIdxMouth),
+		    1, this);
 		if (mMario->mVel.y < 0.0f
 		    && 0.0f <= mFlutterAcceleration + mMario->mVel.y)
 			SMSGetMSound()->startSoundActor(MSD_SE_YV_FUNBARI, &mTranslation, 0,
@@ -818,6 +785,19 @@ void TYoshi::thinkHoldOut()
 	}
 }
 
+#if !defined(VERSION_GMSJ01)
+void TYoshi::checkGroundYoshi(const JGeometry::TVec3<f32>& pos, f32* height,
+                              const TBGCheckData** ground)
+{
+	*height = gpMap->checkGround(pos.x, 200.0f + pos.y, pos.z, ground);
+	for (int i = 0; i < 5; ++i) {
+		if (!(*ground)->isMarioThrough() || (*ground)->isWaterSurface())
+			break;
+		*height = gpMap->checkGround(pos.x, *height - 1.0f, pos.z, ground);
+	}
+}
+#endif
+
 void TYoshi::movement()
 {
 	if (!SMSGetMarDirector()->isInnerDemoModeNow()
@@ -835,8 +815,7 @@ void TYoshi::movement()
 		if (mActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 			mState = STATE_UNMOUNTED;
 			changeAnimation(0x17);
-			SMSGetMSound()->startMarioVoice(MSD_SE_YV_YOSHI1, 1,
-			                                MSVoiceStatus_Yoshi);
+			startVoice(MSD_SE_YV_YOSHI1);
 		}
 		break;
 
@@ -849,9 +828,15 @@ void TYoshi::movement()
 		mFaceAngleY = DEG2SHORTANGLE(rot);
 
 		const TBGCheckData* ground;
+#if defined(VERSION_GMSJ01)
 		JGeometry::TVec3<f32> trans = mTranslation;
 		f32 groundY
 		    = gpMap->checkGround(trans.x, 200.0f + trans.y, trans.z, &ground);
+#else
+		ground = nullptr;
+		f32 groundY;
+		checkGroundYoshi(mTranslation, &groundY, &ground);
+#endif
 		mActor->setLightData(ground, mTranslation);
 		unk2C -= mMario->mJumpParams.mGravity.get();
 		mTranslation.y += unk2C;
@@ -875,15 +860,15 @@ void TYoshi::movement()
 	case STATE_UNK7: {
 		s16 prev = mFaceAngleY;
 		mFaceAngleY
-		    = (s16)(unkE4 * (f32)(mMario->mFaceAngle.y - prev) + (f32)prev);
+		    = (s16)(unkE4 * (f32)(mMario->getFaceAngleY() - prev) + (f32)prev);
 		break;
 	}
 
 	case STATE_MOUNTED: {
-		mTranslation = mMario->mPosition;
-		mFaceAngleY  = mMario->mFaceAngle.y;
+		mTranslation = mMario->getPosition();
+		mFaceAngleY  = mMario->getFaceAngleY();
 
-		if (mMario->mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_B)) {
+		if (mMario->getGamePad()->checkFrameMeaning(TMarioGamePad::MEANING_B)) {
 			emitTongue();
 		}
 		if (unkC <= 0)
@@ -902,7 +887,8 @@ void TYoshi::movement()
 
 	case STATE_DROWNING:
 		if (mActor->getFrameCtrl(ANM_TYPE_BCK)->checkPass(60.0f)) {
-			gpMarioParticleManager->emitAndBindToPosPtr(0x3F, &unk74, 0, this);
+			gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_YOS_WARP,
+			                                            &unk74, 0, this);
 		}
 		if (mActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 			mState = STATE_UNK5;
@@ -911,7 +897,8 @@ void TYoshi::movement()
 		break;
 
 	case STATE_DYING:
-		gpMarioParticleManager->emitAndBindToPosPtr(0x3F, &unk74, 0, this);
+		gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_YOS_WARP,
+		                                            &unk74, 0, this);
 		mState = STATE_UNK5;
 		unk2   = 30;
 		break;
@@ -934,8 +921,13 @@ void TYoshi::movement()
 		mTongue->movement();
 
 		const TBGCheckData* ground;
+#if defined(VERSION_GMSJ01)
 		f32 groundY = gpMap->checkGround(
 		    mTranslation.x, 200.0f + mTranslation.y, mTranslation.z, &ground);
+#else
+		f32 groundY;
+		checkGroundYoshi(mTranslation, &groundY, &ground);
+#endif
 		mActor->setLightData(ground, mTranslation);
 
 		if (mState == STATE_UNMOUNTED && groundY > mTranslation.y) {
@@ -981,7 +973,7 @@ void TYoshi::calcAnim()
 		break;
 	case STATE_MOUNTED:
 		thinkAnimation();
-		PSMTXCopy(mMario->getTakenMtx(), mtx);
+		MTXCopy(mMario->getTakenMtx(), mtx);
 		break;
 	case STATE_UNK1:
 		J3DGetTranslateRotateMtx(0, mFaceAngleY, 0, mTranslation.x,
@@ -999,59 +991,43 @@ void TYoshi::calcAnim()
 
 	if (isHatched()) {
 		thinkUpper();
-		switch (mActor->getCurAnmIdx(ANM_TYPE_BCK)) {
-		case 10:
-		case 12:
-		case 15:
-			mActor->getModel()->getModelData()->getShapeNodePointer(0)->hide();
-			mActor->getModel()->getModelData()->getShapeNodePointer(1)->hide();
-			mMirrorModels[0]->getModelData()->show();
-			mMirrorModels[1]->getModelData()->show();
-			break;
-		default:
-			mActor->getModel()->getModelData()->getShapeNodePointer(0)->show();
-			mActor->getModel()->getModelData()->getShapeNodePointer(1)->show();
-			mMirrorModels[0]->getModelData()->hide();
-			mMirrorModels[1]->getModelData()->hide();
-			break;
-		}
+		changeHand();
 
-		PSMTXCopy(mtx, mActor->getModel()->getBaseTRMtx());
+		MTXCopy(mtx, mActor->getModel()->getBaseTRMtx());
 		mActor->calcAnm();
-		PSMTXCopy(mActor->getModel()->getAnmMtx(37),
-		          mMirrorModels[0]->getBaseTRMtx());
-		PSMTXCopy(mActor->getModel()->getAnmMtx(32),
-		          mMirrorModels[1]->getBaseTRMtx());
+		MTXCopy(mActor->getModel()->getAnmMtx(37),
+		        mMirrorModels[0]->getBaseTRMtx());
+		MTXCopy(mActor->getModel()->getAnmMtx(32),
+		        mMirrorModels[1]->getBaseTRMtx());
 		mMirrorModels[0]->calc();
 		mMirrorModels[1]->calc();
 		Mtx tongueMtx;
-		PSMTXCopy(mActor->getModel()->getAnmMtx(mJointIdxTongue), tongueMtx);
+		MTXCopy(mActor->getModel()->getAnmMtx(mJointIdxTongue), tongueMtx);
 		mTongue->calcAnim(tongueMtx);
 	}
 
 	{
-		MtxPtr m = mActor->getModel()->getAnmMtx(unkF6);
-		unkFC.x  = m[0][3];
-		unkFC.y  = m[1][3];
-		unkFC.z  = m[2][3];
+		MtxPtr m    = mActor->getModel()->getAnmMtx(mJointIdxMouth);
+		mMouthPos.x = m[0][3];
+		mMouthPos.y = m[1][3];
+		mMouthPos.z = m[2][3];
 	}
 	{
-		MtxPtr m = mActor->getModel()->getAnmMtx(unkF8);
-		unk108.x = m[0][3];
-		unk108.y = m[1][3];
-		unk108.z = m[2][3];
+		MtxPtr m    = mActor->getModel()->getAnmMtx(mJointIdxNeck2);
+		mNeck2Pos.x = m[0][3];
+		mNeck2Pos.y = m[1][3];
+		mNeck2Pos.z = m[2][3];
 	}
 
 	u32 soundFlags = mMario->mSoundFlags;
 
 	mBodyAnmSound->animeLoop(
-	    &mTranslation, mActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame(),
-	    mActor->getFrameCtrl(ANM_TYPE_BCK)->getRate(),
+	    &mTranslation, getFrameCtrl()->getFrame(), getFrameCtrl()->getRate(),
 	    soundFlags
 	        + (MSVoiceStatus_Yoshi << MSGroundNumberFlag_VoiceStatusShift),
 	    4);
 	mTongueAnmSound->animeLoop(
-	    &unkFC, unk5C.getFrame(), unk5C.getRate(),
+	    &mMouthPos, unk5C.getFrame(), unk5C.getRate(),
 	    soundFlags
 	        + (MSVoiceStatus_Yoshi << MSGroundNumberFlag_VoiceStatusShift),
 	    4);
@@ -1072,32 +1048,41 @@ void TYoshi::entry()
 	if (!isHatched())
 		return;
 
-	bool bVar1 = true;
+	s32 timer;
+	bool visible = true;
 	if (mState == STATE_UNMOUNTED || mState == STATE_MOUNTED) {
-		if (unkC >= 360 && unkC < 600 && !(unkC & 0x10))
-			bVar1 = false;
+		timer = unkC;
+		if (timer >= 360 && timer < 600 && !(timer & 0x10))
+			visible = false;
 
-		if (unkC < 360 && !(unkC & 0x8))
-			bVar1 = false;
+		if (unkC < 360 && !(timer & 0x8))
+			visible = false;
 	}
 
 	if (mState == STATE_EGG)
-		bVar1 = false;
+		visible = false;
+
+#if !defined(VERSION_GMSJ01)
+	if (SMSGetMarDirector()->isInnerDemoModeNow()
+	    || SMSGetMarDirector()->isTalkingDemoModeNow()
+	    || SMSGetMarDirector()->isTalkModeNow())
+		visible = true;
+#endif
 
 	if (unkC < 600)
-		mType = 0;
+		mType = GREEN;
 
 	if (!isHatched())
 		return;
 
-	if (bVar1 != true)
+	if (visible != true)
 		return;
 
-	s16 r = (s16)unk84.x;
-	s16 g = (s16)unk84.y;
-	s16 b = (s16)unk84.z;
-
 	J3DModelData* modelData = mActor->getModel()->getModelData();
+	s16 r                   = (s16)unk84.x;
+	s16 g                   = (s16)unk84.y;
+	s16 b                   = (s16)unk84.z;
+
 	for (u16 i = 0; i < modelData->getMaterialNum(); ++i) {
 		J3DGXColorS10 tevColor;
 		tevColor.color.r = r;
@@ -1135,9 +1120,16 @@ void TYoshi::entry()
 	}
 
 	mActor->entry();
+#if !defined(VERSION_GMSJ01)
+	gpLightManager->getLightSet(LIGHT_TYPE_OBJECT)
+	    ->changeLightDrawBuffer(mActor->getLightID());
+#endif
 	mMirrorModels[0]->entry();
 	mMirrorModels[1]->entry();
 	mTongue->entry();
+#if !defined(VERSION_GMSJ01)
+	gpLightManager->getLightSet(LIGHT_TYPE_OBJECT)->resetLightDrawBuffer();
+#endif
 
 	TCircleShadowRequest shadowRequest;
 	shadowRequest.mPosition = mTranslation;

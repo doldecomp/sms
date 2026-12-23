@@ -30,6 +30,13 @@ public:
 	void viewCalc();
 	void entry();
 
+	// fabricated
+	const JGeometry::TVec3<f32>& getTipPos() const { return mTipPos; }
+
+	// fabricated
+	u32 getActorTypeInMouth() const { return mActorTypeInMouth; }
+	void setActorTypeInMouth(u32 type) { mActorTypeInMouth = type; }
+
 public:
 	enum {
 		STATE_IDLE,

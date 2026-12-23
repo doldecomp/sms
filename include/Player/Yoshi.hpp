@@ -16,6 +16,7 @@ class J3DModel;
 class MAnmSound;
 class JAIAnimeSound;
 class TRidingInfo;
+class TBGCheckData;
 
 class TYoshi {
 public:
@@ -49,7 +50,7 @@ public:
 	J3DFrameCtrl* getFrameCtrl() const;
 	MtxPtr getMtxPtrFootL() const;
 	MtxPtr getMtxPtrFootR() const;
-	void getOff(bool knockedOff);
+	void getOff(bool knocked_off);
 	void init(TMario*);
 	void initInLoadAfter();
 	void kill();
@@ -57,10 +58,12 @@ public:
 	BOOL onYoshi();
 	void ride();
 	void setEggYoshiPtr(TEggYoshi*);
-	u16 changeHand();
+	void changeHand();
 	void thinkAnimation();
 	void thinkBtp(int);
 	void thinkHoldOut();
+	void checkGroundYoshi(const JGeometry::TVec3<f32>&, f32*,
+	                      const TBGCheckData**);
 	void thinkEat();
 	void thinkUpper();
 	BOOL thinkJumpEnd(u16, u16*);
@@ -81,6 +84,11 @@ public:
 	{
 		return mFlutterState == state ? true : false;
 	}
+
+	// fabricated
+	void selectAnimation(u16, u16*, f32*);
+
+	MActor* getMActor() const { return mActor; }
 
 public:
 	/* 0x0 */ u8 mState;
@@ -144,10 +152,10 @@ public:
 	/* 0xEC */ f32 unkEC;
 	/* 0xF0 */ TEggYoshi* mEgg;
 	/* 0xF4 */ u16 mBtpIndex;
-	/* 0xF6 */ u16 unkF6;
-	/* 0xF8 */ u16 unkF8;
-	/* 0xFC */ JGeometry::TVec3<f32> unkFC;
-	/* 0x108 */ JGeometry::TVec3<f32> unk108;
+	/* 0xF6 */ u16 mJointIdxMouth;
+	/* 0xF8 */ u16 mJointIdxNeck2;
+	/* 0xFC */ JGeometry::TVec3<f32> mMouthPos;
+	/* 0x108 */ JGeometry::TVec3<f32> mNeck2Pos;
 	/* 0x114 */ f32 unk114;
 	/* 0x118 */ MAnmSound* mBodyAnmSound;
 	/* 0x11C */ void** mBodyAnmSoundTable;

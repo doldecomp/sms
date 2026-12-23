@@ -89,6 +89,9 @@ enum E_SMS_EFFECT_ONETIME_NORMAL /* 0 */ {
 	PARTICLE_MS_M_AMIATTACK      = 0x39,
 	PARTICLE_MS_M_WALKSAND_B     = 0x3B,
 	MAP_MAP_GATE_MS_MARIOWP_DUST = 0x3C,
+	PARTICLE_MS_YOS_NOMU_A       = 0x3D,
+	PARTICLE_MS_YOS_NOMU_B       = 0x3E,
+	PARTICLE_MS_YOS_WARP         = 0x3F,
 	PARTICLE_MS_M_GOUT_GATE      = 0x40,
 	PARTICLE_MS_M_GOUT_DOKAN     = 0x41,
 
@@ -270,6 +273,7 @@ enum E_SMS_EFFECT_LOOP_NORMAL /* 1 */ {
 	PARTICLE_MS_M_BIRI_A                  = 0x116,
 	PARTICLE_MS_M_BIRI_B                  = 0x117,
 	PARTICLE_MS_M_BIRI_C                  = 0x118,
+	PARTICLE_MS_YOS_ASE                   = 0x119,
 	PARTICLE_MS_M_SPHIPD_A                = 0x11A,
 	PARTICLE_MS_M_SPHIPD_B                = 0x11B,
 	PARTICLE_MS_M_SPHIPD_C                = 0x11C,
