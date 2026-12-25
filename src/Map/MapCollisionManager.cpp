@@ -13,7 +13,27 @@ void TMapCollisionManager::changeCollision(u32 i)
 	}
 }
 
-void TMapCollisionManager::getFileName(const char*, char*) { }
+void TMapCollisionManager::getFileName(const char* col_file, char* full_path)
+{
+	char buffer[256];
+	const char* actualFolder;
+
+	if (mFolder) {
+		if (mFolder[0] != '/') {
+			snprintf(buffer, 256, "/%s", mFolder);
+			actualFolder = buffer;
+		} else {
+			actualFolder = mFolder;
+		}
+	} else {
+		actualFolder = "";
+	}
+
+	if (col_file[0] != '/')
+		sprintf(full_path, "%s/%s", actualFolder, col_file);
+	else
+		sprintf(full_path, "%s%s", actualFolder, col_file);
+}
 
 #pragma dont_inline on
 void TMapCollisionManager::createCollision(const char* param_1, u8 param_2)
@@ -41,29 +61,13 @@ void TMapCollisionManager::init(const char* col_file, u16 flags,
                                 const char* folder)
 {
 	char fullPath[256];
-	char buffer[256];
-	const char* actualFolder;
 
 	if (mFolder == nullptr)
 		mFolder = folder;
 
 	createCollision(col_file, col_type(flags));
 
-	if (mFolder) {
-		if (mFolder[0] != '/') {
-			snprintf(buffer, 256, "/%s", mFolder);
-			actualFolder = buffer;
-		} else {
-			actualFolder = mFolder;
-		}
-	} else {
-		actualFolder = "";
-	}
-
-	if (col_file[0] != '/')
-		sprintf(fullPath, "%s/%s", actualFolder, col_file);
-	else
-		sprintf(fullPath, "%s%s", actualFolder, col_file);
+	getFileName(col_file, fullPath);
 
 	mEntries[mEntryNum]->init(fullPath, col_other(flags) | 2, mOwnerActor);
 

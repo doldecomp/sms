@@ -303,7 +303,7 @@ void THino2Mask::setMatrix(MtxPtr mtx)
 
 void THino2Mask::breakMask() { }
 
-void THino2Mask::startDamageMotion() { }
+void THino2Mask::startDamageMotion() { unk10->setBckFromIndex(0xF); }
 
 void THino2Mask::perform(u32 cue, JDrama::TGraphics* graphics)
 {
@@ -855,7 +855,7 @@ BOOL THinokuri2::receiveMessageLv2(THitActor* sender, u32 message)
 
 			mHitPoints = calcHitPoints();
 		} else {
-			unk1A4->unk10->setBckFromIndex(0xF);
+			unk1A4->startDamageMotion();
 		}
 
 		return true;

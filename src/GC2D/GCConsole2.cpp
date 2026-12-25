@@ -1215,24 +1215,7 @@ void TGCConsole2::endCameraDemo()
 		unk29C->getPane()->hide();
 	}
 
-	unk40 = 1;
-	unk41 = 0;
-	unk59 = 1;
-
-	if (unk51C) {
-		startInsertTimer();
-		unk51C = 0;
-	}
-
-	if (unk448) {
-		startAppearRedCoin();
-		unk448 = 0;
-	}
-
-	if (unk426) {
-		startInsertJetBalloon();
-		unk426 = 0;
-	}
+	startUpLeftBot();
 
 	if (!SMSGetMarDirector()->checkFlag(TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN)
 	    && !mCoinCountRoot->getPane()->isVisible())
@@ -1523,7 +1506,27 @@ void TGCConsole2::startDownLeftBot()
 	}
 }
 
-void TGCConsole2::startUpLeftBot() { }
+void TGCConsole2::startUpLeftBot()
+{
+	unk40 = 1;
+	unk41 = 0;
+	unk59 = 1;
+
+	if (unk51C) {
+		startInsertTimer();
+		unk51C = 0;
+	}
+
+	if (unk448) {
+		startAppearRedCoin();
+		unk448 = 0;
+	}
+
+	if (unk426) {
+		startInsertJetBalloon();
+		unk426 = 0;
+	}
+}
 
 void TGCConsole2::startAppearTelop(bool param_1)
 {
@@ -1728,24 +1731,7 @@ void TGCConsole2::pauseOut()
 {
 	startAppearTelop(false);
 
-	unk40 = 1;
-	unk41 = 0;
-	unk59 = 1;
-
-	if (unk51C) {
-		startInsertTimer();
-		unk51C = 0;
-	}
-
-	if (unk448) {
-		startAppearRedCoin();
-		unk448 = 0;
-	}
-
-	if (unk426) {
-		startInsertJetBalloon();
-		unk426 = 0;
-	}
+	startUpLeftBot();
 
 	startDisappearMario();
 	startDisappearStar();

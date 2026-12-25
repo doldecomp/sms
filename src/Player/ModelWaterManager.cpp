@@ -234,7 +234,7 @@ f32 TModelWaterManager::getWPGravity(int i) const
 		return mWaterParticleTypes[mParticleTypeSOA[i]]->mGravity.get();
 }
 
-void TModelWaterManager::getWaterAlpha() const { }
+u8 TModelWaterManager::getWaterAlpha() const { return unk5D5D; }
 
 bool TModelWaterManager::askHitWaterParticleOnGround(
     const JGeometry::TVec3<f32>& param_1)
@@ -1106,7 +1106,8 @@ void TModelWaterManager::drawWaterVolume(MtxPtr param_1)
 		GXSetCurrentMtx(GX_PNMTX0);
 		GXLoadPosMtxImm(param_1, GX_PNMTX0);
 		GXSetCullMode(GX_CULL_FRONT);
-		GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 0xff, 0xff, 0xff, unk5D5D });
+		GXSetChanMatColor(GX_COLOR0A0,
+		                  (GXColor) { 0xff, 0xff, 0xff, getWaterAlpha() });
 		GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTALPHA, GX_BL_ZERO, GX_LO_NOOP);
 
 		if (unk5D60 & 0x20)
@@ -1155,7 +1156,8 @@ void TModelWaterManager::drawWaterVolume(MtxPtr param_1)
 		GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_NONE,
 		              GX_AF_NONE);
 
-		GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 0xff, 0xff, 0xff, unk5D5D });
+		GXSetChanMatColor(GX_COLOR0A0,
+		                  (GXColor) { 0xff, 0xff, 0xff, getWaterAlpha() });
 		GXSetNumTevStages(1);
 		GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
 		              GX_COLOR0A0);

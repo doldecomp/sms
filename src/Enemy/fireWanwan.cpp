@@ -1394,7 +1394,11 @@ void TFireWanwan::checkHungTail()
 	}
 }
 
-void TFireWanwan::emitTailHitEffect() { }
+void TFireWanwan::emitTailHitEffect()
+{
+	SMS_EasyEmitParticle(PARTICLE_MS_FUMI_C, getTailMtx(), this,
+	                     JGeometry::TVec3<f32>(1.0f, 1.0f, 1.0f));
+}
 
 // correct but popCurr is incorrect
 void TFireWanwan::initTurnNextGraphNode()
@@ -2085,8 +2089,7 @@ DEFINE_NERVE(TNerveFireWanwanFly, TLiveActor)
 		    = fromPolar(self->mRotation.y, self->unk194->mThrowPow);
 		self->mVelocity = vel;
 
-		SMS_EasyEmitParticle(PARTICLE_MS_FUMI_C, self->getTailMtx(), self,
-		                     JGeometry::TVec3<f32>(1.0f, 1.0f, 1.0f));
+		self->emitTailHitEffect();
 
 		f32 fVar1 = self->getSaveParam2()->mFreezeTimeThreshold.get();
 		if (fVar1 * fVar1 < vel.squared())

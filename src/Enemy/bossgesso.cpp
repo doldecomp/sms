@@ -469,8 +469,7 @@ void TBGBinder::bind(TLiveActor* param_1)
 				                                &gesso->mPosition, 0, nullptr,
 				                                0, 4);
 
-				gesso->unk1A4 = 1.0f;
-				SMSRumbleMgr->start(8, &gesso->unk1A4);
+				gesso->definiteRumble();
 			}
 		}
 	} else {
@@ -671,7 +670,11 @@ void TBossGesso::rumblePad(int param_1, const JGeometry::TVec3<f32>& param_2)
 	SMSRumbleMgr->start(8, &unk1A4);
 }
 
-void TBossGesso::definiteRumble() { }
+void TBossGesso::definiteRumble()
+{
+	unk1A4 = 1.0f;
+	SMSRumbleMgr->start(8, &unk1A4);
+}
 
 void TBossGesso::continuousRumble() { }
 
@@ -854,9 +857,17 @@ void TBossGesso::forceAllTentacleState(int param_1)
 		mTentacles[i]->changeStateAndFixNodes(param_1);
 }
 
-void TBossGesso::startPollute() { }
+void TBossGesso::startPollute()
+{
+	unk178->setBckFromIndex(4);
+	unk17C = 1;
+}
 
-void TBossGesso::stopPollute() { }
+void TBossGesso::stopPollute()
+{
+	unk178->setBckFromIndex(-1);
+	unk17C = 0;
+}
 
 void TBossGesso::launchPolDrop()
 {
@@ -919,8 +930,7 @@ BOOL TBossGesso::receiveMessage(THitActor* sender, u32 message)
 void TBossGesso::doAttackSingle()
 {
 	if (getLatestNerve() != &TNerveBGPollute::theNerve()) {
-		unk178->setBckFromIndex(-1);
-		unk17C = 0;
+		stopPollute();
 	}
 
 	if (SMSGetMarDirector()->getMoveTickCount() < 0x1E0)
@@ -1890,8 +1900,7 @@ DEFINE_NERVE(TNerveBGDie, TLiveActor)
 		                                nullptr, 0, 4);
 
 		if (spine->getTime() == 745) {
-			self->unk1A4 = 1.0f;
-			SMSRumbleMgr->start(8, &self->unk1A4);
+			self->definiteRumble();
 		}
 	}
 
@@ -1946,8 +1955,7 @@ DEFINE_NERVE(TNerveBGPollute, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		self->changeBck(10);
-		self->unk178->setBckFromIndex(4);
-		self->unk17C = 1;
+		self->startPollute();
 		self->changeAllTentacleState(0);
 		self->getMActor()->setBtpFromIndex(2);
 
@@ -1976,8 +1984,7 @@ DEFINE_NERVE(TNerveBGPollute, TLiveActor)
 	}
 
 	if (self->getMActor()->curAnmEndsNext()) {
-		self->unk178->setBckFromIndex(-1);
-		self->unk17C = 0;
+		self->stopPollute();
 		return true;
 	}
 

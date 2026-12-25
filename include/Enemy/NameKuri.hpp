@@ -116,7 +116,7 @@ public:
 
 	bool isAttackJump() const;
 	bool isHitWaterJump() const;
-	bool canJumpAttack() const;
+	BOOL canJumpAttack() const;
 
 	const TNameKuriSaveLoadParams* getSaveParams() const { return unk1A4; }
 

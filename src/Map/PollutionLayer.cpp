@@ -313,7 +313,13 @@ void TPollutionLayer::initTexImage(const char* name)
 	DCStoreRange(mPollutionMap, mPos.getWidth() * mPos.getHeight());
 }
 
-void TPollutionLayer::initTex(const char*) { }
+void TPollutionLayer::initTex(const char* depth_tex_name)
+{
+	mPollutionImage               = getTexResource(depth_tex_name);
+	mPollutionImage->alphaEnabled = 2;
+
+	mPollutionMap = (u8*)mPollutionImage + mPollutionImage->imageDataOffset;
+}
 
 void TPollutionLayer::initLayerInfo(const TPollutionLayerInfo* param_1)
 {
@@ -356,10 +362,7 @@ void TPollutionLayer::initPollutionTex(const char* depth_tex_name)
 	          info->mLog2Width, info->mLog2Height);
 	unk88 = info->unk24;
 
-	mPollutionImage               = getTexResource(depth_tex_name);
-	mPollutionImage->alphaEnabled = 2;
-
-	mPollutionMap = (u8*)mPollutionImage + mPollutionImage->imageDataOffset;
+	initTex(depth_tex_name);
 	initTexImage(depth_tex_name);
 
 	if (getPollutionType() == POLLUTION_TYPE_ELECTRIC)

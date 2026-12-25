@@ -21,18 +21,26 @@ void TMapEvent::finishControl()
 		mState = STATE_WATCHING;
 }
 
-void TMapEvent::controlMapEvent() { }
+void TMapEvent::controlMapEvent()
+{
+	if (control())
+		finishControl();
+}
 
-void TMapEvent::watchMapEvent() { }
+void TMapEvent::watchMapEvent()
+{
+	if (watch())
+		startControl();
+}
 
 void TMapEvent::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (!stateIs(STATE_FINISHED) && (cue & CUE_MOVE)) {
-		if (stateIs(STATE_WATCHING) && watch())
-			startControl();
+		if (stateIs(STATE_WATCHING))
+			watchMapEvent();
 
-		if (stateIs(STATE_CONTROLLING) && control())
-			finishControl();
+		if (stateIs(STATE_CONTROLLING))
+			controlMapEvent();
 	}
 }
 

@@ -25,7 +25,15 @@ void TSunGlass::startFade(int type, bool arg1)
 	unk24 = 0;
 }
 
-void TSunGlass::changeAlpha(u8*) { }
+void TSunGlass::changeAlpha(u8* alpha)
+{
+	*alpha
+	    = (u8)((f32)unk1D + (f32)(unk24 * (unk1C - unk1D)) / (f32)(s16)unk22);
+	if (unk24 < (s16)unk22)
+		unk24++;
+	else
+		unk26 = 0;
+}
 
 void TSunGlass::draw(const JDrama::TRect& rect, JUtility::TColor color)
 {
@@ -77,21 +85,13 @@ void TSunGlass::draw(const JDrama::TRect& rect, JUtility::TColor color)
 
 void TSunGlass::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if ((cue & CUE_MOVE) && unk26 != 0) {
-		unk14.a = (u8)((f32)unk1D
-		               + (f32)(unk24 * (unk1C - unk1D)) / (f32)(s16)unk22);
-		if (unk24 < (s16)unk22)
-			unk24++;
-		else
-			unk26 = 0;
-	}
+	if ((cue & CUE_MOVE) && unk26 != 0)
+		changeAlpha(&unk14.a);
 
 	if (cue & CUE_DRAW)
 		draw(graphics->getViewport(), unk14);
 }
 
-// TODO: this and changeAlpha have same size, maybe this isn't the right one for
-// this chunk of code?
 u8 TSunGlass::getShineAlpha()
 {
 	u8 alpha = 0;

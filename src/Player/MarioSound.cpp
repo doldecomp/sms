@@ -10,7 +10,10 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
-void TMario::startVoiceYoshi(u32 param_1) { }
+void TMario::startVoiceYoshi(u32 voice)
+{
+	SMSGetMSound()->startMarioVoice(voice, 1, MSVoiceStatus_Yoshi);
+}
 
 // TODO: fake!! use a real inline!
 static void startForceJumpSound2(Vec* param_1, u32 param_2, f32 param_3,
@@ -92,8 +95,7 @@ void TMario::soundMovement()
 						SMSGetMSound()->startSoundActor(MSD_SE_MA_BOUND,
 						                                &mYoshi->mTranslation,
 						                                0, nullptr, 0, 4);
-						SMSGetMSound()->startMarioVoice(MSD_SE_YV_PURU_PURU2, 1,
-						                                MSVoiceStatus_Yoshi);
+						startVoiceYoshi(MSD_SE_YV_PURU_PURU2);
 					}
 					mSoundValues.mYoshiLandingSoundTimer = 0;
 				}

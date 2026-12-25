@@ -149,7 +149,15 @@ void TMapWireActorManager::doActorToWire()
 		previousWire->release();
 }
 
-void TMapWireActorManager::doWireToActor() { }
+void TMapWireActorManager::doWireToActor()
+{
+	unk4.onHitFilter(HIT_FILTER_NO_COLLISION);
+	if (unk7C != nullptr) {
+		MtxPtr mtx = gpMarioOriginal->getTakenMtx();
+		unk4.offHitFilter(HIT_FILTER_NO_COLLISION);
+		unk4.mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+	}
+}
 
 TMapWireActorManager::TMapWireActorManager(TTakeActor* param_1)
     : unk0(param_1)
@@ -189,16 +197,8 @@ void TMapWireManager::perform(u32 cue, JDrama::TGraphics* graphics)
 		for (int i = 0; i < unk10; ++i)
 			unk18[i]->move();
 
-		TMapWireActorManager* mgr;
-		for (int i = 0; i < unk1C; ++i) {
-			mgr = unk24[i];
-			mgr->unk4.onHitFilter(HIT_FILTER_NO_COLLISION);
-			if (mgr->unk7C != nullptr) {
-				MtxPtr mtx = gpMarioOriginal->getTakenMtx();
-				mgr->unk4.offHitFilter(HIT_FILTER_NO_COLLISION);
-				mgr->unk4.mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
-			}
-		}
+		for (int i = 0; i < unk1C; ++i)
+			unk24[i]->doWireToActor();
 	}
 	if (cue & CUE_DRAW) {
 		initDraw();

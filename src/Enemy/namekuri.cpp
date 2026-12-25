@@ -615,7 +615,15 @@ bool TNameKuri::isHitWaterJump() const
 		return false;
 }
 
-bool TNameKuri::canJumpAttack() const { }
+BOOL TNameKuri::canJumpAttack() const
+{
+	TNameKuriSaveLoadParams* params
+	    = ((TNameKuriSaveLoadParams*)getSaveParam());
+	f32 jumpAttackRadius = params->mSLJumpAttackRadius.get();
+	f32 jumpAttackAngle  = params->mSLJumpAttackAngle.get();
+	return isInSight(SMS_GetMarioPos(), jumpAttackRadius, jumpAttackAngle,
+	                 0.0f);
+}
 
 bool TNameKuri::isHitValid(u32 param_1)
 {
@@ -799,12 +807,7 @@ DEFINE_NERVE(TNerveNKFollowMario, TLiveActor)
 
 	self->walkToCurPathNode(self->getMarchSpeed(), 3.0f, 0.0f);
 
-	TNameKuriSaveLoadParams* params
-	    = ((TNameKuriSaveLoadParams*)self->getSaveParam());
-	f32 jumpAttackRadius = params->mSLJumpAttackRadius.get();
-	f32 jumpAttackAngle  = params->mSLJumpAttackAngle.get();
-	if (self->isInSight(SMS_GetMarioPos(), jumpAttackRadius, jumpAttackAngle,
-	                    0.0f)) {
+	if (self->canJumpAttack()) {
 		spine->pushAfterCurrent(&TNerveNameKuriJumpAttackPrepare::theNerve());
 		return true;
 	}

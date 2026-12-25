@@ -85,7 +85,6 @@ void TMario::emitSmoke(s16 rot)
 		    PARTICLE_MS_MARIWALK1_A, &mPosition, 0, rot, 0, 0, nullptr);
 }
 
-#pragma dont_inline on
 void TMario::emitSweat(s16 rot)
 {
 	if (!checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)
@@ -99,16 +98,14 @@ void TMario::emitSweat(s16 rot)
 		                                       0, nullptr);
 	}
 }
-#pragma dont_inline off
 
-void TMario::emitSweatSometimes()
+void TMario::emitSweatSometimes() { emitSweatSometimes(mFaceAngle.y); }
+
+void TMario::emitSweatSometimes(s16 angle)
 {
-	s16 angle = mFaceAngle.y;
 	if (!(SMSGetMarDirector()->getMoveTickCount() & 0xF))
 		emitSweat(angle);
 }
-
-void TMario::emitSweatSometimes(s16) { }
 
 void TMario::emitRecover() { }
 
@@ -132,10 +129,7 @@ void TMario::emitGetCoinEffect(JGeometry::TVec3<f32>* pos)
 	gpMarioParticleManager->emit(PARTICLE_MS_COINGET_B, pos, 0, nullptr);
 }
 
-// TODO: UNUSED stub.
-void TMario::strongTouchDownEffectDisp() { }
-
-void TMario::strongTouchDownEffect()
+void TMario::strongTouchDownEffectDisp()
 {
 	gpMarioParticleManager->emitWithRotate(PARTICLE_MS_JUMP_ED_A, &mPosition, 0,
 	                                       mFaceAngle.y, 0, 0, nullptr);
@@ -144,6 +138,8 @@ void TMario::strongTouchDownEffect()
 	gpMarioParticleManager->emitWithRotate(PARTICLE_MS_JUMP_ED_B, &mPosition, 0,
 	                                       angle, 0, 0, nullptr);
 }
+
+void TMario::strongTouchDownEffect() { strongTouchDownEffectDisp(); }
 
 void TMario::smallTouchDownEffect()
 {
@@ -289,7 +285,10 @@ void TMario::swimmingBubbleEffect()
 	}
 }
 
-void TMario::smallRippleEffect(JGeometry::TVec3<f32>*) { }
+void TMario::smallRippleEffect(JGeometry::TVec3<f32>* pos)
+{
+	SMS_EmitRippleTiny(pos);
+}
 
 void TMario::runningRippleEffect()
 {
@@ -297,7 +296,7 @@ void TMario::runningRippleEffect()
 		gpMarioParticleManager->emit(PARTICLE_MS_M_WATRUN_A, &mWaterRipplePos,
 		                             0, nullptr);
 	}
-	SMS_EmitRippleTiny(&mWaterRipplePos);
+	smallRippleEffect(&mWaterRipplePos);
 }
 
 void TMario::blurEffect()
@@ -584,7 +583,11 @@ void TMario::emitRotateShootEffect()
 	                                            &mCenterPos, 1, this);
 }
 
-void TMario::setFootPrint(const JGeometry::TVec3<f32>&, int) { }
+void TMario::setFootPrint(const JGeometry::TVec3<f32>& pos, int effect_id)
+{
+	calcGroundMtx(pos);
+	gpMarioParticleManager->emitAndBindToMtx(effect_id, unk250, 0, nullptr);
+}
 
 void TMario::emitFootPrintWithEffect(int effectId, int printId)
 {
@@ -638,20 +641,17 @@ void TMario::emitFootPrintWithEffect(int effectId, int printId)
 		if (mStatus == MARIO_STATUS_RUN && b && b2)
 			gpMarioParticleManager->emit(printId, &mFootprintPos, 0, nullptr);
 
-		if (effectId > 0) {
-			calcGroundMtx(mFootprintPos);
-			gpMarioParticleManager->emitAndBindToMtx(effectId, unk250, 0,
-			                                         nullptr);
-		}
+		if (effectId > 0)
+			setFootPrint(mFootprintPos, effectId);
 	}
 }
 
-void TMario::emitFootPrint(int) { }
-
-void TMario::emitDirtyFootPrint()
+void TMario::emitFootPrint(int effect_id)
 {
-	emitFootPrintWithEffect(MAP_POLLUTION_MS_M_ASHIOS, -1);
+	emitFootPrintWithEffect(effect_id, -1);
 }
+
+void TMario::emitDirtyFootPrint() { emitFootPrint(MAP_POLLUTION_MS_M_ASHIOS); }
 
 void TMario::emitSandEffect()
 {
@@ -675,15 +675,8 @@ void TMario::meltInWaterEffect()
 	}
 }
 
-void TMario::rocketEffectNozzle() { }
-
-void TMario::rocketEffectStart()
+void TMario::rocketEffectNozzle()
 {
-	gpMarioParticleManager->emit(PARTICLE_MS_M_ROCKET_D, &mPosition, 0,
-	                             nullptr);
-	gpMarioParticleManager->emit(PARTICLE_MS_M_ROCKET_C, &mPosition, 0,
-	                             nullptr);
-	gpMarioParticleManager->emit(PARTICLE_MS_HIPDROP_A, &mPosition, 0, nullptr);
 	if (mWaterGun != nullptr) {
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_M_ROCKET_A, &mWaterGun->getEmitPos(0), 0, this);
@@ -692,6 +685,16 @@ void TMario::rocketEffectStart()
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_M_ROCKET_B2, &mWaterGun->getEmitPos(0), 0, this);
 	}
+}
+
+void TMario::rocketEffectStart()
+{
+	gpMarioParticleManager->emit(PARTICLE_MS_M_ROCKET_D, &mPosition, 0,
+	                             nullptr);
+	gpMarioParticleManager->emit(PARTICLE_MS_M_ROCKET_C, &mPosition, 0,
+	                             nullptr);
+	gpMarioParticleManager->emit(PARTICLE_MS_HIPDROP_A, &mPosition, 0, nullptr);
+	rocketEffectNozzle();
 }
 
 void TMario::elecEffect()

@@ -261,7 +261,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 
 #if defined(VERSION_GMSJ01)
 	case MSSeqSync_RequestShineAppearFanfare:
-		MSound::getMSound()->unkD1 = 1;
+		MSound::getMSound()->requestShineAppearFanfare();
 		return 0;
 #endif
 
@@ -548,7 +548,7 @@ MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
 	unkA4 = 0;
 }
 
-void MSound::requestShineAppearFanfare() { }
+void MSound::requestShineAppearFanfare() { unkD1 = 1; }
 
 void MSound::mainLoop()
 {

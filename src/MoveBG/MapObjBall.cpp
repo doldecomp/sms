@@ -845,7 +845,7 @@ void TResetFruit::waitEffect()
 	mState = STATE_WAIT_EFFECT;
 }
 
-void TResetFruit::rotting() { }
+void TResetFruit::rotting() { waitEffect(); }
 
 void TResetFruit::breaking()
 {
@@ -933,7 +933,7 @@ void TResetFruit::control()
 		TMapObjBall::control();
 		break;
 	case STATE_ROTTING:
-		waitEffect();
+		rotting();
 		break;
 	case STATE_WAIT_EFFECT:
 		if (!isStateTimerEngaged()) {
