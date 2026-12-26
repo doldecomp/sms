@@ -28,8 +28,7 @@ bool SMS_isExMap(u8 stage) { return stage > 0x14 && stage < 0x35; }
 
 bool SMS_isExMap()
 {
-	return (SMSGetApplication()->getCurrArea().getStage() > 0x14
-	        && SMSGetApplication()->getCurrArea().getStage() < 0x35);
+	return SMS_isExMap(SMSGetApplication()->getCurrArea().getStage());
 }
 
 bool SMS_isMultiPlayerMap()

@@ -5,8 +5,6 @@
 #include <dolphin/pad.h>
 #include <dolphin/types.h>
 
-#define RUMBLE_CHANNELS_PER_CONTROLLER 32
-
 struct RumbleChannelDataTbl {
 	int* mPointData;
 	float* mFrameData;
@@ -30,6 +28,8 @@ public:
 	f32 mPower;
 	f32 mAccumulator;
 	int mChan;
+
+	static const f32 maxLevel;
 };
 
 class RumbleChannelDataMgr {
@@ -62,6 +62,9 @@ public:
 	Vec* mWorldPos;
 	RumbleChannelDataTbl* mChannelDataTbl;
 	RumbleChannelDataMgr* mChannelDataMgr;
+
+	static const f32 maxDistance;
+	static const f32 minDistance;
 };
 
 class RumbleControllerMgr {
@@ -82,7 +85,9 @@ public:
 	RumbleChannelDataMgr* mChannelDataMgr;
 	u32 mMotorCounter;
 	u16 mMotorTimer;
-	s8 unk12;
+	s8 mMotorCoolingDown;
+
+	static const int maxChannel;
 };
 
 class RumbleMgr;
@@ -122,13 +127,16 @@ public:
 	bool mActive;
 	bool mPaused;
 	bool mStopHard;
-	RumbleBase* mRumbleBaseTbl[4];
-	RumbleControllerMgr* mControllerMgrTbl[4];
+	RumbleBase* mRumbleBaseTbl[PAD_MAX_CONTROLLERS];
+	RumbleControllerMgr* mControllerMgrTbl[PAD_MAX_CONTROLLERS];
 	RumbleChannelDataMgr* mChannelDataMgr;
 
 	static int mMotorCountLimit;
 	static u16 mMotorTimerPeriod;
 	static f32 mPowerThreshold;
+
+	static const f32 pauseTimerMax;
+	static const int maxContNum;
 };
 
 #endif

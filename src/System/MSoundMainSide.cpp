@@ -1039,7 +1039,7 @@ void MSStageCubeSwitch::proc()
 
 void MSStageCubeSwitch::toStageBgm()
 {
-	if (!MSMainProc::MSStageInfo::bossLives)
+	if (!MSMainProc::getBossLivesFlag())
 		return;
 
 	MSBgm::stopTrackBGM(1, 10);
@@ -1048,7 +1048,7 @@ void MSStageCubeSwitch::toStageBgm()
 
 void MSStageCubeSwitch::toBossBgm()
 {
-	if (!MSMainProc::MSStageInfo::bossLives)
+	if (!MSMainProc::getBossLivesFlag())
 		return;
 
 	MSBgm::setTrackVolume(0, 0.0f, 15, 0);

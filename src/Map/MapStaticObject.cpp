@@ -433,7 +433,7 @@ void TMapStaticObj::init(const char* name)
 	}
 	initUnique();
 	if (mActorData->mFlags & TActorData::FLAG_UNK20)
-		TMirrorActor::entryMirrorDrawBufferAlways(mMActor->getModel());
+		TMirrorActor::entryMirrorDrawBufferAlways(getModel());
 }
 
 void TMapStaticObj::loadAfter()

@@ -1283,9 +1283,8 @@ void TEnemyMario::emWaitingToInviteMario()
 {
 	JGeometry::TVec3<f32> waitingPoint;
 	mEMario->getTracer()->getGraph()->getGraphNode(7).getPoint(&waitingPoint);
-	mPosition           = waitingPoint;
-	s16 angleDifference = mAngleToMario - mFaceAngle.y;
-	mFaceAngle.y = mAngleToMario - IConverge(angleDifference, 0, 0x180, 0x180);
+	mPosition = waitingPoint;
+	emKeepStay();
 	changePlayerStatus(MARIO_STATUS_WAIT, 0, false);
 	changeMontemanWaitingAnim();
 

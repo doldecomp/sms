@@ -424,7 +424,7 @@ void TKoopaFlame::control()
 	}
 	unk8C += unk84;
 	JGeometry::TVec3<f32> pos;
-	pos.scaleAdd(unk8C, unk78, unk6C);
+	pos.scaleAdd(getLength(), unk78, unk6C);
 	set(pos, unk90, unk94);
 }
 
@@ -753,8 +753,8 @@ bool TKoopa::isFlaming() const
 // Unused
 bool TKoopa::isProvoking() const
 {
-	if (getMActor()->getCurAnmIdx(ANM_TYPE_BCK) == KOOPA_ANM_FIRST) {
-		f32 frame = getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+	if (getAnmIndex() == KOOPA_ANM_FIRST) {
+		f32 frame = getAnmFrame();
 		if (68.0f <= frame && frame <= 164.0f)
 			return true;
 	}

@@ -129,7 +129,7 @@ void CPolarSubCamera::updateGateDemoCamera_()
 	C_MTXPerspective(unk16C, mFovy, mAspect, mNear, mFar);
 
 	if (unk70 != mCameraDemo->unk8)
-		if (mCameraDemo->mTotalFrames - mCameraDemo->mRemainingFrames > 240)
+		if (getTotalDemoFrames() - mCameraDemo->mRemainingFrames > 240)
 			changeCamModeSpecifyCamMapToolAndFrame_(mCameraDemo->unk8, 120);
 }
 

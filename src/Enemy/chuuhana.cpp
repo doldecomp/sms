@@ -11,6 +11,7 @@
 #include <JSystem/J3D/J3DGraphBase/J3DSys.hpp>
 #include <JSystem/JDrama/JDRActor.hpp>
 #include <JSystem/JDrama/JDRNameRef.hpp>
+#include <JSystem/JGeometry/JGVec2.hpp>
 #include <JSystem/JGeometry/JGVec3.hpp>
 #include <JSystem/JParticle/JPACallback.hpp>
 #include <JSystem/JParticle/JPAEmitter.hpp>
@@ -541,7 +542,15 @@ void TChuuHana::bind()
 	mPositionDelta = next - mPosition;
 }
 
-void TChuuHana::margeVelocity(JGeometry::TVec3<f32>& param_1) { }
+void TChuuHana::margeVelocity(JGeometry::TVec3<f32>& acceleration)
+{
+	JGeometry::TVec3<f32> velocity = mVelocity;
+	JGeometry::TVec2<f32> horizontal(getVelocity().x, getVelocity().z);
+	f32 speed = horizontal.length();
+	VECAdd(&velocity, &acceleration, &velocity);
+	velocity.y = 0.0f;
+	setVelocity(velocity);
+}
 
 BOOL TChuuHana::receiveMessage(THitActor* sender, u32 message)
 {
@@ -691,7 +700,21 @@ void TChuuHana::setSafeGoal()
 	unk1B2 = 1;
 }
 
-void TChuuHana::rolling() { }
+void TChuuHana::rolling()
+{
+	f32 dx = 0.2f * (getVelocity().x - unk204.x);
+	f32 dz = 0.2f * (getVelocity().z - unk204.z);
+	unk204.x += dx;
+	unk204.z += dz;
+
+	JGeometry::TVec2<f32> horizontal(unk204.x, unk204.z);
+	unk1B8 = 2.0f * (horizontal.length() / mBodyRadius);
+	unk210 += unk1B8;
+	if (unk210 > 360.0f)
+		unk210 -= 360.0f;
+	if (unk210 < 0.0f)
+		unk210 += 360.0f;
+}
 
 void TChuuHana::rollStart()
 {

@@ -1213,14 +1213,13 @@ void TWaterGun::init()
 
 	MtxPtr chestMtx
 	    = mMario->mModel->getModel()->getAnmMtx(mMario->mJointIdChest);
-	J3DModel* bodyModel = mFluddModel->getModel();
+	J3DModel* bodyModel = getModel();
 	bodyModel->setBaseTRMtx(chestMtx);
 
-	mFluddModel->getModel()->calc();
+	getModel()->calc();
 
 	u16 handleIdx
-	    = mFluddModel->getModel()->getModelData()->getJointName()->getIndex(
-	        "jnt_G_handle");
+	    = getModel()->getModelData()->getJointName()->getIndex("jnt_G_handle");
 
 	{
 		mMultiMtxEffect = new TMultiMtxEffect;
@@ -1236,12 +1235,11 @@ void TWaterGun::init()
 		mtxEffectTypes[1]  = TMTX_EFFECT_SWING_RZ;
 		mMultiMtxEffect->setMtxEffectType(mtxEffectTypes);
 
-		mMultiMtxEffect->setup(mFluddModel->getModel(), "Mario/WaterGun");
+		mMultiMtxEffect->setup(getModel(), "Mario/WaterGun");
 	}
 
 	mJointIdxNozzleCenter
-	    = mFluddModel->getModel()->getModelData()->getJointName()->getIndex(
-	        "nozzle_center");
+	    = getModel()->getModelData()->getJointName()->getIndex("nozzle_center");
 
 	for (int i = 0; i < 6; ++i) {
 		if (nozzleBmdData.mNozzles[i].mPath) {
@@ -1263,11 +1261,9 @@ void TWaterGun::init()
 			J3DModelData* modelData
 			    = mNozzleList[i]->getMActor()->getModel()->getModelData();
 
-			SMS_ChangeTextureAll(modelData, "H_watergun_main_dummy",
-			                     *mFluddModel->getModel()
-			                          ->getModelData()
-			                          ->getTexture()
-			                          ->getResTIMG(1));
+			SMS_ChangeTextureAll(
+			    modelData, "H_watergun_main_dummy",
+			    *getModel()->getModelData()->getTexture()->getResTIMG(1));
 
 			mNozzleList[i]->getMActor()->initDL();
 
@@ -1351,12 +1347,11 @@ void TWaterGun::init()
 	                              ->getIndex("jnt_back_nozzle_neck"))
 	    ->setCallBack(&NozzleCtrl);
 
-	mFluddModel->getModel()->setBaseTRMtx(initialChestMtx);
-	mFluddModel->getModel()->calc();
+	getModel()->setBaseTRMtx(initialChestMtx);
+	getModel()->calc();
 
 	mMirrorActor = new TMirrorActor("水鉄砲in鏡");
-	mMirrorActor->init(mFluddModel->getModel(),
-	                   TMirrorActor::MIRROR_ACTOR_FLAG_MARIO);
+	mMirrorActor->init(getModel(), TMirrorActor::MIRROR_ACTOR_FLAG_MARIO);
 
 	setEmitPt();
 }
@@ -1431,7 +1426,7 @@ MtxPtr TWaterGun::getEmitMtx(int jointIndex)
 
 MtxPtr TWaterGun::getNozzleMtx()
 {
-	return mFluddModel->getModel()->getAnmMtx(mJointIdxNozzleCenter);
+	return getModel()->getAnmMtx(mJointIdxNozzleCenter);
 }
 
 void TWaterGun::setEmitPt()

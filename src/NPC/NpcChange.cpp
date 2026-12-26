@@ -202,7 +202,10 @@ void TBaseNPC::changeNerveFromTalk_()
 	offLiveFlag(LIVE_FLAG_ANGRY);
 }
 
-void TBaseNPC::changeNerveToWet_() { }
+void TBaseNPC::changeNerveToWet_()
+{
+	mSpine->pushNerve(&TNerveNPCWet::theNerve());
+}
 
 void TBaseNPC::changeNerveToMad_()
 {
@@ -321,7 +324,7 @@ void TBaseNPC::behaveToBeTrampled_()
 		const TNerveBase<TLiveActor>* current = mSpine->getCurrentNerve();
 		const TNerveBase<TLiveActor>* latest  = mSpine->getLatestNerve();
 		if (current == &TNerveNPCWet::theNerve()) {
-			mSpine->pushNerve(&TNerveNPCWet::theNerve());
+			changeNerveToWet_();
 			mSpine->setNext(nullptr);
 		} else if (current == nullptr && latest == &TNerveNPCWet::theNerve())
 			mSpine->setNext(&TNerveNPCWet::theNerve());
@@ -329,7 +332,7 @@ void TBaseNPC::behaveToBeTrampled_()
 
 	default:
 		if (isNerveCanGoToWet())
-			mSpine->pushNerve(&TNerveNPCWet::theNerve());
+			changeNerveToWet_();
 		break;
 	}
 }
@@ -390,7 +393,7 @@ void TBaseNPC::behaveToHitObject_(THitActor* param_1,
 			        || mSpine->getTime() >= 4)) {
 				if (param_2 == 1)
 					onLiveFlag(LIVE_FLAG_BALL_HIT_REACTION);
-				mSpine->pushNerve(&TNerveNPCWet::theNerve());
+				changeNerveToWet_();
 			}
 		}
 	}

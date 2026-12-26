@@ -34,7 +34,7 @@ MActor::MActor(MActorAnmData* anm_data)
 	unk40        = true;
 	unk44        = 1;
 
-	mAnmData   = anm_data;
+	setMActorAnmData(anm_data);
 	mAnmByType = new MActorAnmBase*[6];
 	for (int i = 0; i < 6; ++i)
 		mAnmByType[i] = nullptr;

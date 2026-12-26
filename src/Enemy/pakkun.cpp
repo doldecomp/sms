@@ -222,7 +222,7 @@ void TPakkunManager::clipEnemies(JDrama::TGraphics* graphics)
 			pakkun->onLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 		}
 
-		if (!pakkun->unk194->isState(PAKKUN_SEED_STATE_HIDE)) {
+		if (!pakkun->isHideEnd()) {
 			if (ViewFrustumClipCheck(graphics, &pakkun->unk194->mPosition,
 			                         radius))
 				pakkun->unk194->offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
@@ -323,8 +323,10 @@ void TPakkun::setDeadAnm()
 	}
 }
 
-// UNUSED
-bool TPakkun::isHideEnd() const { return false; }
+bool TPakkun::isHideEnd() const
+{
+	return unk194->isState(PAKKUN_SEED_STATE_HIDE);
+}
 
 void TPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 {
@@ -429,7 +431,7 @@ void TPakkun::behaveToWater(THitActor* hit_actor)
 		    && mSpine->getCurrentNerve() != &TNerveStayPakkunAppear::theNerve()
 		    && mSpine->getCurrentNerve() != &TNerveStayPakkunHide::theNerve()) {
 			mSpine->pushNerve(&TNervePakkunFreeze::theNerve());
-			if (unk194->isState(PAKKUN_SEED_STATE_HIDE)) {
+			if (isHideEnd()) {
 				unk194->kill();
 			}
 		}
@@ -759,7 +761,7 @@ bool TStayPakkun::isHitValid(u32 message)
 
 		gpPollution->clean(mPosition.x, mGroundHeight, mPosition.z,
 		                   32.0f * getSaveParam()->getSLPolluteRange());
-		if (unk194->isState(PAKKUN_SEED_STATE_HIDE))
+		if (isHideEnd())
 			unk194->kill();
 		setBckAnm(PAKKUN_ANM_CRUSH_TO_HIDE);
 	}
@@ -829,7 +831,7 @@ DEFINE_NERVE(TNervePakkunGenerate, TLiveActor)
 		}
 	}
 
-	if (self->unk194->isState(PAKKUN_SEED_STATE_HIDE)) {
+	if (self->isHideEnd()) {
 		self->mPosition   = self->unk194->getPosition();
 		self->mPosition.y = self->unk194->getGroundHeight();
 		spine->pushAfterCurrent(&TNervePakkunAppear::theNerve());
@@ -849,8 +851,7 @@ DEFINE_NERVE(TNervePakkunStay, TLiveActor)
 	s32 waitTime  = ((TSmallEnemyParams*)self->getSaveParam())->getSLWaitTime();
 	s32 readyTime = self->unk1A0->mSLReadyTime.get();
 
-	if (self->unk194->isState(PAKKUN_SEED_STATE_HIDE)
-	    && self->checkCurAnmEnd(ANM_TYPE_BCK)
+	if (self->isHideEnd() && self->checkCurAnmEnd(ANM_TYPE_BCK)
 	    && (spine->getTime() >= readyTime || spine->getTime() >= waitTime
 	        || self->unk1B1)) {
 		f32 goalDistance = self->getGoalDistance();
@@ -964,7 +965,7 @@ DEFINE_NERVE(TNervePakkunHide, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_HIDDEN);
 	}
 
-	if (self->unk194->isState(PAKKUN_SEED_STATE_HIDE)) {
+	if (self->isHideEnd()) {
 		self->mPosition   = self->unk194->getPosition();
 		self->mPosition.y = self->unk194->getGroundHeight();
 		spine->pushAfterCurrent(&TNervePakkunAppear::theNerve());

@@ -833,7 +833,7 @@ BOOL TBossEelTooth::receiveMessage(THitActor* sender, u32 message)
 				mOwner->forceShedTears(mCanShedTears);
 
 			if (mHitPoints == 1) {
-				mColor.a = 0;
+				changeToothAlpha(0);
 				MTXCopy(mSharedParts->getConnectedMtx(), mDetachedMtx);
 				if (mToothType == 1) {
 					SMSGetMSound()->startSoundActor(MSD_SE_BS_UNG_TEATH_COMEOFF,
@@ -1988,7 +1988,7 @@ void TBossEel::quickBack()
 		if (tooth && tooth->mHitPoints > 1) {
 			tooth->mHitPoints
 			    = tooth->mOwner->mSaveParams->mSLToothMaxHitPoint.get();
-			tooth->mColor.a = 0xFF;
+			tooth->changeToothAlpha(0xFF);
 		}
 	}
 }

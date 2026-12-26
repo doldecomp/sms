@@ -535,8 +535,7 @@ void TLimitKoopa::setUpHitActors()
 	TPosition3f* head = (TPosition3f*)getHeadMtx();
 	if (isBreathing()) {
 		f32 rate = 1.0f;
-		if (getMActor()->getCurAnmIdx(ANM_TYPE_BCK)
-		    == LIMIT_KOOPA_ANM_FIRE_START) {
+		if (getAnmIndex() == LIMIT_KOOPA_ANM_FIRE_START) {
 			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			rate = (ctrl->getFrame() - 125.0f) / (ctrl->getEnd() - 125.0f);
 		}

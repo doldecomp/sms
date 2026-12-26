@@ -125,7 +125,7 @@ bool TMario::isForceSlip()
 BOOL TMario::moveRequest(const JGeometry::TVec3<f32>& pos)
 {
 	JGeometry::TVec3<f32> offset = pos - mPosition;
-	mPosition                    = pos;
+	changePos(pos);
 
 	unk160 += offset;
 	mPrevPosition += offset;
@@ -226,7 +226,10 @@ BOOL TMario::canBendBody()
 
 void TMario::isSpeedZero() { }
 
-void TMario::changePos(const Vec&) { }
+void TMario::changePos(const Vec& pos)
+{
+	static_cast<Vec&>(mPosition) = pos;
+}
 
 void TMario::setNormalAttackArea()
 {

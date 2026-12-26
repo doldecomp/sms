@@ -16,11 +16,22 @@ public:
 	ToolData();
 	virtual ~ToolData(); // if not explicitly defined its not generated ok
 	BOOL Attach(const void* bcsvFileData);
+	void Detach();
+
+	BOOL GetValue(int, const char*, u32&) const;
 	// returns TRUE if the value was found, otherwise FALSE
 	BOOL GetValue(int entryIndex, const char* key, s32& pValueOut) const;
+	BOOL GetValue(int, const char*, bool&) const;
 	// returns TRUE if the value was found, otherwise FALSE
 	BOOL GetValue(int entryIndex, const char* key,
 	              const char*& pValueOut) const;
+	BOOL GetValue(int, const char*, f32&) const;
+
+	s32 FindElement(int, u32, int) const;
+	s32 FindElement(int, s32, int) const;
+	s32 FindElement(int, bool, int) const;
+	s32 FindElement(int, const char*, int) const;
+	s32 FindElement(int, f32, int) const;
 
 	inline bool dataExists() const { return !!mData; }
 
@@ -56,31 +67,8 @@ public:
 	};
 
 private:
-	inline u32 hashString(const char* key) const
-	{
-		u32 stringHash = 0;
-		char current_char;
-
-		while ((current_char = *key) != 0) {
-			key++;
-			stringHash = (current_char + (stringHash << 8)) % 0x1FFFFD9;
-		}
-		return stringHash;
-	}
-
-	inline s32 searchItemInfo(const char* pKey) const
-	{
-		s32 nFields = mData->mNumFields;
-		u32 hash    = hashString(pKey);
-
-		for (int i = 0; i < nFields; ++i) {
-			if (hash == mData->mItems[i].mHash) {
-				return i;
-			}
-		}
-
-		return -1;
-	}
+	static u32 Hash(const char* key);
+	s32 SearchItemInfo(const char* key) const;
 
 	inline const char* getEntryAddress(const JMapData* pData,
 	                                   const s32 dataOffset,

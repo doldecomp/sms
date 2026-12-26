@@ -241,7 +241,7 @@ void TBalloonControl::setupAnm()
 	unk20 = 0;
 	for (int i = 0; i < unk8; ++i)
 		unk0[i].unk0->getPane()->setAlpha(0);
-	mFrameCtrl.setRate(1.0f);
+	startAnm();
 }
 
 void TBalloonControl::startAnm() { mFrameCtrl.setRate(1.0f); }

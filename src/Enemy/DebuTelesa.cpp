@@ -96,7 +96,7 @@ void TDebuTelesa::emitEffects()
 	if (isTaken())
 		return;
 
-	if (mSpine->getLatestNerve() == &TNerveSmallEnemyDie::theNerve())
+	if (isDying())
 		return;
 
 	MtxPtr handMtx = getModel()->getAnmMtx(mRightHandJointIdx);

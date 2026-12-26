@@ -286,11 +286,7 @@ void TApplication::initialize()
 	mFader->setDisplaySize(SMSGetGCLogoRenderWidth(),
 	                       SMSGetGCLogoRenderHeight());
 	TFlagManager::start(JKRGetCurrentHeap());
-	TTimeRec::start(0xDFC0);
-	TTimeRec::instance()->mFlags.on(1);
-	TDrawSyncManager::smInstance->setCallback(0, 0xDFC0, 0xDFFF,
-	                                          TTimeRec::instance());
-	mMeter = new TProcessMeter(2);
+	initialize_processMeter();
 	srand(OSGetTick());
 	gpSetupThreadStack = new (0x20) u8[0x10000];
 
@@ -574,7 +570,14 @@ void TApplication::initialize_nlogoAfter()
 	mHeap->becomeCurrentHeap();
 }
 
-void TApplication::initialize_processMeter() { }
+void TApplication::initialize_processMeter()
+{
+	TTimeRec::start(0xDFC0);
+	TTimeRec::instance()->mFlags.on(1);
+	TDrawSyncManager::smInstance->setCallback(0, 0xDFC0, 0xDFFF,
+	                                          TTimeRec::instance());
+	mMeter = new TProcessMeter(2);
+}
 
 void TApplication::finalize()
 {
