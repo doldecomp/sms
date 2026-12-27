@@ -226,10 +226,7 @@ BOOL TMario::canBendBody()
 
 void TMario::isSpeedZero() { }
 
-void TMario::changePos(const Vec& pos)
-{
-	static_cast<Vec&>(mPosition) = pos;
-}
+void TMario::changePos(const Vec& pos) { static_cast<Vec&>(mPosition) = pos; }
 
 void TMario::setNormalAttackArea()
 {
