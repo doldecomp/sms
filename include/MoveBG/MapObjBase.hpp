@@ -147,6 +147,7 @@ public:
 	virtual void loadAfter();
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
+	virtual f32 getRadiusAtY(f32) const { return mBodyRadius; }
 	virtual MtxPtr getTakingMtx()
 	{
 		if (checkMapObjFlag(MAP_OBJ_FLAG_CLIMBABLE))
@@ -154,14 +155,11 @@ public:
 		return TLiveActor::getTakingMtx();
 	}
 	virtual void ensureTakeSituation();
-	virtual f32 getRadiusAtY(f32) const { return mBodyRadius; }
 	virtual Mtx* getRootJointMtx() const;
 	virtual void calcRootMatrix();
 	virtual void setGroundCollision();
 	virtual void control();
 	virtual u32 getShadowType();
-	// Both are defined here, not in the .cpp: the map records them as weak,
-	// and EventWatcher.cpp holds the copy that survives dead-strip.
 	virtual void kill() { makeObjDead(); }
 	virtual void appear() { makeObjAppeared(); }
 	virtual void makeObjAppeared();
