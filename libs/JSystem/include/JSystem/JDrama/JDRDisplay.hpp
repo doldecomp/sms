@@ -11,6 +11,16 @@ class TVideo;
 
 class TDisplay {
 public:
+	enum {
+		FLAG_NO_CLEAR_COLOR     = 0x1,
+		FLAG_NO_CLEAR_ALPHA     = 0x2,
+		FLAG_NO_CLEAR_Z         = 0x4,
+		FLAG_PIXEL_FMT_RGBA6    = 0x8,
+		FLAG_DITHER             = 0x10,
+		FLAG_VFILTER            = 0x20,
+		FLAG_COPY_ON_END_RENDER = 0x40,
+	};
+
 	TDisplay(u16, void*, void*, const GXRenderModeObj&);
 
 	virtual void startRendering();
@@ -23,9 +33,7 @@ public:
 	JUtility::TColor getClearColor() const { return mFrameBufferClearColor; }
 	u32 getClearZ() const { return mFrameBufferClearZ; }
 	TVideo* getVideo() { return unk60; }
-
-	void onFlag(u16 flag) { unk64.mValue |= flag; }
-	void offFlag(u16 flag) { unk64.mValue &= ~flag; }
+	TFlagT<u16>& getFlags() { return unk64; }
 
 public:
 	/* 0x4 */ void* unk4[2];

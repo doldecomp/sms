@@ -29,7 +29,7 @@ void SMSSetupGCLogoRenderMode(GXRenderModeObj* rmo)
     || defined(VERSION_GMSP01_NX)
 	u32 tvFormat = VIGetTvFormat();
 	if (!(OSGetConsoleType() & OS_CONSOLE_DEVELOPMENT))
-		tvFormat = VI_PAL;
+		tvFormat = VERSION_SELECT(VI_PAL, GMSJ01_01(VI_NTSC));
 
 	rmo->viTVmode = (VITVMode)VI_TVMODE(tvFormat, VI_INTERLACE);
 #else
@@ -56,7 +56,7 @@ void SMSSetupGCLogoRenderMode(GXRenderModeObj* rmo)
 void SMSSetupGCLogoRenderingInfo(JDrama::TDisplay* param_1)
 {
 	SMSSetupGCLogoRenderMode(&param_1->getRenderMode());
-	param_1->offFlag(0x8);
+	param_1->getFlags().off(JDrama::TDisplay::FLAG_PIXEL_FMT_RGBA6);
 }
 
 void SMSSetupTitleRenderMode(GXRenderModeObj* rmo)
@@ -65,9 +65,11 @@ void SMSSetupTitleRenderMode(GXRenderModeObj* rmo)
     || defined(VERSION_GMSP01_NX)
 	u32 tvFormat = VIGetTvFormat();
 	if (!(OSGetConsoleType() & OS_CONSOLE_DEVELOPMENT))
-		tvFormat = VI_PAL;
+		tvFormat = VERSION_SELECT(VI_PAL, GMSJ01_01(VI_NTSC));
+#ifndef VERSION_GMSJ01_01
 	if (OSGetEuRgb60Mode() == 1)
 		tvFormat = VI_EURGB60;
+#endif
 
 	bool noFilter = tvFormat == VI_NTSC && OSGetProgressiveMode() == 1;
 
@@ -101,7 +103,7 @@ void SMSSetupTitleRenderMode(GXRenderModeObj* rmo)
 void SMSSetupTitleRenderingInfo(JDrama::TDisplay* param_1)
 {
 	SMSSetupTitleRenderMode(&param_1->getRenderMode());
-	param_1->offFlag(0x8);
+	param_1->getFlags().off(JDrama::TDisplay::FLAG_PIXEL_FMT_RGBA6);
 }
 
 void SMSSetupGameRenderingInfo(JDrama::TDisplay* param_1, bool param_2)
@@ -110,9 +112,11 @@ void SMSSetupGameRenderingInfo(JDrama::TDisplay* param_1, bool param_2)
     || defined(VERSION_GMSP01_NX)
 	u32 tvFormat = VIGetTvFormat();
 	if (!(OSGetConsoleType() & OS_CONSOLE_DEVELOPMENT))
-		tvFormat = VI_PAL;
+		tvFormat = VERSION_SELECT(VI_PAL, GMSJ01_01(VI_NTSC));
+#ifndef VERSION_GMSJ01_01
 	if (OSGetEuRgb60Mode() == 1)
 		tvFormat = VI_EURGB60;
+#endif
 
 	bool noFilter = tvFormat == VI_NTSC && OSGetProgressiveMode() == 1;
 
@@ -127,7 +131,7 @@ void SMSSetupGameRenderingInfo(JDrama::TDisplay* param_1, bool param_2)
 	    VIGetTvFormat(), noFilter ? VI_PROGRESSIVE : VI_INTERLACE);
 #endif
 
-	param_1->onFlag(0x8);
+	param_1->getFlags().on(JDrama::TDisplay::FLAG_PIXEL_FMT_RGBA6);
 	if (param_2) {
 		rmo.xFBmode         = VI_XFBMODE_SF;
 		rmo.field_rendering = 1;
@@ -163,9 +167,11 @@ void SMSSetupMovieRenderingInfo(JDrama::TDisplay* param_1)
     || defined(VERSION_GMSP01_NX)
 	u32 tvFormat = VIGetTvFormat();
 	if (!(OSGetConsoleType() & OS_CONSOLE_DEVELOPMENT))
-		tvFormat = VI_PAL;
+		tvFormat = VERSION_SELECT(VI_PAL, GMSJ01_01(VI_NTSC));
+#ifndef VERSION_GMSJ01_01
 	if (OSGetEuRgb60Mode() == 1)
 		tvFormat = VI_EURGB60;
+#endif
 
 	bool noFilter = tvFormat == VI_NTSC && OSGetProgressiveMode() == 1;
 
@@ -195,5 +201,5 @@ void SMSSetupMovieRenderingInfo(JDrama::TDisplay* param_1)
 	JDrama::CalcRenderModeVIYOrigin(&rmo);
 	JDrama::CopyRenderModeSamplePattern(&rmo, SMSAASamplePattern_non);
 	JDrama::CopyRenderModeVFilter(&rmo, SMSVFilter_non);
-	param_1->offFlag(0x8);
+	param_1->getFlags().off(JDrama::TDisplay::FLAG_PIXEL_FMT_RGBA6);
 }

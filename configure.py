@@ -916,7 +916,7 @@ config.libs = [
             Object(Matching, "System/Params.cpp"),
             Object(Matching, "System/ParamInst.cpp"),
             PCHObject(NonMatching, "System/PerformList.cpp"),
-            PCHObject(NonMatching, "System/RenderModeObj.cpp"),
+            PCHObject(Matching, "System/RenderModeObj.cpp"),
             PCHObject(Matching, "System/SnapTimeObj.cpp"),
             PCHObject(NonMatching, "System/TalkCursor.cpp"),
             Object(Matching, "System/TexCache.cpp"),

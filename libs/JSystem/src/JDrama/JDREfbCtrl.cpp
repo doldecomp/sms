@@ -1,4 +1,5 @@
 #include <JSystem/JDrama/JDREfbCtrl.hpp>
+#include <JSystem/JDrama/JDRDisplay.hpp>
 #include <JSystem/JDrama/JDREfbSetting.hpp>
 #include <dolphin/gx.h>
 #include <macros.h>
@@ -35,15 +36,16 @@ void TEfbCtrl::setSrcRect(const TRect& param_1)
 void TEfbCtrlDisp::perform(u32 cue, TGraphics* graphics)
 {
 	if (cue & CUE_DRAW_INIT) {
-		IssueGXPixelFormatSetting(graphics->getRenderMode(),
-		                          graphics->getUnkFC().check(0x8),
-		                          graphics->getUnkFC().check(0x10));
+		IssueGXPixelFormatSetting(
+		    graphics->getRenderMode(),
+		    graphics->getUnkFC().check(TDisplay::FLAG_PIXEL_FMT_RGBA6),
+		    graphics->getUnkFC().check(TDisplay::FLAG_DITHER));
 	}
 
 	TEfbCtrl::perform(cue, graphics);
 
 	if (cue & CUE_DRAW) {
-		if (!graphics->getUnkFC().check(0x40))
+		if (!graphics->getUnkFC().check(TDisplay::FLAG_COPY_ON_END_RENDER))
 			IssueGXCopyDisp(graphics->getFrameBuffer(),
 			                graphics->getDisplayRect(),
 			                graphics->getRenderMode(),
