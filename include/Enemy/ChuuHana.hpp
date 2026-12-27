@@ -157,7 +157,7 @@ public:
 	/* 0x215 */ u8 unk215;
 	/* 0x216 */ char unk216[0x2];
 	/* 0x218 */ THitActor* unk218;
-	/* 0x21C */ u8* unk21C;
+	/* 0x21C */ bool* mMirrorAttackFlag;
 	/* 0x220 */ f32 unk220;
 	/* 0x224 */ s32 unk224;
 	/* 0x228 */ TChuuHanaAseParCallback unk228;
@@ -173,12 +173,18 @@ public:
 	virtual void initSetEnemies();
 
 public:
-	/* 0x60 */ u8 unk60;
-	/* 0x61 */ u8 unk61;
-	/* 0x62 */ u8 unk62;
-	// TODO: do the actual version differences
-#ifndef VERSION_GMSJ01
-	/* 0x63 */ char unk63[0x74 - 0x63];
+#ifdef VERSION_GMSJ01
+	/* 0x60 */ bool mSmallMirrorAttackFlag;
+	/* 0x61 */ bool mMediumMirrorAttackFlag;
+	/* 0x62 */ bool mLargeMirrorAttackFlag;
+#else
+	/* 0x60 */ s32 mHintTimer;
+	/* 0x64 */ bool mSmallMirrorAttackFlag;
+	/* 0x65 */ bool mMediumMirrorAttackFlag;
+	/* 0x66 */ bool mLargeMirrorAttackFlag;
+	/* 0x68 */ s32 mWaterHitCount;
+	/* 0x6C */ s32 mStretchCheckCount;
+	/* 0x70 */ s32 mKeepBalanceCount;
 #endif
 };
 

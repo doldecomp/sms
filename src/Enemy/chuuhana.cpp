@@ -105,11 +105,17 @@ TChuuHanaSaveLoadParams::TChuuHanaSaveLoadParams(const char* param_1)
 
 TChuuHanaManager::TChuuHanaManager(const char* param_1)
     : TSmallEnemyManager(param_1)
+#ifndef VERSION_GMSJ01
+    , mHintTimer(0)
+    , mWaterHitCount(0)
+    , mStretchCheckCount(0)
+    , mKeepBalanceCount(0)
+#endif
 {
-	gpCurChuuHana = nullptr;
-	unk60         = 0;
-	unk61         = 0;
-	unk62         = 0;
+	gpCurChuuHana           = nullptr;
+	mSmallMirrorAttackFlag  = false;
+	mMediumMirrorAttackFlag = false;
+	mLargeMirrorAttackFlag  = false;
 }
 
 void TChuuHanaManager::load(JSUMemoryInputStream& param_1)
@@ -120,6 +126,39 @@ void TChuuHanaManager::load(JSUMemoryInputStream& param_1)
 
 void TChuuHanaManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
+#ifndef VERSION_GMSJ01
+	if (cue & CUE_CALC_ANIM) {
+		if (SMS_GetMarioGrPlane()->getActor()
+		    && SMS_GetMarioGrPlane()->getActor()->getActorType()
+		           == ACTOR_TYPE_MIRROR_L
+		    && mHintTimer < 900) {
+			++mHintTimer;
+			if (mHintTimer == 900)
+				SMSGetMarDirector()->getConsole()->startAppearBalloon(
+				    VERSION_SELECT(0x2E, GMSJ01_01(0xE002E)), true);
+		}
+
+		if (mWaterHitCount >= 60 && mWaterHitCount < 80) {
+			mHintTimer     = 1000;
+			mWaterHitCount = 80;
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0x2F, GMSJ01_01(0xE002F)), true);
+		}
+
+		if (mStretchCheckCount == 5 || mStretchCheckCount == 10) {
+			++mStretchCheckCount;
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0x31, GMSJ01_01(0xE0031)), true);
+		}
+
+		if (mKeepBalanceCount == 1) {
+			++mKeepBalanceCount;
+			mWaterHitCount = 80;
+			SMSGetMarDirector()->getConsole()->startAppearBalloon(
+			    VERSION_SELECT(0x30, GMSJ01_01(0xE0030)), true);
+		}
+	}
+#endif
 	TEnemyManager::perform(cue, graphics);
 }
 
@@ -135,11 +174,11 @@ void TChuuHanaManager::initSetEnemies()
 		TChuuHana* enemy = (TChuuHana*)getObj(i);
 
 		if (i == 0)
-			enemy->unk21C = &unk60;
+			enemy->mMirrorAttackFlag = &mSmallMirrorAttackFlag;
 		else if (i < 3)
-			enemy->unk21C = &unk61;
+			enemy->mMirrorAttackFlag = &mMediumMirrorAttackFlag;
 		else
-			enemy->unk21C = &unk62;
+			enemy->mMirrorAttackFlag = &mLargeMirrorAttackFlag;
 
 		TMsRange<s32> nodeRange(0, graph->getNodeNum());
 		JGeometry::TVec3<f32> point;
@@ -176,9 +215,18 @@ static BOOL ChuuHanaBodyCallback(J3DNode* param_1, BOOL param_2)
 		VECCrossProduct(&up, &axis, &side);
 
 		f32 angle = gpCurChuuHana->unk210;
-		JGeometry::TVec3<f32> zDir(mtx[0][2], mtx[1][2], mtx[2][2]);
-		JGeometry::TVec3<f32> xDir(mtx[0][0], mtx[1][0], mtx[2][0]);
-		JGeometry::TVec3<f32> yDir(mtx[0][1], mtx[1][1], mtx[2][1]);
+		JGeometry::TVec3<f32> xDir;
+		xDir.x = mtx[0][0];
+		xDir.y = mtx[1][0];
+		xDir.z = mtx[2][0];
+		JGeometry::TVec3<f32> yDir;
+		yDir.x = mtx[0][1];
+		yDir.y = mtx[1][1];
+		yDir.z = mtx[2][1];
+		JGeometry::TVec3<f32> zDir;
+		zDir.x = mtx[0][2];
+		zDir.y = mtx[1][2];
+		zDir.z = mtx[2][2];
 		JGeometry::TVec3<f32> local;
 
 		f32 lenZ   = zDir.squared();
@@ -236,7 +284,7 @@ TChuuHana::TChuuHana(const char* param_1)
     , unk214(0)
     , unk215(0)
     , unk218(nullptr)
-    , unk21C(nullptr)
+    , mMirrorAttackFlag(nullptr)
     , unk220(0.0f)
     , unk224(0)
     , unk228(this)
@@ -312,6 +360,9 @@ void TChuuHana::behaveToWater(THitActor* param_1)
 {
 	unk165 = true;
 	unk224 = 0;
+#ifndef VERSION_GMSJ01
+	++static_cast<TChuuHanaManager*>(getManager())->mWaterHitCount;
+#endif
 
 	if (mSpine->getCurrentNerve() == &TNerveChuuHanaRoll::theNerve()) {
 		JGeometry::TVec3<f32> away(mPosition.x - SMS_GetMarioPos().x, 0.0f,
@@ -331,7 +382,7 @@ void TChuuHana::behaveToWater(THitActor* param_1)
 	        && mSpine->getCurrentNerve() == &TNerveChuuHanaStick::theNerve())) {
 		unk165 = true;
 		if (mAttackVersion)
-			*unk21C = 1;
+			*mMirrorAttackFlag = true;
 
 		JGeometry::TVec3<f32> away(mPosition.x - SMS_GetMarioPos().x, 0.0f,
 		                           mPosition.z - SMS_GetMarioPos().z);
@@ -357,7 +408,8 @@ void TChuuHana::behaveToWater(THitActor* param_1)
 		JGeometry::TVec3<f32> away(mPosition.x - SMS_GetMarioPos().x, 10.0f,
 		                           mPosition.z - SMS_GetMarioPos().z);
 		MsVECNormalize(away, away);
-		away.scale(2.0f * unk1B4->mSLGetWaterPow.get());
+		f32 power = unk1B4->mSLGetWaterPow.get();
+		away.scale(2.0f * power);
 		mVelocity = away;
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 		mPosition.y += 20.0f;
@@ -381,7 +433,7 @@ void TChuuHana::attackToMario()
 				JGeometry::TVec3<f32> dir(0.0f, 1.0f, -1.0f);
 				MTXMultVec(rot, &dir, &dir);
 				SMS_ThrowMario(dir, unk1B4->mSLTacklePow.get());
-				*unk21C = 0;
+				*mMirrorAttackFlag = false;
 			}
 		} else {
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
@@ -658,7 +710,9 @@ bool TChuuHana::willFall(s32 param_1)
 
 	if (unk218 != nullptr) {
 		JGeometry::TVec3<f32> diff;
-		diff.sub(mPosition, unk218->mPosition);
+		diff.x = mPosition.x - unk218->mPosition.x;
+		diff.y = mPosition.y - unk218->mPosition.y;
+		diff.z = mPosition.z - unk218->mPosition.z;
 		if (diff.length() > radius) {
 			setSafeGoal();
 			return true;
@@ -746,6 +800,9 @@ void TChuuHana::checkStretchType()
 		}
 	}
 
+#ifndef VERSION_GMSJ01
+	++static_cast<TChuuHanaManager*>(getManager())->mStretchCheckCount;
+#endif
 	int index         = mInstanceIndex;
 	f32 stretchHeight = unk1B4->mSLStretchHeightS.get();
 	if (index > 0)
@@ -818,7 +875,7 @@ DEFINE_NERVE(TNerveChuuHanaWalkOnPanel, TLiveActor)
 	TChuuHana* self = (TChuuHana*)spine->getBody();
 	if (spine->getTime() == 0) {
 		self->setWalkAnm();
-		*self->unk21C = 0;
+		*self->mMirrorAttackFlag = false;
 	}
 
 	if (self->unk218 == nullptr) {
@@ -835,7 +892,7 @@ DEFINE_NERVE(TNerveChuuHanaWalkOnPanel, TLiveActor)
 	if (self->isReachedToGoalXZ())
 		self->setGoal();
 
-	if (*self->unk21C) {
+	if (*self->mMirrorAttackFlag) {
 		spine->pushAfterCurrent(&TNerveChuuHanaAttack::theNerve());
 		return true;
 	}
@@ -873,6 +930,9 @@ DEFINE_NERVE(TNerveChuuHanaKeepBalance, TLiveActor)
 {
 	TChuuHana* self = (TChuuHana*)spine->getBody();
 	if (spine->getTime() == 0) {
+#ifndef VERSION_GMSJ01
+		++static_cast<TChuuHanaManager*>(self->getManager())->mKeepBalanceCount;
+#endif
 		self->setBckAnm(2);
 		self->mPosition.x -= 10.0f * self->unk1EC.x;
 		self->mPosition.z -= 10.0f * self->unk1EC.z;
@@ -894,7 +954,7 @@ DEFINE_NERVE(TNerveChuuHanaKeepBalance, TLiveActor)
 	}
 
 	if (TChuuHana::mAttackVersion)
-		*self->unk21C = 1;
+		*self->mMirrorAttackFlag = true;
 
 	if (!TChuuHana::mNewSw && self->getGroundPlane()->getActor() == nullptr) {
 		spine->pushAfterCurrent(&TNerveChuuHanaFall::theNerve());
@@ -910,12 +970,12 @@ DEFINE_NERVE(TNerveChuuHanaStick, TLiveActor)
 		self->setBckAnm(4);
 		self->TSpineEnemy::setGoal(SMS_GetMarioPos());
 		if (TChuuHana::mAttackVersion)
-			*self->unk21C = 1;
+			*self->mMirrorAttackFlag = true;
 	} else {
 		self->unk224++;
 		if (self->unk224 > self->unk1B4->mSLHitWaterTimer.get()) {
 			if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
-				*self->unk21C = 0;
+				*self->mMirrorAttackFlag = false;
 				spine->pushAfterCurrent(&TNerveChuuHanaWait::theNerve());
 				return true;
 			}
@@ -980,7 +1040,7 @@ DEFINE_NERVE(TNerveChuuHanaAttack, TLiveActor)
 	}
 
 	if (SMS_GetMarioGroundPlane()->getActor() != self->unk218)
-		*self->unk21C = 0;
+		*self->mMirrorAttackFlag = false;
 
 	if (spine->getTime() > self->unk1B4->mSLAttackTimer.get()) {
 		spine->pushAfterCurrent(&TNerveChuuHanaWalkOnPanel::theNerve());
@@ -1013,7 +1073,7 @@ DEFINE_NERVE(TNerveChuuHanaJumpPrepare, TLiveActor)
 		target.y = 2.0f * self->unk1F8.y - self->mPosition.y;
 		target.z = 2.0f * self->unk1F8.z - self->mPosition.z;
 
-		*self->unk21C = 0;
+		*self->mMirrorAttackFlag = false;
 		target.y += self->unk1B4->mSLJumpHeight.get();
 
 		f32 jumpSp = self->unk1B4->mSLJumpSp.get();
