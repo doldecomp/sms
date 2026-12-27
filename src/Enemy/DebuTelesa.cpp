@@ -10,9 +10,10 @@
 #include <MSound/SoundEffects.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DModel.hpp>
 
-// rogue includes needed for matching sinit & bss
+// rogue includes needed for matching sinit, bss & rodata
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
+#include <Map/MapCollisionEntry.hpp>
 
 static const char* DebuTelesa_bastable[] = {
 	"/scene/DebuTelesa/bas/debuTelesa_wait.bas",

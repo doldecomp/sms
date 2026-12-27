@@ -1273,7 +1273,7 @@ config.libs = [
             PCHObject(NonMatching, "Enemy/BathtubPeach.cpp"),
             PCHObject(NonMatching, "Enemy/BathtubKiller.cpp"),
             PCHObject(NonMatching, "Enemy/coasterkiller.cpp"),
-            PCHObject(NonMatching, "Enemy/DebuTelesa.cpp"),
+            PCHObject(Matching, "Enemy/DebuTelesa.cpp"),
             PCHObject(NonMatching, "Enemy/TabePuku.cpp"),
             PCHObject(NonMatching, "Enemy/BathtubBinder.cpp"),
             ObjectFor(["GMSJ01", "GMSE01"], PCHObject(NonMatching, "Enemy/limitkoopa.cpp")),
