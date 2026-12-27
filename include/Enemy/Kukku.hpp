@@ -42,6 +42,9 @@ public:
 
 	// Unused
 	void initCoins();
+
+public:
+	/* 0x60 */ char unk60[4];
 };
 
 class TKukku : public TSmallEnemy {

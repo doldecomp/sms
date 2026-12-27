@@ -9,7 +9,7 @@ class J3DAnmTransformKey;
 
 class TFruitsBoat : public TSpineEnemy {
 public:
-	TFruitsBoat(const char* name = "フルーツの船");
+	TFruitsBoat(const char* name = "フルーツ運搬船");
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
@@ -53,7 +53,7 @@ public:
 
 class TFruitsBoatManager : public TEnemyManager {
 public:
-	TFruitsBoatManager(int, const char* name = "フルーツの船マネージャー");
+	TFruitsBoatManager(int, const char* name = "フルーツ運搬船マネージャ");
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void createModelData();

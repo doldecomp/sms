@@ -176,6 +176,10 @@ public:
 	/* 0x60 */ u8 unk60;
 	/* 0x61 */ u8 unk61;
 	/* 0x62 */ u8 unk62;
+	// TODO: do the actual version differences
+#ifndef VERSION_GMSJ01
+	/* 0x63 */ char unk63[0x74 - 0x63];
+#endif
 };
 
 #endif // ENEMY_CHUUHANA_HPP

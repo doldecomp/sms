@@ -933,7 +933,7 @@ config.libs = [
             Object(NonMatching, "System/DrawSyncManager.cpp"),
             PCHObject(Matching, "System/THPRender.cpp"),
             PCHObject(NonMatching, "System/MarNameRefGen_BossEnemy.cpp"),
-            PCHObject(NonMatching, "System/MarNameRefGen_Enemy.cpp"),
+            PCHObject(Matching, "System/MarNameRefGen_Enemy.cpp"),
             PCHObject(MatchingFor("GMSJ01", "GMSJ01_01"), "System/MarNameRefGen_Map.cpp"),
             PCHObject(Matching, "System/MarNameRefGen_MapObj.cpp"),
             PCHObject(Matching, "System/MarNameRefGen_NPC.cpp"),

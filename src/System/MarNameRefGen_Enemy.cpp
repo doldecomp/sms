@@ -72,22 +72,22 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_Enemy(const char* name) const
 	if (strcmp(name, "FruitsBoatB") == 0)
 		return new TFruitsBoat;
 
-	if (strcmp(name, "FruitsBoatP") == 0)
+	if (strcmp(name, "FruitsBoatC") == 0)
 		return new TFruitsBoat;
 
-	if (strcmp(name, "FruitsBoatY") == 0)
+	if (strcmp(name, "FruitsBoatD") == 0)
 		return new TFruitsBoat;
 
 	if (strcmp(name, "FruitsBoatManager") == 0)
 		return new TFruitsBoatManager(0);
 
-	if (strcmp(name, "FruitsBoatGManager") == 0)
+	if (strcmp(name, "FruitsBoatManagerB") == 0)
 		return new TFruitsBoatManager(1);
 
-	if (strcmp(name, "FruitsBoatPManager") == 0)
+	if (strcmp(name, "FruitsBoatManagerC") == 0)
 		return new TFruitsBoatManager(2);
 
-	if (strcmp(name, "FruitsBoatYManager") == 0)
+	if (strcmp(name, "FruitsBoatManagerD") == 0)
 		return new TFruitsBoatManager(3);
 
 	if (strcmp(name, "AnimalMew") == 0)

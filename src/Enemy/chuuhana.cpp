@@ -42,6 +42,8 @@
 #include <System/ParamInst.hpp>
 #include <System/Params.hpp>
 #include <System/Particles.hpp>
+#include <System/MarDirector.hpp>
+#include <GC2D/GCConsole2.hpp>
 #include <macros.h>
 
 // rogue includes needed for matching sinit & bss

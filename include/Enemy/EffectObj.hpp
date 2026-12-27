@@ -9,6 +9,7 @@ class TSimpleEffect : public JDrama::TActor {
 public:
 	TSimpleEffect(const char* name)
 	    : JDrama::TActor(name)
+	    , unk44(true)
 	{
 	}
 
@@ -18,8 +19,8 @@ public:
 	MtxPtr getEffectMtx() { return mEffectMtx; }
 
 public:
-	/* 0x44 */ u32 unk44;
-	/* 0x48 */ Mtx mEffectMtx;
+	/* 0x44 */ bool unk44;
+	/* 0x48 */ TPosition3f mEffectMtx;
 };
 
 class TEffectPinnaFunsui : public TSimpleEffect {
