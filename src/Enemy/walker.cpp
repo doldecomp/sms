@@ -231,14 +231,15 @@ void TWalker::bind(TLiveActor* param_1)
 			// TODO: the vector arithmetic is still wrong here!
 			if (enemy->mGoalPath.empty()) {
 				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				JGeometry::TVec3<f32> wallPoint;
-				wallPoint = enemy->mPosition - normal * enemy->getWallRadius();
-				enemy->pushGoalPathNode(wallPoint + tangentOffset);
+				enemy->pushGoalPathNode(enemy->mPosition
+				                        - normal * enemy->getWallRadius()
+				                        + tangentOffset);
 			} else {
 				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				JGeometry::TVec3<f32> wallPoint;
-				wallPoint = enemy->mPosition - normal * enemy->getWallRadius();
-				enemy->mCurrentTarget = TPathNode(wallPoint + tangentOffset);
+				enemy->mCurrentTarget
+				    = TPathNode(enemy->mPosition
+				                - normal * enemy->getWallRadius()
+				                + tangentOffset);
 			}
 		}
 	}

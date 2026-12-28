@@ -391,21 +391,16 @@ struct TWarpInCallBack
 void TWarpInCallBack::execute(JPABaseEmitter* emitter,
                               JPABaseParticle* particle)
 {
-	// TODO: awful vector maths :(
 	JGeometry::TVec3<f32>* vel = (JGeometry::TVec3<f32>*)emitter->getUserWork();
 
-	f32 timer = (f32)gpMarioOriginal->mStatusTimer;
-	f32 tmp   = gpMarioOriginal->unk468;
+	f32 timer  = (f32)gpMarioOriginal->mStatusTimer;
+	f32 factor = (1.0f / 16.0f) * ((u8)(uintptr_t)particle >> 2);
+	factor += 1.0f;
 
-	f32 factor = ((((intptr_t)particle >> 2) & 0x3F) / 16.0f + 1.0f);
-
-	JGeometry::TVec3<f32> v = *vel;
-
-	v = v * tmp;
-	v = v * timer;
-	v = v * factor;
-
-	particle->unk14 += v;
+	JGeometry::TVec3<f32> pos;
+	pos.set(particle->unk14);
+	pos += *vel * gpMarioOriginal->unk468 * timer * factor;
+	particle->unk14.set(pos);
 }
 
 TWarpInCallBack warpInCallBack;
