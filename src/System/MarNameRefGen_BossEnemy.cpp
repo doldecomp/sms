@@ -61,11 +61,13 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 	if (strcmp(name, "KoopaManager") == 0)
 		return new TKoopaManager;
 
+#if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 	if (strcmp(name, "HinoKuri2") == 0)
 		return new THinokuri2;
 
 	if (strcmp(name, "HinoKuri2Manager") == 0)
 		return new THinokuri2Manager;
+#endif
 
 	if (strcmp(name, "BossGesso") == 0)
 		return new TBossGesso;
@@ -97,13 +99,13 @@ JDrama::TNameRef* TMarNameRefGen::getNameRef_BossEnemy(const char* name) const
 	if (strcmp(name, "KoopaJrSubmarine") == 0)
 		return new TKoopaJrSubmarine;
 
+#if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 	if (strcmp(name, "LimitKoopaJrManager") == 0)
 		return new TLimitKoopaJrManager;
 
 	if (strcmp(name, "LimitKoopaJr") == 0)
 		return new TLimitKoopaJr;
 
-#if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 	if (strcmp(name, "LimitKoopaManager") == 0)
 		return new TLimitKoopaManager;
 

@@ -9,9 +9,9 @@ class JKRHeap;
 
 class JPATextureResource {
 public:
-	JPATextureResource(u32, JKRHeap*);
+	JPATextureResource(u32 num, JKRHeap* heap);
 
-	int registration(const u8*, JKRHeap*);
+	int registration(const u8* data, JKRHeap* heap);
 
 	// from TWW
 	void load(u16 id, GXTexMapID texMap) { pTexResArray[id]->load(texMap); }
@@ -110,10 +110,10 @@ public:
 
 class JPAEmitterResource {
 public:
-	JPAEmitterResource(u32, JKRHeap*);
+	JPAEmitterResource(u32 num, JKRHeap* heap);
 
-	int registration(JPAEmitterData*, u16);
-	JPAEmitterData* getByUserIndex(u16);
+	int registration(JPAEmitterData* res, u16 userIndex);
+	JPAEmitterData* getByUserIndex(u16 userIndex);
 
 public:
 	/* 0x0 */ u32 registNum;
@@ -123,10 +123,10 @@ public:
 
 class JPAResourceManager {
 public:
-	JPAResourceManager(u32, u32, JKRHeap*);
+	JPAResourceManager(u32 eArraySize, u32 tArraySize, JKRHeap* heap);
 
-	int load(const char*, u16);
-	int load(const void*, u16);
+	int load(const char* name, u16 userIndex);
+	int load(const void* binData, u16 userIndex);
 
 	JPATextureResource* getTextureResource() { return pTexResMgr; }
 	JPAEmitterResource* getEmitterResource() { return pEmtrResMgr; }

@@ -48,9 +48,9 @@ f32 JPABaseEmitter::getAspect() { return JPAEmitterInfoObj.mAspect; }
 JPABaseParticle* JPABaseEmitter::newParticle()
 {
 	JPAParticle* particle
-	    = (JPAParticle*)mManager->unk0.getFirst()->getObject();
+	    = (JPAParticle*)mManager->mParticleList.getFirst()->getObject();
 
-	mManager->unk0.remove(particle->getLinkBufferPtr());
+	mManager->mParticleList.remove(particle->getLinkBufferPtr());
 	particle->setStatus(JPABaseParticle::FLAG_JUST_BORN);
 
 	return particle;
@@ -61,7 +61,7 @@ void JPABaseEmitter::deleteBaseParticle(JPABaseParticle* particle,
 {
 	particle->init();
 	list->remove(particle->getLinkBufferPtr());
-	mManager->unk0.prepend(particle->getLinkBufferPtr());
+	mManager->mParticleList.prepend(particle->getLinkBufferPtr());
 }
 
 void JPABaseEmitter::deleteParticle(JPABaseParticle* particle) { }
@@ -105,7 +105,7 @@ void JPABaseEmitter::createChildParticle(JPABaseParticle* parent)
 		ignoreFields = true;
 
 	for (int i = 0; i < count; ++i) {
-		if (mManager->unk0.getNumLinks() == 0)
+		if (mManager->mParticleList.getNumLinks() == 0)
 			break;
 
 		JPABaseParticle* baseParticle = newParticle();
@@ -325,7 +325,7 @@ void JPABaseEmitter::drawEmitterCallBack()
 
 JPABaseParticle* JPABaseEmitter::createParticle()
 {
-	if (mManager->unk0.getNumLinks() != 0) {
+	if (mManager->mParticleList.getNumLinks() != 0) {
 		JPAParticle* particle = (JPAParticle*)newParticle();
 		mParticleList.prepend(particle->getLinkBufferPtr());
 

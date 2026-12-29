@@ -39,64 +39,67 @@ class JKRSolidHeap;
 
 class JPAEmitterManager {
 public:
-	JPAEmitterManager(JPAResourceManager*, s32, s32, s32, JKRHeap*);
+	JPAEmitterManager(JPAResourceManager* resMgr, s32 ptclNum, s32 emtrNum,
+	                  s32 fieldNum, JKRHeap* pParentHeap);
 	u32 getEmitterNumber();
 	u32 getParticleNumber();
 	u32 getFieldNumber();
 
 	void calcBase(u8 group_id);
 	void calc();
-	void calc(u8);
+	void calc(u8 group_id);
 
-	void drawBase(JPADrawInfo*, u8);
-	void draw(JPADrawInfo*);
-	void draw(MtxPtr);
-	void draw(JPADrawInfo*, u8);
-	void draw(MtxPtr, u8);
+	void drawBase(JPADrawInfo* info, u8 group_id);
+	void draw(JPADrawInfo* info);
+	void draw(MtxPtr cam_mtx);
+	void draw(JPADrawInfo* info, u8 group_id);
+	void draw(MtxPtr cam_mtx, u8 group_id);
 
-	JPABaseEmitter* createVolumeEmitter(JPADataBlock*, u8);
-	JPABaseEmitter*
-	createEmitterBase(s32, u8, u8, JPACallBackBase<JPABaseEmitter*>*,
-	                  JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>*);
-	JPABaseEmitter*
-	createSimpleEmitterID(const JGeometry::TVec3<f32>&, s32, u8, u8,
-	                      JPACallBackBase<JPABaseEmitter*>*,
-	                      JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>*);
-	JPABaseEmitter*
-	createSimpleEmitter(const JGeometry::TVec3<f32>&, s32,
-	                    JPACallBackBase<JPABaseEmitter*>*,
-	                    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>*);
-	bool createEmitter(const JGeometry::TVec3<f32>&, s32,
-	                   JPACallBackBase<JPABaseEmitter*>*,
-	                   JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>*);
+	JPABaseEmitter* createVolumeEmitter(JPADataBlock* block, u8 group_id);
+	JPABaseEmitter* createEmitterBase(
+	    s32 user_index, u8 group_id, u8 res_mgr_id,
+	    JPACallBackBase<JPABaseEmitter*>* emitterCallback,
+	    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>* particleCallback);
+	JPABaseEmitter* createSimpleEmitterID(
+	    const JGeometry::TVec3<f32>& position, s32 user_index, u8 group_id,
+	    u8 res_mgr_id, JPACallBackBase<JPABaseEmitter*>* emitterCallback,
+	    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>* particleCallback);
+	JPABaseEmitter* createSimpleEmitter(
+	    const JGeometry::TVec3<f32>& position, s32 user_index,
+	    JPACallBackBase<JPABaseEmitter*>* emitterCallback,
+	    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>* particleCallback);
+	bool createEmitter(
+	    const JGeometry::TVec3<f32>& position, s32 user_index,
+	    JPACallBackBase<JPABaseEmitter*>* emitterCallback,
+	    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>* particleCallback);
 
 	// from tp
 	JPAResourceManager* getResourceManager(u8 res_mgr_id)
 	{
 		JUT_ASSERT(res_mgr_id < 8);
-		return unkA4[res_mgr_id];
+		return mResourceManagers[res_mgr_id];
 	}
 
-	void deleteEmitter(JPABaseEmitter*);
-	void forceDeleteEmitter(JPABaseEmitter*);
+	void deleteEmitter(JPABaseEmitter* emitter);
+	void forceDeleteEmitter(JPABaseEmitter* emitter);
 	void forceDeleteAllEmitter();
 
 public:
-	/* 0x0 */ JSUList<JPABaseParticle> unk0;
-	/* 0xC */ JKRSolidHeap* unkC;
-	/* 0x10 */ u32 unk10;
-	/* 0x14 */ JSUList<JPABaseEmitter> unk14;
-	/* 0x20 */ JKRSolidHeap* unk20;
-	/* 0x24 */ u32 unk24;
-	/* 0x28 */ JSUList<JPABaseField> unk28;
-	/* 0x34 */ JKRSolidHeap* unk34;
-	/* 0x38 */ u32 unk38;
+	/* 0x0 */ JSUList<JPABaseParticle> mParticleList;
+	/* 0xC */ JKRSolidHeap* mParticleHeap;
+	/* 0x10 */ u32 mPtclNum;
+	/* 0x14 */ JSUList<JPABaseEmitter> mEmitterList;
+	/* 0x20 */ JKRSolidHeap* mEmitterHeap;
+	/* 0x24 */ u32 mEmtrNum;
+	/* 0x28 */ JSUList<JPABaseField> mFieldsList;
+	/* 0x34 */ JKRSolidHeap* mFieldsHeap;
+	/* 0x38 */ u32 mFieldNum;
 	/* 0x3C */ f32 unk3C;
 	/* 0x40 */ f32 unk40;
-	/* 0x44 */ JSUList<JPABaseEmitter> unk44[8];
-	/* 0xA4 */ JPAResourceManager* unkA4[8];
-	/* 0xC4 */ u32 unkC4;
-	/* 0xC8 */ JPABaseEmitter* unkC8[2][16];
+	/* 0x44 */ JSUList<JPABaseEmitter> mActiveEmitters[8];
+	/* 0xA4 */ JPAResourceManager* mResourceManagers[8];
+	/* 0xC4 */ u32 unkC4;                    // BOOL?
+	/* 0xC8 */ JPABaseEmitter* unkC8[2][16]; // NULL except for [0][0]
 };
 
 #endif

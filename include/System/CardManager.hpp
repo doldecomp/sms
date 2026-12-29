@@ -36,7 +36,8 @@ public:
 			STATE_VALID        = 3,
 		};
 
-		void set(TEBlockStat, u32, const void*);
+		void set(TCardManager::TCriteria::TEBlockStat state, u32 write_count,
+		         const void* sector_data);
 		void setEmpty();
 
 		// fabricated
@@ -49,10 +50,11 @@ public:
 		/* 0x8 */ u8 mPreviewBytes[0x20]; // first 0x20 bytes of the sector
 	};
 
-	static s32 decideUseSector(TCriteria*);
-	static s32 getLoadIndex(TCriteria*);
-	static s32 getWriteCount(TCriteria*);
-	static void copyTo(TCriteria*, TCardBookmarkInfo*);
+	static s32 decideUseSector(TCriteria* criteria);
+	static s32 getLoadIndex(TCriteria* criteria);
+	static s32 getWriteCount(TCriteria* criteria);
+	static void copyTo(TCardManager::TCriteria* criteria,
+	                   TCardBookmarkInfo* out_bookmark_info);
 
 	TCardManager(void* sector_work_area, void* card_work_area, s32 channel,
 	             s32 thread_prio, void* thread_stack, u32 thread_stack_size);
