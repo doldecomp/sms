@@ -240,7 +240,7 @@ JPABaseEmitter* JPAEmitterManager::createEmitterBase(
 		JPABaseEmitter* emitter = createVolumeEmitter(block, group_id);
 
 		if (emitter) {
-			emitter->group_id = group_id;
+			emitter->mGroupId = group_id;
 			emitter->mManager = this;
 			emitter->setGlobalPrmColor(0xff, 0xff, 0xff);
 			emitter->setGlobalEnvColor(0xff, 0xff, 0xff);
