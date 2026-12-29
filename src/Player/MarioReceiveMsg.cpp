@@ -8,6 +8,7 @@
 #include <MarioUtil/MathUtil.hpp>
 #include <Strategic/HitActor.hpp>
 #include <System/EmitterViewObj.hpp>
+#include <System/Particles.hpp>
 #include <System/FlagManager.hpp>
 #include <MSound/MSound.hpp>
 #include <MSound/MSoundSE.hpp>
@@ -83,7 +84,8 @@ void TMario::getCoinRed()
 {
 	incHP(2);
 	emitGetCoinEffect(&mPosition);
-	int id = TFlagManager::getInstance()->getFlag(MSF_RED_COIN_COUNT) + 70;
+	int id = TFlagManager::getInstance()->getFlag(MSF_RED_COIN_COUNT)
+	         + (PARTICLE_MS_REDCOINGET_1 - 1);
 	gpMarioParticleManager->emitAndBindToPosPtr(id, &mPosition, 0, this);
 }
 
@@ -272,8 +274,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE,
 				                                &mPosition, 0, nullptr, 0, 4);
 
-				gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0,
-				                                            nullptr);
+				gpMarioParticleManager->emitAndBindToPosPtr(
+				    PARTICLE_MS_FIREDMG_A, &mPosition, 0, nullptr);
 				return TRUE;
 			}
 			break;
@@ -456,8 +458,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE,
 				                                &mPosition, 0, nullptr, 0, 4);
 
-				gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0,
-				                                            nullptr);
+				gpMarioParticleManager->emitAndBindToPosPtr(
+				    PARTICLE_MS_FIREDMG_A, &mPosition, 0, nullptr);
 				return TRUE;
 			}
 			break;
@@ -567,8 +569,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE,
 				                                &mPosition, 0, nullptr, 0, 4);
 
-				gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0,
-				                                            nullptr);
+				gpMarioParticleManager->emitAndBindToPosPtr(
+				    PARTICLE_MS_FIREDMG_A, &mPosition, 0, nullptr);
 				return TRUE;
 			}
 			break;
@@ -590,8 +592,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 				SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE,
 				                                &mPosition, 0, nullptr, 0, 4);
 
-				gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0,
-				                                            nullptr);
+				gpMarioParticleManager->emitAndBindToPosPtr(
+				    PARTICLE_MS_FIREDMG_A, &mPosition, 0, nullptr);
 			}
 			return TRUE;
 		}
@@ -681,8 +683,8 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 			SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE, &mPosition,
 			                                0, nullptr, 0, 4);
 
-			gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0,
-			                                            nullptr);
+			gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_FIREDMG_A,
+			                                            &mPosition, 0, nullptr);
 			return TRUE;
 		}
 		break;

@@ -104,8 +104,8 @@ void TBGPolDrop::perform(u32 cue, JDrama::TGraphics* graphics)
 			               mRotation.x, mRotation.y, mRotation.z);
 
 			MTXConcat(m, local_60, m);
-			gpMarioParticleManager->emitAndBindToPosPtr(0x13A, &mPosition, 1,
-			                                            this);
+			gpMarioParticleManager->emitAndBindToPosPtr(
+			    SCENE_BGESO_JPA_MS_BOGE_KISEKI, &mPosition, 1, this);
 		} else {
 			MTXIdentity(m);
 			m[0][3] = mPosition.x;

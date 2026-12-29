@@ -1550,31 +1550,55 @@ void TBossGessoManager::createModelData()
 
 void TBossGessoManager::initJParticle()
 {
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_a.jpa", 0x8c);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_b.jpa", 0x8d);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_c.jpa", 0x8e);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_d.jpa", 0x8f);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur.jpa", 0x90);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur_f.jpa", 0x91);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur_j.jpa", 0x92);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_canon_a.jpa", 0x93);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_canon_b.jpa", 0x94);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_damage_a.jpa", 0x95);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_damage_b.jpa", 0x96);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_a.jpa", 0x97);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_b.jpa", 0x98);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_c.jpa", 0x99);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hitdown.jpa", 0x9a);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_jump.jpa", 0x9b);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kizetsu.jpa", 0x9c);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kizetsu_r.jpa", 0x9d);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_odanhit_a.jpa", 0x9e);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_odanhit_b.jpa", 0x9f);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_osen.jpa", 0xa0);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_ase.jpa", 0x138);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_namida.jpa", 0x139);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kiseki.jpa", 0x13a);
-	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_wash.jpa", 0x13b);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_a.jpa",
+	                 BGESO_JPA_MS_BOGE_ATTACK_A);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_b.jpa",
+	                 BGESO_JPA_MS_BOGE_ATTACK_B);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_c.jpa",
+	                 BGESO_JPA_MS_BOGE_ATTACK_C);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_attack_d.jpa",
+	                 BGESO_JPA_MS_BOGE_ATTACK_D);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_BLUR);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur_f.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_BLUR_F);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_blur_j.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_BLUR_J);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_canon_a.jpa",
+	                 BGESO_JPA_MS_BOGE_CANON_A);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_canon_b.jpa",
+	                 BGESO_JPA_MS_BOGE_CANON_B);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_damage_a.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_DAMAGE_A);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_damage_b.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_DAMAGE_B);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_a.jpa",
+	                 BGESO_JPA_MS_BOGE_HIT_A);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_b.jpa",
+	                 BGESO_JPA_MS_BOGE_HIT_B);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hit_c.jpa",
+	                 BGESO_JPA_MS_BOGE_HIT_C);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_hitdown.jpa",
+	                 BGESO_JPA_MS_BOGE_HITDOWN);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_jump.jpa",
+	                 BGESO_JPA_MS_BOGE_JUMP);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kizetsu.jpa",
+	                 BGESO_JPA_MS_BOGE_KIZETSU);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kizetsu_r.jpa",
+	                 BGESO_JPA_MS_BOGE_KIZETSU_R);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_odanhit_a.jpa",
+	                 BGESO_JPA_MS_BOGE_ODANHIT_A);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_odanhit_b.jpa",
+	                 BGESO_JPA_MS_BOGE_ODANHIT_B);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_osen.jpa",
+	                 BGESO_JPA_MS_BOGE_OSEN);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_ase.jpa", BGESO_JPA_MS_BOGE_ASE);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_namida.jpa",
+	                 BGESO_JPA_MS_BOGE_NAMIDA);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_kiseki.jpa",
+	                 SCENE_BGESO_JPA_MS_BOGE_KISEKI);
+	SMS_LoadParticle("/scene/bgeso/jpa/ms_boge_wash.jpa",
+	                 BGESO_JPA_MS_BOGE_WASH);
 }
 
 void TBossGessoManager::load(JSUMemoryInputStream& stream)

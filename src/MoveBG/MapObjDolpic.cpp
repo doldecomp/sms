@@ -366,13 +366,15 @@ u32 TMapObjSmoke::touchWater(THitActor* actor)
 
 void TMapObjSmoke::control()
 {
-	emitAndRotateScale(0x152, 1, (const JGeometry::TVec3<f32>*)&mPosition);
+	emitAndRotateScale(SCENE_MAPOBJ_MS_MAP_KOKUEN, 1,
+	                   (const JGeometry::TVec3<f32>*)&mPosition);
 }
 
 void TMapObjSmoke::load(JSUMemoryInputStream& in)
 {
 	THideObjBase::load(in);
-	SMS_LoadParticle("/scene/mapObj/ms_map_kokuen.jpa", 0x152);
+	SMS_LoadParticle("/scene/mapObj/ms_map_kokuen.jpa",
+	                 SCENE_MAPOBJ_MS_MAP_KOKUEN);
 }
 
 // TMareGate
@@ -398,12 +400,18 @@ void TMareGate::loadAfter()
 
 void TDemoCannon::loadAfter()
 {
-	SMS_LoadParticle("/scene/mapObj/demoCannon_a.jpa", 232);
-	SMS_LoadParticle("/scene/mapObj/demoCannon_b.jpa", 233);
-	SMS_LoadParticle("/scene/mapObj/demoCannon_c.jpa", 234);
-	SMS_LoadParticle("/scene/mapObj/demoCannon_d.jpa", 235);
-	SMS_LoadParticle("/scene/mapObj/demoCannon_e.jpa", 236);
-	SMS_LoadParticle("/scene/mapObj/demoCannon_smoke.jpa", 358);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_a.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_A);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_b.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_B);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_c.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_C);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_d.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_D);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_e.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_E);
+	SMS_LoadParticle("/scene/mapObj/demoCannon_smoke.jpa",
+	                 SCENE_MAPOBJ_DEMOCANNON_SMOKE);
 }
 
 void TDemoCannon::initMapObj()
@@ -469,11 +477,16 @@ void TDemoCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		MtxPtr mtx = unk138->getMActor()->getModel()->getAnmMtx(0);
 
-		gpMarioParticleManager->emitAndBindToMtxPtr(232, mtx, 0, nullptr);
-		gpMarioParticleManager->emitAndBindToMtxPtr(233, mtx, 0, nullptr);
-		gpMarioParticleManager->emitAndBindToMtxPtr(234, mtx, 0, nullptr);
-		gpMarioParticleManager->emitAndBindToMtxPtr(235, mtx, 0, nullptr);
-		gpMarioParticleManager->emitAndBindToMtxPtr(236, mtx, 0, nullptr);
+		gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAPOBJ_DEMOCANNON_A,
+		                                            mtx, 0, nullptr);
+		gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAPOBJ_DEMOCANNON_B,
+		                                            mtx, 0, nullptr);
+		gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAPOBJ_DEMOCANNON_C,
+		                                            mtx, 0, nullptr);
+		gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAPOBJ_DEMOCANNON_D,
+		                                            mtx, 0, nullptr);
+		gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAPOBJ_DEMOCANNON_E,
+		                                            mtx, 0, nullptr);
 
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_CANNON_FIRE_MARIO, &mPosition,
 		                                0, nullptr, 0, 4);
@@ -484,7 +497,8 @@ void TDemoCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 	frameCtrl = unk13C->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 	if (frameCtrl->getFrame() > 175.0f) {
 		MtxPtr mtx = unk13C->getMActor()->getModel()->getAnmMtx(0);
-		gpMarioParticleManager->emitAndBindToMtxPtr(358, mtx, 1, this);
+		gpMarioParticleManager->emitAndBindToMtxPtr(
+		    SCENE_MAPOBJ_DEMOCANNON_SMOKE, mtx, 1, this);
 
 #if !defined(VERSION_GMSJ01)
 		frameCtrl = unk13C->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
@@ -542,9 +556,9 @@ void TTurboNozzleDoor::touchPlayer(THitActor* player)
 
 	unk138.set(mPosition.x, mPosition.y + 100.0f, mPosition.z);
 
-	emitAndScale(24, 0, &unk138, scale);
-	emitAndScale(25, 0, &unk138, scale);
-	emitAndScale(57, 0, &unk138, scale);
+	emitAndScale(PARTICLE_MS_WALLKICK_A, 0, &unk138, scale);
+	emitAndScale(PARTICLE_MS_WALLKICK_B, 0, &unk138, scale);
+	emitAndScale(PARTICLE_MS_M_AMIATTACK, 0, &unk138, scale);
 
 	removeMapCollision();
 	onHitFilter(HIT_FILTER_NO_COLLISION);

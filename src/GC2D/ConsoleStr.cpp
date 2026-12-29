@@ -1,4 +1,3 @@
-#include "version.h"
 #include <GC2D/ConsoleStr.hpp>
 #include <GC2D/BoundPane.hpp>
 #include <GC2D/ExPane.hpp>
@@ -7,6 +6,7 @@
 #include <System/MarDirector.hpp>
 #include <System/StageUtil.hpp>
 #include <System/FlagManager.hpp>
+#include <System/Particles.hpp>
 #include <JSystem/J2D/J2DPicture.hpp>
 #include <JSystem/J2D/J2DTextBox.hpp>
 #include <JSystem/J2D/J2DScreen.hpp>
@@ -21,6 +21,7 @@
 #endif
 #include <macros.h>
 #include <stdio.h>
+#include <version.h>
 
 extern JPAEmitterManager* gpEmitterManager4D2;
 
@@ -599,8 +600,8 @@ bool TConsoleStr::processGo(f32 param_1)
 				JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 				                          bounds.y1 + bounds.getHeight() * 0.5f,
 				                          0.0f);
-				gpEmitterManager4D2->createEmitter(pos, 0x1FD, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_GO,
+				                                   nullptr, nullptr);
 				mGoSplashEmitters[i] = gpEmitterManager4D2->unkC8[0][0];
 			}
 		} else if (param_1 < 175.0f) {
@@ -680,8 +681,8 @@ bool TConsoleStr::processShineGet(int param_1)
 			JGeometry::TVec3<f32> local_80(
 			    local_74.x1 + local_74.getWidth() * 0.5f,
 			    local_74.y1 + local_74.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(local_80, 0x1FE, nullptr,
-			                                   nullptr);
+			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_A,
+			                                   nullptr, nullptr);
 		}
 
 		if (param_1 == i * 6 + 40) {
@@ -694,8 +695,8 @@ bool TConsoleStr::processShineGet(int param_1)
 			JGeometry::TVec3<f32> local_80(
 			    local_94.x1 + local_94.getWidth() * 0.5f,
 			    local_94.y1 + local_94.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(local_80, 0x1FF, nullptr,
-			                                   nullptr);
+			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_B,
+			                                   nullptr, nullptr);
 		}
 
 		if (param_1 == i * 6 + 200) {
@@ -753,8 +754,8 @@ bool TConsoleStr::processMiss(int param_1)
 			JGeometry::TVec3<f32> local_a8(
 			    local_9c.x1 + local_9c.getWidth() * 0.5f,
 			    local_9c.y1 + local_9c.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(local_a8, 0x1F9, nullptr,
-			                                   nullptr);
+			gpEmitterManager4D2->createEmitter(
+			    local_a8, PARTICLE_MS_2D_PAUSE_SMO, nullptr, nullptr);
 		}
 
 		if (param_1 == i * 10 + 60) {

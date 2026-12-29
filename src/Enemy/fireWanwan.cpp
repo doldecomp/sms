@@ -814,9 +814,12 @@ void TFireWanwan::reset()
 
 void TFireWanwan::initParticle()
 {
-	SMS_LoadParticle("/scene/firewanwan/jpa/ms_can_yugami.jpa", 0x1F4);
-	SMS_LoadParticle("/scene/firewanwan/jpa/ms_can_hityuge.jpa", 0x18F);
-	SMS_LoadParticle("/scene/firewanwan/jpa/ms_bwan_kira.jpa", 0x168);
+	SMS_LoadParticle("/scene/firewanwan/jpa/ms_can_yugami.jpa",
+	                 FIREWANWAN_JPA_MS_CAN_YUGAMI);
+	SMS_LoadParticle("/scene/firewanwan/jpa/ms_can_hityuge.jpa",
+	                 FIREWANWAN_JPA_MS_CAN_HITYUGE);
+	SMS_LoadParticle("/scene/firewanwan/jpa/ms_bwan_kira.jpa",
+	                 BWANWAN_JPA_MS_BWAN_KIRA);
 }
 
 void TFireWanwan::doWalk()

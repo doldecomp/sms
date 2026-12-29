@@ -4,6 +4,7 @@
 #include <Enemy/Conductor.hpp>
 #include <System/Application.hpp>
 #include <System/EmitterViewObj.hpp>
+#include <System/Particles.hpp>
 #include <M3DUtil/MActor.hpp>
 #include <M3DUtil/MActorAnm.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DAnimation.hpp>
@@ -180,9 +181,11 @@ void TMarioEffect::perform(u32 cue, JDrama::TGraphics* graphics)
 			if (unk68->checkFlag(MARIO_FLAG_FLUDD_EMITTING) == true) {
 				if (unk68->mWaterGun->getEmitMtx(0) != nullptr) {
 					gpMarioParticleManager->emitAndBindToMtxPtr(
-					    0xFE, unk68->mWaterGun->getEmitMtx(0), 1, this);
+					    PARTICLE_MS_WATBOOST_A, unk68->mWaterGun->getEmitMtx(0),
+					    1, this);
 					gpMarioParticleManager->emitAndBindToMtxPtr(
-					    0xFF, unk68->mWaterGun->getEmitMtx(0), 1, this);
+					    PARTICLE_MS_WATBOOST_B, unk68->mWaterGun->getEmitMtx(0),
+					    1, this);
 				}
 			} else {
 				endDashEffect();

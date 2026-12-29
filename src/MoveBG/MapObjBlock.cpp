@@ -76,8 +76,10 @@ void TSandBlock::control()
 		                                0, nullptr, 0, 0x4);
 		JGeometry::TVec3<f32> particleScale(mScaling.x, mInitialScaling.y,
 		                                    mScaling.z);
-		emitAndScale(0x147, 0x1, &mPosition, particleScale);
-		emitAndScale(0x148, 0x1, &mPosition, particleScale);
+		emitAndScale(SCENE_MAPOBJ_SANDBLOCKBREAKA, 0x1, &mPosition,
+		             particleScale);
+		emitAndScale(SCENE_MAPOBJ_SANDBLOCKBREAKB, 0x1, &mPosition,
+		             particleScale);
 		if (mScaling.y < mSandScaleMin) {
 			mScaling.x = mScaling.y;
 			mScaling.z = mScaling.y;
@@ -104,8 +106,10 @@ void TSandBlock::initMapObj()
 {
 	TMapObjBase::initMapObj();
 	mInitialScaling = mScaling;
-	SMS_LoadParticle("/scene/mapObj/SandBlockBreakA.jpa", 0x147);
-	SMS_LoadParticle("/scene/mapObj/SandBlockBreakB.jpa", 0x148);
+	SMS_LoadParticle("/scene/mapObj/SandBlockBreakA.jpa",
+	                 SCENE_MAPOBJ_SANDBLOCKBREAKA);
+	SMS_LoadParticle("/scene/mapObj/SandBlockBreakB.jpa",
+	                 SCENE_MAPOBJ_SANDBLOCKBREAKB);
 }
 
 void TLeanBlock::touchPlayer(THitActor* player)
@@ -276,16 +280,16 @@ void TIceBlock::calc()
 void TIceBlock::initMapObj()
 {
 	TMapObjBase::initMapObj();
-	SMS_LoadParticle("/scene/mapObj/IceBlockA.jpa", 0x157);
-	SMS_LoadParticle("/scene/mapObj/IceBlockB.jpa", 0x158);
+	SMS_LoadParticle("/scene/mapObj/IceBlockA.jpa", MAPOBJ_ICEBLOCKA);
+	SMS_LoadParticle("/scene/mapObj/IceBlockB.jpa", MAPOBJ_ICEBLOCKB);
 }
 
 void TBrickBlock::kill()
 {
 	makeObjDead();
-	emitAndScale(0x60, 0, &mPosition);
-	emitAndScale(0x61, 0, &mPosition);
-	emitAndScale(0x62, 0, &mPosition);
+	emitAndScale(SCENE_MAPOBJ_BRICKBLOCKA, 0, &mPosition);
+	emitAndScale(SCENE_MAPOBJ_BRICKBLOCKB, 0, &mPosition);
+	emitAndScale(SCENE_MAPOBJ_BRICKBLOCKC, 0, &mPosition);
 	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_CLASSIC_BLOCK_B, &mPosition, 0,
 	                                nullptr, 0, 4);
 	SMSRumbleMgr->start(0x15, 0x14, &mPosition);
@@ -308,9 +312,9 @@ BOOL TBrickBlock::receiveMessage(THitActor* sender, u32 message)
 void TBrickBlock::initMapObj()
 {
 	TMapObjBase::initMapObj();
-	SMS_LoadParticle("/scene/mapObj/BrickBlockA.jpa", 0x60);
-	SMS_LoadParticle("/scene/mapObj/BrickBlockB.jpa", 0x61);
-	SMS_LoadParticle("/scene/mapObj/BrickBlockC.jpa", 0x62);
+	SMS_LoadParticle("/scene/mapObj/BrickBlockA.jpa", SCENE_MAPOBJ_BRICKBLOCKA);
+	SMS_LoadParticle("/scene/mapObj/BrickBlockB.jpa", SCENE_MAPOBJ_BRICKBLOCKB);
+	SMS_LoadParticle("/scene/mapObj/BrickBlockC.jpa", SCENE_MAPOBJ_BRICKBLOCKC);
 }
 
 void TJuiceBlock::initMapObj()

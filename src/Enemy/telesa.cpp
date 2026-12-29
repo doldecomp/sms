@@ -588,7 +588,8 @@ void TTelesa::changeOut()
 	                                nullptr, 0, 4);
 	offLiveFlag(LIVE_FLAG_HIDDEN);
 	mPosition = mJuiceBlock->mPosition;
-	gpMarioParticleManager->emitAndBindToPosPtr(0xCD, &mPosition, 0, nullptr);
+	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_TLS_CHANGE,
+	                                            &mPosition, 0, nullptr);
 	getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 	mJuiceBlock->kill();
 	mJuiceBlock = nullptr;
@@ -1137,8 +1138,8 @@ DEFINE_NERVE(TNerveTelesaDie, TLiveActor)
 			TTelesaManager* manager = (TTelesaManager*)self->getManager();
 			manager->generatePetBottle(self);
 
-			gpMarioParticleManager->emitAndBindToPosPtr(0xCE, &self->mPosition,
-			                                            0, nullptr);
+			gpMarioParticleManager->emitAndBindToPosPtr(
+			    PARTICLE_MS_TLS_DEAD, &self->mPosition, 0, nullptr);
 		}
 
 		return true;

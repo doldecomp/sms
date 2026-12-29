@@ -56,15 +56,18 @@ static void initMonte()
 	    || SMSGetMarDirector()->getCurrentScenario() == 2
 	    || SMSGetMarDirector()->getCurrentScenario() == 5
 	    || SMSGetMarDirector()->getCurrentScenario() == 6) {
-		SMS_LoadParticle("/scene/map/pollution/ms_newfire_b.jpa", 0x1DC);
-		SMS_LoadParticle("/scene/map/pollution/ms_newfire_a.jpa", 0x65);
+		SMS_LoadParticle("/scene/map/pollution/ms_newfire_b.jpa",
+		                 MAP_POLLUTION_MS_NEWFIRE_B);
+		SMS_LoadParticle("/scene/map/pollution/ms_newfire_a.jpa",
+		                 MAP_POLLUTION_MS_NEWFIRE_A);
 	}
 
 	if (SMSGetMarDirector()->getCurrentScenario() == 1
 	    || SMSGetMarDirector()->getCurrentScenario() == 3
 	    || SMSGetMarDirector()->getCurrentScenario() == 5
 	    || SMSGetMarDirector()->getCurrentScenario() == 7) {
-		SMS_LoadParticle("/scene/map/map/ms_monte_yuge.jpa", 0x156);
+		SMS_LoadParticle("/scene/map/map/ms_monte_yuge.jpa",
+		                 MAP_MAP_MS_MONTE_YUGE);
 	}
 }
 
@@ -128,7 +131,7 @@ static void initPinnaParco()
 
 static void initPinnaBeach()
 {
-	SMS_LoadParticle("/scene/mapObj/SandSteam.jpa", 0x6A);
+	SMS_LoadParticle("/scene/mapObj/SandSteam.jpa", MAPOBJ_SANDSTEAM);
 }
 
 static void initBianco()

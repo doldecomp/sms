@@ -187,7 +187,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaTumble, TLiveActor)
 		gpCameraShake->startShake((EnumCamShakeMode)0x27, 1.0f);
 		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
 		gpMarioParticleManager->emitAndBindToMtx(
-		    0xF5, (MtxPtr)bathtub->getRootJointMtx(), 0, this);
+		    SCENE_KOOPA_JPA_MS_KP_HIPDROP, (MtxPtr)bathtub->getRootJointMtx(),
+		    0, this);
 		if (SMS_IsMarioTouchGround4cm())
 			SMSRumbleMgr->start(1, (f32*)nullptr);
 	}
@@ -328,7 +329,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaGetDown, TLiveActor)
 		koopa->changeAnm(KOOPA_ANM_DOWN, 0, koopa->getParam()->getDownSpeed());
 		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
 		gpMarioParticleManager->emitAndBindToMtx(
-		    0xF5, (MtxPtr)bathtub->getRootJointMtx(), 0, this);
+		    SCENE_KOOPA_JPA_MS_KP_HIPDROP, (MtxPtr)bathtub->getRootJointMtx(),
+		    0, this);
 		break;
 	}
 	return false;
@@ -1175,10 +1177,16 @@ void TKoopaManager::load(JSUMemoryInputStream& stream)
 void TKoopaManager::loadAfter()
 {
 	TEnemyManager::loadAfter();
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_a.jpa", 0x1C0);
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_b.jpa", 0x1C1);
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_c.jpa", 0x1C2);
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_d.jpa", 0x1C3);
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_hipdrop.jpa", 0xF5);
-	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_e.jpa", 0x1F3);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_a.jpa",
+	                 KOOPA_JPA_MS_KP_FIRE_A);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_b.jpa",
+	                 KOOPA_JPA_MS_KP_FIRE_B);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_c.jpa",
+	                 KOOPA_JPA_MS_KP_FIRE_C);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_d.jpa",
+	                 KOOPA_JPA_MS_KP_FIRE_D);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_hipdrop.jpa",
+	                 SCENE_KOOPA_JPA_MS_KP_HIPDROP);
+	SMS_LoadParticle("/scene/koopa/jpa/ms_kp_fire_e.jpa",
+	                 KOOPA_JPA_MS_KP_FIRE_E);
 }

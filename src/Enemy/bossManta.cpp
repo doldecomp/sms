@@ -1038,7 +1038,7 @@ void TBossMantaManager::loadEffects()
 		"/scene/manta/jpa/ms_man_div4.jpa",
 	};
 	for (int i = 0; i < 5; ++i)
-		SMS_LoadParticle(onetimeFilenames[i], 0xF8 + i);
+		SMS_LoadParticle(onetimeFilenames[i], SCENE_MANTA_JPA_MS_MAN_DEAD + i);
 
 	static const char* loopFilenames[10] = {
 		"/scene/manta/jpa/ms_man_hit1_a.jpa",
@@ -1053,7 +1053,7 @@ void TBossMantaManager::loadEffects()
 		"/scene/manta/jpa/ms_man_hit4_b.jpa",
 	};
 	for (int i = 0; i < 10; ++i)
-		SMS_LoadParticle(loopFilenames[i], 0x1C7 + i);
+		SMS_LoadParticle(loopFilenames[i], SCENE_MANTA_JPA_MS_MAN_HIT1_A + i);
 }
 
 void TBossMantaManager::loadAfter()

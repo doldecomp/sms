@@ -67,7 +67,7 @@ void TMapObjFloatOnSea::calc()
 	if (unk19C > unk198) {
 		JGeometry::TVec3<f32> v(unk1AC, unk1AC, unk1AC);
 		emitAndScale(SCENE_MAPOBJ_MS_OBJ_HAMON_B, 3, &unk1A0, v);
-		emitAndScale(0x1C6, 1, &unk1A0, v);
+		emitAndScale(SCENE_MAPOBJ_MS_OBJ_HAMON_A, 1, &unk1A0, v);
 		unk19C = 0;
 	} else {
 		unk19C += 1;

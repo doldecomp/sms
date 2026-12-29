@@ -1403,14 +1403,22 @@ TBossWanwanManager::TBossWanwanManager(const char* name)
 
 void TBossWanwanManager::initJParticle()
 {
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_jump_rock.jpa", 0xad);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_jump_smoke.jpa", 0xae);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_downyuge.jpa", 0xb0);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_hibana.jpa", 0xaf);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_deadyuge.jpa", 0xb1);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_yugami.jpa", 0x1ee);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_hityuge.jpa", 0x167);
-	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_kira.jpa", 0x168);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_jump_rock.jpa",
+	                 BWAN_JPA_JUMP_ROCK);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_jump_smoke.jpa",
+	                 BWAN_JPA_JUMP_SMOKE);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_downyuge.jpa",
+	                 BWAN_JPA_MS_DOWNYUGE);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_hibana.jpa",
+	                 BWAN_JPA_MS_HIBANA);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_deadyuge.jpa",
+	                 BWAN_JPA_MS_DEADYUGE);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_yugami.jpa",
+	                 BWAN_JPA_MS_YUGAMI);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_hityuge.jpa",
+	                 BWANWAN_JPA_MS_BWAN_HITYUGE);
+	SMS_LoadParticle("/scene/bwanwan/jpa/ms_bwan_kira.jpa",
+	                 BWANWAN_JPA_MS_BWAN_KIRA);
 }
 
 TSpineEnemy* TBossWanwanManager::createEnemyInstance()

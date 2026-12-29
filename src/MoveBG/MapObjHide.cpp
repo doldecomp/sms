@@ -114,7 +114,7 @@ void THideObjBase::load(JSUMemoryInputStream& stream)
 	TMapObjBase::loadHideObjInfo(stream, &eventId, &mAppearSpeed,
 	                             &mAppearYSpeed, &unk148);
 	setEventId(eventId);
-	SMS_LoadParticle("/scene/mapObj/ms_watcoin_hit.jpa", 0x57);
+	SMS_LoadParticle("/scene/mapObj/ms_watcoin_hit.jpa", MAPOBJ_MS_WATCOIN_HIT);
 }
 
 THideObjBase::THideObjBase(const char* name)
@@ -611,8 +611,8 @@ BOOL TBreakHideObj::receiveMessage(THitActor* sender, u32 message)
 {
 	if (message == HIT_MESSAGE_HIP_DROP) {
 		if (isActorType(ACTOR_TYPE_WATER_MELON_BLOCK)) {
-			emitAndScale(0x6B, 0, &mPosition);
-			emitAndScale(0x6C, 0, &mPosition);
+			emitAndScale(SCENE_MAPOBJ_WATERMELONBLOCKA, 0, &mPosition);
+			emitAndScale(SCENE_MAPOBJ_WATERMELONBLOCKB, 0, &mPosition);
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_WATERMELON_BLOCK,
 			                                &mPosition, 0, nullptr, 0, 4);
 		}
@@ -642,8 +642,10 @@ void TBreakHideObj::initMapObj()
 {
 	TMapObjBase::initMapObj();
 	if (isActorType(ACTOR_TYPE_WATER_MELON_BLOCK)) {
-		SMS_LoadParticle("/scene/mapObj/WaterMelonBlockA.jpa", 0x6B);
-		SMS_LoadParticle("/scene/mapObj/WaterMelonBlockB.jpa", 0x6C);
+		SMS_LoadParticle("/scene/mapObj/WaterMelonBlockA.jpa",
+		                 SCENE_MAPOBJ_WATERMELONBLOCKA);
+		SMS_LoadParticle("/scene/mapObj/WaterMelonBlockB.jpa",
+		                 SCENE_MAPOBJ_WATERMELONBLOCKB);
 	}
 }
 

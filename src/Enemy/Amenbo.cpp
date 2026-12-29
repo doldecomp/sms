@@ -87,7 +87,8 @@ void TAmenbo::initCollision()
 
 void TAmenbo::initParticle()
 {
-	SMS_LoadParticle("/scene/amenbo/jpa/ms_ame_hamon.jpa", 0x18E);
+	SMS_LoadParticle("/scene/amenbo/jpa/ms_ame_hamon.jpa",
+	                 AMENBO_JPA_MS_AME_HAMON);
 }
 
 void TAmenbo::bind()

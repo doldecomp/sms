@@ -177,13 +177,20 @@ TBiancoGateKeeperManager::TBiancoGateKeeperManager(const char* name)
 
 void TBiancoGateKeeperManager::initJParticle()
 {
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_dead.jpa", 0xA7);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_deadsmoke.jpa", 0xA8);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_bota.jpa", 0x140);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_yodare_s.jpa", 0x141);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_yodare_l.jpa", 0x142);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_kemuri.jpa", 0x1DF);
-	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_kemuri_w.jpa", 0x1E0);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_dead.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_DEAD);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_deadsmoke.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_DEADSMOKE);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_bota.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_BOTA);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_yodare_s.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_YODARE_S);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_yodare_l.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_YODARE_L);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_kemuri.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_KEMURI);
+	SMS_LoadParticle("/scene/gatekeeper/jpa/ms_gkpa_kemuri_w.jpa",
+	                 GATEKEEPER_JPA_MS_GKPA_KEMURI_W);
 }
 
 void TBiancoGateKeeperManager::load(JSUMemoryInputStream& stream)

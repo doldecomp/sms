@@ -258,7 +258,8 @@ BOOL TLampTrapIron::receiveMessage(THitActor* sender, u32 message)
 			if (mHitPoints == 0) {
 				mCooldownTimer = mFireTimerMax;
 				gpMarioParticleManager->emitAndBindToMtxPtr(
-				    100, getModel()->getBaseTRMtx(), 0, this);
+				    PARTICLE_MS_TEPPANFIRE_J, getModel()->getBaseTRMtx(), 0,
+				    this);
 			}
 		}
 		return true;

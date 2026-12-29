@@ -18,6 +18,7 @@
 #include <MarioUtil/RumbleMgr.hpp>
 #include <System/Application.hpp>
 #include <System/EmitterViewObj.hpp>
+#include <System/Particles.hpp>
 #include <System/FlagManager.hpp>
 #include <System/MarioGamePad.hpp>
 #include <System/Resolution.hpp>
@@ -144,15 +145,24 @@ int TSelectDir::rsetup()
 	JPAResourceManager* resourceManager2D = new JPAResourceManager(9, 0x200, 0);
 	JPAResourceManager* resourceManager3D = new JPAResourceManager(9, 0x200, 0);
 
-	resourceManager2D->load("/select/particle/ms_2d_shine_promi.jpa", 0);
-	resourceManager2D->load("/select/particle/ms_2d_shine_senko.jpa", 1);
-	resourceManager2D->load("/select/particle/ms_2d_shine_kira.jpa", 2);
-	resourceManager2D->load("/select/particle/ms_2d_shine_kira_em.jpa", 3);
-	resourceManager3D->load("/select/particle/ms_2d_scsel_on_a.jpa", 4);
-	resourceManager3D->load("/select/particle/ms_2d_scsel_on_a2.jpa", 5);
-	resourceManager3D->load("/select/particle/ms_2d_scsel_on_b.jpa", 6);
-	resourceManager3D->load("/select/particle/ms_2d_scsel_on_c.jpa", 7);
-	resourceManager3D->load("/select/particle/ms_2d_scsel_on_d.jpa", 8);
+	resourceManager2D->load("/select/particle/ms_2d_shine_promi.jpa",
+	                        SELECT_PARTICLE_MS_2D_SHINE_PROMI);
+	resourceManager2D->load("/select/particle/ms_2d_shine_senko.jpa",
+	                        SELECT_PARTICLE_MS_2D_SHINE_SENKO);
+	resourceManager2D->load("/select/particle/ms_2d_shine_kira.jpa",
+	                        SELECT_PARTICLE_MS_2D_SHINE_KIRA);
+	resourceManager2D->load("/select/particle/ms_2d_shine_kira_em.jpa",
+	                        SELECT_PARTICLE_MS_2D_SHINE_KIRA_EM);
+	resourceManager3D->load("/select/particle/ms_2d_scsel_on_a.jpa",
+	                        SELECT_PARTICLE_MS_2D_SCSEL_ON_A);
+	resourceManager3D->load("/select/particle/ms_2d_scsel_on_a2.jpa",
+	                        SELECT_PARTICLE_MS_2D_SCSEL_ON_A2);
+	resourceManager3D->load("/select/particle/ms_2d_scsel_on_b.jpa",
+	                        SELECT_PARTICLE_MS_2D_SCSEL_ON_B);
+	resourceManager3D->load("/select/particle/ms_2d_scsel_on_c.jpa",
+	                        SELECT_PARTICLE_MS_2D_SCSEL_ON_C);
+	resourceManager3D->load("/select/particle/ms_2d_scsel_on_d.jpa",
+	                        SELECT_PARTICLE_MS_2D_SCSEL_ON_D);
 
 	unk30 = new JPAEmitterManager(resourceManager2D, 0x400, 0x80, 0x100, 0);
 	unk34 = new JPAEmitterManager(resourceManager3D, 0x400, 0x80, 0x100, 0);

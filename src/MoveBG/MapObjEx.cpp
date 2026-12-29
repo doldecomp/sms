@@ -179,10 +179,14 @@ TJointCoin::TJointCoin(const char* name)
 {
 }
 
-void TMapObjSteam::control() { emitAndRotateScale(0x15C, 1, &mPosition); }
+void TMapObjSteam::control()
+{
+	emitAndRotateScale(SCENE_MAPOBJ_MS_FUNSUI_YUGE, 1, &mPosition);
+}
 
 void TMapObjSteam::load(JSUMemoryInputStream& stream)
 {
 	THideObjBase::load(stream);
-	SMS_LoadParticle("/scene/mapObj/ms_funsui_yuge.jpa", 0x15C);
+	SMS_LoadParticle("/scene/mapObj/ms_funsui_yuge.jpa",
+	                 SCENE_MAPOBJ_MS_FUNSUI_YUGE);
 }

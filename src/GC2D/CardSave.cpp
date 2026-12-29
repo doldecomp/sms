@@ -18,6 +18,7 @@
 #include <System/FlagManager.hpp>
 #include <System/MarioGamePad.hpp>
 #include <System/MarDirector.hpp>
+#include <System/Particles.hpp>
 #include <GC2D/MessageUtil.hpp>
 #include <GC2D/PauseMenu2.hpp>
 #include <GC2D/ExPane.hpp>
@@ -726,8 +727,8 @@ s8 TCardSave::waitForChoice(TEProgress param_1, TEProgress param_2, s8 param_3)
 				pos.x = bounds.x1 + bounds.getWidth() * 0.5f;
 				pos.y = bounds.y1 + bounds.getHeight() * 0.5f;
 				pos.z = 0.0f;
-				gpEmitterManager4D2->createEmitter(pos, 0x1FA, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(
+				    pos, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 
 				unk44 = gpEmitterManager4D2->unkC8[0][0];
 				unk44->setRotation(0, 0, DEG2SHORTANGLE(12));
@@ -978,8 +979,8 @@ s8 TCardSave::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 				pos.x = bounds.x1 + bounds.getWidth() * 0.5f;
 				pos.y = bounds.y1 + bounds.getHeight() * 0.5f;
 				pos.z = 0.0f;
-				gpEmitterManager4D2->createEmitter(pos, 0x1FA, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(
+				    pos, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 
 				unk44 = gpEmitterManager4D2->unkC8[0][0];
 				unk44->setRotation(0, 0, DEG2SHORTANGLE(12));

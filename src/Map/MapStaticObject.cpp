@@ -86,7 +86,8 @@ static const TMapStaticObj::TActorData actor_data_table[] = {
 
 	{ "TopOfCorona", ACTOR_TYPE_TOP_OF_CORONA, 0x0, 0.0f, 0.0f, 0.0f, 0.0f,
 	  nullptr, nullptr, kMdlF_PE1, nullptr, 0x0, 0xFFFFFFFF,
-	  "/scene/mapObj/ms_coronasmoke.jpa", 0x146, 0x1, 0x0 },
+	  "/scene/mapObj/ms_coronasmoke.jpa", SCENE_MAPOBJ_MS_CORONASMOKE, 0x1,
+	  0x0 },
 
 	{ "BiancoRiver", 0x0, 0x0, 0.0f, 0.0f, 0.0f, 0.0f, nullptr, "BiancoRiver",
 	  kMdlF_PE1, nullptr, 0x0, 0xFFFFFFFF, 0x0, 0x0, 0x0,
@@ -105,7 +106,8 @@ static const TMapStaticObj::TActorData actor_data_table[] = {
 
 	{ "BiancoBossEffectLight", 0x0, 0x0, 0.0f, 0.0f, 0.0f, 0.0f, nullptr,
 	  nullptr, kMdlF_PE1, nullptr, 0x0, 0xFFFFFFFF,
-	  "/scene/map/map/ms_wmlin_light.jpa", 0x151, 0x1, 0x0 },
+	  "/scene/map/map/ms_wmlin_light.jpa", SCENE_MAP_MAP_MS_WMLIN_LIGHT, 0x1,
+	  0x0 },
 
 	{ "BiaWaterPollution", 0x0, 0x0, 0.0f, 0.0f, 0.0f, 0.0f, nullptr,
 	  "BiaWaterPollution", kMdlF_IndPE2, nullptr, 0x0, 0xFFFFFFFF, 0x0, 0x0,

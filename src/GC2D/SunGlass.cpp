@@ -4,6 +4,7 @@
 #include <Player/MarioAccess.hpp>
 #include <System/FlagManager.hpp>
 #include <System/MarDirector.hpp>
+#include <System/Particles.hpp>
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
 
@@ -125,7 +126,8 @@ void TSunShine::perform(u32 cue, JDrama::TGraphics* graphics)
 		} else if (SMS_IsMarioStatusElecDamage()) {
 			unk28 = 1;
 			JGeometry::TVec3<f32> pos(300.0f, 224.0f, 0.0f);
-			gpEmitterManager4D2->createEmitter(pos, 0x200, nullptr, nullptr);
+			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ELECFLASH,
+			                                   nullptr, nullptr);
 		}
 	}
 }

@@ -377,8 +377,8 @@ void TBathtubKiller::perform(u32 cue, JDrama::TGraphics* graphics)
 			if (mSmokeCounter >= getSaveParam2()->mSLSmokeInterval.get()) {
 				mSmokeCounter = 0;
 				mSmokeMatrix.setQT(mQuat, mPosition);
-				gpMarioParticleManager->emitAndBindToMtxPtr(0x1BD, mSmokeMatrix,
-				                                            1, this);
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_MAP_MAP_MS_KP_KILL_SMOKE, mSmokeMatrix, 1, this);
 			}
 			f32 distance = mPosition.distance(SMS_GetMarioPos());
 			SMSGetMSound()->startSoundActorWithInfo(
@@ -828,7 +828,7 @@ void TBathtubKillerManager::loadAfter()
 		"/scene/map/map/ms_kp_kill_smoke.jpa",
 	};
 	for (int i = 0; i < 1; ++i)
-		SMS_LoadParticle(loopFilenames[i], 0x1BD + i);
+		SMS_LoadParticle(loopFilenames[i], SCENE_MAP_MAP_MS_KP_KILL_SMOKE + i);
 }
 
 void TBathtubKillerManager::generateMushroom(JGeometry::TVec3<f32> position)

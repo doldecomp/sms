@@ -17,6 +17,7 @@
 #include <JSystem/JParticle/JPAEmitter.hpp>
 #include <JSystem/JParticle/JPAEmitterManager.hpp>
 #include <System/Application.hpp>
+#include <System/Particles.hpp>
 
 JGeometry::TVec3<f32> TSelectShineManager::cCenter(300.0f, 160.0f, -9000.0f);
 
@@ -302,13 +303,17 @@ TSelectShine::TSelectShine(J3DModelData* model_data, J3DAnmColor* anm_color,
 	if (mType != 2) {
 		JGeometry::TVec3<f32> emitPos = mPos + mOffset;
 		if (mType == 0) {
-			mEmitterManager->createEmitter(emitPos, 0, nullptr, nullptr);
+			mEmitterManager->createEmitter(
+			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_PROMI, nullptr, nullptr);
 			mEmitter0 = mEmitterManager->unkC8[0][0];
-			mEmitterManager->createEmitter(emitPos, 1, nullptr, nullptr);
+			mEmitterManager->createEmitter(
+			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_SENKO, nullptr, nullptr);
 			mEmitter1 = mEmitterManager->unkC8[0][0];
-			mEmitterManager->createEmitter(emitPos, 2, nullptr, nullptr);
+			mEmitterManager->createEmitter(
+			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_KIRA, nullptr, nullptr);
 		} else {
-			mEmitterManager->createEmitter(emitPos, 3, nullptr, nullptr);
+			mEmitterManager->createEmitter(
+			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_KIRA_EM, nullptr, nullptr);
 		}
 		mEmitter2 = mEmitterManager->unkC8[0][0];
 

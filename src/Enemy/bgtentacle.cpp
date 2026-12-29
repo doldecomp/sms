@@ -785,8 +785,10 @@ void TBGTentacle::changeStateAndFixNodes(int new_state)
 
 			static const int idx[] = { 8, 14, 28, 34 };
 			MtxPtr mtx             = mOwner->getModel()->getAnmMtx(idx[mIndex]);
-			gpMarioParticleManager->emitAndBindToMtxPtr(0x95, mtx, 0, nullptr);
-			gpMarioParticleManager->emitAndBindToMtxPtr(0x96, mtx, 0, nullptr);
+			gpMarioParticleManager->emitAndBindToMtxPtr(
+			    SCENE_BGESO_JPA_MS_BOGE_DAMAGE_A, mtx, 0, nullptr);
+			gpMarioParticleManager->emitAndBindToMtxPtr(
+			    SCENE_BGESO_JPA_MS_BOGE_DAMAGE_B, mtx, 0, nullptr);
 
 			mOwner->rumblePad(1, mOwner->mPosition);
 		}
@@ -1175,20 +1177,20 @@ void TBGTentacle::calcAtkParticleAndSE()
 	if (mState != TSTATE_UNKA && mState != TSTATE_SYNCBODY) {
 		if (unk80->checkCurBckFromIndex(24)) {
 			if (unk80->checkBckPass(115.0f))
-				gpMarioParticleManager->emitAndBindToSRTMtxPtr(0x92, unk50, 0,
-				                                               nullptr);
+				gpMarioParticleManager->emitAndBindToSRTMtxPtr(
+				    SCENE_BGESO_JPA_MS_BOGE_BLUR_J, unk50, 0, nullptr);
 		} else if (unk80->checkCurBckFromIndex(20)) {
 			if (unk80->checkBckPass(115.0f))
-				gpMarioParticleManager->emitAndBindToSRTMtxPtr(0x90, unk50, 0,
-				                                               nullptr);
+				gpMarioParticleManager->emitAndBindToSRTMtxPtr(
+				    SCENE_BGESO_JPA_MS_BOGE_BLUR, unk50, 0, nullptr);
 		} else if (unk80->checkCurBckFromIndex(23)) {
 			if (unk80->checkBckPass(86.0f))
-				gpMarioParticleManager->emitAndBindToSRTMtxPtr(0x90, unk50, 0,
-				                                               nullptr);
+				gpMarioParticleManager->emitAndBindToSRTMtxPtr(
+				    SCENE_BGESO_JPA_MS_BOGE_BLUR, unk50, 0, nullptr);
 		} else {
 			if (unk80->checkBckPass(81.0f))
-				gpMarioParticleManager->emitAndBindToSRTMtxPtr(0x91, unk50, 0,
-				                                               nullptr);
+				gpMarioParticleManager->emitAndBindToSRTMtxPtr(
+				    SCENE_BGESO_JPA_MS_BOGE_BLUR_F, unk50, 0, nullptr);
 		}
 	}
 

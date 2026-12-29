@@ -1068,7 +1068,7 @@ DEFINE_NERVE(TNerveGessoPollute, TLiveActor)
 			self->setBckAnm(17);
 
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    0xBB,
+		    PARTICLE_MS_GESO_CANNON,
 		    self->getMActor()->getModel()->getAnmMtx(TGesso::mMouthJntIndex), 0,
 		    nullptr);
 		self->mPolluteObj->appear();

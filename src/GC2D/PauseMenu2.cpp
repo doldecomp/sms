@@ -26,6 +26,7 @@
 #include <System/MarDirector.hpp>
 #include <System/MarioGamePad.hpp>
 #include <System/StageUtil.hpp>
+#include <System/Particles.hpp>
 #include <stdio.h>
 #include <version.h>
 
@@ -403,7 +404,7 @@ void TPauseMenu2::movement()
 			    JGeometry::TVec3<f32>(
 			        itemBounds.x1 + 0.5f * itemBounds.getWidth(),
 			        itemBounds.y1 + 0.5f * itemBounds.getHeight(), 0.0f),
-			    0x1FA, nullptr, nullptr);
+			    PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 
 			mEmitter = gpEmitterManager4D2->unkC8[0][0];
 			mEmitter->setEmitterScale(
@@ -599,7 +600,7 @@ void TPauseMenu2::drawAppearPane(J2DPicture* picture, f32 anim, JUTRect& rect,
 			gpEmitterManager4D2->createEmitter(
 			    JGeometry::TVec3<f32>(rect.x1 + 0.5f * rect.getWidth(),
 			                          rect.y1 + 0.5f * rect.getHeight(), 0.0f),
-			    0x1F9, nullptr, nullptr);
+			    PARTICLE_MS_2D_PAUSE_SMO, nullptr, nullptr);
 		}
 
 		f32 normalisedAngle = 0.05f * anim;

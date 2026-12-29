@@ -1062,8 +1062,8 @@ DEFINE_NERVE(TNerveSmallEnemyChange, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
-		gpMarioParticleManager->emitAndBindToPosPtr(0xCD, &self->getPosition(),
-		                                            0, nullptr);
+		gpMarioParticleManager->emitAndBindToPosPtr(
+		    PARTICLE_MS_TLS_CHANGE, &self->getPosition(), 0, nullptr);
 	}
 #if !defined(VERSION_GMSJ01)
 	self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);

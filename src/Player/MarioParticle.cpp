@@ -460,7 +460,8 @@ void TMario::warpInEffect()
 
 		s32 id = warpInEffectIDs[i];
 		BOOL b = TRUE;
-		if (id == 0x23 && !checkFlag(MARIO_FLAG_HAS_FLUDD))
+		if (id == MAP_MAP_GATE_MS_MARIOWP_WATGUN
+		    && !checkFlag(MARIO_FLAG_HAS_FLUDD))
 			b = FALSE;
 
 		if (b == TRUE) {
@@ -476,7 +477,7 @@ void TMario::warpInEffect()
 	gpMarioParticleManager->emitAndBindToMtx(MAP_MAP_GATE_MS_MARIOWP_DUST,
 	                                         getCenterAnmMtx(), 0, nullptr);
 	gpMarioParticleManager->emitAndBindToMtx(
-	    0x1D6,
+	    PARTICLE_MS_GATEIN,
 	    ((TModelGate*)mHolder)
 	        ->unk78->getModel()
 	        ->getAnmMtx(((TModelGate*)mHolder)->unk72),
@@ -655,7 +656,7 @@ void TMario::emitDirtyFootPrint() { emitFootPrint(MAP_POLLUTION_MS_M_ASHIOS); }
 
 void TMario::emitSandEffect()
 {
-	emitFootPrintWithEffect(PARTICLE_MS_M_WALKSAND_B, 0x3A);
+	emitFootPrintWithEffect(PARTICLE_MS_M_WALKSAND_B, PARTICLE_MS_M_WALKSAND_A);
 }
 
 void TMario::meltInWaterEffect()

@@ -24,11 +24,12 @@
 #include <MarioUtil/DrawUtil.hpp>
 #include <MarioUtil/ReinitGX.hpp>
 #include <MSound/MSound.hpp>
-#include <stdio.h>
 #include <System/Application.hpp>
 #include <System/MarioGamePad.hpp>
 #include <System/SelectDir.hpp>
 #include <System/StageUtil.hpp>
+#include <System/Particles.hpp>
+#include <stdio.h>
 
 // rogue includes needed for matching sinit & bss
 #include <MSound/MSSetSound.hpp>
@@ -765,13 +766,23 @@ void TSelectMenu::perform(u32 cue, JDrama::TGraphics* graphics)
 				JPAEmitterManager* emitter = mSelectDir->unk34;
 				if (mShineUnlockStates[mSelectedShine]
 				    == SELECT_SHINE_COLLECTED) {
-					emitter->createEmitter(emitterPos, 5, nullptr, nullptr);
+					emitter->createEmitter(emitterPos,
+					                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A2,
+					                       nullptr, nullptr);
 				} else {
-					emitter->createEmitter(emitterPos, 4, nullptr, nullptr);
+					emitter->createEmitter(emitterPos,
+					                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A,
+					                       nullptr, nullptr);
 				}
-				emitter->createEmitter(emitterPos, 6, nullptr, nullptr);
-				emitter->createEmitter(emitterPos, 7, nullptr, nullptr);
-				emitter->createEmitter(emitterPos, 8, nullptr, nullptr);
+				emitter->createEmitter(emitterPos,
+				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_B,
+				                       nullptr, nullptr);
+				emitter->createEmitter(emitterPos,
+				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_C,
+				                       nullptr, nullptr);
+				emitter->createEmitter(emitterPos,
+				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_D,
+				                       nullptr, nullptr);
 
 				mMenuState = DISAPPEAR_MENU;
 				break;

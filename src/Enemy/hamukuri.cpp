@@ -1023,8 +1023,8 @@ void THamuKuri::setAfterDeadEffect()
 		if (obj) {
 			unk200.set(obj->mPosition.x, obj->mPosition.y, obj->mPosition.z);
 #endif
-			gpMarioParticleManager->emitAndBindToPosPtr(0xE4, &unk200, 0,
-			                                            nullptr);
+			gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_ENM_DISAP_A,
+			                                            &unk200, 0, nullptr);
 		}
 		unk198              = 0;
 		getManager()->unk70 = 0;

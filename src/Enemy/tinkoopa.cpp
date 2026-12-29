@@ -1122,7 +1122,8 @@ void TTinKoopaManager::loadAfter()
 		"/scene/tinkoopa/jpa/ms_mkp_kemu_parts.jpa",
 	};
 	for (int i = 0; i < 7; ++i)
-		SMS_LoadParticle(onetimeFilenames[i], 0xEE + i);
+		SMS_LoadParticle(onetimeFilenames[i],
+		                 SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_D1HE + i);
 
 	static const char* loopFilenames[] = {
 		"/scene/tinkoopa/jpa/ms_mkp_hibana_w1br.jpa",
@@ -1144,13 +1145,15 @@ void TTinKoopaManager::loadAfter()
 		"/scene/tinkoopa/jpa/ms_mkp_fire_b.jpa",
 	};
 	for (int i = 0; i < 17; ++i)
-		SMS_LoadParticle(loopFilenames[i], 0x1AC + i);
+		SMS_LoadParticle(loopFilenames[i],
+		                 SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W1BR + i);
 
 	static const char* loopIndirectFilenames[1] = {
 		"/scene/tinkoopa/jpa/ms_mkp_fire_c.jpa",
 	};
 	for (int i = 0; i < 1; ++i)
-		SMS_LoadParticle(loopIndirectFilenames[i], 0x1F2 + i);
+		SMS_LoadParticle(loopIndirectFilenames[i],
+		                 SCENE_TINKOOPA_JPA_MS_MKP_FIRE_C + i);
 }
 
 TSpineEnemy* TTinKoopaManager::createEnemyInstance() { return nullptr; }

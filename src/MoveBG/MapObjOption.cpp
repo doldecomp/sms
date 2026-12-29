@@ -89,7 +89,8 @@ void TFileLoadBlock::initMapObj()
 	else if (strcmp("FileLoadBlockC", getUnkF4()) == 0)
 		unk138 = 2;
 
-	SMS_LoadParticle("/scene/map/map/ms_m_fileblock.jpa", 0x6E);
+	SMS_LoadParticle("/scene/map/map/ms_m_fileblock.jpa",
+	                 MAP_MAP_MS_M_FILEBLOCK);
 
 	unk144.set(mPosition.x, mPosition.y, mPosition.z);
 }

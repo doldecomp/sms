@@ -533,7 +533,7 @@ void TMapObjSwitch::load(JSUMemoryInputStream& stream)
 	unk138 = 100;
 	unk144 = new THideObjInfo*[unk138];
 
-	SMS_LoadParticle("/scene/mapObj/ms_watcoin_hit.jpa", 0x57);
+	SMS_LoadParticle("/scene/mapObj/ms_watcoin_hit.jpa", MAPOBJ_MS_WATCOIN_HIT);
 }
 
 TMapObjSwitch::TMapObjSwitch(const char* name)

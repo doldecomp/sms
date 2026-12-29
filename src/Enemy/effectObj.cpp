@@ -40,7 +40,8 @@ void TSimpleEffect::perform(u32 cue, JDrama::TGraphics* graphics)
 
 void TEffectPinnaFunsui::loadAfter()
 {
-	SMS_LoadParticle("/scene/map/map/ms_pinna_funsui.jpa", 0x1A8);
+	SMS_LoadParticle("/scene/map/map/ms_pinna_funsui.jpa",
+	                 SCENE_MAP_MAP_MS_PINNA_FUNSUI);
 	gpConductor->registerOtherObj(this);
 }
 
@@ -49,7 +50,8 @@ void TEffectPinnaFunsui::emitEffect()
 	MsMtxSetXYZRPH(getEffectMtx(), mPosition.x, mPosition.y, mPosition.z,
 	               mRotation.x, mRotation.y, mRotation.z);
 
-	gpMarioParticleManager->emitAndBindToMtxPtr(0x1A8, getEffectMtx(), 1, this);
+	gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAP_MAP_MS_PINNA_FUNSUI,
+	                                            getEffectMtx(), 1, this);
 
 	SMSGetMSound()->startSoundActor(MSD_SE_EV_ARCHED_FOUNTAIN, &mPosition, 0,
 	                                nullptr, 0, 4);
@@ -57,7 +59,8 @@ void TEffectPinnaFunsui::emitEffect()
 
 void TEffectBiancoFunsui::loadAfter()
 {
-	SMS_LoadParticle("/scene/map/map/ms_bia_funsui.jpa", 0x1A9);
+	SMS_LoadParticle("/scene/map/map/ms_bia_funsui.jpa",
+	                 SCENE_MAP_MAP_MS_BIA_FUNSUI);
 	gpConductor->registerOtherObj(this);
 }
 
@@ -66,7 +69,8 @@ void TEffectBiancoFunsui::emitEffect()
 	MsMtxSetXYZRPH(getEffectMtx(), mPosition.x, mPosition.y, mPosition.z,
 	               mRotation.x, mRotation.y, mRotation.z);
 
-	gpMarioParticleManager->emitAndBindToMtxPtr(0x1A9, getEffectMtx(), 1, this);
+	gpMarioParticleManager->emitAndBindToMtxPtr(SCENE_MAP_MAP_MS_BIA_FUNSUI,
+	                                            getEffectMtx(), 1, this);
 
 	SMSGetMSound()->startSoundActor(MSD_SE_EV_ARCHED_FOUNTAIN, &mPosition, 0,
 	                                nullptr, 0, 4);
@@ -280,8 +284,10 @@ void TEffectColumWaterManager::load(JSUMemoryInputStream& stream)
 
 void TEffectColumWaterManager::loadAfter()
 {
-	SMS_LoadParticle("/scene/columWater/jpa/ms_enehamon_a.jpa", 0x89);
-	SMS_LoadParticle("/scene/columWater/jpa/ms_enehamon_b.jpa", 0x8A);
+	SMS_LoadParticle("/scene/columWater/jpa/ms_enehamon_a.jpa",
+	                 COLUMWATER_JPA_MS_ENEHAMON_A);
+	SMS_LoadParticle("/scene/columWater/jpa/ms_enehamon_b.jpa",
+	                 COLUMWATER_JPA_MS_ENEHAMON_B);
 }
 
 TEffectModel* TEffectColumWaterManager::createEnemyInstance()
@@ -364,9 +370,12 @@ void TEffectBombColumWaterManager::load(JSUMemoryInputStream& stream)
 
 void TEffectBombColumWaterManager::loadAfter()
 {
-	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_a.jpa", 0x2F);
-	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_b.jpa", 0x30);
-	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_c.jpa", 0x1D4);
+	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_a.jpa",
+	                 PARTICLE_MS_M_TOBIKOMI_A);
+	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_b.jpa",
+	                 PARTICLE_MS_M_TOBIKOMI_B);
+	SMS_LoadParticle("/scene/bombColumWater/jpa/ms_m_tobikomi_c.jpa",
+	                 PARTICLE_MS_M_TOBIKOMI_C);
 }
 
 TEffectModel* TEffectBombColumWaterManager::createEnemyInstance()
@@ -453,7 +462,8 @@ void TEffectColumSandManager::load(JSUMemoryInputStream& stream)
 
 void TEffectColumSandManager::loadAfter()
 {
-	SMS_LoadParticle("/scene/columSand/jpa/ms_boha_crash_a.jpa", 0x7E);
+	SMS_LoadParticle("/scene/columSand/jpa/ms_boha_crash_a.jpa",
+	                 COLUMSAND_JPA_MS_BOHA_CRASH_A);
 }
 
 TEffectModel* TEffectColumSandManager::createEnemyInstance()
@@ -529,9 +539,12 @@ void TEffectExplosionManager::load(JSUMemoryInputStream& stream)
 
 void TEffectExplosionManager::loadAfter()
 {
-	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_smoke.jpa", 0xC4);
-	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_bomb.jpa", 0xC5);
-	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_hahen.jpa", 0xC6);
+	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_smoke.jpa",
+	                 EXPLOSION_JPA_MS_BOMB_SMOKE);
+	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_bomb.jpa",
+	                 EXPLOSION_JPA_MS_BOMB_BOMB);
+	SMS_LoadParticle("/scene/explosion/jpa/ms_bomb_hahen.jpa",
+	                 EXPLOSION_JPA_MS_BOMB_HAHEN);
 }
 
 TEffectModel* TEffectExplosionManager::createEnemyInstance()

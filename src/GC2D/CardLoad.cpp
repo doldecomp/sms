@@ -18,6 +18,7 @@
 #include <System/StageUtil.hpp>
 #include <System/MarDirector.hpp>
 #include <System/FlagManager.hpp>
+#include <System/Particles.hpp>
 #include <MSound/MSound.hpp>
 #include <GC2D/Option.hpp>
 #include <GC2D/ExPane.hpp>
@@ -1475,8 +1476,8 @@ s8 TCardLoad::waitForChoice(TEProgress param_1, TEProgress param_2, int param_3)
 			local_108.x = bounds.x1 + bounds.getWidth() * 0.5f;
 			local_108.y = bounds.y1 + bounds.getHeight() * 0.5f;
 			local_108.z = 0.0f;
-			gpEmitterManager4D2->createEmitter(local_108, 0x1FA, nullptr,
-			                                   nullptr);
+			gpEmitterManager4D2->createEmitter(
+			    local_108, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 			unkAC = gpEmitterManager4D2->unkC8[0][0];
 			unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
 			unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));
@@ -1676,8 +1677,8 @@ s8 TCardLoad::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 			local_108.x = bounds.x1 + bounds.getWidth() * 0.5f;
 			local_108.y = bounds.y1 + bounds.getHeight() * 0.5f;
 			local_108.z = 0.0f;
-			gpEmitterManager4D2->createEmitter(local_108, 0x1FA, nullptr,
-			                                   nullptr);
+			gpEmitterManager4D2->createEmitter(
+			    local_108, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 			unkAC = gpEmitterManager4D2->unkC8[0][0];
 			unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
 			unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));
@@ -2652,8 +2653,8 @@ s8 TCardLoad::selectFunction()
 				JGeometry::TVec3<f32> pos(rect.x1 + rect.getWidth() / 2.0f,
 				                          rect.y1 + rect.getHeight() / 2.0f,
 				                          0.0f);
-				gpEmitterManager4D2->createEmitter(pos, 0x1FA, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(
+				    pos, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
 				unkAC = gpEmitterManager4D2->unkC8[0][0];
 				unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
 				unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));

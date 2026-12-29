@@ -175,7 +175,8 @@ void TTamaNokoManager::load(JSUMemoryInputStream& stream)
 void TTamaNokoManager::loadAfter()
 {
 	TSmallEnemyManager::loadAfter();
-	SMS_LoadParticle("/scene/tamaNoko/jpa/ms_mnt_kira.jpa", 0x70);
+	SMS_LoadParticle("/scene/tamaNoko/jpa/ms_mnt_kira.jpa",
+	                 PARTICLE_MS_MNT_KIRA);
 }
 
 void TTamaNokoManager::initSetEnemies()

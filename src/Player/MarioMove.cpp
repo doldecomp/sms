@@ -6,6 +6,7 @@
 #include <System/MarDirector.hpp>
 #include <System/StageUtil.hpp>
 #include <System/EmitterViewObj.hpp>
+#include <System/Particles.hpp>
 #include <MarioUtil/MtxUtil.hpp>
 #include <MarioUtil/MathUtil.hpp>
 #include <MarioUtil/EffectUtil.hpp>
@@ -850,7 +851,8 @@ void TMario::checkGraffitoFire()
 	mInvincibilityFrames = mGraffitoParams.mFireInvincibleTime.get();
 	dropObject();
 	changePlayerStatus(MARIO_STATUS_FIRE_DOWN, 1, false);
-	gpMarioParticleManager->emitAndBindToPosPtr(6, &mPosition, 0, nullptr);
+	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_FIREDMG_A,
+	                                            &mPosition, 0, nullptr);
 	SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_FIRE, &mPosition, 0,
 	                                nullptr, 0, 4);
 }
@@ -2192,7 +2194,7 @@ void TMario::thinkParams()
 
 		if (mGroundPlane != nullptr && mGroundPlane->getActor() != nullptr
 		    && mGroundPlane->getActor()->getActorType() == ACTOR_TYPE_CLOUD) {
-			emitFootPrintWithEffect(-1, 0x42);
+			emitFootPrintWithEffect(-1, PARTICLE_MS_M_WALKCLOUD);
 		}
 	}
 }

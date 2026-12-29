@@ -187,9 +187,12 @@ void TBEelTearsManager::load(JSUMemoryInputStream& stream)
 
 void TBEelTearsManager::loadAfter()
 {
-	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_bomb.jpa", 0xD5);
-	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_awaget.jpa", 0xD6);
-	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_awa.jpa", 0x19D);
+	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_bomb.jpa",
+	                 BOSSEELTEARS_MS_MEO_TEAR_BOMB);
+	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_awaget.jpa",
+	                 BOSSEELTEARS_MS_MEO_TEAR_AWAGET);
+	SMS_LoadParticle("/scene/bossEelTears/ms_meo_tear_awa.jpa",
+	                 BOSSEELTEARS_MS_MEO_TEAR_AWA);
 }
 
 void TBEelTearsManager::createModelData()

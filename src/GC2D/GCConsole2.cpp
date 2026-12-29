@@ -20,6 +20,7 @@
 #include <System/Application.hpp>
 #include <System/FlagManager.hpp>
 #include <System/MarDirector.hpp>
+#include <System/Particles.hpp>
 #include <JSystem/JUtility/JUTTexture.hpp>
 #include <JSystem/JKernel/JKRFileLoader.hpp>
 #include <JSystem/JDrama/JDRNameRefGen.hpp>
@@ -1064,16 +1065,19 @@ void TGCConsole2::loadAfter()
 
 	JGeometry::TVec3<f32> emitterPos(-20.0f, -20.0f, 0.0f);
 
-	gpEmitterManager4D2->createEmitter(emitterPos, 0x1FB, nullptr, nullptr);
+	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
+	                                   nullptr, nullptr);
 	unk124                  = gpEmitterManager4D2->unkC8[0][0];
 	unk124->mChildSpawnRate = 0.01f;
 
-	gpEmitterManager4D2->createEmitter(emitterPos, 0x1FB, nullptr, nullptr);
+	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
+	                                   nullptr, nullptr);
 	unk164 = gpEmitterManager4D2->unkC8[0][0];
 	unk164->setStatus(JPABaseEmitter::STATUS_STOP_EMIT);
 	unk164->mChildSpawnRate = 0.012f;
 
-	gpEmitterManager4D2->createEmitter(emitterPos, 0x1FB, nullptr, nullptr);
+	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
+	                                   nullptr, nullptr);
 	unk144 = gpEmitterManager4D2->unkC8[0][0];
 	unk144->setStatus(JPABaseEmitter::STATUS_STOP_EMIT);
 
@@ -2370,7 +2374,8 @@ void TGCConsole2::changeNum(TBlendPane* pane, int num, int frames)
 	JUTRect bounds(pane->getPane()->getGlbBounds());
 	JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 	                          bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-	gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr, nullptr);
+	gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr,
+	                                   nullptr);
 }
 
 void TGCConsole2::setTimer(s32 param_1)
@@ -2574,13 +2579,14 @@ void TGCConsole2::countBlueCoin()
 			JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 			                          bounds.y1 + bounds.getHeight() * 0.5f,
 			                          0.0f);
-			gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr, nullptr);
+			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2,
+			                                   nullptr, nullptr);
 			if (value % 10 == 0) {
 				bounds = mBlueCoinCountDigits[0]->getPane()->getGlbBounds();
 				pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 				        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-				gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(
+				    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 			}
 		} else {
 			startAppearStar();
@@ -3902,13 +3908,14 @@ void TGCConsole2::performMovement()
 			JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 			                          bounds.y1 + bounds.getHeight() * 0.5f,
 			                          0.0f);
-			gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr, nullptr);
+			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2,
+			                                   nullptr, nullptr);
 			if (value % 10 == 0) {
 				bounds = mBlueCoinCountDigits[0]->getPane()->getGlbBounds();
 				pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 				        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-				gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-				                                   nullptr);
+				gpEmitterManager4D2->createEmitter(
+				    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 			}
 		} else {
 			startAppearStar();
@@ -4310,7 +4317,8 @@ void TGCConsole2::performMovement()
 		JUTRect bounds(unk43C[0]->getPane()->getGlbBounds());
 		JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 		                          bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-		gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr, nullptr);
+		gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2,
+		                                   nullptr, nullptr);
 		unk444 = redCoins;
 	}
 
@@ -4706,8 +4714,8 @@ void TGCConsole2::performCalcAnim()
 						bounds = mCoinCountDigits[0]->getPane()->getGlbBounds();
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-						gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-						                                   nullptr);
+						gpEmitterManager4D2->createEmitter(
+						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 					}
 
 					int value     = unk6C;
@@ -4718,8 +4726,8 @@ void TGCConsole2::performCalcAnim()
 						bounds = mCoinCountDigits[1]->getPane()->getGlbBounds();
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-						gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-						                                   nullptr);
+						gpEmitterManager4D2->createEmitter(
+						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 					}
 
 					if (!mCoinCountDigits[2]->getPane()->isVisible())
@@ -4728,24 +4736,24 @@ void TGCConsole2::performCalcAnim()
 					bounds = mCoinCountDigits[2]->getPane()->getGlbBounds();
 					pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 					        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-					gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-					                                   nullptr);
+					gpEmitterManager4D2->createEmitter(
+					    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 				} else {
 					if (unk6C % 10 == 0) {
 						setDigitPane(mCoinCountDigits[0], unkE0, unk6C / 10);
 						bounds = mCoinCountDigits[0]->getPane()->getGlbBounds();
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-						gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-						                                   nullptr);
+						gpEmitterManager4D2->createEmitter(
+						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 					}
 
 					setDigitPane(mCoinCountDigits[1], unkE0, unk6C % 10);
 					bounds = mCoinCountDigits[1]->getPane()->getGlbBounds();
 					pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 					        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-					gpEmitterManager4D2->createEmitter(pos, 0x1FC, nullptr,
-					                                   nullptr);
+					gpEmitterManager4D2->createEmitter(
+					    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
 
 					if (mCoinCountDigits[2]->getPane()->isVisible())
 						mCoinCountDigits[2]->getPane()->hide();

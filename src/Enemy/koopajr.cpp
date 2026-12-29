@@ -556,7 +556,7 @@ void TKoopaJrManager::loadAfter()
 	    = { "/scene/koopajr/jpa/ms_koopajr_killer.jpa" };
 	for (int i = 0; i < ARRAY_COUNT(onetimeFilenames); ++i)
 		SMS_LoadParticle(onetimeFilenames[i],
-		                 SCENE_TINKOOPA_JPA_MS_MKP_KILLER + i);
+		                 SCENE_KOOPAJR_JPA_MS_KOOPAJR_KILLER + i);
 }
 
 TSpineEnemy* TKoopaJrManager::createEnemyInstance() { return nullptr; }

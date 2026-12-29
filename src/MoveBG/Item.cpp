@@ -329,7 +329,8 @@ void TCoin::loadAfter()
 void TCoin::initMapObj()
 {
 	TItem::initMapObj();
-	SMS_LoadParticle("/scene/mapObj/ms_watcoin_kira.jpa", 0x58);
+	SMS_LoadParticle("/scene/mapObj/ms_watcoin_kira.jpa",
+	                 MAPOBJ_MS_WATCOIN_KIRA);
 }
 
 TCoin::TCoin(const char* name)
