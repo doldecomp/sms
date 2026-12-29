@@ -122,7 +122,7 @@ public:
 
 	// from tww
 	JSULink<JPABaseEmitter>* getLinkBufferPtr() { return &unk0; }
-	u8 getGroupID() { return unk173; }
+	u8 getGroupID() { return mGroupId; }
 	JSUList<JPABaseParticle>* getParticleList() { return &mParticleList; }
 	JSUList<JPABaseParticle>* getChildParticleList()
 	{
@@ -339,7 +339,7 @@ public:
 	/* 0x160 */ JGeometry::TVec3<f32> mGlobalTranslation;
 	/* 0x16C */ JGeometry::TVec3<s16> unk16C;
 	/* 0x172 */ bool mParticlesCreateChildren;
-	/* 0x173 */ u8 unk173;
+	/* 0x173 */ u8 mGroupId;
 	/* 0x174 */ JGeometry::TVec3<f32> mGlobalParticleScale;
 	/* 0x180 */ GXColor mGlobalPrmColor;
 	/* 0x184 */ GXColor unk184;

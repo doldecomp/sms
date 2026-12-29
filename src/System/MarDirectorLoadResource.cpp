@@ -275,7 +275,7 @@ void TMarDirector::loadParticle()
 	gpResourceManager->load("ms_2d_get_b.jpa", PARTICLE_MS_2D_GET_B);
 	gpResourceManager->load("ms_2d_elecflash.jpa", PARTICLE_MS_2D_ELECFLASH);
 
-	gpEmitterManager4D2->unkA4[0] = gpResourceManager;
+	gpEmitterManager4D2->mResourceManagers[0] = gpResourceManager;
 	this_00->unmountFixed();
 
 	if (mStage == 4 && mScenario == 2) {

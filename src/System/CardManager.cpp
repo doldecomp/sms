@@ -9,6 +9,7 @@
 static u8 sDetach[2];
 const char CardFileName[0x20] = "super_mario_sunshine\0\0\0\0\0\0\0\0\0\0\0";
 
+#if defined(VERSION_GMSJ01)
 const char* titles[] = {
 	"スーパーマリオサンシャイン", "Super Mario Sunshine",
 	"Super Mario Sunshine",       "Super Mario Sunshine",
@@ -21,6 +22,50 @@ const char* comments[] = {
 	"Last saved on %d/%d",        "Last saved on %d/%d", "Last saved on %d/%d",
 	"Last saved on %d/%d",
 };
+#elif defined(VERSION_GMSJ01_01)
+char title[]   = "スーパーマリオサンシャイン";
+char comment[] = "%d月%d日のセーブデータです";
+#elif defined(VERSION_GMSP01) || defined(VERSION_GMSE01)
+const char* titles[] = {
+	"Super Mario Sunshine", "Super Mario Sunshine", "Super Mario Sunshine",
+	"Super Mario Sunshine", "Super Mario Sunshine",
+};
+
+const char* comments[] = {
+	"%d/%d Save Data", "Gespeichert am: %d.%d.",   "Dern. sauvegarde le %d/%d",
+	"Datos: %d/%d.",   "Ultimo salvataggio %d/%d",
+};
+#elif defined(VERSION_GMSP01_NX)
+const char* titles[] = {
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	"Super Mario Sunshine JP",
+	"Super Mario Sunshine EN",
+	"Super Mario Sunshine US",
+	"Super Mario Sunshine GE",
+	"Super Mario Sunshine FR",
+	"Super Mario Sunshine SP",
+	"Super Mario Sunshine IT",
+};
+
+const char* comments[] = {
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	"%d/%d Save Data",
+	"%d/%d Save Data",
+	"%d/%d Save Data",
+	"Gespeichert am: %d.%d.",
+	"Dern. sauvegarde le %d/%d",
+	"Datos: %d/%d.",
+	"Ultimo salvataggio %d/%d",
+};
+#endif
 
 static u32 CalcCheckSum(const void* data, u32 size)
 {
@@ -46,7 +91,8 @@ struct TCardSector {
 	void setCheckSum(u32 write_count);
 	bool isCheckSumValid() const
 	{
-		return !(CalcCheckSum(this, 0x1FFC) - mCheckSum);
+		return !(CalcCheckSum(this, sizeof(TCardSector) - sizeof(mCheckSum))
+		         - mCheckSum);
 	}
 	s32 read(CARDFileInfo* file, s32 index, TCardManager::TCriteria* criteria);
 
@@ -63,7 +109,7 @@ public:
 	/* 0x0 */ s32 mWriteCount;
 	/* 0x4 */ HeaderData mHeader;
 	/* 0x1844 */ char mOptionBlock[0x7B8];
-	/* 0x1FFC */ s32 mCheckSum;
+	/* 0x1FFC */ u32 mCheckSum;
 };
 
 void TCardSector::clearData()
@@ -84,7 +130,7 @@ s32 TCardSector::read(CARDFileInfo* file, s32 index,
 	s32 errc = CARDRead(file, this, sizeof(TCardSector),
 	                    index * sizeof(TCardSector));
 	if (errc == CARD_RESULT_READY) {
-		s32 writeCount   = mWriteCount;
+		u32 writeCount   = mWriteCount;
 		const void* data = &mHeader;
 		criteria->set(isCheckSumValid()
 		                  ? TCardManager::TCriteria::STATE_VALID
@@ -153,34 +199,34 @@ s32 TCardManager::getWriteCount(TCardManager::TCriteria* criteria)
 	return count;
 }
 
-void TCardManager::copyTo(TCardManager::TCriteria* param_1,
-                          TCardBookmarkInfo* param_2)
+void TCardManager::copyTo(TCardManager::TCriteria* criteria,
+                          TCardBookmarkInfo* out_bookmark_info)
 {
-	int sector = decideUseSector(param_1);
+	int sector = decideUseSector(criteria);
 	switch (sector) {
 	case -2:
-		param_2->unk0  = 0;
-		param_2->unk4  = 0;
-		param_2->unk8  = 0;
-		param_2->unk10 = 0;
-		param_2->unk18 = 0;
-		param_2->unk1C = 0;
-		param_2->unk1E = 0;
+		out_bookmark_info->unk0  = 0;
+		out_bookmark_info->unk4  = 0;
+		out_bookmark_info->unk8  = 0;
+		out_bookmark_info->unk10 = 0;
+		out_bookmark_info->unk18 = 0;
+		out_bookmark_info->unk1C = 0;
+		out_bookmark_info->unk1E = 0;
 		break;
 	case 0:
 	case 1: {
-		param_2->unk0 = 0;
-		JSUMemoryInputStream stream(param_1[sector].getPreviewBytes(), 0x1C);
+		out_bookmark_info->unk0 = 0;
+		JSUMemoryInputStream stream(criteria[sector].getPreviewBytes(), 0x1C);
 
-		param_2->unk4  = stream.readU32();
-		param_2->unk8  = stream.readU64();
-		param_2->unk10 = stream.readU64();
-		param_2->unk18 = stream.readU32();
-		param_2->unk1C = stream.readU16();
-		param_2->unk1E = stream.readU16();
+		out_bookmark_info->unk4  = stream.readU32();
+		out_bookmark_info->unk8  = stream.readU64();
+		out_bookmark_info->unk10 = stream.readU64();
+		out_bookmark_info->unk18 = stream.readU32();
+		out_bookmark_info->unk1C = stream.readU16();
+		out_bookmark_info->unk1E = stream.readU16();
 	} break;
 	case -1:
-		param_2->unk0 = 1;
+		out_bookmark_info->unk0 = 1;
 		break;
 	}
 }
@@ -497,22 +543,41 @@ s32 TCardManager::setCardStat_(CARDFileInfo* file)
 
 void TCardManager::buildHeader_(HeaderData* header)
 {
-	int iVar8 = 0;
-	if (TFlagManager::getInstance()->getFlag(MSF_LANGUAGE) != 0x100) {
-		iVar8 = TFlagManager::getInstance()->getFlag(MSF_LANGUAGE);
-		++iVar8;
-	}
+#if defined(VERSION_GMSJ01_01)
+	snprintf(header->mTitle, 0x20, title);
+	OSCalendarTime calenderTime;
+	OSTicksToCalendarTime(OSGetTime(), &calenderTime);
+	snprintf(header->mComment, 0x20, comment, calenderTime.mon + 1,
+	         calenderTime.mday);
+#else
+	// non JP rev 1
 
-	snprintf(header->mTitle, 0x20, titles[iVar8]);
-	OSCalendarTime auStack_54;
-	OSTicksToCalendarTime(OSGetTime(), &auStack_54);
-	if (iVar8 == 0) {
-		snprintf(header->mComment, 0x20, comments[iVar8], auStack_54.mon + 1,
-		         auStack_54.mday);
-	} else {
-		snprintf(header->mComment, 0x20, comments[iVar8], auStack_54.mday,
-		         auStack_54.mon + 1);
+#if defined(VERSION_GMSJ01)
+	int commentIndex = 0;
+	if (TFlagManager::getInstance()->getFlag(MSF_LANGUAGE) != 0x100) {
+		commentIndex = TFlagManager::getInstance()->getFlag(MSF_LANGUAGE);
+		++commentIndex;
 	}
+#elif defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)                    \
+    || defined(VERSION_GMSE01)
+	uint32_t commentIndex = TFlagManager::getInstance()->getFlag(MSF_LANGUAGE);
+#endif
+	snprintf(header->mTitle, 0x20, titles[commentIndex]);
+	OSCalendarTime calenderTime;
+	OSTicksToCalendarTime(OSGetTime(), &calenderTime);
+
+#if defined(VERSION_GMSP01_NX)
+	if (commentIndex - 5U <= 2) {
+#else
+	if (commentIndex == 0) {
+#endif
+		snprintf(header->mComment, 0x20, comments[commentIndex],
+		         calenderTime.mon + 1, calenderTime.mday);
+	} else {
+		snprintf(header->mComment, 0x20, comments[commentIndex],
+		         calenderTime.mday, calenderTime.mon + 1);
+	}
+#endif
 	memcpy(header->mBanner, mBanner, sizeof(header->mBanner));
 	memcpy(header->mIcons, mIcons, sizeof(header->mIcons));
 }
@@ -724,8 +789,8 @@ s32 TCardManager::writeCardSector_(CARDFileInfo* file, s32 index,
                                    TCardSector* sector,
                                    TCardManager::TCriteria* criteria)
 {
-	s32 errc = CARDWrite(file, sector, sizeof(TCardSector),
-	                     index * sizeof(TCardSector));
+	u32 offset = index * sizeof(TCardSector);
+	s32 errc   = CARDWrite(file, sector, sizeof(TCardSector), offset);
 
 	criteria->set(TCriteria::STATE_UNREAD, 0, nullptr);
 	if (errc != CARD_RESULT_READY)
