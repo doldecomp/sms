@@ -171,8 +171,9 @@ void TMapObjWave::updateHeightAndAlpha()
 	gpMap->checkGroundExactY(SMS_GetMarioPos().x, 10.0f, SMS_GetMarioPos().z,
 	                         &ground2);
 
-	if (SMS_CheckMarioFlag(MARIO_FLAG_IN_SHALLOW_WATER)
-	    || ground2->isWaterSurface() || ground->isWaterSurface()) {
+	bool inShallowWater = SMS_CheckMarioFlag(MARIO_FLAG_IN_SHALLOW_WATER);
+	if (inShallowWater || ground2->isWaterSurface()
+	    || ground->isWaterSurface()) {
 		f32 height = gpMap->checkGroundIgnoreWaterSurface(
 		    SMS_GetMarioPos().x, 0.0f, SMS_GetMarioPos().z, &ground2);
 		f32 height2 = unk4C + height;
@@ -207,7 +208,9 @@ void TMapObjWave::updateHeightAndAlpha()
 
 	int cubeNo = gpCubeStream->getInCubeNo(SMS_GetMarioPos());
 	if (cubeNo != -1) {
-		if (unk44 < ((TCubeStreamInfo&)(*gpCubeStream->unk14)[cubeNo]).unk3C)
+		TCubeStreamInfo& cube
+		    = (TCubeStreamInfo&)*gpCubeStream->getCubeInfo(cubeNo);
+		if (unk44 < cube.unk3C)
 			unk44 += unk48;
 	} else if (unk44 > 0.0f) {
 		unk44 -= unk48;

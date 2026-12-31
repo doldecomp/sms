@@ -49,7 +49,7 @@ SDLModelData* TModelDataKeeper::createAndKeepData(const char* file_name,
                                                   u32 flags)
 {
 	TModelDataNode* node = &mHead;
-	while (node->getNext())
+	while (node->getNext() != nullptr)
 		node = node->getNext();
 
 	SDLModelData* data = loadModelData(file_name, flags, mFolder);
@@ -70,7 +70,7 @@ int TModelDataKeeper::getIndex(const char* file_name) const
 	u16 key = JDrama::TNameRef::calcKeyCode(file_name);
 
 	const TModelDataNode* node = &mHead;
-	for (u32 i = 0; node && node->getData(); ++i) {
+	for (u32 i = 0; node && node->getData() != nullptr; ++i) {
 		if (node->isSameName(file_name, key))
 			return i;
 		node = node->getNext();
@@ -91,7 +91,7 @@ int TModelDataKeeper::getModelDataNum() const
 	int count = 0;
 
 	const TModelDataNode* node = &mHead;
-	while (node && node->getData()) {
+	while (node && node->getData() != nullptr) {
 		++count;
 		node = node->getNext();
 	}
@@ -153,11 +153,13 @@ MActor* TMActorKeeper::createMActor(const char* model_data_name, u32 flags)
 	int index = keeper->getIndex(model_data_name);
 
 	if (index < 0) {
-		keeper->createAndKeepData(model_data_name, mModelLoaderFlags);
+		keeper->addModelData(model_data_name, mModelLoaderFlags);
 		index = keeper->getIndex(model_data_name);
 	}
 
-	return createMActorFromNthData(index, flags);
+	mActorModelDataIndices[mActorNum] = index;
+	SDLModelData* data                = keeper->getNthData(index);
+	return createAndRegister(data, flags);
 }
 
 void TMActorKeeper::createMActorFromAllBmd(u32 flags)

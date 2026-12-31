@@ -83,7 +83,7 @@ static void initMare()
 		group->getChildren().push_back(gate);
 	}
 
-	if (SMSGetMarDirector()->getCurrentScenario() == 0) {
+	if (!SMSGetMarDirector()->getCurrentScenario()) {
 		SMS_LoadParticle("/scene/map/map/ms_mare_objup_a.jpa",
 		                 MAP_MAP_MS_MARE_OBJUP_A);
 		SMS_LoadParticle("/scene/map/map/ms_mare_objup_b.jpa",
@@ -96,24 +96,18 @@ static void initMare()
 			TMapObjBase::newAndInitBuildingCollisionWarp(i, nullptr)->setUp();
 	}
 
-	{
-		TMareEventDepressWall* event
-		    = new TMareEventDepressWall("イベント（マーレへこむ壁）");
-		event->init1stEvent();
-		group->getChildren().push_back(event);
-	}
-	{
-		TMareEventDepressWall* event
-		    = new TMareEventDepressWall("イベント（マーレへこむ壁）");
-		event->init2ndEvent();
-		group->getChildren().push_back(event);
-	}
-	{
-		TMareEventDepressWall* event
-		    = new TMareEventDepressWall("イベント（マーレへこむ壁）");
-		event->init3rdEvent();
-		group->getChildren().push_back(event);
-	}
+	TMareEventDepressWall* event
+	    = new TMareEventDepressWall("イベント（マーレへこむ壁）");
+	event->init1stEvent();
+	group->getChildren().push_back(event);
+
+	event = new TMareEventDepressWall("イベント（マーレへこむ壁）");
+	event->init2ndEvent();
+	group->getChildren().push_back(event);
+
+	event = new TMareEventDepressWall("イベント（マーレへこむ壁）");
+	event->init3rdEvent();
+	group->getChildren().push_back(event);
 }
 
 #pragma dont_inline on
@@ -156,8 +150,9 @@ static void initStageCommon()
 	JDrama::TViewObjPtrListT<JDrama::TViewObj>* group
 	    = static_cast<JDrama::TViewObjPtrListT<JDrama::TViewObj>*>(
 	        JDrama::TNameRefGen::search("インダイレクトシーン"));
-	static_cast<JDrama::TViewObjPtrListT<JDrama::TViewObj>*>(
-	    JDrama::TNameRefGen::search("マップグループ"));
+	JDrama::TViewObjPtrListT<JDrama::TViewObj>* mapGroup
+	    = static_cast<JDrama::TViewObjPtrListT<JDrama::TViewObj>*>(
+	        JDrama::TNameRefGen::search("マップグループ"));
 
 	if (SMSGetMarDirector()->getCurrentStage() == 4
 	    || SMSGetMarDirector()->getCurrentStage() == 3
@@ -166,13 +161,14 @@ static void initStageCommon()
 	    || SMSGetMarDirector()->getCurrentStage() == 5
 	    || SMSGetMarDirector()->getCurrentStage() == 6
 	    || SMSGetMarDirector()->getCurrentStage() == 0x14
-	    || SMSGetMarDirector()->getCurrentStage() <= 1) {
-		TMapStaticObj* sea = new TMapStaticObj("波（遠景）");
-		sea->init("sea");
+	    || SMSGetMarDirector()->getCurrentStage() == 0
+	    || SMSGetMarDirector()->getCurrentStage() == 1) {
+		TMapStaticObj* obj = new TMapStaticObj("波（遠景）");
+		obj->init("sea");
 
-		TMapStaticObj* indirect = new TMapStaticObj("インダイレクト波");
-		indirect->init("SeaIndirect");
-		group->getChildren().push_back(indirect);
+		obj = new TMapStaticObj("インダイレクト波");
+		obj->init("SeaIndirect");
+		group->getChildren().push_back(obj);
 
 		TMapObjWaterFilter* filter
 		    = new TMapObjWaterFilter("水中カメラフィルタ");
@@ -229,10 +225,9 @@ static void initStage()
 
 void TMap::updateDelfino()
 {
-	int cube = gpCubeArea->unk1C;
-	if (cube != mWarp->mCurrentModelIndex) {
-		if (cube != -1)
-			mWarp->changeModel(cube);
+	if (gpCubeArea->getMarioCubeNo() != mWarp->getCurrentModelIndex()) {
+		if (gpCubeArea->getMarioCubeNo() != -1)
+			mWarp->changeModel(gpCubeArea->getMarioCubeNo());
 		else if (SMSGetMarDirector()->getCurrentScenario() != 0)
 			mWarp->changeModel(3);
 	}
@@ -271,21 +266,17 @@ void TMap::update()
 		break;
 	}
 
-	if (!SMSGetMarDirector()->isGameplayModeNow())
-		return;
-
-	if (gpCamera->isDemoCamera())
+	if (!SMSGetMarDirector()->isGameplayModeNow() || gpCamera->isDemoCamera())
 		return;
 
 	if (SMSGetMarDirector()->getCurrentStage() == 0x39
-	    || SMSGetMarDirector()->getCurrentStage() == 0x10)
+	    || SMSGetMarDirector()->getCurrentStage() == 0x10
+	    || SMS_CheckMarioFlag(MARIO_FLAG_VISIBLE))
 		return;
 
-	if (SMS_CheckMarioFlag(MARIO_FLAG_VISIBLE))
-		return;
-
-	const JGeometry::TVec3<f32>& camPos = gpCamera->getUnk124();
-	f32 height = gpMapObjWave->getHeight(camPos.x, camPos.y, camPos.z);
+	f32 height = gpMapObjWave->getHeight(gpCamera->getUnk124().x,
+	                                     gpCamera->getUnk124().y,
+	                                     gpCamera->getUnk124().z);
 	if (height == gpCamera->getUnk124().y || gpCamera->getUnk124().y > height) {
 		if (!unk20) {
 			unk20 = 1;
@@ -335,8 +326,7 @@ bool TMap::isTouchedOneWallAndMoveXZ(f32* x, f32 y, f32* z, f32 radius) const
 {
 	TBGWallCheckRecord record(*x, y, *z, radius, 1, 0);
 
-	int r = mCollisionData->checkWalls(&record);
-	if (r != 0 ? true : false) {
+	if (isTouchedWallsAndMoveXZ(&record)) {
 		*x = record.getCenter().x;
 		*z = record.getCenter().z;
 		return true;
@@ -347,7 +337,8 @@ bool TMap::isTouchedOneWallAndMoveXZ(f32* x, f32 y, f32* z, f32 radius) const
 
 bool TMap::isTouchedWallsAndMoveXZ(TBGWallCheckRecord* record) const
 {
-	return mCollisionData->checkWalls(record) != 0 ? true : false;
+	bool touched = mCollisionData->checkWalls(record) != 0 ? true : false;
+	return touched;
 }
 
 f32 TMap::checkRoofIgnoreWaterThrough(f32 x, f32 y, f32 z,

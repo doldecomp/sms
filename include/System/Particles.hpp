@@ -10,11 +10,11 @@ extern bool gParticleFlagLoaded[0x201];
 extern JPAResourceManager* gpResourceManager;
 
 // fabricated
-inline static void SMS_LoadParticle(const char* path, u16 id)
+template <class T> inline void SMS_LoadParticle(const char* path, T id)
 {
-	if (!gParticleFlagLoaded[id]) {
-		gpResourceManager->load(path, id);
-		gParticleFlagLoaded[id] = true;
+	if (!gParticleFlagLoaded[(u16)id]) {
+		gpResourceManager->load(path, (u16)id);
+		gParticleFlagLoaded[(u16)id] = true;
 	}
 }
 

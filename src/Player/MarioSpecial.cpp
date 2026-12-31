@@ -45,11 +45,12 @@ BOOL TMario::barWait()
 		return changePlayerStatus(MARIO_STATUS_LAND_SAFE_DOWN, 0, false);
 	}
 
-	if (unk108->mStickV > 16.0f)
+	f32 stickV = unk108->mStickV;
+	if (stickV > 16.0f)
 		return changePlayerStatus(MARIO_STATUS_BAR_CLIMB, 0, false);
 
-	if (unk108->mStickV < -16.0f) {
-		mVel.y += unk108->mStickV / 512.0f;
+	if (stickV < -16.0f) {
+		mVel.y += stickV / 512.0f;
 		mPosition.y += mVel.y;
 		mHolderHeightDiff = mPosition.y - mHolder->mPosition.y;
 		treeSlipEffect();
@@ -77,18 +78,17 @@ BOOL TMario::barWait()
 	}
 
 	if (mHolder->getActorType() == ACTOR_TYPE_MONTE_GOAL_FLAG) {
-		u8 map = SMSGetMarDirector()->getCurrentStage();
-		if (map == 8) {
+		if (SMSGetMarDirector()->getCurrentStage() == 8) {
 			if (mHolderHeightDiff > 750.0f) {
 				mHolderHeightDiff = 750.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
 			}
-		} else if (map == 9) {
+		} else if (SMSGetMarDirector()->getCurrentStage() == 9) {
 			if (mHolderHeightDiff > 750.0f) {
 				mHolderHeightDiff = 750.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
 			}
-		} else if (map == 4) {
+		} else if (SMSGetMarDirector()->getCurrentStage() == 4) {
 			if (mHolderHeightDiff > 2500.0f) {
 				mHolderHeightDiff = 2500.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
@@ -153,18 +153,17 @@ BOOL TMario::barClimb()
 	}
 
 	if (mHolder->getActorType() == ACTOR_TYPE_MONTE_GOAL_FLAG) {
-		u8 state = SMSGetMarDirector()->getCurrentStage();
-		if (state == 8) {
+		if (SMSGetMarDirector()->getCurrentStage() == 8) {
 			if (mHolderHeightDiff > 750.0f) {
 				mHolderHeightDiff = 750.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
 			}
-		} else if (state == 9) {
+		} else if (SMSGetMarDirector()->getCurrentStage() == 9) {
 			if (mHolderHeightDiff > 750.0f) {
 				mHolderHeightDiff = 750.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
 			}
-		} else if (state == 4) {
+		} else if (SMSGetMarDirector()->getCurrentStage() == 4) {
 			if (mHolderHeightDiff > 2500.0f) {
 				mHolderHeightDiff = 2500.0f;
 				mPosition.y       = mHolder->mPosition.y + mHolderHeightDiff;
@@ -284,11 +283,10 @@ BOOL TMario::roofCommonEvents()
 		return changePlayerStatus(MARIO_STATUS_LANDING, 0, false);
 	}
 	if (mInput & INPUT_A_PRESSED) {
-		const TLiveActor* actor = mRoofPlane->mActor;
+		THitActor* actor = (THitActor*)mRoofPlane->getActor();
 		if (actor != nullptr) {
-			((THitActor*)actor)
-			    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
-			if (actor->mActorType == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
+			actor->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
+			if (actor->getActorType() == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
 				emitParticle(PARTICLE_MS_M_AMIATTACK, &mHeadPos);
 				rumbleStart(0x15, mMotorParams.mMotorWall.get());
 				return changePlayerStatus(MARIO_STATUS_KICK_ROOF_ROLL_UP, 0,
@@ -355,12 +353,12 @@ BOOL TMario::moveRoof()
 	if (mInput & INPUT_IDLE)
 		return changePlayerStatus(MARIO_STATUS_WAIT_ROOF, mStatusArg, false);
 
-	f32 dist = (mPosition - mPrevPosition).length();
-	dist *= mHangRoofParams.mAnmMult.get();
+	f32 dist    = (mPosition - mPrevPosition).length();
+	f32 anmRate = dist * mHangRoofParams.mAnmMult.value;
 	if (mStatusArg & 1)
-		setAnimation(ANIM_LADDER_HANG_MOVE_L, dist);
+		setAnimation(ANIM_LADDER_HANG_MOVE_L, anmRate);
 	else
-		setAnimation(ANIM_LADDER_HANG_MOVE_R, dist);
+		setAnimation(ANIM_LADDER_HANG_MOVE_R, anmRate);
 
 	if (isLast1AnimeFrame())
 		mStatusArg = 1 - mStatusArg;
@@ -649,9 +647,9 @@ BOOL TMario::taken()
 
 void TMario::getOnWirePosAngle(JGeometry::TVec3<f32>* outPos, s16* outAngle)
 {
-	JGeometry::TVec3<f32> start   = mWireStartPos;
-	JGeometry::TVec3<f32> dir     = mWireEndPos - start;
-	JGeometry::TVec3<f32> dirCopy = dir;
+	JGeometry::TVec3<f32> start = mWireStartPos;
+	JGeometry::TVec3<f32> dir   = mWireEndPos - start;
+	f32 sagRate                 = 1.0f;
 
 	*outPos = start + dir * mWirePosRatio;
 	outPos->y -= 160.0f;
@@ -663,20 +661,21 @@ void TMario::getOnWirePosAngle(JGeometry::TVec3<f32>* outPos, s16* outAngle)
 	Mtx concat;
 	MTXConcat(rotB, rotA, concat);
 
-	JGeometry::TVec3<f32> sagVec(0.0f, -mWireSag * 1.0f, 0.0f);
+	JGeometry::TVec3<f32> sagVec(0.0f, -mWireSag * sagRate, 0.0f);
 	MTXMultVec(concat, &sagVec, &sagVec);
 
 	outPos->x += sagVec.x;
 	outPos->y += sagVec.y;
 	outPos->z += sagVec.z;
 
-	*outAngle = matan(dirCopy.z, dirCopy.x);
+	*outAngle = matan(dir.z, dir.x);
 }
 
 BOOL TMario::wireMove(f32 param_1)
 {
 	JGeometry::TVec3<f32> start = mWireStartPos;
-	JGeometry::TVec3<f32> dir   = mWireEndPos - start;
+	JGeometry::TVec3<f32> end   = mWireEndPos;
+	JGeometry::TVec3<f32> dir   = end - start;
 	f32 len                     = dir.length();
 	f32 delta                   = param_1 / len;
 	f32 margin                  = 100.0f / len;
@@ -792,7 +791,7 @@ BOOL TMario::wireSWait()
 	}
 
 	if (mInput & INPUT_STICK_ACTIVE) {
-		s16 diff = mIntendedYaw - wireAngle;
+		s16 diff = wireAngle - mIntendedYaw;
 		if (diff > -0x4000 && diff < 0x4000)
 			return changePlayerStatus(MARIO_STATUS_WIRE_S_WAIT_TO_WAIT_L, 0,
 			                          false);
@@ -928,12 +927,8 @@ BOOL TMario::wireHanging()
 
 		if (diff >= 0x3555 && diff <= 0x4aaa)
 			startHangLanding(MARIO_STATUS_WIRE_HANG_LAND_SAFE_DOWN);
-
-		return 0;
-	}
-
-	if (mUpperState == UPPER_STATE_PUMPING && mWaterGun != nullptr
-	    && mWaterGun->isEmitting()) {
+	} else if (mUpperState == UPPER_STATE_PUMPING && mWaterGun != nullptr
+	           && mWaterGun->isEmitting()) {
 		s16 rotSp = getNozzleEmitVX();
 		if (rotSp > 0)
 			unkF6 += 2 * mWireParams.mRotStop.get();
@@ -942,9 +937,10 @@ BOOL TMario::wireHanging()
 
 		unkF6 += getNozzleEmitVX();
 		return changePlayerStatus(MARIO_STATUS_WIRE_ROLLING, 0, false);
+	} else {
+		setAnimation(ANIM_ROPE_HGWAT, 1.0f);
 	}
 
-	setAnimation(ANIM_ROPE_HGWAT, 1.0f);
 	return 0;
 }
 
@@ -1394,7 +1390,7 @@ BOOL TMario::fenceMove()
 				JGeometry::TVec3<f32> front(JMASSin(mFaceAngle.y), 0.0f,
 				                            JMASCos(mFaceAngle.y));
 				JGeometry::TVec3<f32> side;
-				side.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), front);
+				side.cross3(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), front);
 
 				JGeometry::TVec3<f32> diff = mPosition - mPrevPosition;
 

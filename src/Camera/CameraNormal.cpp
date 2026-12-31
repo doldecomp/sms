@@ -59,6 +59,7 @@ void CPolarSubCamera::calcTowerCenterPos_(Vec* result)
 
 void CPolarSubCamera::ctrlNormalOrTowerCamera_()
 {
+	f32 f29, f30;
 	f32 fVar2 = unk120->mCompSPos[6];
 	f32 fVar3 = unk120->mCompSPos[7];
 
@@ -128,23 +129,18 @@ void CPolarSubCamera::ctrlNormalOrTowerCamera_()
 						                      uVar9);
 					}
 				} else {
-					f32 f29;
-					f32 f30;
-
 					s16 sVar9 = SMS_GetMarioAngleY() - 0x8000;
 					switch (mMode) {
 					case CAMERA_MODE_DIVING:
 					case CAMERA_MODE_HOVERING:
-						f30 = CLBAbs<int>((s16)(sVar9 - unk258))
-						      * (2.0f / 65536.0f);
+						f30 = CLBCalcAngleRatio(sVar9, unk258);
 						break;
-					default:
-						f30 = (1.0f
-						       - JMASCos(
-						           (SMS_GetMarioAngleY() - 0x8000 - unk258)
-						           * 2))
-						      * 0.5f;
-					} // 0,000030517578
+					default: {
+						s16 delta = sVar9 - unk258;
+						f30       = 0.5f * (1.0f - JMASCos(delta * 2));
+						break;
+					}
+					}
 
 					f29 = 1.0f;
 					if (unk2CA != -1) {

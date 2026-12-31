@@ -106,10 +106,10 @@ void TBaseNPC::load(JSUMemoryInputStream& stream)
 void TBaseNPC::loadAfter()
 {
 	TSpineEnemy::loadAfter();
-	if (mActorType == ACTOR_TYPE_NPC_PEACH
-	    && SMSGetMarDirector()->getCurrentStage() == 1
-	    && SMSGetMarDirector()->getCurrentScenario() == 1) {
-		mBalloonCtrl = new TNpcBalloon;
+	if (mActorType == ACTOR_TYPE_NPC_PEACH) {
+		u8 currentMap = SMSGetMarDirector()->getCurrentStage();
+		if (currentMap == 1 && SMSGetMarDirector()->getCurrentScenario() == 1)
+			mBalloonCtrl = new TNpcBalloon;
 	}
 	SMSGetMarDirector()->entryNPC(this);
 }
@@ -508,7 +508,7 @@ void TBaseNPC::moveObject()
 		mCoinCtrl->updateCoin();
 
 	if (mBalloonCtrl != nullptr) {
-		int prev = mBalloonCtrl->unk0;
+		int prev = mBalloonCtrl->getMessageID();
 		if (!SMSGetMarDirector()->isTalkOrDemoModeNow()
 		    && mBalloonCtrl->updateBalloon()) {
 			if (mHolder != nullptr) {
@@ -585,12 +585,15 @@ void TBaseNPC::moveObject()
 
 void TBaseNPC::execMotionBlend_()
 {
-	if (!mInbetweenCtrl->isMotionBlending())
+	BOOL isMotionBlending = mInbetweenCtrl->isMotionBlending();
+	if (!isMotionBlending)
 		setKeepAnm_();
 
-	mInbetweenCtrl->execMotionBlend(getMActor());
+	MActor* mactor = getMActor();
+	mInbetweenCtrl->execMotionBlend(mactor);
 
-	if (mInbetweenCtrl->isForcedBlendRatio())
+	BOOL isForcedBlendRatio = mInbetweenCtrl->isForcedBlendRatio();
+	if (isForcedBlendRatio)
 		mKeepAnmCtrl->reset();
 }
 
@@ -669,11 +672,10 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (manager != nullptr)
 			farClip = *manager->unk58;
 
-		s16 angle = matan(gpCamera->unk148.z - gpCamera->unk124.z,
-		                  gpCamera->unk148.x - gpCamera->unk124.x);
-		JGeometry::TVec3<f32> local_4C = gpCamera->unk124;
-		if (!MsIsInSight(local_4C, SHORTANGLE2DEG(angle), mPosition,
-		                 farClip + 500.0f, 120.0f, 800.0f)) {
+		s16 cameraYaw
+		    = CLBCalcYaw(gpCamera->getUnk124(), gpCamera->getUnk148());
+		if (!MsIsInSight(gpCamera->getUnk124(), CLBShortAngleToDeg(cameraYaw),
+		                 mPosition, farClip + 500.0f, 120.0f, 800.0f)) {
 			updateSquareToMario();
 			bVar5 = false;
 		}
@@ -716,9 +718,8 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_ENTRY) {
 		offLiveFlag(LIVE_FLAG_RENDER_ENTRY_SKIPPED);
-		JGeometry::TVec3<f32> diff;
-		diff.sub(mPosition, gpCamera->unk124);
-		if (diff.squared() > CLBSquared(mIndividualParams->mAllDLLockDist.get())
+		f32 cameraDist = mPosition.squared(gpCamera->unk124);
+		if (cameraDist > CLBSquared(mIndividualParams->mAllDLLockDist.get())
 		    && !isSunflower()) {
 			getModel()->lock();
 		} else {
@@ -752,7 +753,7 @@ const GXColor* TBaseNPC::getPtrInitPollutionColor() const
 
 	if (isPollutionNpc()) {
 		result = &unk174;
-	} else if (mActorType != ACTOR_TYPE_NPC_MONTE_ME
+	} else if (getActorType() != ACTOR_TYPE_NPC_MONTE_ME
 	           && (isSpecialMonte() || isSpecialMare())) {
 		result = &unk174;
 	}

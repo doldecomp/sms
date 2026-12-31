@@ -13,6 +13,15 @@ static inline f32 squareDistanceXZ(const JGeometry::TVec3<f32>& point,
 	    .squared();
 }
 
+// fabricated
+static inline JGeometry::TVec3<f32>
+getRotToTarget(const TPathNode& target, const JGeometry::TVec3<f32>& origin)
+{
+	JGeometry::TVec3<f32> toTarget = target.getPoint();
+	toTarget.sub(origin);
+	return MsGetRotFromZaxis(toTarget);
+}
+
 bool TBaseNPC::isCanWalk() const
 {
 	bool result                 = true;
@@ -87,9 +96,7 @@ void TBaseNPC::execWalk(bool param_1)
 
 bool TBaseNPC::execUTurn()
 {
-	JGeometry::TVec3<f32> local_24 = mCurrentTarget.getPoint();
-	local_24 -= mPosition;
-	f32 targetYaw = MsGetRotFromZaxis(local_24).y;
+	f32 targetYaw = getRotToTarget(mCurrentTarget, mPosition).y;
 	if (mRotation.y == targetYaw)
 		return true;
 
@@ -152,7 +159,7 @@ bool TBaseNPC::isNeedTurnToFirstState() const
 		break;
 
 	default:
-		const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+		const TNerveBase<TLiveActor>* nerve = getLatestNerve();
 		if ((nerve == &TNerveNPCWaitMarioApproach::theNerve()
 		     || nerve == &TNerveNPCTurnToMario::theNerve())
 		    && (mActorType == ACTOR_TYPE_NPC_MONTE_ME

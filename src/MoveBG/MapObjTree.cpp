@@ -311,10 +311,8 @@ void TMapObjTreeScale::beSmall()
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	onHitFilter(HIT_FILTER_NO_ATTACK);
 	setObjHitData(0);
-	mDamageRadius = mAttackRadius;
-	calcEntryRadius();
-	mDamageHeight = 30.0f;
-	calcEntryRadius();
+	setDamageRadius(mAttackRadius);
+	setDamageHeight(30.0f);
 	removeMapCollision();
 	offMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 	mActorType = ACTOR_TYPE_MAP_OBJ_TREE_SCALE;
@@ -326,7 +324,8 @@ void TMapObjTreeScale::loadAfter()
 {
 	TMapObjGeneral::loadAfter();
 
-	if (SMSGetMarDirector()->getCurrentStage() == 4
+	bool needsWater = SMSGetMarDirector()->getCurrentStage() == 4;
+	if (needsWater
 	    || gpPollution->isPolluted(mPosition.x, mPosition.y, mPosition.z)) {
 		beSmall();
 	}

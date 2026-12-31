@@ -45,10 +45,7 @@ public:
 	void restrict();
 	f32 getLength() const;
 
-	static u32 cNodeRadius;
-
-	// fabricated
-	Node* getNode(int idx) { return &unk0[idx * 0.25f * 4.0f]; }
+	static const f32 cNodeRadius;
 
 public:
 	/* 0x0 */ ArrayWrapper<Node> unk0;
@@ -100,8 +97,14 @@ class TFireWanwan;
 
 class TFireWanwanManager : public TSmallEnemyManager {
 public:
+	enum TailMsgType {
+		TAIL_MSG_TAKEN,
+		TAIL_MSG_APART,
+	};
+
 	enum BodyMsgType {
 		BODY_MSG_RECOVERED,
+		BODY_MSG_DIED,
 	};
 
 	TFireWanwanManager(const char* name = "ファイアーわんわんマネージャー");
@@ -119,6 +122,12 @@ public:
 	static u32 cFailCountMax;
 
 	// fabricated
+	TFireWanwan* getObj(int i)
+	{
+		return (TFireWanwan*)TSmallEnemyManager::getObj(i);
+	}
+
+	// fabricated
 	TFireWanwanSaveLoadParams* getWanwanParams()
 	{
 		return (TFireWanwanSaveLoadParams*)mParams;
@@ -130,7 +139,7 @@ public:
 	/* 0x64 */ int unk64;
 	/* 0x68 */ int mWanwanRecoversBeforeHelpBalloon;
 	/* 0x6C */ int mWanwansKilled;
-	/* 0x70 */ TFireWanwan* mLastKillerWanwan;
+	/* 0x70 */ const TFireWanwan* mLastKillerWanwan;
 };
 
 class TFireWanwanTailNode {
@@ -141,6 +150,9 @@ public:
 	             const JGeometry::TVec3<f32>&, const JGeometry::TVec3<f32>&);
 
 	void setScale(const JGeometry::TVec3<f32>& scale) { mScale.set(scale); }
+
+	// fabricated
+	MActor* getMActor() const { return mMActor; }
 
 public:
 	/* 0x0 */ MActor* mMActor;
@@ -273,6 +285,11 @@ public:
 		return (TFireWanwanSaveLoadParams*)getSaveParam();
 	}
 
+	// fabricated
+	bool isNoCollide() const { return mNoCollideTimer > 0; }
+	bool isStopSearch() const { return mStopSearchTimer > 0; }
+	bool isPolluteWait() const { return mPolluteTimer != 0; }
+
 	bool isTailTaken() const { return unk194->isTaken(); }
 	bool isTailTaken2() const { return isTailTaken(); }
 	bool isTailTaken3() const { return isTailTaken2(); }
@@ -294,7 +311,7 @@ public:
 	/* 0x1E8 */ int mCenterJointIdx;
 	/* 0x1EC */ int mHeadJointIdx;
 	/* 0x1F0 */ JGeometry::TVec3<f32> unk1F0;
-	/* 0x1FC */ Mtx unk1FC;
+	/* 0x1FC */ TPosition3f unk1FC;
 	/* 0x22C */ JGeometry::TVec3<f32> mRipplePos;
 	/* 0x238 */ TLerpControl* unk238;
 };

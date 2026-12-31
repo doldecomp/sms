@@ -34,6 +34,9 @@ public:
 
 	void rising();
 
+	// fabricated
+	int getTriggerFlag() const { return mTriggerFlag; }
+
 public:
 	/* 0x20 */ J3DJoint* mEventBuildingJoint;
 	/* 0x24 */ TMapCollisionMove* mRisingBuildingCollision;

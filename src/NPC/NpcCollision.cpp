@@ -33,10 +33,10 @@ void TBaseNPC::initNpcObjCollision_(const TNpcInitInfo* init_info)
 void TBaseNPC::execNpcObjCollision_()
 {
 	for (int i = 0; i < mColCount; ++i) {
-		bool bVar2;
+		bool pushOther;
 
 		if (isNerveWalk()) {
-			bVar2 = false;
+			pushOther = false;
 		} else {
 			if (!mCollisions[i]->isHitCategory(HIT_CATEGORY_NPC))
 				continue;
@@ -44,62 +44,46 @@ void TBaseNPC::execNpcObjCollision_()
 			if (!((TBaseNPC*)mCollisions[i])->isNerveWalk())
 				continue;
 
-			bVar2 = true;
+			pushOther = true;
 		}
 
-		JGeometry::TVec3<f32> local_4C(
-		    mPosition.x - mCollisions[i]->mPosition.x, 0.0f,
-		    mPosition.z - mCollisions[i]->mPosition.z);
+		JGeometry::TVec3<f32> push(mPosition.x - mCollisions[i]->mPosition.x,
+		                           0.0f,
+		                           mPosition.z - mCollisions[i]->mPosition.z);
 
-		if (bVar2)
-			local_4C.negate();
+		if (pushOther)
+			push.negate();
 
-		if (local_4C.squared() <= JGeometry::TUtil<f32>::epsilon()) {
-			f32 diffY = mPosition.y - mCollisions[i]->mPosition.y;
-
-			f32 y = diffY >= 0.0f ? diffY : -diffY;
-
-			if (y < 0.001f) {
-				local_4C.x = 1.0f;
-				local_4C.y = 10.0f;
-				local_4C.z = 0.0f;
+		if (push.squared() <= JGeometry::TUtil<f32>::epsilon()) {
+			if (ABS(mPosition.y - mCollisions[i]->mPosition.y) < 0.001f) {
+				push.set(1.0f, 10.0f, 0.0f);
 			} else {
-				local_4C.x = 0.0f;
-				local_4C.y = diffY;
-				local_4C.z = 0.0f;
+				push.set(0.0f, mPosition.y - mCollisions[i]->mPosition.y, 0.0f);
 			}
 		} else {
-			f32 dVar8;
-			if (mAttackRadius + mCollisions[i]->mDamageRadius
-			        - MsVECMag2(local_4C)
-			    >= 0.0f) {
-				dVar8 = mAttackRadius + mCollisions[i]->mDamageRadius
-				        - MsVECMag2(local_4C);
-			} else {
-				dVar8 = -(mAttackRadius + mCollisions[i]->mDamageRadius
-				          - MsVECMag2(local_4C));
-			}
+			f32 overlap = ABS(mAttackRadius + mCollisions[i]->mDamageRadius
+			                  - MsVECMag2(push));
 
-			if (dVar8 < 0.001f)
-				dVar8 = 0.001f;
+			if (overlap < 0.001f)
+				overlap = 0.001f;
 
-			local_4C.setLength(dVar8);
+			push.setLength(overlap);
 		}
 
-		if (bVar2) {
-			mCollisions[i]->mPosition += local_4C;
+		if (pushOther) {
+			mCollisions[i]->mPosition += push;
 		} else {
-			mPositionDelta += local_4C;
+			mPositionDelta += push;
 		}
 	}
 }
 
 void TBaseNPC::setVariableDamageRadius_()
 {
-	const TNpcInitInfo* initInfo
-	    = SMSGetNpcInitData(mActorType - ACTOR_TYPE_NPC_MONTE_M);
-	f32 baseRadius = initInfo->mDamageRadius * mScaling.x;
-	f32 radius     = baseRadius;
+	f32 baseRadius
+	    = SMSGetNpcInitData(mActorType - ACTOR_TYPE_NPC_MONTE_M)->mDamageRadius
+	      * mScaling.x;
+	f32 radius = baseRadius;
 	if (isBeTrampledNpc() && !SMS_IsMarioTouchGround4cm()
 	    && SMS_GetMarioPos().y > mPosition.y) {
 		JGeometry::TVec3<f32> diff;
@@ -129,7 +113,8 @@ void TBaseNPC::bind()
 	mGroundHeight += 1.0f;
 
 	if (nextPos.y <= mGroundHeight + 0.05f) {
-		if (mGroundPlane && mGroundPlane->isLegal()) {
+		const TBGCheckData* ground = getGroundPlane();
+		if (ground && ground->isLegal()) {
 			offLiveFlag(LIVE_FLAG_AIRBORNE);
 			mVelocity.set(0.0f, 0.0f, 0.0f);
 			nextPos.y = mGroundHeight;
@@ -137,7 +122,7 @@ void TBaseNPC::bind()
 
 		// Probably fake, but better than void cast.
 		// Matches marioL size for TBaseNPC::bind
-		if (!mGroundPlane || mGroundPlane->isIllegalData()) {
+		if (!getGroundPlane() || getGroundPlane()->isIllegalData()) {
 			JUT_REPORT_MSG("%s (%f, %f, %f)", getName(), mPosition.x,
 			               mPosition.y, mPosition.z);
 		}

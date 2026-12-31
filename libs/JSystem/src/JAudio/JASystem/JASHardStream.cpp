@@ -162,9 +162,8 @@ namespace HardStream {
 				cur_addr_cmd %= 16;
 				return;
 			}
-			case TControl::STATE_ADVANCE_PLAYLIST: {
-				TPlayList* list = strCtrl.getList();
-				if (!list) {
+			case TControl::STATE_ADVANCE_PLAYLIST:
+				if (!strCtrl.getList()) {
 					if (strCtrl.getPlayArea() != TControl::PHASE_DRAINING) {
 						strCtrl.setPlayArea(TControl::PHASE_NO_NEXT_PAIR);
 					}
@@ -172,8 +171,8 @@ namespace HardStream {
 					return;
 				}
 				if (strCtrl.getPlayArea() == TControl::PHASE_INTRO_SELECTED) {
-					if (list->getPair()->getLoop() == 0xffff) {
-						if (list->getNext() == nullptr) {
+					if (strCtrl.getList()->getPair()->getLoop() == 0xffff) {
+						if (!strCtrl.getList()->getNext()) {
 							DVDStopStreamAtEndAsync(&stop_cmd, 0);
 							strCtrl.clearListOne();
 							strCtrl.setPlayArea(TControl::PHASE_DRAINING);
@@ -191,7 +190,7 @@ namespace HardStream {
 						strCtrl.clearListOne();
 						strCtrl.setPlayArea(TControl::PHASE_PAIR_CONSUMED);
 					}
-				} else if (!list) {
+				} else if (!strCtrl.getList()) {
 					strCtrl.setPlayArea(TControl::PHASE_NO_NEXT_PAIR);
 					strCtrl.setState(TControl::STATE_POLL_PLAYBACK);
 				} else {
@@ -209,7 +208,6 @@ namespace HardStream {
 				}
 				strCtrl.setState(TControl::STATE_POLL_PLAYBACK);
 				return;
-			}
 			case TControl::STATE_STOP_REQUESTED:
 				AISetStreamVolLeft(0);
 				AISetStreamVolRight(0);

@@ -52,7 +52,6 @@ public:
 	s32 size() const { return mSize; }
 	T& getFromBottom(u32 idx) { return mData[idx]; }
 	T& getFromTop(u32 idx) { return mData[mSize - 1 - idx]; }
-	void setFromTop(u32 idx, const T& v) { mData[mSize - 1 - idx] = v; }
 	void setFromBottom(u32 idx, const T& v) { mData[idx] = v; }
 };
 
@@ -105,7 +104,6 @@ public:
 		case TYPE_FLOAT:
 			return mData.asFloat;
 		default:
-			(void)0;
 			return 0;
 		}
 	}
@@ -120,7 +118,6 @@ public:
 		case TYPE_FLOAT:
 			return mData.asFloat;
 		default:
-			(void)0;
 			return 0.0f;
 		}
 	}
@@ -359,7 +356,7 @@ class TSpcInterp {
 public:
 	/* 0x0 */ TSpcBinary* mBinary;
 	/* 0x4 */ s32 mStepsToDo;
-	/* 0x8 */ u32 mProgramCounter;
+	/* 0x8 */ s32 mProgramCounter;
 	/* 0xC */ s32 mStepsLeft;
 	/* 0x10 */ void* unk10;
 	/* 0x14 */ s32 mLocked;
@@ -433,9 +430,14 @@ public:
 	// named local slot.
 	void push(const TSpcSlice& slice) { mProcessStack.push(slice); }
 	void push(int v) { push(TSpcSlice(v)); }
-	void push(f32 v) { push(TSpcSlice(v)); }
-	// Unlike the other scalar overloads this one builds the slice with the
-	// default constructor and setDataString, not with TSpcSlice(const char*).
+	void push(f32 v)
+	{
+		TSpcSlice slice;
+		slice.setDataFloat(v);
+		push(slice);
+	}
+	// Like the f32 overload, this one builds the slice with the default
+	// constructor and a setter, not with TSpcSlice(const char*).
 	// The callers show it: the null test inside setDataString survives even
 	// when the argument is a string literal, which only happens when the
 	// pointer arrives through this parameter.

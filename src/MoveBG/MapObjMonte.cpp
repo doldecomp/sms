@@ -44,7 +44,8 @@ void TMapObjMonteRoot::initMapObj()
 {
 	TMapObjBase::initMapObj();
 	setDamageHeight(1400.0f * mScaling.y);
-	mPosition.y = mInitialPosition.y + mCollisionHeightOffset;
+	f32 initialY = getInitialPosition().y;
+	mPosition.y  = initialY + mCollisionHeightOffset;
 }
 
 BOOL TJumpMushroom::receiveMessage(THitActor* sender, u32 message)
@@ -293,8 +294,9 @@ void THangingBridge::setDrawPos(int board_index, f32 height,
 
 void THangingBridge::drawRopeBetweenBoards(f32 param_1, int param_2) const
 {
-	f32 xw = unk30.x * unk3C;
-	f32 zw = unk30.y * unk3C;
+	JGeometry::TVec2<f32> sideOffset;
+	sideOffset.set(unk30);
+	sideOffset.scale(unk3C);
 	JGeometry::TVec2<f32> ropeWidth;
 	ropeWidth.set(unk30);
 	ropeWidth.scale(mRopeWidthBetweenBoards);
@@ -302,79 +304,79 @@ void THangingBridge::drawRopeBetweenBoards(f32 param_1, int param_2) const
 	JGeometry::TVec3<f32> cur;
 	u16 nverts = (unk10 + 2) * param_2 * 2;
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x + xw, unk18.y + param_1, unk18.z + zw);
+	prev.set(unk18.x + sideOffset.x, unk18.y + param_1, unk18.z + sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[0];
 		setDrawPos(i, param_1, &cur);
 		drawLowerMinus(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x + xw, unk24.y + param_1, unk24.z + zw);
+	cur.set(unk24.x + sideOffset.x, unk24.y + param_1, unk24.z + sideOffset.y);
 	drawLowerMinus(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawLowerMinus(prev, cur, ropeWidth, param_2);
 	GXEnd();
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x + xw, unk18.y + param_1, unk18.z + zw);
+	prev.set(unk18.x + sideOffset.x, unk18.y + param_1, unk18.z + sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[0];
 		setDrawPos(i, param_1, &cur);
 		drawLowerPlus(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x + xw, unk24.y + param_1, unk24.z + zw);
+	cur.set(unk24.x + sideOffset.x, unk24.y + param_1, unk24.z + sideOffset.y);
 	drawLowerPlus(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawLowerPlus(prev, cur, ropeWidth, param_2);
 	GXEnd();
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x + xw, unk18.y + param_1, unk18.z + zw);
+	prev.set(unk18.x + sideOffset.x, unk18.y + param_1, unk18.z + sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[0];
 		setDrawPos(i, param_1, &cur);
 		drawUpper(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x + xw, unk24.y + param_1, unk24.z + zw);
+	cur.set(unk24.x + sideOffset.x, unk24.y + param_1, unk24.z + sideOffset.y);
 	drawUpper(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawUpper(prev, cur, ropeWidth, param_2);
 	GXEnd();
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x - xw, unk18.y + param_1, unk18.z - zw);
+	prev.set(unk18.x - sideOffset.x, unk18.y + param_1, unk18.z - sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[1];
 		setDrawPos(i, param_1, &cur);
 		drawLowerMinus(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x - xw, unk24.y + param_1, unk24.z - zw);
+	cur.set(unk24.x - sideOffset.x, unk24.y + param_1, unk24.z - sideOffset.y);
 	drawLowerMinus(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawLowerMinus(prev, cur, ropeWidth, param_2);
 	GXEnd();
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x - xw, unk18.y + param_1, unk18.z - zw);
+	prev.set(unk18.x - sideOffset.x, unk18.y + param_1, unk18.z - sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[1];
 		setDrawPos(i, param_1, &cur);
 		drawLowerPlus(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x - xw, unk24.y + param_1, unk24.z - zw);
+	cur.set(unk24.x - sideOffset.x, unk24.y + param_1, unk24.z - sideOffset.y);
 	drawLowerPlus(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawLowerPlus(prev, cur, ropeWidth, param_2);
 	GXEnd();
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, nverts);
-	prev.set(unk18.x - xw, unk18.y + param_1, unk18.z - zw);
+	prev.set(unk18.x - sideOffset.x, unk18.y + param_1, unk18.z - sideOffset.y);
 	for (int i = 0; i < unk10; i++) {
 		cur = unk14[i]->unk1A4[1];
 		setDrawPos(i, param_1, &cur);
 		drawUpper(prev, cur, ropeWidth, param_2);
 		prev = cur;
 	}
-	cur.set(unk24.x - xw, unk24.y + param_1, unk24.z - zw);
+	cur.set(unk24.x - sideOffset.x, unk24.y + param_1, unk24.z - sideOffset.y);
 	drawUpper(prev, cur, ropeWidth, param_2);
 	prev = cur;
 	drawUpper(prev, cur, ropeWidth, param_2);
@@ -656,15 +658,16 @@ void TSwingBoard::initDraw() const
 void TSwingBoard::draw() const
 {
 	initDraw();
-	MtxPtr mtx = getModel()->getAnmMtx(0);
-	JGeometry::TVec3<f32> bottom;
-	JGeometry::TVec3<f32> top;
-	bottom.x = mBoardWidth * mtx[0][0] + getInitialPosition().x;
-	bottom.y = unk138 + getInitialPosition().y;
-	bottom.z = mBoardWidth * mtx[2][0] + getInitialPosition().z;
-	top.x    = mBoardWidth * mtx[0][0] + mPosition.x;
-	top.y    = 60.0f + mPosition.y;
-	top.z    = mBoardWidth * mtx[2][0] + mPosition.z;
+	JGeometry::TVec3<f32> top, bottom;
+	MtxPtr mtx      = getModel()->getAnmMtx(0);
+	bottom.x        = mBoardWidth * mtx[0][0] + getInitialPosition().x;
+	f32 pivotHeight = unk138 + getInitialPosition().y;
+	bottom.y        = pivotHeight;
+	bottom.z        = mBoardWidth * mtx[2][0] + getInitialPosition().z;
+	top.x           = mBoardWidth * mtx[0][0] + mPosition.x;
+	f32 boardHeight = 60.0f + mPosition.y;
+	top.y           = boardHeight;
+	top.z           = mBoardWidth * mtx[2][0] + mPosition.z;
 	drawOneRope(top, bottom);
 	bottom.x = getInitialPosition().x - mBoardWidth * mtx[0][0];
 	bottom.z = getInitialPosition().z - mBoardWidth * mtx[2][0];
@@ -675,16 +678,22 @@ void TSwingBoard::draw() const
 
 void TSwingBoard::swing()
 {
-	if (marioIsOn() && SMS_GetMarioWaterGun()->getEmittedWaterCount() != 0) {
-		MtxPtr emitMtx = SMS_GetMarioWaterGun()->getEmitMtx(0);
-		JGeometry::TVec3<f32> direction;
-		direction.x = -emitMtx[0][0];
-		direction.y = 0.0f;
-		direction.z = -emitMtx[2][0];
-		MtxPtr mtx  = getModel()->getAnmMtx(0);
-		unk144 += unk140
-		          * (mtx[0][2] * direction.x + mtx[1][2] * direction.y
-		             + mtx[2][2] * direction.z);
+	if (marioIsOn()) {
+		int waterCount = SMS_GetMarioWaterGun()->getEmittedWaterCount();
+		if (waterCount != 0) {
+			TMtx34f* emitMtx = (TMtx34f*)SMS_GetMarioWaterGun()->getEmitMtx(0);
+			JGeometry::TVec3<f32> direction;
+			direction.x = -emitMtx->ref(0, 0);
+			direction.y = 0.0f;
+			direction.z = -emitMtx->ref(2, 0);
+
+			J3DModel* model = getModel();
+			MtxPtr mtx      = model->getAnmMtx(0);
+			JGeometry::TVec3<f32> forward;
+			((TPosition3f*)mtx)->getZDir(forward);
+			f32 dot = forward.dot(direction);
+			unk144 += unk140 * dot;
+		}
 	}
 }
 
@@ -696,24 +705,24 @@ void TSwingBoard::control()
 	unk13C += unk144;
 	f32 oldSpeed = unk144;
 	unk144 -= unk13C * mReturnAccelRate;
-	if (fabsf(unk144) > unk148)
+	if (abs(unk144) > unk148)
 		unk144 *= mSpeedDownRate;
 	if (oldSpeed * unk144 <= 0.0f) {
 		if (unk188 != nullptr)
 			unk188->stop(1);
 		if (unk144 > 0.0f)
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_OBJ_SWING1, &mPosition, nullptr, fabsf(unk13C), 0, 0,
+			    MSD_SE_OBJ_SWING1, &mPosition, nullptr, abs(unk13C), 0, 0,
 			    &unk188, 0, 4);
 		else
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_OBJ_SWING2, &mPosition, nullptr, fabsf(unk13C), 0, 0,
+			    MSD_SE_OBJ_SWING2, &mPosition, nullptr, abs(unk13C), 0, 0,
 			    &unk188, 0, 4);
 	}
 	mRotation.x = -unk13C;
 	Mtx rot;
-	f32 sine   = sinf(3.14f * (mRotation.x / 180.0f));
-	f32 cosine = cosf(3.14f * (mRotation.x / 180.0f));
+	f32 sine   = sin(3.14f * (mRotation.x / 180.0f));
+	f32 cosine = cos(3.14f * (mRotation.x / 180.0f));
 	rot[0][0]  = 1.0f;
 	rot[0][1]  = 0.0f;
 	rot[0][2]  = 0.0f;
@@ -728,12 +737,14 @@ void TSwingBoard::control()
 	rot[2][3]  = 0.0f;
 	MtxPtr mtx = getModel()->getAnmMtx(0);
 	MTXConcat(unk14C, rot, mtx);
-	mPosition.x = mInitialPosition.x - mtx[0][1] * unk138;
-	mPosition.y = unk138 + mInitialPosition.y - mtx[1][1] * unk138;
-	mPosition.z = mInitialPosition.z - mtx[2][1] * unk138;
-	mtx[0][3]   = mPosition.x;
-	mtx[1][3]   = mPosition.y;
-	mtx[2][3]   = mPosition.z;
+	cos(3.14f * (unk13C / 180.0f));
+	sin(3.14f * (unk13C / 180.0f));
+
+	mPosition.x     = getInitialPosition().x - mtx[0][1] * unk138;
+	f32 pivotHeight = unk138 + getInitialPosition().y;
+	mPosition.y     = pivotHeight - mtx[1][1] * unk138;
+	mPosition.z     = getInitialPosition().z - mtx[2][1] * unk138;
+	((TPosition3f*)mtx)->setTrans(mPosition);
 }
 
 void TSwingBoard::load(JSUMemoryInputStream& param_1)
@@ -777,11 +788,12 @@ TSwingBoard::TSwingBoard(const char* param_1)
 
 void TGoalFlag::touchActor(THitActor* param_1)
 {
-	if (param_1->isActorType(ACTOR_TYPE_MARIO)) {
+	u32 type = param_1->getActorType();
+	if (type == ACTOR_TYPE_MARIO ? true : false) {
 		if (!TFlagManager::getInstance()->getBool(MSF_RACE_GOAL_REACHED))
 			TFlagManager::getInstance()->setBool(true, MSF_RACE_GOAL_REACHED);
 		param_1->receiveMessage(this, HIT_MESSAGE_ATTACK);
-	} else if (param_1->isActorType(ACTOR_TYPE_E_MARIO)) {
+	} else if (type == ACTOR_TYPE_E_MARIO ? true : false) {
 		param_1->receiveMessage(this, HIT_MESSAGE_ATTACK);
 	}
 }
@@ -950,12 +962,14 @@ f32 TFluffManager::mWindMin = 1.0f;
 
 void TFluffManager::findNextFluff()
 {
-	for (int i = 3; i < unk164; ++i) {
-		if (unk168[i]->unk16C == 0 && unk168[i]->getHeldObject() == nullptr
-		    && unk168[i]->mPosition.distance(SMS_GetMarioPos()) > 3000.0f) {
-			unk15C = unk168[i];
-			unk168[i]->kill();
-			break;
+	if (unk158->mPosition.y - 100.0f < mPosition.y - unk140) {
+		for (int i = 3; i < unk164; ++i) {
+			if (unk168[i]->unk16C == 0 && unk168[i]->getHeldObject() == nullptr
+			    && unk168[i]->mPosition.distance(SMS_GetMarioPos()) > 3000.0f) {
+				unk15C = unk168[i];
+				unk168[i]->kill();
+				break;
+			}
 		}
 	}
 }
@@ -964,21 +978,21 @@ void TFluffManager::control()
 {
 	switch (mState) {
 	case STATE_NORMAL:
-		if (unk15C == nullptr
-		    && unk158->mPosition.y - 100.0f < mPosition.y - unk140)
+		if (unk15C == nullptr)
 			findNextFluff();
 		if (unk158->mPosition.y < mPosition.y - unk140) {
-			SMSGetMSound()->startSoundActor(
-			    MSD_SE_OBJ_WATAGE_WIND, &unk158->mPosition, 0, nullptr, 0, 4);
-			mStateTimer = unk144;
-			mState      = STATE_UNK2;
+			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_WATAGE_WIND,
+			                                &unk158->getPosition(), 0, nullptr,
+			                                0, 4);
+			startStateTimer(unk144);
+			mState = STATE_UNK2;
 		}
 		break;
 	case STATE_UNK2: {
 		JGeometry::TVec3<f32> wind;
 		wind.set(gpMapObjManager->unkD0);
 		wind += unk148;
-		gpMapObjManager->unkD0.set(wind);
+		gpMapObjManager->setUnkD0(wind);
 		if (!isStateTimerEngaged())
 			mState = STATE_UNK3;
 		break;
@@ -993,7 +1007,7 @@ void TFluffManager::control()
 			setUpNextFluff();
 			mState = STATE_NORMAL;
 		}
-		gpMapObjManager->unkD0.set(wind);
+		gpMapObjManager->setUnkD0(wind);
 		break;
 	}
 	}

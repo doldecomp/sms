@@ -539,6 +539,8 @@ void J3DModel::initialize()
 #endif
 }
 
+// NOTE: SDLModel::entryModelDataSDL is a copy of this function, and it also
+// reads mMaterialNum directly while using the getters for everything else.
 void J3DModel::entryModelData(J3DModelData* pModelData, u32 mdlFlags,
                               u32 mtxNum)
 {
@@ -581,10 +583,10 @@ void J3DModel::entryModelData(J3DModelData* pModelData, u32 mdlFlags,
 			mShapePackets[i].setShape(pModelData->getShapeNodePointer(i));
 	}
 
-	if (pModelData->getMaterialNum()) {
-		mMatPackets = new J3DMatPacket[pModelData->getMaterialNum()];
+	if (pModelData->mMaterialNum) {
+		mMatPackets = new J3DMatPacket[pModelData->mMaterialNum];
 
-		for (int i = 0; i < pModelData->getMaterialNum(); ++i) {
+		for (int i = 0; i < pModelData->mMaterialNum; ++i) {
 			mMatPackets[i].setMaterial(pModelData->getMaterialNodePointer(i));
 			mMatPackets[i].addShapePacket(getShapePacket(
 			    pModelData->getMaterialNodePointer(i)->getShape()->getIndex()));
@@ -603,7 +605,7 @@ void J3DModel::entryModelData(J3DModelData* pModelData, u32 mdlFlags,
 
 	u16 totalBumpMatrices     = 0;
 	u16 totalMatsWithNbtScale = 0;
-	for (int i = 0; i < pModelData->getMaterialNum(); ++i) {
+	for (int i = 0; i < pModelData->mMaterialNum; ++i) {
 		J3DMaterial* mat = mModelData->getMaterialNodePointer(i);
 		if (mat->hasNBTScale()) {
 			totalBumpMatrices += mat->getShape()->countBumpMtxNum();
@@ -619,7 +621,7 @@ void J3DModel::entryModelData(J3DModelData* pModelData, u32 mdlFlags,
 
 	for (int i = 0; i < 2; ++i) {
 		u32 nextBumpMtx = 0;
-		for (int j = 0; j < pModelData->getMaterialNum(); ++j) {
+		for (int j = 0; j < pModelData->mMaterialNum; ++j) {
 			J3DMaterial* mat = mModelData->getMaterialNodePointer(j);
 			if (mat->hasNBTScale()) {
 				mBumpMtxArr[i][nextBumpMtx] = new Mtx33*[mtxNum];
@@ -632,7 +634,7 @@ void J3DModel::entryModelData(J3DModelData* pModelData, u32 mdlFlags,
 
 	for (int i = 0; i < 2; ++i) {
 		int nbtMatIdx = 0;
-		for (int j = 0; j < pModelData->getMaterialNum(); ++j) {
+		for (int j = 0; j < pModelData->mMaterialNum; ++j) {
 			J3DMaterial* mat = mModelData->getMaterialNodePointer(j);
 
 			if (!mat->hasNBTScale())

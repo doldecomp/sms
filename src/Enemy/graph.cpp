@@ -33,33 +33,37 @@ TSplineRail::TSplineRail(const TGraphWeb* graph)
 		unk4 = 1;
 		unk0 = new TSplinePath(graph->getNodeNum() + 3);
 
-		unk0->setPoint(0, graph->getLastGraphNode().getPoint());
+		JGeometry::TVec3<f32> wrapPoint
+		    = graph->indexToPoint(graph->getNodeNum() - 1);
+		unk0->setPoint(0, wrapPoint);
 
-		for (int i = 0; i < graph->getNodeNum(); ++i)
-			unk0->setPoint(i + 1, graph->getGraphNode(i).getPoint());
+		for (int i = 0; i < graph->getNodeNum(); ++i) {
+			JGeometry::TVec3<f32> point = graph->indexToPoint(i);
+			unk0->setPoint(i + 1, point);
+		}
 
-		int lastest = graph->getNodeNum() + 1;
-		unk0->setPoint(lastest, graph->getGraphNode(0).getPoint());
-
-		unk0->setPoint(graph->getNodeNum() + 2,
-		               graph->getGraphNode(1).getPoint());
+		wrapPoint = graph->indexToPoint(0);
+		unk0->setPoint(graph->getNodeNum() + 1, wrapPoint);
+		wrapPoint = graph->indexToPoint(1);
+		unk0->setPoint(graph->getNodeNum() + 2, wrapPoint);
 	} else {
 		unk0 = new TSplinePath(graph->getNodeNum());
 
-		for (int i = 0; i < graph->getNodeNum(); ++i)
-			unk0->setPoint(i, graph->getGraphNode(i).getPoint());
+		for (int i = 0; i < graph->getNodeNum(); ++i) {
+			JGeometry::TVec3<f32> point = graph->indexToPoint(i);
+			unk0->setPoint(i, point);
+		}
 	}
 
 	unk0->getPoint(0.0f);
-
-	char trash[0x50]; // TODO: skill issue, need more inlines
 }
 
 f32 TSplineRail::wrapT(f32 param_1)
 {
-	if (unk4)
-		param_1 = MsWrap<f32>(param_1, unk0->getNthT(1),
-		                      unk0->getNthT(unk0->getPointNum() - 2));
+	if (unk4) {
+		int loopEnd = unk0->getPointNum() - 2;
+		param_1     = MsWrap(param_1, unk0->getNthT(1), unk0->getNthT(loopEnd));
+	}
 
 	return param_1;
 }
@@ -84,8 +88,6 @@ void TSplineRail::getPosAndRot(f32 t, JGeometry::TVec3<f32>* out_pos,
 
 	JGeometry::TVec3<f32> point;
 	JGeometry::TVec3<f32> dir;
-
-	char trash2[0xC];
 
 	for (;;) {
 		if (t + dt > 1.0f)
@@ -269,7 +271,7 @@ int TGraphWeb::getShortestNextIndex(int param_1, int param_2, u32 param_3) const
 
 int TGraphWeb::getRandomNextIndex(int param_1, int param_2, u32 param_3) const
 {
-	const TGraphNode* graphNode = &getGraphNode(param_1);
+	const TGraphNode* graphNode = &unk0[param_1];
 
 	TRailNode tmp;
 	const TRailNode* railNode;
@@ -280,26 +282,22 @@ int TGraphWeb::getRandomNextIndex(int param_1, int param_2, u32 param_3) const
 		railNode = &tmp;
 	}
 
-	s16 num = railNode->mConnectionNum;
-	if (num == 0)
+	if (railNode->mConnectionNum == 0)
 		return param_1;
 
-	if (num == 1)
+	if (railNode->mConnectionNum == 1)
 		return railNode->mConnections[0];
 
-	if (num == 2 && param_2 >= 0) {
+	if (railNode->mConnectionNum == 2 && param_2 >= 0) {
 		if (railNode->mConnections[0] != param_2)
 			return railNode->mConnections[0];
 		else
 			return railNode->mConnections[1];
 	}
 
-	int rnd = MsRandF() * num;
-
-	int result = rnd;
-
-	if (railNode->mConnections[rnd] == param_2) {
-		if (rnd == railNode->mConnectionNum - 1)
+	int result = MsRandI(0, railNode->mConnectionNum);
+	if (railNode->mConnections[result] == param_2) {
+		if (result == railNode->mConnectionNum - 1)
 			result = 0;
 		else
 			result = railNode->mConnectionNum - 1;
@@ -312,13 +310,14 @@ int TGraphWeb::getEscapeFromMarioIndex(int param_1, int param_2,
                                        const JGeometry::TVec3<f32>& param_3,
                                        u32 param_4) const
 {
-	const TGraphNode& node = getGraphNode(param_1);
+	const TGraphNode* node = &unk0[param_1];
+
 	TRailNode fakeNode;
 	const TRailNode* railNode;
 	if (param_4 == TRailNode::FLAG_ALL) {
-		railNode = node.getRailNode();
+		railNode = node->getRailNode();
 	} else {
-		filterRailNode(param_4, node.getRailNode(), unk4, &fakeNode);
+		filterRailNode(param_4, node->getRailNode(), unk4, &fakeNode);
 		railNode = &fakeNode;
 	}
 
@@ -454,15 +453,11 @@ int TGraphWeb::getRandomButDirLimited(int param_1, int param_2,
 			continue;
 
 		JGeometry::TVec3<f32> local_d8;
-		getGraphNode(railNode->mConnections[i]).getPoint(&local_d8);
+		unk0[railNode->mConnections[i]].getPoint(&local_d8);
 		local_d8 -= param_4;
 		MsVECNormalize(&local_d8, &local_d8);
 
-		JGeometry::TVec3<f32> local_f4;
-		local_f4.cross(local_cc, local_d8);
-		f32 angle = abs(matan(local_cc.dot(local_d8), MsVECMag2(&local_f4))
-		                * (360.0f / 65536.0f));
-		if (abs(angle) < param_5) {
+		if (abs(getAngleBetween(local_cc, local_d8)) < param_5) {
 			if (iVar13 == 0) {
 				result = railNode->mConnections[i];
 			} else {
@@ -541,15 +536,11 @@ int TGraphWeb::getEscapeDirLimited(int param_1, int param_2,
 			continue;
 
 		JGeometry::TVec3<f32> local_d8;
-		getGraphNode(railNode->mConnections[i]).getPoint(&local_d8);
+		unk0[railNode->mConnections[i]].getPoint(&local_d8);
 		local_d8 -= param_4;
 		MsVECNormalize(&local_d8, &local_d8);
 
-		JGeometry::TVec3<f32> local_f4;
-		local_f4.cross(local_c0, local_d8);
-		f32 angle = abs(matan(local_c0.dot(local_d8), MsVECMag2(&local_f4))
-		                * (360.0f / 65536.0f));
-		if (abs(angle) < param_5) {
+		if (abs(getAngleBetween(local_c0, local_d8)) < param_5) {
 			if (result < 0) {
 				result    = railNode->mConnections[i];
 				unaff_f29 = local_d8.dot(local_cc);
@@ -689,13 +680,12 @@ void TGraphWeb::attachToGround()
 	for (int j = 0; j < unk8; ++j) {
 		TRailNode* railNode = &unk4[j];
 		if (railNode->mFlags & TRailNode::FLAG_ATTACH_TO_GROUND) {
+			S16Vec& railPos = railNode->mPosition;
+			JGeometry::TVec3<f32> pos(railPos.x, railPos.y, railPos.z);
 			const TBGCheckData* checkData;
-			JGeometry::TVec3<f32> pos;
-			pos.set(railNode->mPosition.x, railNode->mPosition.y,
-			        railNode->mPosition.z);
 			pos.y = gpMap->checkGround(pos, &checkData);
 			if (!checkData->isIllegalData())
-				railNode->mPosition.y = pos.y;
+				railPos.y = pos.y;
 		}
 	}
 }
@@ -704,15 +694,15 @@ void TGraphWeb::isOnePath() const { }
 
 BOOL TGraphWeb::startIsEnd() const
 {
-	const TRailNode* firstRail = getFirstGraphNode().getRailNode();
-	if (firstRail->mConnectionNum > 2
-	    || (firstRail->mConnections[0] != getNodeNum() - 1
-	        && firstRail->mConnections[1] != getNodeNum() - 1))
+	const TRailNode* railNode = getGraphNode(0).getRailNode();
+	if (railNode->mConnectionNum > 2
+	    || (railNode->mConnections[0] != getNodeNum() - 1
+	        && railNode->mConnections[1] != getNodeNum() - 1))
 		return false;
 
-	const TRailNode* lastRail = getLastGraphNode().getRailNode();
-	if (lastRail->mConnectionNum > 2
-	    || (lastRail->mConnections[0] != 0 && lastRail->mConnections[1] != 0))
+	railNode = getGraphNode(getNodeNum() - 1).getRailNode();
+	if (railNode->mConnectionNum > 2
+	    || (railNode->mConnections[0] != 0 && railNode->mConnections[1] != 0))
 		return false;
 
 	return true;
@@ -721,15 +711,15 @@ BOOL TGraphWeb::startIsEnd() const
 JGeometry::TVec3<f32> TGraphWeb::indexToPoint(int param_1) const
 {
 	JGeometry::TVec3<f32> result;
-	const TGraphNode& graphNode = unk0[param_1];
-	const TRailNode* railNode   = graphNode.getRailNode();
-	result.x                    = railNode->mPosition.x;
-	result.y                    = railNode->mPosition.y;
-	result.z                    = railNode->mPosition.z;
+	getGraphNode(param_1).getPoint(&result);
 	return result;
 }
 
-void TGraphWeb::perform(u32 cue, JDrama::TGraphics* graphics) { }
+void TGraphWeb::perform(u32 cue, JDrama::TGraphics* graphics)
+{
+	// Likely debug drawing for the rail network.
+	if (cue & CUE_DRAW) { }
+}
 
 BOOL TGraphWeb::isDummy() const
 {
@@ -745,15 +735,14 @@ TGraphWeb::getNearestPosOnGraphLink(const JGeometry::TVec3<f32>& param_1) const
 	BOOL bVar9                     = TRUE;
 	f32 min;
 	for (int i = 0; i < unk8; ++i) {
-		const TGraphNode& node = getGraphNode(i);
+		const TGraphNode* node = &unk0[i];
 		JGeometry::TVec3<f32> point;
-		node.getPoint(&point);
-		const TRailNode* railNode = node.getRailNode();
+		node->getPoint(&point);
+		const TRailNode* railNode = node->getRailNode();
 		for (int i = 0; i < railNode->mConnectionNum; ++i) {
-			int conn               = railNode->mConnections[i];
-			const TGraphNode& node = getGraphNode(conn);
+			const TGraphNode* otherNode = &unk0[railNode->mConnections[i]];
 			JGeometry::TVec3<f32> point2;
-			node.getPoint(&point2);
+			otherNode->getPoint(&point2);
 			point2 -= point;
 
 			f32 fVar4 = param_1.dot(point2) - point.dot(point2);
@@ -781,10 +770,10 @@ TGraphWeb::getNearestPosOnGraphLink(const JGeometry::TVec3<f32>& param_1) const
 int TGraphWeb::getNeighborNodeIndexByFlag(int param_1, int param_2,
                                           u32 param_3) const
 {
+	const TRailNode* railNode = getGraphNode(param_1).getRailNode();
+
 	int goodConnectionNum = 0;
 	int goodConnections[8];
-
-	const TRailNode* railNode = getGraphNode(param_1).getRailNode();
 	for (int i = 0; i < railNode->mConnectionNum; ++i) {
 		int conn = railNode->mConnections[i];
 		if (conn != param_2 && getGraphNode(conn).checkFlag(param_3)) {
@@ -796,7 +785,7 @@ int TGraphWeb::getNeighborNodeIndexByFlag(int param_1, int param_2,
 	if (goodConnectionNum == 0)
 		return -1;
 
-	return goodConnections[(int)(MsRandF() * goodConnectionNum)];
+	return goodConnections[MsRandI(goodConnectionNum)];
 }
 
 void TGraphWeb::getDesignatedNodeIndex(u32, int, f32) const { }
@@ -869,13 +858,14 @@ TGraphTracer::TGraphTracer()
 void TGraphTracer::setParamFromGraph()
 {
 	if (mCurrIdx >= 0) {
-		unk10 = (u16)unk0->unk0[mCurrIdx].unk0->unkC * (1.0f / 65535.0f);
+		unk10 = getCurrent().getRailNode()->unkC * (1.0f / 65535.0f);
 	} else {
 		unk10 = 0.0f;
 	}
 
-	if (mPrevIdx >= 0)
-		unkC = (u16)unk0->unk0[mPrevIdx].unk0->mYaw * 0.01f;
+	if (mPrevIdx >= 0) {
+		unkC = getPrevious().getRailNode()->mYaw * 0.01f;
+	}
 }
 
 void TGraphTracer::setTo(int node_idx)
@@ -898,52 +888,56 @@ int TGraphTracer::moveTo(int node_idx)
 
 f32 TGraphTracer::calcSplineSpeed(f32 param_1)
 {
-	if (unk0->unk14 == nullptr)
+	if (unk0->getSplineRail() == nullptr)
 		return 0.001f;
 
 	if (mPrevIdx < 0)
 		return 0.001f;
 
 	JGeometry::TVec3<f32> segment = unk0->indexToPoint(mCurrIdx);
-	segment -= unk0->indexToPoint(mPrevIdx);
+	JGeometry::TVec3<f32> prev    = unk0->indexToPoint(mPrevIdx);
+	segment -= prev;
 	f32 distance = VECMag(&segment);
 
 	TSplineRail* rail = unk0->getSplineRail();
-	f32 start;
 	f32 end;
-	if (rail->isUnk4() && mPrevIdx == unk0->unk8 - 1 && mCurrIdx == 0) {
-		start = rail->unk0->getNthT(0);
-		end   = rail->unk0->getNthT(1);
-	} else if (rail->isUnk4() && mPrevIdx == 0 && mCurrIdx == unk0->unk8 - 1) {
-		start = rail->unk0->getNthT(unk0->unk8 + 1);
-		end   = rail->unk0->getNthT(unk0->unk8);
+	f32 start;
+	if (rail->isUnk4() && mPrevIdx == unk0->getNodeNum() - 1 && mCurrIdx == 0) {
+		start = rail->getPath()->getNthT(0);
+		end   = rail->getPath()->getNthT(1);
+	} else if (rail->isUnk4() && mPrevIdx == 0
+	           && mCurrIdx == unk0->getNodeNum() - 1) {
+		start = rail->getPath()->getNthT(unk0->getNodeNum() + 1);
+		end   = rail->getPath()->getNthT(unk0->getNodeNum());
 	} else {
 		start = rail->getNthT(mPrevIdx);
 		end   = rail->getNthT(mCurrIdx);
 	}
 
-	return param_1 * (end - start) / distance;
+	f32 dt = end - start;
+	return param_1 * dt / distance;
 }
 
-bool TGraphTracer::traceSpline(f32 param_1)
+BOOL TGraphTracer::traceSpline(f32 param_1)
 {
-	if (!unk0->unk14)
+	TSplineRail* rail = unk0->getSplineRail();
+	if (!rail)
 		return false;
 
 	f32 dVar8 = unk14;
 	f32 dVar9 = dVar8 + param_1;
 
 	f32 dVar10;
-	if (unk0->unk14->unk4 && mPrevIdx == unk0->unk8 - 1 && mCurrIdx == 0) {
-		dVar10 = unk0->unk14->unk0->getNthT(unk0->unk8 + 1);
-	} else if (unk0->unk14->unk4 && mPrevIdx == 0
-	           && mCurrIdx == unk0->unk8 - 1) {
-		dVar10 = unk0->unk14->unk0->getNthT(unk0->unk8);
+	if (rail->isUnk4() && mPrevIdx == unk0->getNodeNum() - 1 && mCurrIdx == 0) {
+		dVar10 = rail->getPath()->getNthT(unk0->getNodeNum() + 1);
+	} else if (rail->isUnk4() && mPrevIdx == 0
+	           && mCurrIdx == unk0->getNodeNum() - 1) {
+		dVar10 = rail->getPath()->getNthT(unk0->getNodeNum());
 	} else {
-		dVar10 = unk0->unk14->getNthT(mCurrIdx);
+		dVar10 = rail->getNthT(mCurrIdx);
 	}
 
-	bool result;
+	BOOL result;
 	if ((param_1 >= 0.0f && dVar8 <= dVar10 && dVar10 <= dVar9)
 	    || (param_1 < 0.0f && dVar9 <= dVar10 && dVar10 <= dVar8)) {
 		result = true;
@@ -951,6 +945,6 @@ bool TGraphTracer::traceSpline(f32 param_1)
 		result = false;
 	}
 
-	unk14 = unk0->unk14->wrapT(dVar9);
+	unk14 = rail->wrapT(dVar9);
 	return result;
 }

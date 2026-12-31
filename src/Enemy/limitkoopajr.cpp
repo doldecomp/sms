@@ -9,6 +9,7 @@
 #include <MoveBG/MapObjCorona.hpp>
 #include <Player/MarioAccess.hpp>
 #include <Strategic/ObjModel.hpp>
+#include <macros.h>
 
 TLimitKoopaJrParams::TLimitKoopaJrParams(const char* param_1)
     : TSpineEnemyParams(param_1)
@@ -55,14 +56,15 @@ void TLimitKoopaJr::init(TLiveManager* manager)
 	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	initAnmSound();
 	f32 damageHeight
-	    = ((TLimitKoopaJrParams*)getSaveParam())->mSLDamageHeight.get();
+	    = ((TLimitKoopaJrParams*)getSaveParam())->mSLDamageHeight.value;
 	initHitActor(ACTOR_TYPE_LIMIT_KOOPA_JR, 1, 0, 0.0f, 0.0f,
 	             ((TLimitKoopaJrParams*)getSaveParam())->mSLDamageRadius.get(),
 	             damageHeight);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	mSpine->initWith(&TNerveLimitKoopaJrRun::theNerve());
-	f32 scale = ((TLimitKoopaJrParams*)getSaveParam())->mSLKoopaJrScale.get();
-	mScaling.set(scale, scale, scale);
+	JGeometry::TVec3<f32> scale(
+	    ((TLimitKoopaJrParams*)getSaveParam())->mSLKoopaJrScale.get());
+	mScaling.set(scale);
 	resetLimitKoopaJr();
 	getModel()->getModelData()->hide();
 }
@@ -76,8 +78,9 @@ void TLimitKoopaJr::reset()
 void TLimitKoopaJr::resetLimitKoopaJr()
 {
 	mSpine->reset();
-	unk158[0] = 0;
-	unk158[1] = 0;
+	for (int i = 0; i < ARRAY_COUNT(unk158); ++i)
+		unk158[i] = 0;
+
 	unk158[1]
 	    = ((TLimitKoopaJrParams*)getSaveParam())->mSLShotDoodlePeriod.get();
 	unk160            = 0.0f;
@@ -153,8 +156,8 @@ BOOL TLimitKoopaJr::receiveMessage(THitActor* sender, u32 message)
 void TLimitKoopaJr::checkNerve()
 {
 	// TODO: emitKoopaJrEffects is empty, so this test may be negated
-	if (mSpine->getCurrentNerve() == &TNerveLimitKoopaJrWait::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveLimitKoopaJrRun::theNerve())
+	if (getCurrentNerve() == &TNerveLimitKoopaJrWait::theNerve()
+	    || getCurrentNerve() == &TNerveLimitKoopaJrRun::theNerve())
 		emitKoopaJrEffects();
 }
 
@@ -176,7 +179,7 @@ void TLimitKoopaJr::moveRun()
 	mPosition.y = ((TLimitKoopaJrParams*)getSaveParam())->mSLRoundHeight.get();
 	offset.normalize();
 	JGeometry::TVec3<f32> tangent;
-	tangent.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), offset);
+	tangent.cross2(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), offset);
 	tangent.normalize();
 	if (turn < 0.0f)
 		tangent.negate();
@@ -214,8 +217,9 @@ void TLimitKoopaJr::makeDirection(JGeometry::TVec3<f32> param_1)
 {
 	param_1.normalize();
 	TDirectionCalc direction(param_1);
-	f32 rotationSpeed = TDirectionCalc::d2r(
-	    ((TLimitKoopaJrParams*)getSaveParam())->mSLRotationSpeed.get());
+	f32 rotationSpeedDeg
+	    = ((TLimitKoopaJrParams*)getSaveParam())->mSLRotationSpeed.get();
+	f32 rotationSpeed = TDirectionCalc::d2r(rotationSpeedDeg);
 	unk178.mDirection
 	    = unk178.calcTurnDirection(direction.mDirection, rotationSpeed);
 }
@@ -226,7 +230,8 @@ DEFINE_NERVE(TNerveLimitKoopaJrRun, TLiveActor)
 	if (spine->getTime() == 0) {
 		actor->setAnimationIndex(2);
 	}
-	if (!actor->canRun()) {
+	bool shouldRun = actor->canRun();
+	if (!shouldRun) {
 		spine->pushAfterCurrent(&TNerveLimitKoopaJrWait::theNerve());
 		return true;
 	}
@@ -240,7 +245,8 @@ DEFINE_NERVE(TNerveLimitKoopaJrWait, TLiveActor)
 	if (spine->getTime() == 0) {
 		actor->setAnimationIndex(2);
 	}
-	if (actor->canRun()) {
+	bool shouldRun = actor->canRun();
+	if (shouldRun) {
 		spine->pushAfterCurrent(&TNerveLimitKoopaJrRun::theNerve());
 		return true;
 	}

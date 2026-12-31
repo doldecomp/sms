@@ -87,8 +87,8 @@ public:
 	static u32 mWaitTimeToWatch;
 
 public:
-	/* 0x10 */ s32 unk10;
-	/* 0x14 */ s32 unk14;
+	/* 0x10 */ int unk10;
+	/* 0x14 */ int unk14;
 	/* 0x18 */ u32* unk18;
 	/* 0x1C */ bool* unk1C;
 	/* 0x20 */ f32* unk20;

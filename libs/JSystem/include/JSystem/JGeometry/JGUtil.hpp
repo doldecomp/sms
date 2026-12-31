@@ -16,13 +16,8 @@ template <typename T> struct TUtil {
 		return value;
 	}
 
-	static T mod(T value, T modulus);
+	static T mod(T value, T modulus) { return value % modulus; }
 };
-
-template <class T> T TUtil<T>::mod(T value, T modulus)
-{
-	return value % modulus;
-}
 
 template <> struct TUtil<f32> {
 	static f32 one() { return 1.0f; }
@@ -37,14 +32,15 @@ template <> struct TUtil<f32> {
 	// from SMG
 	static bool epsilonEquals(f32 param_1, f32 param_2, f32 eps)
 	{
-		return -eps <= param_2 - param_1 && param_2 - param_1 <= eps;
+		f32 diff = param_2 - param_1;
+		return -eps <= diff && diff <= eps;
 	}
 
 	// fabricated
 	static bool epsilonEquals(f32 param_1, f32 param_2)
 	{
-		return -epsilon() <= param_2 - param_1
-		       && param_2 - param_1 <= epsilon();
+		f32 diff = param_2 - param_1;
+		return -epsilon() <= diff && diff <= epsilon();
 	}
 
 	static f32 clamp(f32 value, f32 min, f32 max)
@@ -62,7 +58,8 @@ template <> struct TUtil<f32> {
 			return mag;
 
 		f32 root = __frsqrte(mag);
-		return 0.5f * root * (3.0f - mag * (root * root)) * mag;
+		root     = 0.5f * root * (3.0f - mag * (root * root));
+		return mag * root;
 	}
 
 	static f32 inv_sqrt(f32 mag)
@@ -71,7 +68,8 @@ template <> struct TUtil<f32> {
 			return mag;
 
 		f32 root = __frsqrte(mag);
-		return 0.5f * root * (3.0f - mag * (root * root));
+		root     = 0.5f * root * (3.0f - mag * (root * root));
+		return root;
 	}
 };
 

@@ -24,17 +24,11 @@ public:
 	// fabricated
 	bool isMotionBlending() const
 	{
-		if (mMotionBlendTimer > 0)
-			return true;
-		else
-			return false;
+		return mMotionBlendTimer > 0 ? true : false;
 	}
 	bool isForcedBlendRatio() const
 	{
-		if (mForcedBlendRatio > 0.0f)
-			return true;
-		else
-			return false;
+		return mForcedBlendRatio > 0.0f ? true : false;
 	}
 	void startPosBlend() { mPosInbetweenTimer = mPosInbetweenFrame; }
 	void startMotionBlend() { mMotionBlendTimer = mMotionBlendFrame; }

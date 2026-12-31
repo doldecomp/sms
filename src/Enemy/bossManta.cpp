@@ -30,7 +30,8 @@
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
 
-// rogue includes needed for matching sinit & bss
+// rogue includes needed for matching sinit & bss & rodata
+#include <Map/MapCollisionEntry.hpp>
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
@@ -70,10 +71,15 @@ int TBossManta::sRwingJointIndex;
 int TBossManta::sLwingJointIndex;
 u8 TBossManta::sEscapeFromMario;
 
-static inline void lerp_hack(f32& value, f32 target, f32 progress)
+static inline void lerp_hack(JGeometry::TVec3<f32>& point,
+                             const JGeometry::TVec3<f32>& target, f32 ratio)
 {
-	f32 step = progress * (target - value);
-	value += step;
+	f32 stepX = ratio * (target.x - point.x);
+	point.x += stepX;
+	f32 stepY = ratio * (target.y - point.y);
+	point.y += stepY;
+	f32 stepZ = ratio * (target.z - point.z);
+	point.z += stepZ;
 }
 
 DEFINE_NERVE_EXECUTE(TNerveMantaMove, TLiveActor)
@@ -86,10 +92,8 @@ DEFINE_NERVE_EXECUTE(TNerveMantaMove, TLiveActor)
 		self->startWalkAnim();
 
 		JGeometry::TVec3<f32> pt
-		    = graph->indexToPoint((int)(MsRandF() * graph->getNodeNum()));
-		lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-		lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-		lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+		    = graph->indexToPoint(MsRandI(graph->getNodeNum()));
+		lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 		self->unk158 = pt;
 	}
 
@@ -103,72 +107,48 @@ DEFINE_NERVE_EXECUTE(TNerveMantaMove, TLiveActor)
 
 	if (self->mPosition.distance(self->unk158) < 500.0f || time % 150 == 0) {
 		JGeometry::TVec3<f32> pt
-		    = graph->indexToPoint((int)(MsRandF() * graph->getNodeNum()));
+		    = graph->indexToPoint(MsRandI(graph->getNodeNum()));
 
 		if (self->unk1A4) {
 			switch (self->mGeneration) {
 			case 0:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 1:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 2:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 3:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 4:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 5:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			}
 		} else {
 			switch (self->mGeneration) {
 			case 0:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			case 1:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 0.8f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 0.8f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 0.8f);
+				lerp_hack(pt, SMS_GetMarioPos(), 0.8f);
 				break;
 			case 2:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 0.8f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 0.8f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 0.8f);
+				lerp_hack(pt, SMS_GetMarioPos(), 0.8f);
 				break;
 			case 3:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 0.6f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 0.6f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 0.6f);
+				lerp_hack(pt, SMS_GetMarioPos(), 0.6f);
 				break;
 			case 4:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 0.8f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 0.8f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 0.8f);
+				lerp_hack(pt, SMS_GetMarioPos(), 0.8f);
 				break;
 			case 5:
-				lerp_hack(pt.x, SMS_GetMarioPos().x, 1.0f);
-				lerp_hack(pt.y, SMS_GetMarioPos().y, 1.0f);
-				lerp_hack(pt.z, SMS_GetMarioPos().z, 1.0f);
+				lerp_hack(pt, SMS_GetMarioPos(), 1.0f);
 				break;
 			}
 		}
@@ -282,7 +262,8 @@ DEFINE_NERVE_EXECUTE(TNerveMantaDeath, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		self->getMActor()->setBckFromIndex(0);
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 		self->getMActor()->setBckMotionBlendRatio(0.0f);
 	}
 
@@ -343,6 +324,13 @@ TBossManta::TBossManta(const char* name)
 	unk1A0      = 0;
 }
 
+// fabricated
+inline int TBossManta::getMaxHitCount() const
+{
+	const int hitCounts[6] = { 16, 8, 4, 2, 1, 1 };
+	return hitCounts[mGeneration];
+}
+
 f32 TBossManta::getTailAnimSpeed()
 {
 	const f32 blend[6] = { 0.005f, 0.008f, 0.01f, 0.03f, 0.05f, 0.05f };
@@ -352,10 +340,12 @@ f32 TBossManta::getTailAnimSpeed()
 void TBossManta::setCollision()
 {
 	if (mGeneration <= 2) {
-		setHitParams(0.0f, 0.0f, 0.0f, 0.0f);
+		f32 size = 0.0f;
+		setHitParams(size, size, size, size);
 	} else {
-		f32 r = 80.0f * mScaling.x;
-		setHitParams(r, 100.0f, r, 100.0f);
+		f32 radius = 80.0f * mScaling.x;
+		f32 height = 100.0f;
+		setHitParams(radius, height, radius, height);
 	}
 
 	offHitFilter(HIT_FILTER_NO_COLLISION);
@@ -400,8 +390,9 @@ void TBossManta::updateAnimBlend()
 
 		unk150 = (1.0f - b) * unk150 + b * turn;
 
-		getMActor()->setBckMotionBlendRatio(JGeometry::TUtil<f32>::clamp(
-		    unk150 + getEpilogueValue(), 0.0f, 1.0f));
+		f32 ratio = JGeometry::TUtil<f32>::clamp(unk150 + getEpilogueValue(),
+		                                         0.0f, 1.0f);
+		getMActor()->setBckMotionBlendRatio(ratio);
 	} else {
 		getMActor()->setBckMotionBlendRatio(0.0f);
 	}
@@ -410,34 +401,33 @@ void TBossManta::updateAnimBlend()
 bool TBossManta::getIntoGraphVec(JGeometry::TVec3<f32>* out)
 {
 	TGraphWeb* graph = getTracer()->getGraph();
+	JGeometry::TVec3<f32> a, d, side;
 	for (int idx = 0; idx < 12; ++idx) {
-		JGeometry::TVec3<f32> a;
 		a.sub(graph->indexToPoint(idx), mPosition);
 		a.y = 0.0f;
 
-		JGeometry::TVec3<f32> d;
 		d.sub(graph->indexToPoint(idx), graph->indexToPoint(idx + 1));
 		d.y = 0.0f;
 
-		if (a.z * d.x - a.x * d.z < 0.0f) {
+		side.cross2(a, d);
+		if (side.y < 0.0f) {
 			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-			out->cross(up, d);
+			out->cross2(up, d);
 			out->normalize();
 			return true;
 		}
 	}
 
-	JGeometry::TVec3<f32> a;
 	a.sub(graph->indexToPoint(12), mPosition);
 	a.y = 0.0f;
 
-	JGeometry::TVec3<f32> d;
 	d.sub(graph->indexToPoint(12), graph->indexToPoint(0));
 	d.y = 0.0f;
 
-	if (a.z * d.x - a.x * d.z < 0.0f) {
+	side.cross2(a, d);
+	if (side.y < 0.0f) {
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-		out->cross(up, d);
+		out->cross2(up, d);
 		out->normalize();
 		return true;
 	}
@@ -448,9 +438,9 @@ bool TBossManta::getIntoGraphVec(JGeometry::TVec3<f32>* out)
 void TBossManta::init(TLiveManager* manager)
 {
 	mManager = manager;
-	mManager->manageActor(this);
-	mMActorKeeper = new TMActorKeeper(mManager, 1);
-	mMActor       = mMActorKeeper->createMActor("manta.bmd", 0);
+	getManager()->manageActor(this);
+	mMActorKeeper = new TMActorKeeper(getManager(), 1);
+	mMActor       = getActorKeeper()->createMActor("manta.bmd", 0);
 	unk124->setGraph(gpConductor->getGraphByName("main"));
 
 	resetHitPoints();
@@ -491,9 +481,11 @@ void TBossManta::moveObject()
 		gpPollution->pollute(mPosition.x, mPosition.y, mPosition.z,
 		                     getPolluteRadius());
 
-	for (int i = 0; i < mColCount; ++i)
-		if (mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
+	for (int i = 0; i < mColCount; ++i) {
+		THitActor* hitActor = mCollisions[i];
+		if (hitActor->isActorType(ACTOR_TYPE_MARIO))
 			AttackMario(this);
+	}
 }
 
 BOOL TBossManta::isSpawnState()
@@ -512,8 +504,7 @@ bool TBossManta::collidedWithWater()
 		else
 			isHitWater = false;
 
-		const int hitCounts[6] = { 16, 8, 4, 2, 1, 1 };
-		if (unk19C < hitCounts[mGeneration]) {
+		if (unk19C < getMaxHitCount()) {
 			unk1A0 = 0x1E;
 			if (!isHitWater) {
 				mSpine->reset();
@@ -521,8 +512,7 @@ bool TBossManta::collidedWithWater()
 			}
 			unk19C++;
 
-			const int hitCounts2[6] = { 16, 8, 4, 2, 1, 1 };
-			if (unk19C == hitCounts2[mGeneration]) {
+			if (unk19C == getMaxHitCount()) {
 				if (mGeneration >= 4)
 					mSpine->pushAfterCurrent(&TNerveMantaDeath::theNerve());
 				else
@@ -676,7 +666,7 @@ void TBossManta::calcRootMatrix()
 
 	JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 	JGeometry::TVec3<f32> side;
-	side.cross2(up, unk170);
+	side.cross(up, unk170);
 	m.setXDir(side);
 	m.setYDir(up);
 	m.setZDir(unk170);
@@ -708,8 +698,10 @@ f32 TBossManta::getPolluteRadius()
 	case 0:
 	case 1:
 	case 2:
-	case 3:
-		return getSaveParams()->mSLPolluteRadius.get() * mScaling.x;
+	case 3: {
+		f32 radius = getSaveParams()->mSLPolluteRadius.get();
+		return radius * mScaling.x;
+	}
 	case 4:
 	case 5:
 		return 100.0f;
@@ -807,9 +799,8 @@ void TBossMantaManager::TMantaBattleState::update()
 		}
 		if (allMaxGen) {
 			for (int i = 0; i < unk0->getActiveObjNum(); ++i) {
-				TBossManta* m = (TBossManta*)unk0->getObj(i);
-				if (!m->checkLiveFlag(LIVE_FLAG_DEAD))
-					m->initNthGeneration(5);
+				if (!unk0->getObj(i)->checkLiveFlag(LIVE_FLAG_DEAD))
+					((TBossManta*)unk0->getObj(i))->initNthGeneration(5);
 			}
 			mState++;
 		}
@@ -874,13 +865,15 @@ void TBossMantaManager::TMantaMessageState::update()
 		}
 		break;
 	}
-	case 2:
-		if (unk0->unk88.mState == 2) {
+	case 2: {
+		bool angry = unk0->unk88.mState == 2;
+		if (angry) {
 			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE000E,
 			                                                      true);
 			unk4++;
 		}
 		break;
+	}
 	case 3:
 		break;
 	}
@@ -897,12 +890,12 @@ void TBossMantaAdditionalCollisionSet::adapt(TBossManta* manta)
 {
 	unkC = manta;
 
-	unk0[0]->setHitParams(54.0f * unkC->mScaling.x, 100.0f,
-	                      54.0f * unkC->mScaling.x, 100.0f);
-	unk0[1]->setHitParams(26.0f * unkC->mScaling.x, 100.0f,
-	                      26.0f * unkC->mScaling.x, 100.0f);
-	unk0[2]->setHitParams(26.0f * unkC->mScaling.x, 100.0f,
-	                      26.0f * unkC->mScaling.x, 100.0f);
+	unk0[0]->setHitParams(54.0f * unkC->getScaleX(), 100.0f,
+	                      54.0f * unkC->getScaleX(), 100.0f);
+	unk0[1]->setHitParams(26.0f * unkC->getScaleX(), 100.0f,
+	                      26.0f * unkC->getScaleX(), 100.0f);
+	unk0[2]->setHitParams(26.0f * unkC->getScaleX(), 100.0f,
+	                      26.0f * unkC->getScaleX(), 100.0f);
 
 	for (int i = 0; i < 3; ++i)
 		unk0[i]->setManta(unkC);
@@ -926,41 +919,42 @@ void TBossMantaAdditionalCollisionSet::update(u32 cue,
 		for (int i = 0; i < 3; ++i)
 			unk0[i]->perform(cue, graphics);
 
+		JGeometry::TVec3<f32> center, body, rwing, lwing;
 		MtxPtr centerMtx
 		    = unkC->getModel()->getAnmMtx(TBossManta::sCenterJointIndex);
-		f32 centerX = centerMtx[0][3];
-		f32 centerY = centerMtx[1][3];
-		f32 centerZ = centerMtx[2][3];
+		center.x = centerMtx[0][3];
+		center.y = centerMtx[1][3];
+		center.z = centerMtx[2][3];
 
 		MtxPtr bodyMtx
 		    = unkC->getModel()->getAnmMtx(TBossManta::sBodyJointIndex);
-		f32 bodyX = bodyMtx[0][3];
-		f32 bodyY = bodyMtx[1][3];
-		f32 bodyZ = bodyMtx[2][3];
+		body.x = bodyMtx[0][3];
+		body.y = bodyMtx[1][3];
+		body.z = bodyMtx[2][3];
 
 		MtxPtr rwingMtx
 		    = unkC->getModel()->getAnmMtx(TBossManta::sRwingJointIndex);
-		f32 rwingX = rwingMtx[0][3];
-		f32 rwingY = rwingMtx[1][3];
-		f32 rwingZ = rwingMtx[2][3];
+		rwing.x = rwingMtx[0][3];
+		rwing.y = rwingMtx[1][3];
+		rwing.z = rwingMtx[2][3];
 
 		MtxPtr lwingMtx
 		    = unkC->getModel()->getAnmMtx(TBossManta::sLwingJointIndex);
-		f32 lwingX = lwingMtx[0][3];
-		f32 lwingY = lwingMtx[1][3];
-		f32 lwingZ = lwingMtx[2][3];
+		lwing.x = lwingMtx[0][3];
+		lwing.y = lwingMtx[1][3];
+		lwing.z = lwingMtx[2][3];
 
-		unk0[0]->mPosition.set(-0.15f * (bodyX - centerX) + centerX,
-		                       -0.15f * (bodyY - centerY) + centerY,
-		                       -0.15f * (bodyZ - centerZ) + centerZ);
+		unk0[0]->mPosition.set(-0.15f * (body.x - center.x) + center.x,
+		                       -0.15f * (body.y - center.y) + center.y,
+		                       -0.15f * (body.z - center.z) + center.z);
 
-		unk0[1]->mPosition.set(0.75f * (rwingX - centerX) + centerX,
-		                       0.75f * (rwingY - centerY) + centerY,
-		                       0.75f * (rwingZ - centerZ) + centerZ);
+		unk0[1]->mPosition.set(0.75f * (rwing.x - center.x) + center.x,
+		                       0.75f * (rwing.y - center.y) + center.y,
+		                       0.75f * (rwing.z - center.z) + center.z);
 
-		unk0[2]->mPosition.set(0.75f * (lwingX - centerX) + centerX,
-		                       0.75f * (lwingY - centerY) + centerY,
-		                       0.75f * (lwingZ - centerZ) + centerZ);
+		unk0[2]->mPosition.set(0.75f * (lwing.x - center.x) + center.x,
+		                       0.75f * (lwing.y - center.y) + center.y,
+		                       0.75f * (lwing.z - center.z) + center.z);
 	}
 }
 
@@ -1038,7 +1032,9 @@ void TBossMantaManager::loadEffects()
 		"/scene/manta/jpa/ms_man_div4.jpa",
 	};
 	for (int i = 0; i < 5; ++i)
-		SMS_LoadParticle(onetimeFilenames[i], SCENE_MANTA_JPA_MS_MAN_DEAD + i);
+		SMS_LoadParticle(
+		    onetimeFilenames[i],
+		    (E_SMS_EFFECT_ONETIME_NORMAL)(SCENE_MANTA_JPA_MS_MAN_DEAD + i));
 
 	static const char* loopFilenames[10] = {
 		"/scene/manta/jpa/ms_man_hit1_a.jpa",
@@ -1053,7 +1049,9 @@ void TBossMantaManager::loadEffects()
 		"/scene/manta/jpa/ms_man_hit4_b.jpa",
 	};
 	for (int i = 0; i < 10; ++i)
-		SMS_LoadParticle(loopFilenames[i], SCENE_MANTA_JPA_MS_MAN_HIT1_A + i);
+		SMS_LoadParticle(
+		    loopFilenames[i],
+		    (E_SMS_EFFECT_LOOP_NORMAL)(SCENE_MANTA_JPA_MS_MAN_HIT1_A + i));
 }
 
 void TBossMantaManager::loadAfter()
@@ -1095,7 +1093,11 @@ TSpineEnemy* TBossMantaManager::createEnemyInstance() { return new TBossManta; }
 const JUtility::TColor& TBossMantaManager::getMantaColor()
 {
 	if (unk88.mState == 2) {
-		unk84 = (unk84 + 1 > 15) ? 15 : unk84 + 1;
+		s32 frame = unk84;
+		frame++;
+		if (frame > 15)
+			frame = 15;
+		unk84 = frame;
 	}
 
 	TBossMantaParams* params = (TBossMantaParams*)getSaveParam();
@@ -1293,8 +1295,8 @@ void TBossMantaManager::createEnemies(int num)
 	if (num + getObjNum() > getCapacity())
 		num = getCapacity() - getObjNum();
 
-	if (mParams != nullptr) {
-		u8 limit = mParams->mSLInstanceNum.get();
+	if (getSaveParam()) {
+		u8 limit = getSaveParam()->mSLInstanceNum.get();
 		if (num + getObjNum() > limit)
 			num = limit - getObjNum();
 	}
@@ -1309,7 +1311,8 @@ void TBossMantaManager::spawn(int gen, const JGeometry::TVec3<f32>& pos)
 	const int counts[] = { 1, 2, 3, 4, 4 };
 	const int& count   = counts[gen];
 
-	f32 baseAngle = M_PI * (2.0f * MsRandF());
+	const f32 pi  = JGeometry::TUtil<f32>::PI();
+	f32 baseAngle = pi * (2.0f * MsRandF());
 	for (int i = 0; i < count; ++i) {
 		TBossManta* manta = (TBossManta*)getDeadEnemy();
 		if (manta == nullptr)
@@ -1317,7 +1320,7 @@ void TBossMantaManager::spawn(int gen, const JGeometry::TVec3<f32>& pos)
 
 		JGeometry::TVec3<f32> dir(0.0f, 0.0f, 1.0f);
 
-		f32 angle = baseAngle + (2.0f * (f32)i * M_PI) / (f32)count;
+		f32 angle = baseAngle + (2.0f * (f32)i * pi) / (f32)count;
 
 		TPosition3f mtx;
 		mtx.setEularY(angle);
@@ -1329,16 +1332,20 @@ void TBossMantaManager::spawn(int gen, const JGeometry::TVec3<f32>& pos)
 	}
 }
 
-void TBossMantaManager::createEnemy()
+TSpineEnemy* TBossMantaManager::createEnemy()
 {
 	TSpineEnemy* enemy = createEnemyInstance();
-	if (enemy != nullptr) {
-		static_cast<TIdxGroupObj*>(
-		    JDrama::TNameRefGen::search("オブジェクトグループ"))
-		    ->getChildren()
-		    .push_back(enemy);
-		enemy->init(this);
-	}
+
+	if (!enemy)
+		return nullptr;
+
+	TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+	    JDrama::TNameRefGen::search("オブジェクトグループ"));
+	group->getChildren().push_back(enemy);
+
+	enemy->init(this);
+
+	return enemy;
 }
 
 void TBossMantaManager::initAdditionalCollision()

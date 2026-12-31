@@ -45,31 +45,26 @@ void CPolarSubCamera::setNoticeInfo()
 	    JDrama::TNameRefGen::search(bossGesoViewObjName));
 }
 
+// fabricated
+// Whether a world-space point projects to within clipRatio of the screen center
+static inline bool isInScreen(const f32 (*projMtx)[4], const f32 (*viewMtx)[4],
+                              const Vec& pos, f32 clipRatio)
+{
+	JGeometry::TVec2<f32> clipPos;
+	CLBCalc2DFPos(&clipPos, projMtx, viewMtx, pos, nullptr, false);
+	return CLBIsInBounds(clipPos, clipRatio);
+}
+
 TLiveActor* CPolarSubCamera::getNoticeActor_()
 {
 	if (mNoticeActor != nullptr && !mNoticeActor->checkLiveFlag(LIVE_FLAG_DEAD)
 	    && !mNoticeActor->checkLiveFlag(LIVE_FLAG_HIDDEN)) {
 
 		if (mNoticeActor->mPosition.squared(SMS_GetMarioPos())
-		    < CLBSquared<f32>(mSaveNotice->mOffDist.get())) {
-			JGeometry::TVec2<f32> clipPos;
-			CLBCalc2DFPos(&clipPos, unk16C, unk1EC, mNoticeActor->mPosition,
-			              nullptr, false);
-
-			// TODO: inline
-			f32 clipMax  = mSaveNotice->mOffClipRatio.get();
-			f32 clipMin  = -clipMax;
-			bool inClipX = false;
-			bool inClipY = false;
-			if (clipMin <= clipPos.x && clipPos.x <= clipMax)
-				inClipX = true;
-
-			if (inClipX && clipMin <= clipPos.y && clipPos.y <= clipMax)
-				inClipY = true;
-
-			if (inClipY)
-				return mNoticeActor;
-		}
+		        < CLBSquared<f32>(mSaveNotice->mOffDist.get())
+		    && isInScreen(unk16C, unk1EC, mNoticeActor->mPosition,
+		                  mSaveNotice->mOffClipRatio.get()))
+			return mNoticeActor;
 	}
 
 	TLiveActor* noticeActor = nullptr;
@@ -80,38 +75,20 @@ TLiveActor* CPolarSubCamera::getNoticeActor_()
 		    || unk2A0[i]->checkLiveFlag(LIVE_FLAG_HIDDEN))
 			continue;
 
-		if (mNoticeActor != nullptr && unk2A0[i] == mNoticeActor)
+		if (mNoticeActor != nullptr && mNoticeActor == unk2A0[i])
 			continue;
 
 		f32 dist2 = unk2A0[i]->mPosition.squared(SMS_GetMarioPos());
-		if (dist2 >= closestDist2)
-			continue;
-
-		JGeometry::TVec2<f32> clipPos;
-		CLBCalc2DFPos(&clipPos, unk16C, unk1EC, unk2A0[i]->mPosition, nullptr,
-		              false);
-
-		// TODO: inline
-		f32 clipMax  = mSaveNotice->mOnClipRatio.get();
-		f32 clipMin  = -clipMax;
-		bool inClipX = false;
-		bool inClipY = false;
-		if (clipMin <= clipPos.x && clipPos.x <= clipMax) {
-			inClipX = true;
+		if (dist2 < closestDist2
+		    && isInScreen(unk16C, unk1EC, unk2A0[i]->mPosition,
+		                  mSaveNotice->mOnClipRatio.get())
+		    && MsIsInSight(SMS_GetMarioPos(),
+		                   SHORTANGLE2DEG(SMS_GetMarioAngleY()),
+		                   unk2A0[i]->mPosition, dist2,
+		                   mSaveNotice->mOnDegree.get(), -1.0f)) {
+			closestDist2 = dist2;
+			noticeActor  = unk2A0[i];
 		}
-		if (inClipX && clipMin <= clipPos.y && clipPos.y <= clipMax) {
-			inClipY = true;
-		}
-		if (!inClipY)
-			continue;
-
-		if (!MsIsInSight(*gpMarioPos, SHORTANGLE2DEG(SMS_GetMarioAngleY()),
-		                 unk2A0[i]->mPosition, dist2,
-		                 mSaveNotice->mOnDegree.get(), -1.0f))
-			continue;
-
-		closestDist2 = dist2;
-		noticeActor  = unk2A0[i];
 	}
 
 	return noticeActor;
@@ -145,10 +122,10 @@ void CPolarSubCamera::execNoticeOnOffProc_(EnumNoticeOnOffMode mode)
 
 void CPolarSubCamera::calcNoticeTargetYrot_(const Vec& target)
 {
-	Vec mPos     = gpCameraMario->unk0;
-	f32 dz2      = CLBSquared<f32>(mPos.z - target.z);
-	f32 dx2      = CLBSquared<f32>(mPos.x - target.x);
-	f32 dist2    = dx2 + dz2;
+	Vec mPos = gpCameraMario->unk0;
+
+	f32 dist2 = CLBSquared<f32>(mPos.x - target.x)
+	            + CLBSquared<f32>(mPos.z - target.z);
 	f32 near2    = CLBSquared<f32>(mSaveNotice->mRotateMinDistXZ.get());
 	f32 farClip2 = CLBSquared<f32>(mSaveNotice->mRotateFastMinDistXZ.get());
 
@@ -156,13 +133,12 @@ void CPolarSubCamera::calcNoticeTargetYrot_(const Vec& target)
 		JGeometry::TVec3<f32> diff(mPos.x - target.x, mPos.y - target.y,
 		                           mPos.z - target.z);
 		MsVECNormalize(&diff, &diff);
-		// TODO: many inlines from cameralib maybe?
-		f32 dx  = diff.x * 500.0f + mPos.x;
-		f32 dz  = diff.z * 500.0f + mPos.z;
-		s16 ang = matan(dz - mCurrentTarget.mTarget.z,
-		                dx - mCurrentTarget.mTarget.x);
-		f32 ratio
-		    = (2.0f / 65536.0f) * CLBAbs<int>((s16)(mCurrentTarget.mYaw - ang));
+
+		// The camera should be on the far side of Mario from the target
+		JGeometry::TVec3<f32> desiredPos;
+		desiredPos.scaleAdd(500.0f, diff, mPos);
+		s16 desiredYaw = CLBCalcYaw(mCurrentTarget.mTarget, desiredPos);
+		f32 angleRatio = CLBCalcAngleRatio(mCurrentTarget.mYaw, desiredYaw);
 
 		f32 chase;
 		if (dist2 > farClip2) {
@@ -172,15 +148,13 @@ void CPolarSubCamera::calcNoticeTargetYrot_(const Vec& target)
 		}
 		f32 base = CLBLinearInbetween<f32>(
 		    1.0f, mSaveNotice->mRotateMagnifXmax.get(), mCurrentTarget.unk28);
-		f32 speed
-		    = unk288
-		      * (chase
-		         * (ratio * ((f32)mSaveNotice->mRotateYSpeed.get() * base)));
+		f32 speed = angleRatio * mSaveNotice->mRotateYSpeed.get() * chase * base
+		            * unk288;
 		if (speed > 32766.998f)
 			speed = 32766.998f;
 		s16 delta = CLBRoundf<s16>(speed);
-		CLBChaseGeneralConstantSpecifySpeed<s16>(&mCurrentTarget.mYaw, ang,
-		                                         delta);
+		CLBChaseGeneralConstantSpecifySpeed<s16>(&mCurrentTarget.mYaw,
+		                                         desiredYaw, delta);
 	}
 }
 

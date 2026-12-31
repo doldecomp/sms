@@ -6,17 +6,6 @@
 #include <Map/MapData.hpp>
 #include <MarioUtil/MathUtil.hpp>
 
-// fabricated
-inline f32 getAngleBetween(const JGeometry::TVec3<f32>& a,
-                           const JGeometry::TVec3<f32>& b)
-{
-	JGeometry::TVec3<f32> crossVec;
-	crossVec.cross(a, b);
-
-	s16 rawAngle = matan(a.dot(b), MsVECMag2(&crossVec));
-	return fabsf(SHORTANGLE2DEG(rawAngle));
-}
-
 void FeetInvCalc(J3DModel* model, u16 hipIdx, u16 kneeIdx, u16 footIdx,
                  f32 heightOffset)
 {
@@ -39,8 +28,8 @@ void FeetInvCalc(J3DModel* model, u16 hipIdx, u16 kneeIdx, u16 footIdx,
 
 	const TBGCheckData* groundData;
 	f32 groundY = gpMap->checkGround(footPos.x, footPos.y + shinLen, footPos.z,
-	                                 &groundData)
-	              + heightOffset;
+	                                 &groundData);
+	groundY += heightOffset;
 
 	if (!(groundY < footPos.y)) {
 		footPos.y = groundY;
@@ -61,16 +50,16 @@ void FeetInvCalc(J3DModel* model, u16 hipIdx, u16 kneeIdx, u16 footIdx,
 
 		f32 betweenAngleDeg = getAngleBetween(toFoot, thigh);
 
-		f32 cosHipAngle = -((toFootLen * toFootLen)
-		                    - ((thighLen * thighLen) + (shinLen * shinLen)))
-		                  / (2.0f * thighLen * shinLen);
+		f32 cosHipAngle
+		    = thighLen * thighLen + shinLen * shinLen - toFootLen * toFootLen;
+		cosHipAngle /= 2.0f * thighLen * shinLen;
 		f32 hipAngle = MsAcos(cosHipAngle);
 
 		f32 sinRatio       = (shinLen * MsSin(hipAngle)) / toFootLen;
 		f32 kneeSolveAngle = MsAsin(sinRatio);
 
 		f32 rotAngle = kneeSolveAngle - betweenAngleDeg;
-		TRotation3f rotMtx;
+		Mtx rotMtx;
 		MsMtxSetRotZ(rotMtx, -rotAngle);
 		PSMTXConcat(hipMtx, rotMtx, hipMtx);
 
@@ -108,7 +97,7 @@ void FeetInvCalc(J3DModel* model, u16 hipIdx, u16 kneeIdx, u16 footIdx,
 		oldUp.z = kneeMtx[2][1];
 
 		JGeometry::TVec3<f32> upRaw;
-		upRaw.cross(newDir, oldUp);
+		upRaw.cross3(newDir, oldUp);
 		upRaw.normalize();
 		upRaw.scale(kneeFwdLen);
 
@@ -142,7 +131,7 @@ void FeetInvCalc(J3DModel* model, u16 hipIdx, u16 kneeIdx, u16 footIdx,
 		footZDir.z = footMtx[2][2];
 
 		JGeometry::TVec3<f32> footSideRaw;
-		footSideRaw.cross(negNormal, footZDir);
+		footSideRaw.cross3(negNormal, footZDir);
 		footSideRaw.normalize();
 		footSideRaw.scale(footSideLen);
 

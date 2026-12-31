@@ -20,19 +20,23 @@ template <> struct SMatrix33C<f32> {
 	f32 mMtx[3][3];
 };
 
-// Row-major counterpart of SMatrix33C: at()/ref() are transposed, so setting a
-// direction (a column in at() terms) writes three contiguous floats.
+// Row-major counterpart of SMatrix33C: at()/ref() are transposed, so each
+// direction (a column in at() terms) is stored as one contiguous vector.
 template <typename T> struct SMatrix33R {
-	T mMtx[3][3];
+	TVec3<T> mXDir;
+	TVec3<T> mYDir;
+	TVec3<T> mZDir;
 };
 
 template <> struct SMatrix33R<f32> {
 	SMatrix33R() { }
 
-	f32 at(u32 i, u32 j) const { return mMtx[j][i]; }
-	f32& ref(u32 i, u32 j) { return mMtx[j][i]; }
+	f32 at(u32 i, u32 j) const { return (&(&mXDir)[j].x)[i]; }
+	f32& ref(u32 i, u32 j) { return (&(&mXDir)[j].x)[i]; }
 
-	f32 mMtx[3][3];
+	TVec3<f32> mXDir;
+	TVec3<f32> mYDir;
+	TVec3<f32> mZDir;
 };
 
 template <typename T> struct TMatrix33 : public T {

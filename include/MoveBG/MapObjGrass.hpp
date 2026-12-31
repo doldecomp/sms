@@ -46,8 +46,8 @@ public:
 	static JUtility::TColor mColorUpper;
 	static JUtility::TColor mColorLower;
 	static JUtility::TColor mColorFar;
-	static S16Vec mDrawVecS16;
-	static Vec mDrawVec;
+	static JGeometry::TVec3<s16> mDrawVecS16;
+	static JGeometry::TVec3<f32> mDrawVec;
 
 public:
 	/* 0x10 */ s32 unk10;

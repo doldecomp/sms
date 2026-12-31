@@ -159,7 +159,7 @@ TMario::TMario()
 	unk1B4.zero();
 	mDamagePos.zero();
 	MTXIdentity(mHeadMtx);
-	MTXIdentity(unk1F0);
+	MTXIdentity(unk1F0.mMtx);
 	MTXIdentity(unk220);
 	MTXIdentity(unk250);
 	unk280        = mPosition;

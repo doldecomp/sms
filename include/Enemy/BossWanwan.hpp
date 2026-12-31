@@ -68,6 +68,9 @@ public:
 	void pullTail(const JGeometry::TVec3<f32>& pos);
 	void invalidateAllCollision();
 
+	// fabricated
+	TBossWanwan* getOwner() const { return mOwner; }
+
 	/* 0x10 */ TBossWanwan* mOwner;
 	/* 0x14 */ TRope* mRope;
 	/* 0x18 */ TBWLeashNode** mNodes;
@@ -158,6 +161,9 @@ public:
 		return mSpine->getLatestNerve();
 	}
 
+	// fabricated
+	TBWLeash* getLeash() const { return mLeash; }
+
 	// fabricated!!!
 	MActorAnmData* getMActorAnmData() const
 	{
@@ -190,7 +196,7 @@ public:
 	/* 0x184 */ s32 unk184;
 	/* 0x188 */ BOOL mIsBurnt;
 	/* 0x18C */ s8 msInvincible;
-	/* 0x18D */ bool isDefeated;
+	/* 0x18D */ s8 isDefeated;
 	/* 0x190 */ s32 unk190;
 	/* 0x194 */ s8 unk194;
 	/* 0x195 */ s8 mHasSpawnedWater;

@@ -27,31 +27,30 @@ TRailMapObj::TRailMapObj(const char* name)
 {
 }
 
-#pragma dont_inline on
-// TODO: weird stack frame issues here D:
 void TRailMapObj::initGraphTracer(TGraphWeb* graph)
 {
 	unk138 = new TGraphTracer;
 
 	unk138->unk0 = graph;
-	if (graph != nullptr && !graph->isDummy()) {
-		unk138->setTo(
-		    graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
-		if (graph->unk14 != nullptr) {
-			mPosition = unk138->getCurrentPos();
-			unk138->moveToShortestNext();
-		}
+	if (!graph)
+		return;
 
-		if (graph->getGraphNode(unk138->getCurGraphIndex())
-		        .getRailNode()
-		        ->mFlags
-		    & TRailNode::FLAG_START_PAUSED)
-			onRailFlag(2);
+	if (graph->isDummy())
+		return;
 
-		resetStep(unk144);
+	unk138->setTo(graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
+	if (graph->unk14 != nullptr) {
+		JGeometry::TVec3<f32> splineStart = unk138->getCurrentPos();
+		mPosition                         = splineStart;
+		unk138->moveToShortestNext();
 	}
+
+	if (graph->getGraphNode(unk138->getCurGraphIndex()).getRailNode()->mFlags
+	    & TRailNode::FLAG_START_PAUSED)
+		onRailFlag(2);
+
+	resetStep(unk144);
 }
-#pragma dont_inline off
 
 void TRailMapObj::resetStep(float param_1)
 {
@@ -164,8 +163,8 @@ BOOL TRailMapObj::calcRecycle()
 
 void TRailMapObj::resetPosition()
 {
-	mPosition     = mInitialPosition;
-	mRotation     = mInitialRotation;
+	mPosition     = getInitialPosition();
+	mRotation     = getInitialRotation();
 	mRecycleState = RECYCLE_STATE_NORMAL;
 	mRecycleTimer = 180;
 	unk14C        = 1;
@@ -186,10 +185,11 @@ void TRailMapObj::load(JSUMemoryInputStream& stream)
 	mIndividualName = stream.readString();
 	char buffer[256];
 	stream.readString(buffer, 256);
-	mInitialPosition = mPosition;
-	mInitialRotation = mRotation;
-	mInitialScaling  = mScaling;
-	initGraphTracer(gpConductor->getGraphByName(buffer));
+	mInitialPosition       = mPosition;
+	mInitialRotation       = mRotation;
+	mInitialScaling        = mScaling;
+	TGraphWeb* graphByName = gpConductor->getGraphByName(buffer);
+	initGraphTracer(graphByName);
 	initMapObj();
 	makeObjAppeared();
 }
@@ -212,7 +212,8 @@ u32 TRailMapObj::getShadowType() { return SHADOW_TYPE_SQUARE; }
 
 void TRailMapObj::readRailFlag()
 {
-	TGraphNode& graphNode = unk138->getCurrent();
+	TGraphNode& graphNode
+	    = unk138->getGraph()->getGraphNode(unk138->getCurGraphIndex());
 
 	if (graphNode.getRailNode()->mFlags & TRailNode::FLAG_STOP)
 		onRailFlag(2);
@@ -386,7 +387,7 @@ void TRailBlock::control()
 	checkMarioRiding();
 
 	if (!calcRecycle() && !checkRailFlag(2)) {
-		if (moveToNextNode(unk144)) {
+		if (moveToNextNode(getUnk144())) {
 			TGraphWeb* graph = unk138->getGraph();
 			TGraphNode& node = graph->getGraphNode(unk138->getCurGraphIndex());
 			if (node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE) {
@@ -401,7 +402,7 @@ void TRailBlock::control()
 			if (speed != 0xffff)
 				unk144 = speed * 0.01f;
 
-			resetStep(unk144);
+			resetStep(getUnk144());
 
 			if (checkRailFlag(2)) {
 				MTXIdentity(unk174);
@@ -505,13 +506,12 @@ Mtx* TRollBlock::getRootJointMtx() const
 void TRollBlock::calcRootMatrix()
 {
 	J3DModel* model = getModel();
+	f32 bottom      = mPosition.y - getObjCollisionHeightOffset();
 #ifdef VERSION_GMSP01
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, bottom, mPosition.z,
 	               mInitialRotation.x, mInitialRotation.y, mInitialRotation.z);
 #else
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, bottom, mPosition.z,
 	               mRotation.x, mRotation.y, mRotation.z);
 #endif
 	model->setBaseScale(mScaling);
@@ -576,10 +576,12 @@ BOOL TWoodBlock::calcRecycle()
 		if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
 		        PARTICLE_MS_EX_CUBE_DISA, &mPosition, 0, nullptr)) {
 			f32 scale = (mScaling.x + mScaling.y + mScaling.z) / 3.0f;
-			emitter->setGlobalDynamicsScale(
-			    JGeometry::TVec3<f32>(scale, scale, scale));
-			emitter->setGlobalParticleScale(
-			    JGeometry::TVec3<f32>(1.0f, 1.0f, 0.0f));
+			Vec effectScale;
+			effectScale.x = effectScale.y = effectScale.z = scale;
+			emitter->setGlobalDynamicsScale(effectScale);
+			effectScale.x = effectScale.y = 1.0f;
+			effectScale.z                 = 0.0f;
+			emitter->setGlobalParticleScale(effectScale);
 		}
 		resetPosition();
 		unk164 = unk15C;

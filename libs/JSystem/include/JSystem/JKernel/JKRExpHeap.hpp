@@ -17,7 +17,7 @@ public:
 		bool isValid() const { return mUsageHeader == 'HM'; }
 		bool _isTempMemBlock() const { return (mFlags & 0x80); }
 		int getAlignment() const { return mFlags & 0x7f; }
-		void* getContent() const { return (void*)(this + 1); }
+		void* getContent() const { return (u8*)this + sizeof(CMemBlock); }
 		CMemBlock* getPrevBlock() const { return mPrev; }
 		CMemBlock* getNextBlock() const { return mNext; }
 		u32 getSize() const { return mAllocatedSpace; }

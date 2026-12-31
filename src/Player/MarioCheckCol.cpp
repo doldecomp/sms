@@ -44,11 +44,11 @@ void TMario::hitNormal(THitActor* actor)
 
 	if (mWaterGun->getCurrentNozzleType() == TWaterGun::Spray
 	    && mWaterGun->getEmittedWaterCount() != 0) {
-		TModelWaterManager::mStaticHitActor.mPosition = mPosition;
-		TModelWaterManager::mStaticHitActor.mPosition.y += 80.0f;
-		TModelWaterManager::mStaticHitActor.unk68 = 0;
-		actor->receiveMessage(&TModelWaterManager::mStaticHitActor,
-		                      HIT_MESSAGE_SPRAYED_BY_WATER);
+		TWaterHitActor* water = &TModelWaterManager::mStaticHitActor;
+		water->mPosition      = mPosition;
+		water->mPosition.y += 80.0f;
+		water->unk68 = 0;
+		actor->receiveMessage(water, HIT_MESSAGE_SPRAYED_BY_WATER);
 	}
 }
 
@@ -161,26 +161,31 @@ void TMario::hangPole(THitActor* actor)
 		}
 
 		if (inHangStatus == true) {
-			f32 dz   = actor->mPosition.z - mPosition.z;
 			f32 dx   = actor->mPosition.x - mPosition.x;
+			f32 dz   = actor->mPosition.z - mPosition.z;
 			f32 dist = std::sqrtf(dx * dx + dz * dz);
 			if (dist == 0.0f)
 				dist = 1.0f;
 
-			f32 a = JMASSin(mFaceAngle.y) * (dx / dist)
-			        + JMASCos(mFaceAngle.y) * (dz / dist);
+			// Only the horizontal components are needed
+			JGeometry::TVec3<f32> forward;
+			forward.x = JMASSin(mFaceAngle.y);
+			forward.z = JMASCos(mFaceAngle.y);
 
-			f32 b = 50.0f + actor->getDamageRadius()
-			        + mBarParams.mCatchRadius.get();
+			f32 catchDist = 50.0f + actor->getDamageRadius()
+			                + mBarParams.mCatchRadius.get();
+
+			// Cosine of the angle between mario's facing and the pole
+			f32 facingCos = forward.x * (dx / dist) + forward.z * (dz / dist);
 
 			bool canCatch = true;
 			if (mPrevStatus & MARIO_STATUS_FLAG_ON_POLE)
 				canCatch = false;
 
-			if (a < mBarParams.mCatchAngle.get())
+			if (facingCos < mBarParams.mCatchAngle.get())
 				canCatch = false;
 
-			if (dist > b)
+			if (dist > catchDist)
 				canCatch = false;
 
 			if (mPosition.y < 100.0f + actor->mPosition.y)
@@ -360,7 +365,8 @@ void TMario::checkCollision()
 			break;
 
 		case ACTOR_TYPE_MAME_GESSO:
-			if (((TSmallEnemy*)mCollisions[i])->doKeepDistance())
+			TSmallEnemy* enemy = (TSmallEnemy*)mCollisions[i];
+			if (enemy->doKeepDistance())
 				keepDistance(*mCollisions[i], 0.0f);
 			else
 				hitPickUpEnemy(mCollisions[i]);

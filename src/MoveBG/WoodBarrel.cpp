@@ -56,7 +56,7 @@ void TWoodBarrel::kill()
 	TMapObjGeneral::kill();
 	JGeometry::TVec3<f32> vec = mPosition;
 	vec.y += 100.0f;
-	unk148->mPos.value = vec;
+	unk148->mPos.get() = vec;
 	gpModelWaterManager->emitRequest(*unk148);
 	if (mHolder) {
 		mHolder->receiveMessage(this, HIT_MESSAGE_DETACH);
@@ -68,9 +68,11 @@ void TWoodBarrel::appeared()
 {
 	TMapObjGeneral::appeared();
 	if (SMS_IsMarioStatusHipDrop()) {
-		setDamageHeight(mMapObjData->mHit->mEntries[0].mDamageHeight + 90.0f);
+		const TMapObjHitDataTable& normalHit = mMapObjData->mHit->mEntries[0];
+		setDamageHeight(normalHit.mDamageHeight + 90.0f);
 	} else {
-		setDamageHeight(mMapObjData->mHit->mEntries[0].mDamageHeight);
+		const TMapObjHitDataTable& normalHit = mMapObjData->mHit->mEntries[0];
+		setDamageHeight(normalHit.mDamageHeight);
 	}
 
 	mGroundHeight = gpMap->checkGround(mPosition, &mGroundPlane);

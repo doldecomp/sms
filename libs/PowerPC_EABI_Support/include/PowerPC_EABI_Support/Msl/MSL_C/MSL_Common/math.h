@@ -84,6 +84,7 @@ inline float abs(float x) { return fabsf(x); }
 inline double abs(double x) { return fabs(x); }
 inline float sin(float x) { return sinf(x); }
 inline float cos(float x) { return cosf(x); }
+inline float acos(float x) { return acosf(x); }
 inline float atan2(float x, float y) { return atan2f(x, y); }
 
 namespace std {
@@ -131,6 +132,8 @@ extern inline float sqrtf(float x)
 	}
 	return x;
 }
+
+inline float sqrt(float x) { return sqrtf(x); }
 }; // namespace std
 #endif
 

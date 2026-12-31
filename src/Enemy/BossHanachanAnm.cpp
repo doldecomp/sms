@@ -159,10 +159,11 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 {
 	bool doRate = true;
 	f32 rate    = SMSGetAnmFrameRate();
+	int i;
 	if (mSpine->getLatestNerve() == &TNerveBossHanachanTumble::theNerve()) {
 		offHeadAndBodyNonstopMotionBlend_();
 		mHead->changeTumbleAnmRate_();
-		for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
+		for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
 			mBodyParts[i]->changeTumbleAnmRate_();
 		doRate = false;
 	} else {
@@ -246,11 +247,11 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 		mactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
 	mHead->updateAnmSound();
 	mactor->frameUpdate();
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
-		MActor* loopMactor = mBodyParts[i]->getMActor();
+	for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+		mactor = mBodyParts[i]->getMActor();
 		if (doRate)
-			loopMactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
+			mactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
 		mBodyParts[i]->updateAnmSound();
-		loopMactor->frameUpdate();
+		mactor->frameUpdate();
 	}
 }

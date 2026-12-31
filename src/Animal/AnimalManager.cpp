@@ -31,12 +31,13 @@ void TAnimalManagerBase::loadSaveParams_(const char* path)
 
 void TAnimalManagerBase::clipEnemies(JDrama::TGraphics* graphics)
 {
-	SetViewFrustumClipCheckPerspective(gpCamera->mFovy, gpCamera->getAspect(),
-	                                   mViewClipNear, *mViewClipFarPtr);
+	SetViewFrustumClipCheckPerspective(gpCamera->getFovy(),
+	                                   gpCamera->getAspect(), getViewClipNear(),
+	                                   getViewClipFar());
 
-	s32 count = mObjNum;
+	int count = getObjNum();
 	for (int i = 0; i < count; ++i) {
-		TLiveActor* actor         = (TLiveActor*)unk18[i];
+		TLiveActor* actor         = getObj(i);
 		JGeometry::TVec3<f32> pos = actor->mPosition;
 		pos.y += 75.0f;
 

@@ -14,32 +14,28 @@
 
 TMarioCap::TMarioCap(TMario* mario)
 {
-	// Unused stack space
-	// volatile u32 padding[51];
 	mMario = mario;
 
 	J3DModelData* maCap1ModelData = J3DModelLoaderDataBase::load(
 	    JKRFileLoader::getGlbResource("/mario/bmd/ma_cap1.bmd"),
 	    J3DMLF_MaterialPEFull | (16 << J3DMLF_TevStageNumShift));
-	// Might be an inlined function?
-	maCap1ModelData->getTexture()->setResTIMG(0, *mMario->getModel()
-	                                                  ->getModel()
-	                                                  ->getModelData()
-	                                                  ->getTexture()
-	                                                  ->getResTIMG(0));
-	DCFlushRange(maCap1ModelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
+	SMS_ChangeTexture(maCap1ModelData, 0,
+	                  *mMario->getModel()
+	                       ->getModel()
+	                       ->getModelData()
+	                       ->getTexture()
+	                       ->getResTIMG(0));
 	unk10[0] = new J3DModel(maCap1ModelData, 0, 1);
 
 	J3DModelData* maCap3ModelData = J3DModelLoaderDataBase::load(
 	    JKRFileLoader::getGlbResource("/mario/bmd/ma_cap3.bmd"),
 	    J3DMLF_MaterialPEFull | (16 << J3DMLF_TevStageNumShift));
-	// I could see this being an inlined
-	maCap3ModelData->getTexture()->setResTIMG(0, *mMario->getModel()
-	                                                  ->getModel()
-	                                                  ->getModelData()
-	                                                  ->getTexture()
-	                                                  ->getResTIMG(0));
-	DCFlushRange(maCap3ModelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
+	SMS_ChangeTexture(maCap3ModelData, 0,
+	                  *mMario->getModel()
+	                       ->getModel()
+	                       ->getModelData()
+	                       ->getTexture()
+	                       ->getResTIMG(0));
 	unk10[1] = new J3DModel(maCap3ModelData, 0, 1);
 
 	if (mMario->getBodyPollutionTex() != 0) {
@@ -71,7 +67,7 @@ TMarioCap::TMarioCap(TMario* mario)
 	unk10[1]->setBaseTRMtx(mtx);
 	unk10[1]->calc();
 	unk10[2]->setBaseTRMtx(
-	    mMario->mModel->getModel()->getAnmMtx(mMario->getJointIdHead()));
+	    mMario->getModel()->getModel()->getAnmMtx(mMario->getJointIdHead()));
 	unk10[2]->calc();
 
 	unk20 = new TMultiMtxEffect;

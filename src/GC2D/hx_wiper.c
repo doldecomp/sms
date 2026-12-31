@@ -62,6 +62,11 @@ typedef struct HxDrawPath {
 	s32 type;
 } HxDrawPath;
 
+typedef struct HxLine {
+	u32 color;
+	Vec pos[2];
+} HxLine;
+
 static void Hx_SetVFilter(f32);
 static void __Hx_FrBufferMorf(u32, u32);
 static void Hx_CameraInit(void);
@@ -249,6 +254,12 @@ static void Hx_GxInit(int texture, int blend)
 }
 
 static void Hgx_DrawCircle(void) { }
+
+static inline void Hgx_PutVertex(const Vec* pos, u32 color)
+{
+	GXPosition3f32(pos->x, pos->y, pos->z);
+	GXColor1u32(color);
+}
 
 static void Hgx_init_tobj_resource(GXTexObj* texObj, struct ResTIMG* resource)
 {
@@ -675,62 +686,52 @@ static void Hx_Circle(void)
 
 static void Hxs1_Circle(f32 radius)
 {
-	f32 x[2];
-	f32 y[2];
+	HxLine line;
+	f32 left = VERSION_SELECT(0.0f, GMSP01_NX(-110.0f));
 	f32 radiusSquared;
 	f32 distance;
 	u32 i;
 
 	Hx_CameraInit();
 	Hx_GxInit(0, 1);
+	line.pos[0].z = 1.0f;
+	line.pos[1].z = 1.0f;
 	radiusSquared = radius * radius;
 	for (i = 0; i <= hx.halfHeight; ++i) {
-		distance = hx.halfHeight - i;
-		y[0]     = i;
-		y[1]     = i;
+		distance      = hx.halfHeight - i;
+		line.pos[0].y = i;
+		line.pos[1].y = i;
 		if (hx.halfHeight - i >= radius) {
 			GXBegin(GX_LINES, GX_VTXFMT0, 4);
-			x[0] = VERSION_SELECT(0.0f, GMSP01_NX(-110.0f));
-			x[1] = hx.width + VERSION_SELECT(0, GMSP01_NX(110));
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
-			y[0] = hx.height - i;
-			y[1] = hx.height - i;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
+			line.pos[0].x = left;
+			line.pos[1].x = hx.width + VERSION_SELECT(0, GMSP01_NX(110));
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
+			line.pos[0].y = hx.height - i;
+			line.pos[1].y = hx.height - i;
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
 			GXEnd();
 		} else {
 			f32 offset = sqrtf(radiusSquared - distance * distance);
 
 			GXBegin(GX_LINES, GX_VTXFMT0, 8);
-			x[0] = VERSION_SELECT(0.0f, GMSP01_NX(-110.0f));
-			x[1] = hx.halfWidth - offset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
-			x[0] = hx.halfWidth + offset;
-			x[1] = hx.width + VERSION_SELECT(0, GMSP01_NX(110));
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
-			y[0] = hx.height - i;
-			y[1] = hx.height - i;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
-			x[0] = VERSION_SELECT(0.0f, GMSP01_NX(-110.0f));
-			x[1] = hx.halfWidth - offset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(0xFF);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(0xFF);
+			line.pos[0].x = left;
+			line.pos[1].x = hx.halfWidth - offset;
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
+			line.pos[0].x = hx.halfWidth + offset;
+			line.pos[1].x = hx.width + VERSION_SELECT(0, GMSP01_NX(110));
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
+			line.pos[0].y = hx.height - i;
+			line.pos[1].y = hx.height - i;
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
+			line.pos[0].x = left;
+			line.pos[1].x = hx.halfWidth - offset;
+			Hgx_PutVertex(&line.pos[0], 0xFF);
+			Hgx_PutVertex(&line.pos[1], 0xFF);
 			GXEnd();
 		}
 	}
@@ -738,69 +739,56 @@ static void Hxs1_Circle(f32 radius)
 
 static void Hxs2_Circle(u8 color, f32 innerRadius, f32 outerRadius)
 {
-	f32 x[2];
-	f32 y[2];
+	HxLine line;
 	f32 outerOffset;
 	f32 innerOffset;
 	f32 distance;
 	f32 innerRadiusSquared;
 	f32 outerRadiusSquared;
 	u32 i;
-	u32 rgba[2];
 
 	Hx_CameraInit();
 	Hx_GxInit(0, 1);
-	rgba[0]            = color;
-	rgba[1]            = color;
+	line.pos[0].z      = 1.0f;
+	line.pos[1].z      = 1.0f;
+	line.color         = color;
 	innerRadiusSquared = innerRadius * innerRadius;
 	outerRadiusSquared = outerRadius * outerRadius;
 	for (i = hx.halfHeight - outerRadius; i <= hx.halfHeight; ++i) {
-		distance    = hx.halfHeight - i;
-		outerOffset = sqrtf(outerRadiusSquared - distance * distance);
-		y[0]        = i;
-		y[1]        = i;
+		distance      = hx.halfHeight - i;
+		outerOffset   = sqrtf(outerRadiusSquared - distance * distance);
+		line.pos[0].y = i;
+		line.pos[1].y = i;
 		if (distance >= innerRadius) {
 			GXBegin(GX_LINES, GX_VTXFMT0, 4);
-			x[0] = hx.halfWidth - outerOffset;
-			x[1] = hx.halfWidth + outerOffset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
-			y[0] = hx.height - i;
-			y[1] = hx.height - i;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
+			line.pos[0].x = hx.halfWidth - outerOffset;
+			line.pos[1].x = hx.halfWidth + outerOffset;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
+			line.pos[0].y = hx.height - i;
+			line.pos[1].y = hx.height - i;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
 			GXEnd();
 		} else {
 			innerOffset = sqrtf(innerRadiusSquared - distance * distance);
 			GXBegin(GX_LINES, GX_VTXFMT0, 8);
-			x[0] = hx.halfWidth - outerOffset;
-			x[1] = hx.halfWidth - innerOffset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
-			x[0] = hx.halfWidth + innerOffset;
-			x[1] = hx.halfWidth + outerOffset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
-			y[0] = hx.height - i;
-			y[1] = hx.height - i;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
-			x[0] = hx.halfWidth - outerOffset;
-			x[1] = hx.halfWidth - innerOffset;
-			GXPosition3f32(x[0], y[0], 1.0f);
-			GXColor1u32(rgba[0]);
-			GXPosition3f32(x[1], y[1], 1.0f);
-			GXColor1u32(rgba[1]);
+			line.pos[0].x = hx.halfWidth - outerOffset;
+			line.pos[1].x = hx.halfWidth - innerOffset;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
+			line.pos[0].x = hx.halfWidth + innerOffset;
+			line.pos[1].x = hx.halfWidth + outerOffset;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
+			line.pos[0].y = hx.height - i;
+			line.pos[1].y = hx.height - i;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
+			line.pos[0].x = hx.halfWidth - outerOffset;
+			line.pos[1].x = hx.halfWidth - innerOffset;
+			Hgx_PutVertex(&line.pos[0], line.color);
+			Hgx_PutVertex(&line.pos[1], line.color);
 			GXEnd();
 		}
 	}
@@ -886,6 +874,7 @@ static void Hxs_FrBufferMorf2B(f32 amount)
 static void Hx_Door(void)
 {
 	s32 position;
+	BOOL closed;
 
 	switch (hx.animationState) {
 	case 0:
@@ -895,7 +884,8 @@ static void Hx_Door(void)
 	case 1:
 		position = (s32)Hx_MotionUpdate(&hx.motion);
 		Hxs_FrBufferMorf2((f32)position);
-		if ((u32)position >= (hx.width >> 1)) {
+		closed = (u32)position >= (hx.width >> 1);
+		if (closed) {
 			hx.animationState++;
 			Hx_MotionSet(&hx.motion, (f32)(hx.width >> 1), 5.0f, 6.0f, 5.0f);
 		}
@@ -904,7 +894,8 @@ static void Hx_Door(void)
 		Hxs_FrBufferMorf2((f32)(hx.width >> 1));
 		position = (s32)Hx_MotionUpdate(&hx.motion);
 		Hxs_FrBufferMorf2B((f32)position);
-		if ((u32)position >= (hx.width >> 1))
+		closed = (u32)position >= (hx.width >> 1);
+		if (closed)
 			hx.animationState++;
 		break;
 	case 3:
@@ -915,7 +906,7 @@ static void Hx_Door(void)
 	}
 }
 
-static void Hxs_GameOver(u8 alpha, f32 mag, f32 rot)
+static void Hxs_GameOver(f32 mag, f32 rot, u8 alpha)
 {
 	GXTexObj texObj;
 	Vec dir;
@@ -1200,9 +1191,9 @@ static void Hx_GameOver(void)
 	}
 
 	if ((u32)hx.animationState >= 2)
-		Hxs_GameOver(255, 2.0f * mag, rot);
+		Hxs_GameOver(2.0f * mag, rot, 255);
 	else
-		Hxs_GameOver(fade, 2.0f * mag, rot);
+		Hxs_GameOver(2.0f * mag, rot, fade);
 }
 
 #ifdef HX_TV_FORMAT_TIMING
@@ -1401,8 +1392,8 @@ static void Hxs_Logo_TexDraw(f32 x1, f32 y1, f32 x2, f32 y2, f32 width,
 
 static void Hxs_Logo_MagDraw(f32 scale, f32 width, f32 height)
 {
-	f32 scaledWidth;
-	f32 scaledHeight;
+	f32 halfLogoWidth;
+	f32 halfLogoHeight;
 	f32 left;
 	f32 top;
 	f32 right;
@@ -1422,14 +1413,14 @@ static void Hxs_Logo_MagDraw(f32 scale, f32 width, f32 height)
 #endif
 	width /= 1.9230769f;
 	height /= 1.924138f;
-	scaledWidth  = width * scale;
-	scaledHeight = height * scale;
-	left         = halfWidth - scaledWidth / 2.0f;
-	top          = halfHeight - scaledHeight / 2.0f;
-	right        = halfWidth + scaledWidth / 2.0f;
-	bottom       = halfHeight + scaledHeight / 2.0f;
-	texLeft      = left / (left - right);
-	texTop       = top / (top - bottom);
+	halfLogoWidth  = width * scale / 2.0f;
+	halfLogoHeight = height * scale / 2.0f;
+	left           = halfWidth - halfLogoWidth;
+	top            = halfHeight - halfLogoHeight;
+	right          = halfWidth + halfLogoWidth;
+	bottom         = halfHeight + halfLogoHeight;
+	texLeft        = left / (left - right);
+	texTop         = top / (top - bottom);
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 	texRight  = 1.0f - texLeft;
 	texBottom = 1.0f - texTop;
@@ -1469,8 +1460,6 @@ static void Hxs_PenDraw(f32 startX, f32 startY, u32 count, HxDrawPath* target)
 	f32 prevY;
 	f32 nextY;
 	f32 progress;
-	f32 x[2];
-	f32 y[2];
 	u32 i;
 
 	if (count != 0) {
@@ -1494,14 +1483,10 @@ static void Hxs_PenDraw(f32 startX, f32 startY, u32 count, HxDrawPath* target)
 			prevY = nextY;
 		}
 	}
-	x[0]     = startX;
-	y[0]     = startY;
-	y[1]     = target->y;
-	x[1]     = target->x;
 	progress = (f32)(target->type - hx.timer) / (f32)target->type;
-	x[1]     = progress * (x[1] - x[0]) + x[0];
-	y[1]     = progress * (y[1] - y[0]) + y[0];
-	Hxs_Logo_TexDraw(startX, startY, x[1], y[1], img_wx, img_wy);
+	nextX    = progress * (target->x - startX) + startX;
+	nextY    = progress * (target->y - startY) + startY;
+	Hxs_Logo_TexDraw(startX, startY, nextX, nextY, img_wx, img_wy);
 }
 
 static void Hx_Logo(void)
@@ -1513,9 +1498,7 @@ static void Hx_Logo(void)
 	struct ResTIMG* resource;
 	struct ResTIMG* extraResource;
 	u32 i;
-#ifdef HX_TV_FORMAT_TIMING
 	u32 countDownNum;
-#endif
 
 #ifdef HX_TV_FORMAT_TIMING
 	switch (hx.isPal) {
@@ -1622,20 +1605,18 @@ static void Hx_Logo(void)
 			Hxs_Logo_TexSetup((u8)hx.timer, (u8)hx.timer, resource);
 			Hxs_Logo_MagDraw(1.0f, (f32)img_wx, (f32)img_wy);
 		}
+		countDownNum = 3;
 #ifdef HX_TV_FORMAT_TIMING
-		if (hx.isPal == 0)
-			countDownNum = 3;
-		else
+		if (hx.isPal != 0)
 			countDownNum = 2;
+#endif
 		for (i = 0; i < countDownNum; ++i)
 			Hx_TimerCountDown();
 		if (Hx_TimerCountDown() == 0) {
+#ifdef HX_TV_FORMAT_TIMING
 			hx.timer = HX_LOGO_TIMER2;
 			Hx_MotionSet(&hx.motion, 30.0f, 12.0f, HX_LOGO_TIMER2 - 17, 5.0f);
 #else
-		for (i = 0; i < 3; ++i)
-			Hx_TimerCountDown();
-		if (Hx_TimerCountDown() == 0) {
 			hx.timer = 25;
 			Hx_MotionSet(&hx.motion, 30.0f, 12.0f, 8.0f, 5.0f);
 #endif
@@ -1743,8 +1724,8 @@ static void Hx_Test1(void)
 
 static void Hxs1_Test1(f32 centerX, f32 centerY, f32 radius)
 {
-	f32 x[2];
-	f32 y[2];
+	HxLine line;
+	f32 z = 1.0f;
 	f32 offset;
 	f32 radiusSquared;
 	u32 i;
@@ -1755,6 +1736,8 @@ static void Hxs1_Test1(f32 centerX, f32 centerY, f32 radius)
 	Hx_CameraInit();
 #endif
 	Hx_GxInit(0, 1);
+	line.pos[0].z = z;
+	line.pos[1].z = z;
 	GXSetLineWidth(7, GX_TO_ZERO);
 	radiusSquared = radius * radius;
 	GXBegin(GX_LINES, GX_VTXFMT0, (u32)radius * 2 + 2);
@@ -1762,25 +1745,23 @@ static void Hxs1_Test1(f32 centerX, f32 centerY, f32 radius)
 		offset = sqrtf(radiusSquared - (f32)(i * i));
 
 		if (centerY < (f32)hx.halfHeight) {
-			y[0] = centerY + i;
-			y[1] = centerY + i;
+			line.pos[0].y = centerY + i;
+			line.pos[1].y = centerY + i;
 		} else {
-			y[0] = centerY - i;
-			y[1] = centerY - i;
+			line.pos[0].y = centerY - i;
+			line.pos[1].y = centerY - i;
 		}
 
 		if (centerX < (f32)hx.halfWidth) {
-			x[0] = centerX;
-			x[1] = centerX + offset;
+			line.pos[0].x = centerX;
+			line.pos[1].x = centerX + offset;
 		} else {
-			x[0] = centerX - offset;
-			x[1] = centerX;
+			line.pos[0].x = centerX - offset;
+			line.pos[1].x = centerX;
 		}
 
-		GXPosition3f32(x[0], y[0], 1.0f);
-		GXColor1u32(0xFF);
-		GXPosition3f32(x[1], y[1], 1.0f);
-		GXColor1u32(0xFF);
+		Hgx_PutVertex(&line.pos[0], 0xFF);
+		Hgx_PutVertex(&line.pos[1], 0xFF);
 	}
 	GXEnd();
 }
@@ -1990,8 +1971,7 @@ static void Hx_Test2R(void)
 static void Hxs1_Test2(u32 count, u32 direction, f32 centerX, f32 centerY,
                        f32 outerRadius, f32 innerRadius)
 {
-	f32 x[2];
-	f32 y[2];
+	HxLine line;
 	f32 outerRadiusSquared;
 	f32 innerRadiusSquared;
 	f32 outerOffset;
@@ -2007,6 +1987,8 @@ static void Hxs1_Test2(u32 count, u32 direction, f32 centerX, f32 centerY,
 	Hx_CameraInit();
 #endif
 	Hx_GxInit(0, 1);
+	line.pos[0].z      = 1.0f;
+	line.pos[1].z      = 1.0f;
 	outerRadiusSquared = outerRadius * outerRadius;
 	innerRadiusSquared = innerRadius * innerRadius;
 	if (direction == 0) {
@@ -2020,9 +2002,9 @@ static void Hxs1_Test2(u32 count, u32 direction, f32 centerX, f32 centerY,
 	}
 
 	for (i = start; i != end; i += step) {
-		y[0] = centerY + i;
-		y[1] = centerY + i;
-		if (y[0] < 0.0f || y[0] > hx.height)
+		line.pos[0].y = centerY + i;
+		line.pos[1].y = centerY + i;
+		if (line.pos[0].y < 0.0f || line.pos[0].y > hx.height)
 			continue;
 		if (count == 0)
 			break;
@@ -2030,21 +2012,19 @@ static void Hxs1_Test2(u32 count, u32 direction, f32 centerX, f32 centerY,
 		outerOffset = sqrtf(outerRadiusSquared - i * i);
 		innerOffset = sqrtf(innerRadiusSquared - i * i);
 		if (centerX < hx.halfWidth) {
-			x[1] = centerX + outerOffset;
-			x[0] = centerX + innerOffset;
-			if (x[1] < 0.0f)
+			line.pos[1].x = centerX + outerOffset;
+			line.pos[0].x = centerX + innerOffset;
+			if (line.pos[1].x < 0.0f)
 				continue;
 		} else {
-			x[0] = centerX - outerOffset;
-			x[1] = centerX - innerOffset;
-			if (x[0] > hx.width)
+			line.pos[0].x = centerX - outerOffset;
+			line.pos[1].x = centerX - innerOffset;
+			if (line.pos[0].x > hx.width)
 				continue;
 		}
 		GXBegin(GX_LINES, GX_VTXFMT0, 2);
-		GXPosition3f32(x[0], y[0], 1.0f);
-		GXColor1u32(0xFF);
-		GXPosition3f32(x[1], y[1], 1.0f);
-		GXColor1u32(0xFF);
+		Hgx_PutVertex(&line.pos[0], 0xFF);
+		Hgx_PutVertex(&line.pos[1], 0xFF);
 		GXEnd();
 	}
 }
@@ -2071,6 +2051,7 @@ static void Hx_Test4(void)
 	f32 radius;
 	f32 outerRadius;
 	f32 innerRadius;
+	u32 color;
 	u32 i;
 
 #ifdef HX_TV_FORMAT_TIMING
@@ -2137,6 +2118,7 @@ static void Hx_Test4(void)
 		angle       = 0.0f;
 		Hx_CameraInit();
 		Hx_GxInit(0, 1);
+		color = 0xFF;
 		for (i = 0; i < rstep; ++i) {
 			radius -= 2.4f;
 			outerRadius = radius + thin;
@@ -2151,13 +2133,13 @@ static void Hx_Test4(void)
 			nextInnerY = innerRadius * cosf(angle) + hx.halfHeight;
 			GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 			GXPosition3f32(outerX, outerY, 0.0f);
-			GXColor1u32(0xFF);
+			GXColor1u32(color);
 			GXPosition3f32(nextOuterX, nextOuterY, 0.0f);
-			GXColor1u32(0xFF);
+			GXColor1u32(color);
 			GXPosition3f32(nextInnerX, nextInnerY, 0.0f);
-			GXColor1u32(0xFF);
+			GXColor1u32(color);
 			GXPosition3f32(innerX, innerY, 0.0f);
-			GXColor1u32(0xFF);
+			GXColor1u32(color);
 			GXEnd();
 			outerX = nextOuterX;
 			outerY = nextOuterY;
@@ -2178,6 +2160,9 @@ static u32 HX_TEST5_FADETIME;
 
 static void Hx_Test5(void)
 {
+	u32 x;
+	u32 y;
+	u32 i;
 	u8* buffer = hx_buffer;
 	GXTexObj texObj;
 	f32 outScale;
@@ -2186,13 +2171,10 @@ static void Hx_Test5(void)
 	f32 twist;
 	f32 centerX;
 	f32 centerY;
-	f32 firstX;
-	f32 firstY;
 	f32 firstU;
 	f32 firstV;
-	u32 x;
-	u32 y;
-	u32 i;
+	f32 firstX;
+	f32 firstY;
 
 #ifdef HX_TV_FORMAT_TIMING
 	switch (hx.isPal) {

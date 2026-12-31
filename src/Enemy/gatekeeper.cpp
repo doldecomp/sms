@@ -73,9 +73,9 @@ TGKHitObj::TGKHitObj(TGateKeeperBase* owner, int joint_idx, const char* name)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 1, HIT_CATEGORY_PLAYER, 0.0f,
 	             0.0f, 150.0f, 200.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 }
 
 BOOL TGKHitObj::receiveMessage(THitActor* sender, u32 message)
@@ -258,11 +258,11 @@ void TBGKMtxCalc::calc(u16 param_1)
 				JGeometry::TVec3<f32> diff = SMS_GetMarioPos();
 				diff -= mOwner->mPosition;
 
-				f32 yaw2 = MsGetRotFromZaxisY(diff);
-				f32 cur2 = mOwner->mRotation.y + mOwner->getUnk180();
+				f32 yaw = MsGetRotFromZaxisY(diff);
+				f32 cur = mOwner->mRotation.y + mOwner->getUnk180();
 
-				f32 yaw = MsWrap(yaw2, -180.0f, 180.0f);
-				f32 cur = MsWrap(cur2, -180.0f, 180.0f);
+				yaw = MsWrap(yaw, -180.0f, 180.0f);
+				cur = MsWrap(cur, -180.0f, 180.0f);
 
 				f32 delta = MsAngleDiff(yaw, cur);
 				f32 turn;
@@ -271,8 +271,9 @@ void TBGKMtxCalc::calc(u16 param_1)
 				else
 					turn = MsMax(-3.0f, delta);
 
-				f32 newYaw     = (turn + cur) - mOwner->mRotation.y;
-				mOwner->unk180 = MsWrap(newYaw, 0.0f, 360.0f);
+				turn += cur;
+				mOwner->unk180
+				    = MsWrap(turn - mOwner->mRotation.y, 0.0f, 360.0f);
 			}
 		}
 
@@ -291,9 +292,9 @@ TBGKObstacle::TBGKObstacle(TBiancoGateKeeper* owner, const char* name)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 1, HIT_CATEGORY_PLAYER, 800.0f,
 	             800.0f, 800.0f, 800.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 }
 
 TBiancoGateKeeper::TBiancoGateKeeper(const char* name)
@@ -357,16 +358,18 @@ void TBiancoGateKeeper::init(TLiveManager* manager)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 5,
 	             HIT_CATEGORY_PLAYER | HIT_CATEGORY_WATER, 400.0f, 150.0f,
 	             400.0f, 150.0f);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
 	mSpine->initWith(&TNerveBGKSleep::theNerve());
 
 	J3DModel* model = mMActor->getModel();
-	if (model->getSkinDeform() == NULL)
-		model->setSkinDeform(new J3DSkinDeform, (J3DDeformAttachFlag)1);
+	if (model->getSkinDeform() == NULL) {
+		J3DSkinDeform* skinDeform = new J3DSkinDeform;
+		model->setSkinDeform(skinDeform, (J3DDeformAttachFlag)1);
+	}
 
 	unk178 = new TBGKMtxCalc(this);
 	mMActor->setBckMtxCalc(unk178);
@@ -375,7 +378,7 @@ void TBiancoGateKeeper::init(TLiveManager* manager)
 
 	MActorAnmData* anmData = mMActorKeeper->getMActorAnmData();
 	mMultiBtk              = new TMultiBtk(2, getModel()->getModelData());
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i <= 1; i++)
 		mMultiBtk->setNthData(i, anmData->getBtkAnmData()->getAnmPtr(i));
 
 	mObstacle = new TBGKObstacle(this, "TBGKObstacle");
@@ -488,7 +491,7 @@ void TBiancoGateKeeper::launchNamekuri()
 f32 TBiancoGateKeeper::getRumblePow()
 {
 	JGeometry::TVec3<f32> diff = mPosition;
-	diff -= SMS_GetMarioPos();
+	diff -= *gpMarioPos;
 	f32 dist = diff.length();
 	if (dist == 0.0f)
 		return 1.0f;
@@ -511,7 +514,8 @@ void TBiancoGateKeeper::deathRumble()
 	if (SMS_IsMarioTouchGround4cm()) {
 		J3DFrameCtrl* fc = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 		if (fc != NULL) {
-			f32 t        = 1.0f - fc->getFrame() / (f32)fc->getEnd();
+			f32 t        = fc->getFrame() / (f32)fc->getEnd();
+			t            = 1.0f - t;
 			mRumblePower = t * getRumblePow();
 			SMSRumbleMgr->start(8, &mRumblePower);
 		}
@@ -617,24 +621,32 @@ void TBiancoGateKeeper::emitParticles()
 	if (!mSpine->isNerve(&TNerveBGKSleep::theNerve())) {
 		if (!mSpine->isNerve(&TNerveBGKLaunchGoro::theNerve())) {
 			J3DModel* model = getModel();
-			JPABaseEmitter* emitter;
-			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_BOTA, model->getAnmMtx(6), 1, this);
+			MtxPtr mtx      = model->getAnmMtx(6);
+			JPABaseEmitter* emitter
+			    = gpMarioParticleManager->emitAndBindToMtxPtr(
+			        GATEKEEPER_JPA_MS_GKPA_BOTA, mtx,
+			        TMarioParticleManager::EFFECT_LOOP_NORMAL, this);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(9);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, model->getAnmMtx(9), 1,
-			    (u8*)this + 1);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 1);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(5);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, model->getAnmMtx(5), 1,
-			    (u8*)this + 2);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 2);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(8);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_S, model->getAnmMtx(8), 1,
-			    (u8*)this + 3);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_S, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 3);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
 		}
@@ -1043,7 +1055,7 @@ DEFINE_NERVE(TNerveBGKDie, TLiveActor)
 	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 		if ((self->mVariant == TBiancoGateKeeper::VARIANT_RICO_GATEKEEPER
 		     || self->mVariant == TBiancoGateKeeper::VARIANT_MAMMA_GATEKEEPER)
-		    && self->unk296 == 0) {
+		    && self->getUnk296() == 0) {
 			self->unk296 += 1;
 			self->setHitPoints(3);
 			if (self->mVariant == TBiancoGateKeeper::VARIANT_MAMMA_GATEKEEPER)

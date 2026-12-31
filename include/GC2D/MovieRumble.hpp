@@ -18,14 +18,6 @@ public:
 	void readCurInfo();
 	void makeBcrName(char* out_bcrName, int, const char* movieRumbleFile);
 
-	bool isValid() const
-	{
-		bool result = false;
-		if (mToolData && mTooldataIndex >= 0)
-			result = true;
-		return result;
-	}
-
 	Koga::ToolData* getToolData() const { return mToolData; }
 
 public:

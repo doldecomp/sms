@@ -296,8 +296,13 @@ namespace Driver {
 	static void updateAutoMixer(TChannel* channel, f32 volume, f32 pan,
 	                            f32 fxmix, f32 dolby)
 	{
+		u16 dspVolume = volume * 32767.5f;
+		u8 dspPan     = pan * 127.5f;
+		u8 dspDolby   = dolby * 127.5f;
+		u8 dspFxmix   = fxmix * 127.5f;
+
 		channel->mDspChannel->mDSPHandle->setAutoMixer(
-		    volume * 32767.5f, pan * 127.5f, dolby * 127.5f, fxmix * 127.5f,
+		    dspVolume, dspPan, dspDolby, dspFxmix,
 		    channel->mMixConfigs[1].mWhole);
 	}
 
@@ -606,8 +611,9 @@ void TChannel::directReleaseOsc(u32 index, u16 release)
 f32 TChannel::bankOscToOfs(u32 index)
 {
 	JUT_ASSERT(index < 4);
-	return mOscillators[index]->isOsc() ? mOscillators[index]->bankOscToOfs()
-	                                    : 1.0f;
+	if (mOscillators[index]->isOsc())
+		return mOscillators[index]->bankOscToOfs();
+	return 1.0f;
 }
 
 void TChannel::effectOsc(u32 index, f32 modulation)
@@ -825,8 +831,8 @@ BOOL TChannel::playLogicalChannel()
 	if (!checkLogicalChannel())
 		return FALSE;
 
-	mDspChannel->mCallback   = &Driver::updatecallDSPChannel;
-	mDspChannel->mCBInterval = 1;
+	mDspChannel->mCallback = &Driver::updatecallDSPChannel;
+	mDspChannel->setCBInterval(1);
 
 	DSPInterface::DSPBuffer* buf = mDspChannel->mDSPHandle;
 

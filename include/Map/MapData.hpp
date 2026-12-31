@@ -503,13 +503,7 @@ public:
 			return false;
 	}
 
-	bool isThing() const
-	{
-		if (mBGType & 0xA000)
-			return true;
-		else
-			return false;
-	}
+	bool isThing() const { return mBGType & 0xA000 ? true : false; }
 
 public:
 	/* 0x0 */ u16 mBGType;

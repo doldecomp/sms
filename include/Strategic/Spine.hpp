@@ -82,9 +82,12 @@ public:
 
 	Nerve getTop() const
 	{
+		Nerve nerve;
 		if (mVertebrae.empty())
-			return nullptr;
-		return mVertebrae.top();
+			nerve = nullptr;
+		else
+			nerve = mVertebrae.peek();
+		return nerve;
 	}
 
 	// fabricated

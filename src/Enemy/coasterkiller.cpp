@@ -93,7 +93,9 @@ void TCoasterEnemy::makeCoasterGoalPath()
 
 void TCoasterEnemy::moveCoaster()
 {
-	JGeometry::TVec3<f32> delta = unk124->getCurrentPos();
+	TGraphWeb* graph = unk124->getGraph();
+	JGeometry::TVec3<f32> delta
+	    = graph->indexToPoint(unk124->getCurGraphIndex());
 	delta -= mPosition;
 	delta.normalize();
 
@@ -114,7 +116,7 @@ void TCoasterEnemy::moveCoaster()
 
 	// Y-axis rotation
 	JGeometry::TVec3<f32> right;
-	right.cross(forward, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
+	right.cross3(forward, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
 	if (right.length() > 0.0f) {
 		right.normalize();
 
@@ -122,13 +124,13 @@ void TCoasterEnemy::moveCoaster()
 		tiltQuat.setRotate(right, M_PI / 2.0f);
 
 		JGeometry::TVec3<f32> curUp;
-		tiltQuat.rotate(forward, curUp);
+		tiltQuat.transform(forward, curUp);
 
 		steer.setRotate(up, curUp, 0.1f);
 		mQuat.mul(steer, mQuat);
 	}
 
-	static_cast<JGeometry::TVec4<f32>&>(mQuat).normalize();
+	mQuat.normalize();
 }
 
 void TCoasterEnemy::calcRootMatrix()

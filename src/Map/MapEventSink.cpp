@@ -33,8 +33,7 @@ TJointObj* TMapEventSink::getBuilding(int i) const
 
 bool TMapEventSink::isBuried(int building_id) const
 {
-	int index = building_id - mFirstBuildingIdx;
-	return !mIsBuildingRecovered[index];
+	return !mIsBuildingRecovered[building_id - mFirstBuildingIdx];
 }
 
 f32 TMapEventSink::getSinkOffsetY() const
@@ -178,7 +177,9 @@ void TMapEventSink::initWithBuildingNum(JSUMemoryInputStream& stream)
 void TMapEventSink::load(JSUMemoryInputStream& stream)
 {
 	TMapEvent::load(stream);
-	mBuildingNum = stream.readU32();
+	u32 value;
+	stream >> value;
+	mBuildingNum = value;
 	initWithBuildingNum(stream);
 	for (int i = 0; i < mBuildingNum; ++i) {
 		mIsBuildingRecovered[i] = false;
@@ -239,8 +240,10 @@ void TMapEventSinkInPollution::loadAfter()
 {
 	TMapEventSink::loadAfter();
 	for (int i = 0; i < mBuildingNum; ++i) {
-		gpPollution->getCounterObj().registerPollutionObj(
-		    getPollutionObj(i), &getPollutionObj(i)->mCounter);
+		TPollutionManager* manager    = gpPollution;
+		TPollutionCounterObj& counter = manager->getCounterObj();
+		counter.registerPollutionObj(getPollutionObj(i),
+		                             &getPollutionObj(i)->mCounter);
 	}
 }
 
@@ -281,9 +284,10 @@ void TMapEventSinkBianco::finishControl()
 
 		for (int i = 0; i < 7; ++i) {
 			snprintf(buffer, 0x40, "落書き内%02d", i);
-			static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer))
-			    ->receiveMessage(gpModelWaterManager->unk2514[0],
-			                     HIT_MESSAGE_SPRAYED_BY_WATER);
+			TLiveActor* actor
+			    = static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer));
+			THitActor* sender = gpModelWaterManager->unk2514[0];
+			actor->receiveMessage(sender, HIT_MESSAGE_SPRAYED_BY_WATER);
 		}
 	}
 

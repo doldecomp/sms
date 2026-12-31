@@ -17,9 +17,10 @@ public:
 	const TEfbCtrlDisp* getEfbCtrlDisp() const;
 	TEfbCtrlDisp* getEfbCtrlDisp();
 
-	TViewObjPtrListT<TViewObj>* getUnk14()
+	// fabricated
+	JGadget::TList_pointer<TViewObj*>& getChildren()
 	{
-		return (TViewObjPtrListT<TViewObj>*)unk14;
+		return ((TViewObjPtrListT<TViewObj>*)unk14)->getChildren();
 	}
 };
 

@@ -59,8 +59,8 @@ public:
 	void calc(MtxPtr);
 	TDeParams* getSwingRZParams() { return (TDeParams*)getParams(); }
 
-	/* 0x08 */ Vec unk08;
-	/* 0x14 */ Vec unk14;
+	/* 0x08 */ JGeometry::TVec3<f32> unk08;
+	/* 0x14 */ JGeometry::TVec3<f32> unk14;
 	/* 0x20 */ Quaternion unk20;
 	/* 0x30 */ Quaternion unk30;
 	/* 0x40 */ TDeParams mParams;
@@ -101,8 +101,8 @@ public:
 	TDeParams* getSwingRZParams() { return (TDeParams*)getParams(); }
 
 public:
-	/* 0x08 */ Vec unk08;
-	/* 0x14 */ Vec unk14;
+	/* 0x08 */ JGeometry::TVec3<f32> unk08;
+	/* 0x14 */ JGeometry::TVec3<f32> unk14;
 	/* 0x20 */ TDeParams mParams;
 };
 
@@ -185,6 +185,9 @@ public:
 	void moveHead(const JGeometry::TVec3<f32>&);
 	void moveHeadAndTail(const JGeometry::TVec3<f32>&,
 	                     const JGeometry::TVec3<f32>&);
+
+	// fabricated
+	TRopePoint& getPoint(int i) { return mPoints[i]; }
 
 	/* 0x00 */ u16 mNumPoints;
 	/* 0x04 */ TRopePoint* mPoints;

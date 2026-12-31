@@ -63,6 +63,9 @@ public:
 		mRootPane->setAlpha(255);
 	}
 
+	// fabricated
+	s32 getSelectedIndex() const { return mSelectedIndex; }
+
 	bool checkFlag(u32 flag) const { return mFlags & flag ? true : false; }
 
 public:

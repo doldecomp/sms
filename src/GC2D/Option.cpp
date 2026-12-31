@@ -187,9 +187,7 @@ void TArrowControl::changeTexture(int language)
 void TArrowControl::update()
 {
 	updateAlpha();
-	if (mPane->getAlpha() != 0) {
-		updateScale();
-	}
+	updateScale();
 }
 
 void TArrowControl::updateAlpha()
@@ -200,21 +198,22 @@ void TArrowControl::updateAlpha()
 	mPane->setAlpha(alpha);
 }
 
-// incorrect
 void TArrowControl::updateScale()
 {
-	int move = calcMoveX(mPhase);
-	mPane->place(
-	    JUTRect(mBounds.x1 - move, mBounds.y1, mBounds.x2, mBounds.y2));
+	if (mPane->getAlpha() != 0) {
+		int move = calcMoveX(mPhase);
+		mPane->place(
+		    JUTRect(mBounds.x1 - move, mBounds.y1, mBounds.x2, mBounds.y2));
 
-	mPhase = MsRepeat(mPhase + 1, 100);
+		mPhase = MsRepeat(mPhase + 1, 100);
+	}
 }
 
 int TArrowControl::calcMoveX(int phase) const
 {
 	f32 fVar1 = (phase < 50 ? phase : 100 - phase) / 50.0f;
 	f32 fVar2 = 1.0f - fVar1;
-	return fVar1 * 8.0f * fVar1 + fVar2 * -8.0f * fVar2 + fVar1 * fVar2;
+	return fVar1 * 8.0f * fVar1 + (fVar2 * -8.0f * fVar2 + fVar1 * fVar2);
 }
 
 #ifdef VERSION_GMSJ01
@@ -289,9 +288,10 @@ void TPaneScalingControl::stopAnm()
 }
 void TPaneScalingControl::update()
 {
-	f32 fVar2 = mAmplitude
-	            * MsSin(RAD_TO_DEG((f32)mFrameCtrl.getFrame()
-	                               / (f32)mFrameCtrl.getEnd() * (2 * M_PI)));
+	f32 phase = mFrameCtrl.getFrame() / mFrameCtrl.getEnd();
+	f32 fVar2
+	    = mAmplitude
+	      * MsSin(RAD_TO_DEG(phase * (2.0f * JGeometry::TUtil<f32>::PI())));
 
 	int uVar6 = fVar2 * mInitialBounds.getWidth();
 	int uVar1 = fVar2 * mInitialBounds.getHeight();
@@ -536,7 +536,8 @@ void TOptionRumbleUnit::toggle()
 
 void TOptionRumbleUnit::adjust()
 {
-	bool b = mSelectionText->getNumber() == 1 ? true : false;
+	RumbleType type = (RumbleType)mSelectionText->getNumber();
+	bool b          = type == RUMBLE_TYPE_ON ? true : false;
 	SMSRumbleMgr->setActive(b);
 	adjustView();
 }
@@ -1090,8 +1091,8 @@ void TOptionSoundUnit::toggle()
 void TOptionSoundUnit::adjust()
 {
 	adjustView();
-	const FabricatedSoundSettings& setting
-	    = cSoundSettings[mSelectionText->getNumber()];
+	int value                              = mSelectionText->getNumber();
+	const FabricatedSoundSettings& setting = cSoundSettings[value];
 	SMSGetMSound()->setOutputMode(setting.mOutputMode);
 }
 
@@ -1139,8 +1140,8 @@ TOptionSoundUnit::SoundType TOptionSoundUnit::flagToType(int flag)
 
 int TOptionSoundUnit::typeToFlag(TOptionSoundUnit::SoundType type)
 {
-	for (const FabricatedFlagInfo* it = cFlagInfos;
-	     it != cFlagInfos + ARRAY_COUNT(cFlagInfos); ++it) {
+	const FabricatedFlagInfo* end = cFlagInfos + ARRAY_COUNT(cFlagInfos);
+	for (const FabricatedFlagInfo* it = cFlagInfos; it != end; ++it) {
 		if (it->mSoundType == type)
 			return it->mFlag;
 	}
@@ -1603,8 +1604,9 @@ void TOptionControl::toggleCurType()
 
 void TOptionControl::checkInput()
 {
-	f32 fVar1
-	    = SMSGetMarDirector()->getGamePad()->getMainStickInDir(0.0f, 1.0f);
+	TMarioGamePad* pad = SMSGetMarDirector()->getGamePad();
+	JGeometry::TVec2<f32> stick(pad->getMainStickX(), pad->getMainStickY());
+	f32 fVar1 = stick.dot(JGeometry::TVec2<f32>(0.0f, 1.0f));
 #if defined(VERSION_GMSJ01) || defined(VERSION_GMSJ01_01)
 	if (0.75f <= fVar1) {
 		setType(SELECT_TYPE_RUMBLE_OPTION, false);

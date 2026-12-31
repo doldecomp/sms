@@ -100,157 +100,109 @@ bool MSSetSoundGrp::startSoundSetGrp(u32 param1, const Vec* param2, u32 param3,
 // Their original include structure was complete nonsense,
 // so this shall live here for now to avoid circular includes.
 template <typename T>
+inline JAISound* MSSetSoundTL<T>::startSound(u32 id, const Vec* pos, f32 dist,
+                                             f32 param_4, u32 param_5, u32 fade,
+                                             u8 camera_idx)
+{
+	switch (id) {
+	case MSD_SE_ERASE_SCRAWL:
+		if (unk5C[unk5A] != nullptr) {
+			if ((f32)unk5C[unk5A]->getPlayGameFrameCounter() < (f32)unk3C.data
+			    && dist < unk40.data)
+				id = MSD_SE_ERASE_SCRAWL_CONT;
+		}
+		break;
+	case MSD_SE_WT_GND:
+		param_4 = MSGMSound->getDistFromCamera((Vec*)pos);
+		break;
+	}
+
+	const Vec* trans;
+	if (unkB9 == 1) {
+		unk70[unk59] = *pos;
+		trans        = &unk70[unk59];
+	} else {
+		trans = nullptr;
+	}
+
+	if (trans == nullptr)
+		trans = pos;
+
+	JAIActor actor(trans, trans, trans, param_5);
+	MSoundSESystem::MSoundSE::startSoundActorInner(id, &unk5C[unk59], &actor,
+	                                               fade, camera_idx);
+	JALSystem::processModFunc(unk5C[unk59], param_4, 0, 3);
+
+	unkAC = *pos;
+	unkB8 = 1;
+
+	return unk5C[unk59];
+}
+
+// fabricated
+template <typename T> inline void MSSetSoundTL<T>::modulateSound(f32 dist)
+{
+	JAISound* prev = unk5C[unk5A];
+	if (prev == nullptr)
+		return;
+
+	u32 counter = prev->getPlayGameFrameCounter();
+
+	f32 pitch   = 1.0f;
+	f32 volume  = 1.0f;
+	f32 maxDist = unk2C.data;
+	if ((f32)counter < unk28.data && dist < maxDist) {
+		JALCalc::linearTransform(counter, unk1D.data, unk28.data, unk38.data,
+		                         0.0f, false);
+		volume = JALCalc::linearTransform(counter, unk1D.data, unk28.data,
+		                                  unk30.data, 1.0f, false);
+		pitch  = JALCalc::linearTransform(counter, unk1D.data, unk28.data, 1.0f,
+		                                  unk34.data, false);
+	}
+
+	f32 contVolume = 1.0f;
+	f32 contPitch  = 1.0f;
+	if ((f32)counter < (f32)unk3C.data && dist < unk40.data) {
+		unk58 = 1;
+		JALCalc::linearTransform(unk54, 0.0f, unk44.data, 0.0f, unk50.data,
+		                         false);
+		contVolume = JALCalc::linearTransform(unk54, 0.0f, unk44.data, 1.0f,
+		                                      unk48.data, false);
+		contPitch  = JALCalc::linearTransform(unk54, 0.0f, unk44.data, 1.0f,
+		                                      unk4C.data, false);
+	} else {
+		unk58 = 0;
+		unk54 = 0;
+	}
+
+	JAISound* sound = unk5C[unk59];
+	sound->setVolume(volume * contVolume, 3, 0);
+	sound->setPitch(pitch * contPitch, 3, 0);
+}
+
+template <typename T>
 bool MSSetSoundTL<T>::startSoundSetDyna(u32 param_1, const Vec* param_2,
                                         u32 param_3, f32 param_4, u32 param_5,
                                         u32 fade, u8 camera_idx,
                                         MSSetSoundGrp* param_8)
 {
-	f32 dVar9 = param_4;
-
 	if (unkB8 == 1)
 		return true;
 
-	f32 f31 = JALCalc::getDist(&unkAC, (Vec*)param_2);
+	f32 dist = JALCalc::getDist(&unkAC, (Vec*)param_2);
 
 	if (unk5C[unk5A] == nullptr) {
-		f32 f29 = param_4;
-		u32 r31 = param_1;
-
-		switch (param_1) {
-		case MSD_SE_ERASE_SCRAWL:
-			if (unk5C[unk5A] != nullptr) {
-				if ((f32)unk5C[unk5A]->getPlayGameFrameCounter()
-				        < (f32)unk3C.get()
-				    && f31 < unk40.get())
-					r31 = MSD_SE_ERASE_SCRAWL_CONT;
-			}
-			break;
-		case MSD_SE_WT_GND:
-			f29 = MSGMSound->getDistFromCamera((Vec*)param_2);
-			break;
-		}
-
-		const Vec* ptr;
-		if (unkB9 == 1) {
-			unk70[unk59] = *param_2;
-			ptr          = &unk70[unk59];
-		} else {
-			ptr = nullptr;
-		}
-
-		if (ptr == nullptr)
-			ptr = param_2;
-
-		JAIActor local_94(ptr, ptr, ptr, param_5);
-		MSoundSESystem::MSoundSE::startSoundActorInner(
-		    r31, &unk5C[unk59], &local_94, fade, camera_idx);
-		JALSystem::processModFunc(unk5C[unk59], f29, 0, 3);
-
-		unkAC = *param_2;
-		unkB8 = 1;
+		startSound(param_1, param_2, dist, param_4, param_5, fade, camera_idx);
 	} else {
-		bool bVar2;
-		MSSetSoundMember* candidate;
-
-		u32 bVar1 = unk1D.get();
-		u32 uVar5 = JALCalc::getRandom_0_1() * unk1E.get();
-		u32 uVar7 = unk5C[unk5A]->getPlayGameFrameCounter();
-		if (uVar7 < bVar1 + uVar5) {
-			bVar2 = false;
-		} else {
-			if (unk24.get() == 1 && uVar7 < unk1F.get() && f31 < unk20.get()) {
-				bVar2 = false;
-			} else {
-				bVar2 = param_8 != nullptr
-				            ? ((candidate
-				                = param_8->searchD(unk5C[unk5A]->getID()))
-				                       == nullptr
-				                   ? false
-				                   : (uVar7 < candidate->unk18 ? false : true))
-				            : true;
-			}
-		}
-
-		if (!bVar2)
+		if (!checkInterval(dist, param_8))
 			return true;
 
-		f32 f29 = param_4;
-		u32 r26 = param_1;
-		switch (param_1) {
-		case MSD_SE_ERASE_SCRAWL:
-			if (unk5C[unk5A] != nullptr) {
-				if ((f32)unk5C[unk5A]->getPlayGameFrameCounter()
-				        < (f32)unk3C.get()
-				    && f31 < unk40.get()) {
-					r26 = MSD_SE_ERASE_SCRAWL_CONT;
-				}
-			}
-			break;
-		case MSD_SE_WT_GND:
-			f29 = MSGMSound->getDistFromCamera((Vec*)param_2);
-			break;
-		}
-
-		const Vec* ptr;
-		if (unkB9 == 1) {
-			unk70[unk59] = *param_2;
-			ptr          = &unk70[unk59];
+		if (startSound(param_1, param_2, dist, param_4, param_5, fade,
+		               camera_idx)
+		    != nullptr) {
+			modulateSound(dist);
 		} else {
-			ptr = nullptr;
-		}
-
-		if (ptr == nullptr)
-			ptr = param_2;
-
-		JAIActor local_AC(ptr, ptr, ptr, param_5);
-		MSoundSESystem::MSoundSE::startSoundActorInner(
-		    r26, &unk5C[unk59], &local_AC, fade, camera_idx);
-		JALSystem::processModFunc(unk5C[unk59], f29, 0, 3);
-
-		unkAC = *param_2;
-		unkB8 = 1;
-
-		if (unk5C[unk59] != nullptr) {
-			JAISound* sound = unk5C[unk5A];
-			if (sound != nullptr) {
-				u32 uVar7 = sound->getPlayGameFrameCounter();
-				f32 f30   = 1.0f;
-				f32 f29   = 1.0f;
-
-				f32 f1 = unk2C.get();
-				if ((f32)uVar7 < (f32)unk28.get() && f31 < f1) {
-					JALCalc::linearTransform(uVar7, unk1D.get(), unk28.get(),
-					                         unk38.get(), 0.0f, false);
-					f30 = JALCalc::linearTransform(uVar7, unk1D.get(),
-					                               unk28.get(), unk30.get(),
-					                               1.0f, false);
-					f29 = JALCalc::linearTransform(uVar7, unk1D.get(),
-					                               unk28.get(), 1.0f,
-					                               unk34.get(), false);
-				}
-
-				f32 f28 = 1.0f;
-				f32 f27 = 1.0f;
-				if ((f32)uVar7 < (f32)unk3C.get() && f31 < unk40.get()) {
-					unk58 = 1;
-					JALCalc::linearTransform((f32)unk54, 0.0f, unk44.get(),
-					                         0.0f, unk50.get(), false);
-					f27 = JALCalc::linearTransform((f32)unk54, 0.0f,
-					                               unk44.get(), 1.0f,
-					                               unk48.get(), false);
-					f28 = JALCalc::linearTransform((f32)unk54, 0.0f,
-					                               unk44.get(), 1.0f,
-					                               unk4C.get(), false);
-				} else {
-					unk58 = 0;
-					unk54 = 0;
-				}
-				JAISound* snd = unk5C[unk59];
-				snd->setVolume(f30 * f27, 3, 0);
-				snd->setPitch(f29 * f28, 3, 0);
-			}
-		} else {
-			// Huh.
+			// Can't be true here, but the original does test it again.
 			if (unk5C[unk59] != nullptr)
 				unk5C[unk59]->setPortData(13, 1);
 			unk58 = 0;

@@ -56,7 +56,7 @@ public:
 	GXBool isEnableZCmpUpdate() { return unk79; }
 	GXBool getZCompLoc() { return mZCompLoc; }
 
-	u32 getListOrder() { return !(mFlags & 1); }
+	u8 getListOrder() { return mFlags & 1; }
 	u8 getChildOrder() { return (mFlags >> 1) & 1; }
 	u32 isClipOn() { return (mFlags >> 2) & 1; }
 

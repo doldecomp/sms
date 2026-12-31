@@ -186,8 +186,7 @@ void TMapStaticObj::calcUnique(JPABaseEmitter* emitter)
 	switch (mActorType) {
 	case ACTOR_TYPE_TOP_OF_CORONA:
 		if (emitter) {
-			JGeometry::TVec3<f32> scale(mEffectCoronaScale, mEffectCoronaScale,
-			                            mEffectCoronaScale);
+			JGeometry::TVec3<f32> scale(mEffectCoronaScale);
 			emitter->setGlobalScale(scale);
 		}
 		break;
@@ -248,9 +247,10 @@ void TMapStaticObj::perform(u32 cue, JDrama::TGraphics* graphics)
 	     || gpMirrorModelManager->isMirrorActive())
 	    && mMActor) {
 		if (cue & CUE_CALC_ANIM) {
-			MsMtxSetXYZRPH(getModel()->getBaseTRMtx(), mPosition.x, mPosition.y,
-			               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
-			getModel()->setBaseScale(mScaling);
+			MsMtxSetXYZRPH(mMActor->getModel()->getBaseTRMtx(), mPosition.x,
+			               mPosition.y, mPosition.z, mRotation.x, mRotation.y,
+			               mRotation.z);
+			mMActor->getModel()->setBaseScale(mScaling);
 		}
 
 		if ((cue & CUE_ENTRY)
@@ -403,17 +403,18 @@ void TMapStaticObj::init(const char* name)
 
 	if (mActorData->mParticlePath != nullptr) {
 		switch (mActorData->mParticleType) {
-		case 0:
+		case TMarioParticleManager::EFFECT_ONETIME_NORMAL:
 			break;
-		case 1:
+		case TMarioParticleManager::EFFECT_LOOP_NORMAL:
 			SMS_LoadParticle(mActorData->mParticlePath,
-			                 mActorData->mParticleId);
+			                 (E_SMS_EFFECT_LOOP_NORMAL)mActorData->mParticleId);
 			break;
-		case 2:
+		case TMarioParticleManager::EFFECT_ONETIME_INDIRECT:
 			break;
-		case 3:
-			SMS_LoadParticle(mActorData->mParticlePath,
-			                 mActorData->mParticleId);
+		case TMarioParticleManager::EFFECT_LOOP_INDIRECT:
+			SMS_LoadParticle(
+			    mActorData->mParticlePath,
+			    (E_SMS_EFFECT_LOOP_INDIRECT)mActorData->mParticleId);
 			break;
 		}
 	}
@@ -425,17 +426,19 @@ void TMapStaticObj::init(const char* name)
 	}
 
 	if (mActorData->mFlags & TActorData::FLAG_IS_INDIRECT) {
-		TScreenTexture* ref = static_cast<TScreenTexture*>(
-		    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
-		const ResTIMG* img = ref->getTexture()->getTexInfo();
-		mMActor->getModel()->getModelData()->getTexture()->setResTIMG(1, *img);
+		const ResTIMG& img
+		    = *static_cast<TScreenTexture*>(
+		           JDrama::TNameRefGen::search("スクリーンテクスチャ"))
+		           ->getTexture()
+		           ->getTexInfo();
+		mMActor->getModel()->getModelData()->getTexture()->setResTIMG(1, img);
 
 		SMS_ChangeTextureAll(mMActor->getModel()->getModelData(),
-		                     "indirectdummy", *img);
+		                     "indirectdummy", img);
 	}
 	initUnique();
 	if (mActorData->mFlags & TActorData::FLAG_UNK20)
-		TMirrorActor::entryMirrorDrawBufferAlways(getModel());
+		TMirrorActor::entryMirrorDrawBufferAlways(mMActor->getModel());
 }
 
 void TMapStaticObj::loadAfter()
@@ -484,35 +487,28 @@ void TMapObjSoundGroup::perform(u32 cue, JDrama::TGraphics* graphics)
 		return;
 
 	if (cue & CUE_MOVE) {
-		JGeometry::TVec3<f32> local_c18[0x100];
-		JGeometry::TVec3<f32> local_c24;
-		mGraph->unk0->getPoint(&local_c24);
-
-		JGeometry::TVec3<f32> tmp;
-		JGeometry::TVec3<f32>& camPos = tmp;
+		JGeometry::TVec3<f32> soundPoints[0x100];
+		JGeometry::TVec3<f32> prevPoint;
+		mGraph->getFirstGraphNode().getPoint(&prevPoint);
 
 		int count = 0;
-		for (int i = 1; i < mGraph->getNodeNum(); ++i) {
-			JGeometry::TVec3<f32> local_c30;
-			mGraph->getGraphNode(i).getPoint(&local_c30);
+		for (int i = 1; i < mGraph->getNodeNum(); ++i, ++count) {
+			JGeometry::TVec3<f32> curPoint;
+			mGraph->getGraphNode(i).getPoint(&curPoint);
 
-			camPos.set(gpCamera->unk124);
+			JGeometry::TVec3<f32> foot = MsPerpendicFootToLineR(
+			    prevPoint, curPoint, gpCamera->getUnk124());
+			soundPoints[count].set(foot);
 
-			JGeometry::TVec3<f32> tmp
-			    = MsPerpendicFootToLineR(local_c24, local_c30, camPos);
-			local_c18[count].set(tmp);
-
-			local_c24 = local_c30;
+			prevPoint = curPoint;
 
 			if (mGraph->getGraphNode(i).getRailNode()->mConnectionNum == 1
 			    && i < mGraph->getNodeNum() - 1) {
 				++i;
-				mGraph->getGraphNode(i).getPoint(&local_c24);
+				mGraph->getGraphNode(i).getPoint(&prevPoint);
 			}
-
-			++count;
 		}
-		mSceneSE->frameLoop(mSoundID, local_c18, count);
+		mSceneSE->frameLoop(mSoundID, soundPoints, count);
 	}
 }
 

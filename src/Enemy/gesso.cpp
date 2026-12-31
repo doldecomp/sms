@@ -189,26 +189,25 @@ static int GessoBodyCallback(J3DNode* param_1, int param_2)
 		if (gpCurGesso == nullptr || !gpCurGesso->isUseBodyCallBack())
 			return true;
 
-		J3DJoint* joint = (J3DJoint*)param_1;
-		MtxPtr anmMtx   = gpCurGesso->getModel()->getAnmMtx(joint->getJntNo());
+		int jntNo     = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr anmMtx = gpCurGesso->getModel()->getAnmMtx(jntNo);
 
-		TPosition3f local_44;
-		local_44.setTrans(0.0f, 0.0f, 0.0f);
-		f32 scale = gpCurGesso->getBodyScale();
-		local_44.setScale(scale, scale, scale);
+		TPosition3f scale;
+		TRotation3f rotation;
+		scale.setTrans(0.0f, 0.0f, 0.0f);
+		scale.setScale(gpCurGesso->mBodyScale, gpCurGesso->mBodyScale,
+		               gpCurGesso->mBodyScale);
 
-		f32 maxAngle = gpCurGesso->getSaveParams()->mSLBodyAngMax.get();
+		f32 maxAngle = gpCurGesso->unk1E8->mSLBodyAngMax.get();
 		f32 angle = MsClamp(gpCurGesso->mBodyTrackingAngle - 90.0f, -maxAngle,
 		                    maxAngle);
 
-		Mtx local_74;
-		MtxPtr rotation = local_74;
 		MsMtxSetRotX(rotation, angle);
 
 		MTXConcat(anmMtx, rotation, anmMtx);
-		MTXConcat(anmMtx, local_44, anmMtx);
+		MTXConcat(anmMtx, scale, anmMtx);
 		MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
-		MTXConcat(J3DSys::mCurrentMtx, local_44, J3DSys::mCurrentMtx);
+		MTXConcat(J3DSys::mCurrentMtx, scale, J3DSys::mCurrentMtx);
 	}
 	return true;
 }
@@ -431,13 +430,13 @@ void TGesso::setBehavior()
 		mAttackCooldown = 0;
 
 	if (isAirborne() && mPosition.y > mGroundHeight + 250.0f
-	    && mSpine->getCurrentNerve() != &TNerveWalkerGenerate::theNerve()) {
+	    && getCurrentNerve() != &TNerveWalkerGenerate::theNerve()) {
 		mNeedsLanding = true;
 	}
 
 	if (!isAirborne() && mNeedsLanding
-	    && (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
-	        || mSpine->getCurrentNerve() == &TNerveWalkerAttack::theNerve())) {
+	    && (getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
+	        || getCurrentNerve() == &TNerveWalkerAttack::theNerve())) {
 		mSpine->pushNerve(&TNerveGessoLand::theNerve());
 	}
 
@@ -505,9 +504,8 @@ void TGesso::pollute()
 	mPolluteObj->setVelocity(mPolluteVelocity);
 	mPolluteObj->pollute();
 
-	JGeometry::TVec3<f32> tmp;
-	tmp.sub(mPolluteVelocity, mPosition);
-	tmp.y                    = 0.0f;
+	JGeometry::TVec3<f32> tmp(mPolluteVelocity.x - mPosition.x, 0.0f,
+	                          mPolluteVelocity.z - mPosition.z);
 	mPolluteObj->mRotation.y = MsGetRotFromZaxisY(tmp);
 
 	MtxPtr mtx = getMActor()->getModel()->getAnmMtx(mMouthJntIndex);
@@ -623,9 +621,9 @@ void TGesso::bind()
 		f32 fVar4 = SMS_GetMarioPos().z - mPosition.z;
 		JGeometry::TVec3<f32> var2(fVar3, 0.0f, fVar4);
 		JGeometry::TVec3<f32> local_48;
-		local_48.cross(var1, var2);
+		local_48.cross2(var1, var2);
 		f32 cos   = var1.dot(var2);
-		f32 angle = abs(MsAtan2(cos, MsVECMag2(&local_48)));
+		f32 angle = abs(MsAtan2(MsVECMag2(&local_48), cos));
 		if (mBodyTrackingAngle != angle) {
 			if (mBodyTrackingAngle < angle) {
 				mBodyTrackingAngle += mBodyRotSpeed;
@@ -851,9 +849,9 @@ void TGessoPolluteObj::loadInit(TSpineEnemy* param_1, const char* param_2)
 	TEnemyAttachment::loadInit(param_1, param_2);
 
 	unk16C = (TGesso*)unk160;
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 
 	THitActor::initHitActor(ACTOR_TYPE_POLLUTE_OBJ, 1, HIT_CATEGORY_PLAYER,
 	                        10.0f, 10.0f, 10.0f, 10.0f);
@@ -913,7 +911,8 @@ void TGessoPolluteObj::rebirth()
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
-	if (mPosition.y < mGroundHeight - 30.0f) {
+	f32 sinkStopY = mGroundHeight - 30.0f;
+	if (mPosition.y < sinkStopY) {
 		mVelocity.y = 0.0f;
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 	}

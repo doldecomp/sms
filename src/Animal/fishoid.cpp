@@ -68,13 +68,13 @@ void TRealoidActor::calcRootMatrix(TBoid* boid)
 	JGeometry::TVec3<f32> dir = boid->mHeading;
 	JGeometry::TVec3<f32> n;
 
-	n.cross(up, dir);
+	n.cross2(up, dir);
 	VECNormalize(&n, &n);
 
-	up.cross(dir, n);
+	up.cross2(dir, n);
 	VECNormalize(&up, &up);
 
-	dir.cross(n, up);
+	dir.cross2(n, up);
 	VECNormalize(&dir, &dir);
 
 	root[0][0] = -dir.x;
@@ -142,7 +142,7 @@ void TRealoid::loadDefault(JSUMemoryInputStream& stream, const char* name,
 
 	unk150->setUnk38(mPosition);
 
-	unk150->setGraph(unk124->getGraph(), mPosition);
+	unk150->setGraph(getTracer()->getGraph(), mPosition);
 
 	unk154 = new TRealoidActor*[count];
 
@@ -150,7 +150,7 @@ void TRealoid::loadDefault(JSUMemoryInputStream& stream, const char* name,
 	JGeometry::TVec3<f32> pos = mPosition;
 	for (int i = 0; i < count; ++i) {
 		MActor* actor   = keeper->createMActor(name, 3);
-		TBoid* boid     = unk150->getBoid(i);
+		TBoid* boid     = getBoidLeader()->getBoid(i);
 		boid->mPosition = pos;
 		unk154[i]       = createRealoidActor(actor);
 		pos.y += 10.0f;
@@ -164,11 +164,13 @@ void TRealoid::clipBoids(JDrama::TGraphics* graphics)
 	                                   graphics->getNearPlane(), 10000.0f);
 
 	for (int i = 0; i < unk150->getBoidNum(); ++i) {
-		JGeometry::TVec3<f32> pos = unk150->getBoid(i)->mPosition;
+		TBoid* boid = unk150->getBoid(i);
+
+		JGeometry::TVec3<f32> pos = boid->mPosition;
 		if (ViewFrustumClipCheck(graphics, &pos, 100.0f))
-			unk154[i]->offFlag(TRealoidActor::FLAG_CLIPPED_OUT);
+			getRealoid(i)->offFlag(TRealoidActor::FLAG_CLIPPED_OUT);
 		else
-			unk154[i]->onFlag(TRealoidActor::FLAG_CLIPPED_OUT);
+			getRealoid(i)->onFlag(TRealoidActor::FLAG_CLIPPED_OUT);
 	}
 }
 
@@ -178,11 +180,11 @@ void TRealoid::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_CALC_ANIM) {
 		clipBoids(graphics);
-		for (int i = 0; i < unk150->getBoidNum(); ++i)
-			unk154[i]->calcRootMatrix(unk150->getBoid(i));
+		for (int i = 0; i < getBoidLeader()->getBoidNum(); ++i)
+			unk154[i]->calcRootMatrix(getBoidLeader()->getBoid(i));
 	}
 
-	for (int i = 0; i < unk150->getBoidNum(); ++i)
+	for (int i = 0; i < getBoidLeader()->getBoidNum(); ++i)
 		unk154[i]->perform(cue, graphics);
 }
 
@@ -199,8 +201,8 @@ void TFishoid::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TRealoid::perform(cue, graphics);
 
-	for (int i = 0; i < unk150->getBoidNum(); ++i) {
-		TBoid* boid = unk150->getBoid(i);
+	for (int i = 0; i < getBoidLeader()->getBoidNum(); ++i) {
+		TBoid* boid = getBoidLeader()->getBoid(i);
 
 		JGeometry::TVec3<f32> pos = boid->mPosition;
 		if (pos.y > 0.0f)
@@ -214,8 +216,9 @@ void TFishoid::perform(u32 cue, JDrama::TGraphics* graphics)
 void TFishoid::performItem(u32 cue, JDrama::TGraphics*)
 {
 	if (unk15C != nullptr && (cue & CUE_MOVE)) {
-		unk15C->mPosition
-		    = unk150->getBoid(unk150->getBoidNum() - 1)->mPosition;
+		int last          = getBoidLeader()->getBoidNum() - 1;
+		TBoid* carrier    = getBoidLeader()->getBoid(last);
+		unk15C->mPosition = carrier->mPosition;
 	}
 }
 

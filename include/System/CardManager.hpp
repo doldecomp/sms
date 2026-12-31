@@ -9,6 +9,11 @@ struct HeaderData;
 struct TCardSector;
 
 struct TCardBookmarkInfo {
+	// fabricated
+	u16 getShineCount() const { return unk1C; }
+	// fabricated
+	u64 getSaveTime() const { return unk8; }
+
 	/* 0x0 */ int unk0;
 	/* 0x4 */ u32 unk4;
 	/* 0x8 */ u64 unk8;
@@ -102,8 +107,8 @@ private:
 	s32 readOptionBlock_();
 	s32 writeBlock_(u32 index);
 	s32 writeOptionBlock_();
-	s32 writeCardSector_(CARDFileInfo* file, s32 index, TCardSector* sector,
-	                     TCriteria* criteria);
+	static s32 writeCardSector_(CARDFileInfo* file, s32 index,
+	                            TCardSector* sector, TCriteria* criteria);
 
 private:
 	enum {

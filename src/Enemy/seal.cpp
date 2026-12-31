@@ -32,17 +32,16 @@ void TSeal::init(TLiveManager* manager)
 	mManager = manager;
 	mManager->manageActor(this);
 	mMActorKeeper = new TMActorKeeper(mManager, 2);
-	mMActor       = mMActorKeeper->createMActor("gene_orange_model1.bmd", 0);
-	mMActor->offMakeDL();
+	mMActor       = getActorKeeper()->createMActor("gene_orange_model1.bmd", 0);
+	getMActor()->offMakeDL();
 
 	f32 scale = 100.0f * mScaling.x;
 	initHitActor(ACTOR_TYPE_SEAL, 1, HIT_CATEGORY_PLAYER | HIT_CATEGORY_WATER,
 	             scale, scale, scale, scale);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	JDrama::TNameRef* group = JDrama::TNameRefGen::search("敵グループ");
+	static_cast<TIdxGroupObj*>(group)->push_back(this);
 
 	mRotation.x = MsWrap(mRotation.x + 270.0f, 0.0f, 360.0f);
 

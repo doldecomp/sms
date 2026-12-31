@@ -21,7 +21,7 @@ public:
 	}
 
 	// fabricated
-	int size()
+	u32 size()
 	{
 		if (mReadIdx <= mWriteIdx)
 			return mWriteIdx - mReadIdx;

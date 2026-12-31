@@ -34,21 +34,22 @@ BOOL TMario::considerRotateStart()
 
 BOOL TMario::isThrowStart()
 {
-	if (mHeldObject != nullptr && ((mInput & INPUT_B_PRESSED) ? true : false)) {
-
-		if (mHeldObject->isHitCategory(HIT_CATEGORY_ENEMY))
-			return changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
-
-		switch (mHeldObject->getActorType()) {
-		case ACTOR_TYPE_MARIO:
-			return changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
-
-		default:
-			if (mForwardVel > 16.0f)
+	if (THitActor* held = getHeldObject()) {
+		if (mInput & INPUT_B_PRESSED ? true : false) {
+			if (held->isHitCategory(HIT_CATEGORY_ENEMY))
 				return changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
-			if (canPut())
-				return changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
-			break;
+
+			switch (held->getActorType()) {
+			case ACTOR_TYPE_MARIO:
+				return changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
+
+			default:
+				if (mForwardVel > 16.0f)
+					return changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
+				if (canPut())
+					return changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
+				break;
+			}
 		}
 	}
 
@@ -183,8 +184,8 @@ BOOL TMario::doRunningAnimation()
 				setAnimation(ANIM_RUN2, 1.0f);
 				loop = false;
 			} else {
-				f32 rate2 = sp;
-				if (rate2 < 0.1f)
+				f32 rate2;
+				if ((rate2 = sp) < 0.1f)
 					rate2 = 0.1f;
 				rate2 *= mRunParams.mSoftStepAnmMult.get();
 				setAnimation(ANIM_SSTEP, rate2);
@@ -337,14 +338,13 @@ void TMario::slideProcess(f32 baseAcc, f32 friction)
 	f32 slopeUp;
 	f32 slopeDown;
 	getSlopeSlideAccele(&slopeUp, &slopeDown);
-	f32 acc;
 	if (angDiff > -0x4000 && angDiff < 0x4000)
-		acc = slopeUp * mag + baseAcc;
+		baseAcc += slopeUp * mag;
 	else
-		acc = slopeDown * mag + baseAcc;
+		baseAcc += slopeDown * mag;
 
-	mSlideVelX += acc * JMASSin(dirAng);
-	mSlideVelZ += acc * JMASCos(dirAng);
+	mSlideVelX += baseAcc * JMASSin(dirAng);
+	mSlideVelZ += baseAcc * JMASCos(dirAng);
 	mSlideVelX *= friction;
 	mSlideVelZ *= friction;
 	unk9E = matan(mSlideVelZ, mSlideVelX);
@@ -405,7 +405,8 @@ BOOL TMario::doSliding(f32 stopThreshold)
 	} else if (mGroundPlane->isUnk2()) {
 		slipFr = mSlipParams45.mSlipFriction.get();
 	} else if (mGroundPlane->isWetGround()) {
-		if (mGroundPlane->getNormal().y > 0.99f)
+		const TBGCheckData* ground = mGroundPlane;
+		if (ground->getNormal().y > 0.99f)
 			slipFr = mSlipParamsWaterGround.mSlipFriction.get();
 		else
 			slipFr = mSlipParamsWaterSlope.mSlipFriction.get();
@@ -502,9 +503,8 @@ BOOL TMario::doStopping()
 
 void TMario::doRunning()
 {
-	f32 sp = mIntendedMag < mRunParams.mMaxSpeed.get()
-	             ? mIntendedMag
-	             : mRunParams.mMaxSpeed.get();
+	f32 maxSpeed = mRunParams.mMaxSpeed.get();
+	f32 sp       = mIntendedMag < maxSpeed ? mIntendedMag : maxSpeed;
 
 	if (onYoshi())
 		sp *= mYoshiParams.mRunYoshiMult.get();
@@ -581,6 +581,7 @@ void TMario::doSurfing()
 	const TBGCheckData* below;
 	gpMap->checkGround(mPosition.x, mPosition.y - mVel.y, mPosition.z, &below);
 
+	f32 want;
 	f32 rotMin;
 	f32 rotMax;
 	f32 powMin;
@@ -598,7 +599,7 @@ void TMario::doSurfing()
 		powMax = getSurfingParamsGround()->mPowMax.get();
 	}
 
-	f32 want = 2.0f * mIntendedMag;
+	want = 2.0f * mIntendedMag;
 	if (want > powMax)
 		want = powMax;
 	if (want < powMin)
@@ -620,8 +621,8 @@ void TMario::doSurfing()
 	if (mForwardVel > powMax)
 		mForwardVel = powMax;
 
-	s16 rotSp
-	    = (((want - powMin) / (powMax - powMin)) * (rotMax - rotMin)) + rotMin;
+	f32 ratio    = (want - powMin) / (powMax - powMin);
+	s16 rotSp    = ratio * (rotMax - rotMin) + rotMin;
 	s16 diff     = mIntendedYaw - mFaceAngle.y;
 	mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 	slopeProcess();
@@ -1113,9 +1114,9 @@ void TMario::slippingBasic(int statusOnStop, int statusOnFall, int slipAnim)
 				s16 wallAng = matan(mWallPlane->getNormal().z,
 				                    mWallPlane->getNormal().x);
 
-				f32 newMag
-				    = MsSqrtf(mSlideVelX * mSlideVelX + mSlideVelZ * mSlideVelZ)
-				      * 0.9;
+				f32 newMag = MsSqrtf(mSlideVelX * mSlideVelX
+				                     + mSlideVelZ * mSlideVelZ);
+				newMag *= 0.9;
 				if (newMag < 4.0f)
 					newMag = 4.0f;
 
@@ -1189,7 +1190,8 @@ BOOL TMario::catching()
 		}
 	}
 
-	if (checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER)) {
+	bool nearGroundWaterParticle = checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER);
+	if (nearGroundWaterParticle) {
 		mStatusState = 1;
 	}
 
@@ -1274,8 +1276,8 @@ BOOL TMario::oilRun()
 			setAnimation(ANIM_WAIT, 0.5f);
 		}
 	} else {
-		setAnimation(ANIM_RUN2,
-		             0.5f * mIntendedMag * mDirtyParams.mSlipAnmSpeed.get());
+		f32 rate = 0.5f * mIntendedMag * mDirtyParams.mSlipAnmSpeed.get();
+		setAnimation(ANIM_RUN2, rate);
 		startVoiceIfNoVoice(MSD_SE_MV28_SPRISE_SMALL_01);
 		SMSGetMSound()->startSoundActor(MSD_SE_MA_SLIP_POLLUT, &mPosition, 0,
 		                                nullptr, 0, 4);
@@ -1505,8 +1507,6 @@ BOOL TMario::jumpSlipCommon(s16 anim, u32 status)
 		break;
 	case 2:
 		setAnimation(ANIM_PUSH, 1.0f);
-		break;
-	case 1:
 		break;
 	}
 	setAnimation(anim, 1.0f);

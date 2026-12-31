@@ -85,7 +85,7 @@ DEFINE_NERVE(TNerveSBH_Fall, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_DEAD);
 		TMirrorActor* mirror = self->unk15C;
 		mirror->onFlag(TMirrorActor::MIRROR_ACTOR_FLAG_HIDDEN);
-		SMS_HideAllShapePacket(mirror->mMirrorModel);
+		SMS_HideAllShapePacket(mirror->getMirrorModel());
 		spine->pushAfterCurrent(&TNerveSBH_SleepContinue::theNerve());
 		return true;
 	}

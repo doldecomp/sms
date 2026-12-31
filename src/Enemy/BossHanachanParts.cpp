@@ -127,9 +127,9 @@ void TBossHanachanPartsBase::initMapCollisionAndHitActor_(TIdxGroupObj* group)
 		break;
 	}
 	u16 jointIndex
-	    = mMActor->getModel()->getModelData()->getJointName()->getIndex(
+	    = getMActor()->getModel()->getModelData()->getJointName()->getIndex(
 	        cMapCollisionJointName);
-	unk108 = mMActor->getModel()->getAnmMtx(jointIndex);
+	unk108 = getMActor()->getModel()->getAnmMtx(jointIndex);
 	unk104 = new TMapCollisionMove;
 	unk104->init(fileName, TMapCollisionBase::FLAG_UNK8000, this);
 	unk100 = new TWaterHitActor("ボスハナチャンのパーツ");
@@ -146,7 +146,7 @@ void TBossHanachanPartsBody::initFootHitActor_(TIdxGroupObj* group)
 	int jointIndices[2];
 	int i;
 	const TBossHanachanCommonSaveParams* params = mOwner->unk1BC;
-	JUTNameTab* names = mMActor->getModel()->getModelData()->getJointName();
+	JUTNameTab* names = getMActor()->getModel()->getModelData()->getJointName();
 	for (i = 0; i < ARRAY_COUNT(unk118); ++i) {
 		jointIndices[i] = names->getIndex(sFootJointName[i]);
 		unk118[i]       = new TFootHitActor("ボスハナチャンの足");
@@ -157,7 +157,7 @@ void TBossHanachanPartsBody::initFootHitActor_(TIdxGroupObj* group)
 		                        params->mSLFootDamageHeight.get());
 		group->getChildren().push_back(unk118[i]);
 		unk118[i]->offHitFilter(HIT_FILTER_NO_COLLISION);
-		MtxPtr mtx       = mMActor->getModel()->getAnmMtx((u16)jointIndices[i]);
+		MtxPtr mtx = getMActor()->getModel()->getAnmMtx((u16)jointIndices[i]);
 		unk118[i]->unk6C = mtx;
 		unk118[i]->mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 	}
@@ -175,7 +175,8 @@ void TBossHanachanPartsBase::setNonstopMotionBlendRatio_(f32 ratio)
 
 void TBossHanachanPartsBase::restartBck_()
 {
-	mMActor->getFrameCtrl(0)->setFrame(0.0f);
+	J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	ctrl->setFrame(0.0f);
 }
 
 void TBossHanachanPartsBase::changeTumbleAnmRate_()
@@ -206,14 +207,14 @@ void TBossHanachanPartsBase::moveMapCollision_()
 
 void TBossHanachanPartsBase::entryCircleShadow_()
 {
-	const TNerveBase<TLiveActor>* nerve = mOwner->mSpine->getCurrentNerve();
-	if (nerve != &TNerveBossHanachanDead::theNerve()
-	    || mOwner->mSpine->getTime() <= 200) {
-		TCircleShadowRequest request;
-		request.mPosition.set(unk108[0][3], unk108[1][3], unk108[2][3]);
-		request.mRadiusX = request.mRadiusZ = mScaledBodyRadius;
-		gpBindShadowManager->forceRequest(request, getActorType());
-	}
+	if (mOwner->getCurrentNerve() == &TNerveBossHanachanDead::theNerve()
+	    && mOwner->getSpine()->getTime() > 200)
+		return;
+
+	TCircleShadowRequest request;
+	request.mPosition.set(unk108[0][3], unk108[1][3], unk108[2][3]);
+	request.mRadiusX = request.mRadiusZ = mScaledBodyRadius;
+	gpBindShadowManager->forceRequest(request, getActorType());
 }
 
 void TBossHanachanPartsBase::setDamageFog_(JDrama::TGraphics* graphics)
@@ -224,7 +225,7 @@ void TBossHanachanPartsBase::setDamageFog_(JDrama::TGraphics* graphics)
 	J3DModelData* data = mMActor->getModel()->getModelData();
 	u16 materialCount  = data->getMaterialNum();
 	JGeometry::TVec3<f32> position(unk108[0][3], unk108[1][3], unk108[2][3]);
-	const TNerveBase<TLiveActor>* nerve = mOwner->mSpine->getLatestNerve();
+	const TNerveBase<TLiveActor>* nerve = mOwner->getLatestNerve();
 	if (nerve == &TNerveBossHanachanDamage::theNerve()) {
 		SMS_AddDamageFogEffect(data, position, graphics);
 		if (body)
@@ -302,7 +303,7 @@ void TBossHanachanPartsBase::calcRotateZWhenGetUp_()
 bool TBossHanachanPartsBase::isReactToTrampleOrHipDrop_() const
 {
 	bool result                         = false;
-	const TNerveBase<TLiveActor>* nerve = mOwner->mSpine->getLatestNerve();
+	const TNerveBase<TLiveActor>* nerve = mOwner->getLatestNerve();
 	if (nerve == &TNerveBossHanachanTumble::theNerve()
 	    || nerve == &TNerveBossHanachanDown::theNerve()) {
 		if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_BODY) {
@@ -351,8 +352,7 @@ void TBossHanachanPartsBase::considerSetAnm_(EnumBossHanachanNerveAnm nerve_anm)
 			break;
 		default:
 			if (mActorType == ACTOR_TYPE_BOSS_HANACHAN_BODY
-			    && !(unk110->isMotionBlending()
-			         || unk110->isForcedBlendRatio())) {
+			    && !isNowMotionBlend_()) {
 				if (mCurAnm == BOSS_HANACHAN_ANM_UNK2) {
 					if (!marioOn)
 						setAnm_(BOSS_HANACHAN_ANM_UNK3,
@@ -503,7 +503,7 @@ bool TBossHanachanPartsHead::setAnm_(EnumBossHanachanAnmKind anm,
 
 BOOL TBossHanachanPartsBody::receiveMessage(THitActor*, u32 message)
 {
-	if (gpMarDirector->isInTalkNow())
+	if (SMSGetMarDirector()->isInTalkNow())
 		return false;
 	bool result = false;
 	if (isReactToTrampleOrHipDrop_()) {
@@ -529,7 +529,7 @@ BOOL TBossHanachanPartsBody::receiveMessage(THitActor*, u32 message)
 					setAnm_(BOSS_HANACHAN_ANM_UNK6,
 					        BOSS_HANACHAN_STOP_MOTION_BLEND_OFF);
 					mOwner->execDamage();
-				} else if (mCurAnm == BOSS_HANACHAN_ANM_UNK13) {
+				} else if (getCurAnm() == BOSS_HANACHAN_ANM_UNK13) {
 					restartBck_();
 				} else {
 					setAnm_(BOSS_HANACHAN_ANM_UNK13,
@@ -547,7 +547,7 @@ BOOL TBossHanachanPartsBody::receiveMessage(THitActor*, u32 message)
 
 BOOL TBossHanachanPartsHead::receiveMessage(THitActor*, u32 message)
 {
-	if (gpMarDirector->isInTalkNow())
+	if (SMSGetMarDirector()->isInTalkNow())
 		return false;
 	bool result = false;
 	if (isReactToTrampleOrHipDrop_()) {

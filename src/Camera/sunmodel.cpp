@@ -71,14 +71,15 @@ void TSunModel::load(JSUMemoryInputStream& param_1)
 
 	mScaling *= 0.4f;
 
+	char path[0x100];
 	const char* volumeName = cSunVolumeName;
-	u32 modelFlags         = 0x10020000;
-	if (unk1AC & 4) {
-		modelFlags |= 0x1000000;
+	u32 modelFlags = J3DMLF_MaterialPEFull | (2 << J3DMLF_TevStageNumShift);
+	bool sunset    = (unk1AC & 4) != 0;
+	if (sunset) {
+		modelFlags |= J3DMLF_MaterialUseIndirect;
 		volumeName = cSunsetVolumeName;
 	}
 
-	char path[0x100];
 	snprintf(path, sizeof(path), "%s/%s", volumeName, "model.bmd");
 	unk44 = J3DModelLoaderDataBase::load(JKRGetResource(path), modelFlags);
 	unk48 = new J3DModel(unk44, 0, 1);
@@ -143,6 +144,15 @@ void TSunModel::calcOtherFPosFromCenterAndRadius_(
 	param_1[7].y = param_2.y + fVar1;
 }
 
+// fabricated
+inline void TSunModel::calcScreenPos_()
+{
+	JGeometry::TVec2<s16>* spos = unkB4;
+	JGeometry::TVec2<f32>* fpos = unkF8;
+	for (int i = 0; i < 17; ++i, ++spos, ++fpos)
+		CLBScreenFPosToSPos(spos, *fpos);
+}
+
 // TODO: mark as inline or even move to the header maybe?
 void TSunModel::calcDispRatioAndScreenPos_()
 {
@@ -162,17 +172,17 @@ void TSunModel::calcDispRatioAndScreenPos_()
 	radius /= 2.0f;
 	calcOtherFPosFromCenterAndRadius_(&unkF8[9], unkF8[0], radius);
 
-	int i;
-	JGeometry::TVec2<f32>* it2;
-	JGeometry::TVec2<s16>* it1;
+	calcScreenPos_();
+}
 
-	it1 = unkB4;
-	it2 = unkF8;
-	for (i = 17; i != 0; --i) {
-		CLBScreenFPosToSPos(it1, *it2);
-		++it1;
-		++it2;
-	}
+// fabricated
+inline void TSunModel::calcSunPosition_()
+{
+	JGeometry::TVec3<f32> dir(mPosition.x - gpCamera->getUnk124().x,
+	                          mPosition.y - gpCamera->getUnk124().y,
+	                          mPosition.z - gpCamera->getUnk124().z);
+	MsVECNormalize(&dir, &dir);
+	unk198.scaleAdd(250000.0f, dir, gpCamera->getUnk124());
 }
 
 void TSunModel::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -227,13 +237,7 @@ void TSunModel::perform(u32 cue, JDrama::TGraphics* graphics)
 			chase3 = unk88;
 		CLBChaseGeneralConstantSpecifySpeed<f32>(&unkAC, unkB0, chase3);
 
-		JGeometry::TVec3<f32> dir;
-		dir.sub(mPosition, gpCamera->getUnk124());
-		MsVECNormalize(&dir, &dir);
-
-		JGeometry::TVec3<f32> camPos;
-		camPos.set(gpCamera->getUnk124());
-		unk198.scaleAdd(250000.0f, dir, camPos);
+		calcSunPosition_();
 
 		if (unk64)
 			unk64->mPosition = unk198;

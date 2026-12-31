@@ -94,10 +94,11 @@ void TConductor::registerEnemyInfoTable(TStageEnemyInfoTable* param_1)
 
 void TConductor::init()
 {
-	JGadget::TList<TEnemyManager*>::iterator it, e;
-	for (it = mEnemyManagers.begin(), e = mEnemyManagers.end(); it != e; it++)
-		if (!(*it)->search("ヒノクリ２マネージャー")
-		    && !(*it)->search("ボスゲッソーマネージャー"))
+	for (JGadget::TList<TEnemyManager*>::iterator it = mEnemyManagers.begin(),
+	                                              e  = mEnemyManagers.end();
+	     it != e; ++it)
+		if ((*it)->search("ヒノクリ２マネージャー") == nullptr
+		    && (*it)->search("ボスゲッソーマネージャー") == nullptr)
 			(*it)->createEnemies((*it)->getCapacity());
 
 	mPollutionSpawnAreaManager
@@ -118,8 +119,9 @@ TLiveManager* TConductor::getManagerByName(const char* name)
 {
 	u16 key = JDrama::TNameRef::calcKeyCode(name);
 
-	JGadget::TList<TLiveManager*>::iterator it, e;
-	for (it = mLiveManagers.begin(), e = mLiveManagers.end(); it != e; it++)
+	for (JGadget::TList<TLiveManager*>::iterator it = mLiveManagers.begin(),
+	                                             e  = mLiveManagers.end();
+	     it != e; ++it)
 		if ((*it)->searchF(key, name))
 			return *it;
 
@@ -159,7 +161,7 @@ BOOL TConductor::isBossDefeated()
 
 void TConductor::conduct()
 {
-	if (SMSGetMarDirector()->isGameplayModeNow())
+	if (SMSGetMarDirector()->getGameMode() == TMarDirector::GAME_MODE_NORMAL)
 		genEnemyFromPollution();
 }
 
@@ -258,11 +260,11 @@ TConductor::makeOneEnemyAppear(const JGeometry::TVec3<f32>& position,
 void TConductor::killEnemiesWithin(const JGeometry::TVec3<f32>& position,
                                    f32 radius)
 {
-	JGadget::TList<TEnemyManager*>::iterator it, e;
-	for (it = mEnemyManagers.begin(), e = mEnemyManagers.end(); it != e; it++) {
-		if ((*it)->search("ボスワンワンマネージャー") == nullptr)
+	for (JGadget::TList<TEnemyManager*>::iterator it = mEnemyManagers.begin(),
+	                                              e  = mEnemyManagers.end();
+	     it != e; ++it)
+		if (!(*it)->search("ボスワンワンマネージャー"))
 			(*it)->killChildrenWithin(position, radius);
-	}
 }
 
 void TConductor::genEnemyFromPollution()
@@ -423,30 +425,27 @@ void TConductor::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 	}
 
-	{
-		JGadget::TList<TGenerator*>::iterator it, e;
-		for (it = mGenerators.begin(), e = mGenerators.end(); it != e; ++it)
-			(*it)->testPerform(cue, graphics);
-	}
+	for (JGadget::TList<TGenerator*>::iterator it = mGenerators.begin(),
+	                                           e  = mGenerators.end();
+	     it != e; ++it)
+		(*it)->testPerform(cue, graphics);
 
-	{
-		JGadget::TList<JDrama::TViewObj*>::iterator it, e;
-		for (it = mOtherObjects.begin(), e = mOtherObjects.end(); it != e; ++it)
-			(*it)->testPerform(cue, graphics);
-	}
+	for (JGadget::TList<JDrama::TViewObj*>::iterator it = mOtherObjects.begin(),
+	                                                 e  = mOtherObjects.end();
+	     it != e; ++it)
+		(*it)->testPerform(cue, graphics);
 
-	{
-		JGadget::TList<TAreaCylinderManager*>::iterator it, e;
-		for (it = mAreaCylinderManagers.begin(),
-		    e   = mAreaCylinderManagers.end();
-		     it != e; ++it)
-			(*it)->testPerform(cue, graphics);
-	}
+	for (JGadget::TList<TAreaCylinderManager*>::iterator it
+	     = mAreaCylinderManagers.begin(),
+	     e = mAreaCylinderManagers.end();
+	     it != e; ++it)
+		(*it)->testPerform(cue, graphics);
 
 	if (cue & CUE_ENTRY) {
-		JGadget::TList<SDLModelData*>::iterator it, e;
-		for (it = mSDLModelDatas.begin(), e = mSDLModelDatas.end(); it != e;
-		     ++it)
+		for (JGadget::TList<SDLModelData*>::iterator it
+		     = mSDLModelDatas.begin(),
+		     e = mSDLModelDatas.end();
+		     it != e; ++it)
 			(*it)->entrySDLModels();
 	}
 

@@ -33,13 +33,16 @@ static const s32 cParticleIDs[] = {
 
 void TMario::initParticle()
 {
+	const char* fileName;
 	for (int i = 0; i < 3; ++i) {
-		const char* fileName = cParticleFileNames[i];
+		fileName = cParticleFileNames[i];
 		if (JKRFileLoader::getGlbResource(fileName)) {
 			if (i < 1)
-				SMS_LoadParticle(fileName, cParticleIDs[i]);
+				SMS_LoadParticle(fileName,
+				                 (E_SMS_EFFECT_ONETIME_NORMAL)cParticleIDs[i]);
 			else
-				SMS_LoadParticle(fileName, cParticleIDs[i]);
+				SMS_LoadParticle(fileName,
+				                 (E_SMS_EFFECT_LOOP_NORMAL)cParticleIDs[i]);
 		}
 	}
 }
@@ -87,13 +90,14 @@ void TMario::emitSmoke(s16 rot)
 
 void TMario::emitSweat(s16 rot)
 {
-	if (!checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)
-	    && !checkFlag(MARIO_FLAG_IN_ANY_WATER) && !isUnderWater()) {
-		MtxPtr mtx = mModel->getModel()->getAnmMtx(mJointIdHead);
+	if (checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA) == false
+	    && checkFlag(MARIO_FLAG_IN_ANY_WATER) == false
+	    && isUnderWater() == false) {
 		JGeometry::TVec3<f32> pos;
-		pos.x = mtx[0][3];
-		pos.y = mtx[1][3];
-		pos.z = mtx[2][3];
+		MtxPtr mtx = mModel->getModel()->getAnmMtx(mJointIdHead);
+		pos.x      = mtx[0][3];
+		pos.y      = mtx[1][3];
+		pos.z      = mtx[2][3];
 		gpMarioParticleManager->emitWithRotate(PARTICLE_MS_ASE, &pos, 0, rot, 0,
 		                                       0, nullptr);
 	}
@@ -158,9 +162,10 @@ void TMario::rippleEffect()
 		SMS_EmitRipplePool(unk220, this);
 	} else {
 		SMS_EmitRippleSea(unk220, this);
-		if ((checkStatusType(MARIO_STATUS_FLAG_SWIMMING))
-		    && mForwardVel > mParticleParams.mWaveEmitSpeed.get()) {
-			mWaterWakeAlpha = 0xFF;
+		if (checkStatusType(MARIO_STATUS_FLAG_SWIMMING)) {
+			f32 wakeMinSpeed = mParticleParams.mWaveEmitSpeed.get();
+			if (mForwardVel > wakeMinSpeed)
+				mWaterWakeAlpha = 0xFF;
 		}
 	}
 }
@@ -175,8 +180,7 @@ void TMario::inOutWaterEffect(f32 waterY)
 	if (checkFlag(MARIO_FLAG_IN_SHALLOW_WATER)
 	    || checkPrevFlag(MARIO_FLAG_IN_SHALLOW_WATER)) {
 		mMarioEffect->setJumpIntoWaterEffectSmall();
-		gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_S_A, &pos, 0,
-		                             nullptr);
+		emitParticle(PARTICLE_MS_M_TOBIKOMI_S_A, &pos);
 		return;
 	}
 
@@ -190,21 +194,18 @@ void TMario::inOutWaterEffect(f32 waterY)
 		rumbleStart(0x15, mMotorParams.mMotorWall.get());
 
 		if (!checkStatusType(MARIO_STATUS_FLAG_UNK200))
-			gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_A, &pos, 0,
-			                             nullptr);
+			emitParticle(PARTICLE_MS_M_TOBIKOMI_A, &pos);
 
-		gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_B, &pos, 0,
-		                             nullptr);
+		emitParticle(PARTICLE_MS_M_TOBIKOMI_B, &pos);
 		gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_C, &pos, 2,
 		                             nullptr);
 		return;
 	}
 
 	if (!checkStatusType(MARIO_STATUS_FLAG_UNK200))
-		gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_S_A, &pos, 0,
-		                             nullptr);
+		emitParticle(PARTICLE_MS_M_TOBIKOMI_S_A, &pos);
 
-	gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_S_B, &pos, 0, nullptr);
+	emitParticle(PARTICLE_MS_M_TOBIKOMI_S_B, &pos);
 	gpMarioParticleManager->emit(PARTICLE_MS_M_TOBIKOMI_S_C, &pos, 2, nullptr);
 	return;
 }
@@ -220,10 +221,10 @@ void TBubbleCallBack::execute(JPABaseEmitter*, JPABaseParticle* particle)
 		JGeometry::TVec3<f32> pos;
 		particle->getCurrentPosition(pos);
 		if (pos.y > gpMarioOriginal->mWaterHeight) {
-			particle->unk10 |= 2;
-			if (gpMarioOriginal->mParticleParams.mBubbleToRipple.get()
-			    != 0.0f) {
-				gpMarioOriginal->emitParticle(PARTICLE_MS_M_AWAHAMON, &pos);
+			particle->setDeleteParticleFlag();
+			if (gpMarioOriginal->mParticleParams.mBubbleToRipple.get()) {
+				gpMarioParticleManager->emit(PARTICLE_MS_M_AWAHAMON, &pos, 0,
+				                             nullptr);
 			}
 		}
 	}
@@ -335,17 +336,19 @@ void TMario::frontSlipEffect()
 		return;
 	}
 
-	if (!(mPosition.y < mWaterHeight)) {
-		if (checkFlag(MARIO_FLAG_ON_SAND)) {
-			calcGroundMtx(mCenterPos);
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_M_SLIDESAND_B, unk250, 1, this);
-			gpMarioParticleManager->emitAndBindToPosPtr(
-			    PARTICLE_MS_M_SLIDESAND_A, &mCenterPos, 1, this);
-			return;
-		}
-		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_M_SLIPSMOKE, mModel->getModel()->getAnmMtx(0), 1, this);
+	if (mPosition.y < mWaterHeight)
+		return;
+
+	if (checkFlag(MARIO_FLAG_ON_SAND)) {
+		calcGroundMtx(mCenterPos);
+		gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_M_SLIDESAND_B,
+		                                            unk250, 1, this);
+		gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_M_SLIDESAND_A,
+		                                            &mCenterPos, 1, this);
+	} else {
+		MtxPtr rootMtx = mModel->getModel()->getAnmMtx(0);
+		gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_M_SLIPSMOKE,
+		                                            rootMtx, 1, this);
 	}
 }
 
@@ -391,21 +394,15 @@ struct TWarpInCallBack
 void TWarpInCallBack::execute(JPABaseEmitter* emitter,
                               JPABaseParticle* particle)
 {
-	// TODO: awful vector maths :(
-	JGeometry::TVec3<f32>* vel = (JGeometry::TVec3<f32>*)emitter->getUserWork();
+	JGeometry::TVec3<f32> offset;
+	offset.set(particle->unk14);
 
-	f32 timer = (f32)gpMarioOriginal->mStatusTimer;
-	f32 tmp   = gpMarioOriginal->unk468;
-
-	f32 factor = ((((intptr_t)particle >> 2) & 0x3F) / 16.0f + 1.0f);
-
-	JGeometry::TVec3<f32> v = *vel;
-
-	v = v * tmp;
-	v = v * timer;
-	v = v * factor;
-
-	particle->unk14 += v;
+	f32 factor = 0.0625f * ((u8)particle >> 2);
+	factor += 1.0f;
+	offset += *((JGeometry::TVec3<f32>*)emitter->getUserWork())
+	          * gpMarioOriginal->unk468 * gpMarioOriginal->getStatusTimer()
+	          * factor;
+	particle->unk14.set(offset);
 }
 
 TWarpInCallBack warpInCallBack;
@@ -636,11 +633,11 @@ void TMario::emitFootPrintWithEffect(int effectId, int printId)
 		mFootprintPos.y = mtx[1][3];
 		mFootprintPos.z = mtx[2][3];
 
-		// wtf is this bs?
-		u32 b2 = printId > 0;
-		u32 b  = mForwardVel > 20.0f;
-		if (mStatus == MARIO_STATUS_RUN && b && b2)
-			gpMarioParticleManager->emit(printId, &mFootprintPos, 0, nullptr);
+		bool hasPrint   = printId > 0;
+		bool fastEnough = mForwardVel > 20.0f;
+		bool running    = mStatus == MARIO_STATUS_RUN;
+		if (running && fastEnough && hasPrint)
+			emitParticle(printId, &mFootprintPos);
 
 		if (effectId > 0)
 			setFootPrint(mFootprintPos, effectId);
@@ -721,8 +718,7 @@ void TMario::kickRoofEffect()
 		mFootprintPos.x = mtx[0][3];
 		mFootprintPos.y = mtx[1][3];
 		mFootprintPos.z = mtx[2][3];
-		gpMarioParticleManager->emit(PARTICLE_MS_M_AMIATTACK, &mFootprintPos, 0,
-		                             nullptr);
+		emitParticle(PARTICLE_MS_M_AMIATTACK, &mFootprintPos);
 		rumbleStart(0x15, mMotorParams.mMotorWall.get());
 	}
 }

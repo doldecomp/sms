@@ -10,6 +10,7 @@ public:
 	struct TPitchYaw {
 		f32 pitch;
 		f32 yaw;
+		u32 unk20;
 	};
 
 	TCameraMapTool(const char* name = "<TCameraMapTool>")
@@ -22,13 +23,12 @@ public:
 
 	// Fabricated
 	f32 getYaw() const { return mPitchYaw.yaw; }
-	int getCameraMode() const { return mCameraMode; }
+	s32 getCameraMode() const { return mCameraMode; }
 	int getDemoLengthFrames() const { return mDemoLengthFrames; }
 
 public:
 	/* 0xC */ JGeometry::TVec3<f32> mPosition;
 	/* 0x18 */ TPitchYaw mPitchYaw;
-	/* 0x20 */ u32 unk20;
 	/* 0x24 */ s32 mCameraMode;
 	/* 0x28 */ s32 unk28;
 	/* 0x2C */ u32 mDemoLengthFrames;

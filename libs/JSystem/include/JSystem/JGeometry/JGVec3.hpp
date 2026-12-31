@@ -16,6 +16,14 @@ public:
 	TVec3(const S16Vec& b) { set(b.x, b.y, b.z); }
 
 	// fabricated
+	TVec3(const Vec& b)
+	{
+		x = b.x;
+		y = b.y;
+		z = b.z;
+	}
+
+	// fabricated
 	TVec3(s16 x_, s16 y_, s16 z_) { set(x_, y_, z_); }
 
 	TVec3& operator=(const TVec3& other)
@@ -29,6 +37,14 @@ public:
 		x = (s16)x_;
 		y = (s16)y_;
 		z = (s16)z_;
+	}
+
+	// fabricated
+	void set(const TVec3& other)
+	{
+		x = other.x;
+		y = other.y;
+		z = other.z;
 	}
 
 	void zero() { x = y = z = 0; }
@@ -98,10 +114,12 @@ public:
 
 	explicit TVec3(f32 value) { setAll(value); }
 
-	TVec3& operator=(const TVec3& other)
+	// Only this one is declared. The compiler makes the one for TVec3 itself,
+	// and enemy.cpp emits it. With an own body for TVec3, assignments from a
+	// returned vector get one copy too many, see TLimitKoopa::startHipDrop.
+	TVec3& operator=(const Vec& other)
 	{
 		// NOTE: yes, this has to use lwz/stw and not lfs/stf.
-		// Checked via enemy.cpp where this is not inlined
 		static_cast<Vec&>(*this) = other;
 		return *this;
 	}
@@ -216,6 +234,13 @@ public:
 		return *this;
 	}
 
+	// fabricated
+	TVec3 operator-() const
+	{
+		TVec3 result(-x, -y, -z);
+		return result;
+	}
+
 	TVec3 operator-(const TVec3& other) const
 	{
 		TVec3 result = *this;
@@ -249,24 +274,33 @@ public:
 		return x * other.x + y * other.y + z * other.z;
 	}
 
-	// Incorrect!!!
+	// Stores each component at once, so neither operand may be `this`.
 	void cross(const TVec3& a, const TVec3& b)
 	{
-		f32 _x = a.y * b.z - a.z * b.y;
-		f32 _y = a.z * b.x - a.x * b.z;
-		f32 _z = a.x * b.y - a.y * b.x;
-
-		x = _x;
-		y = _y;
-		z = _z;
+		x = a.y * b.z - a.z * b.y;
+		y = a.z * b.x - a.x * b.z;
+		z = a.x * b.y - a.y * b.x;
 	}
 
-	// Incorrect!!!
+	// Three bodies for one product. The map has no symbol for any of them, so
+	// the names cross2 and cross3 are fabricated. Each caller fits only one by
+	// its instructions. This one hands three values to set(), as TWW and Pikmin
+	// 2 do.
 	void cross2(const TVec3& a, const TVec3& b)
 	{
 		set(a.y * b.z - a.z * b.y, //
 		    a.z * b.x - a.x * b.z, //
 		    a.x * b.y - a.y * b.x);
+	}
+
+	// fabricated name. Builds the product in a vector, like C_VECCrossProduct.
+	void cross3(const TVec3& a, const TVec3& b)
+	{
+		TVec3 result;
+		result.x = a.y * b.z - a.z * b.y;
+		result.y = a.z * b.x - a.x * b.z;
+		result.z = a.x * b.y - a.y * b.x;
+		set(result);
 	}
 
 	void negate()
@@ -301,19 +335,15 @@ public:
 
 	f32 distance(const TVec3& other) const
 	{
-		return TUtil<f32>::sqrt((x - other.x) * (x - other.x)
-		                        + (y - other.y) * (y - other.y)
-		                        + (z - other.z) * (z - other.z));
+		return TUtil<f32>::sqrt(squared(other));
 	}
 
 	f32 squared() const { return dot(*this); }
 
 	f32 squared(const TVec3& other) const
 	{
-		f32 dx = x - other.x;
-		f32 dy = y - other.y;
-		f32 dz = z - other.z;
-		return dx * dx + dy * dy + dz * dz;
+		return (x - other.x) * (x - other.x) + (y - other.y) * (y - other.y)
+		       + (z - other.z) * (z - other.z);
 	}
 
 	f32 length() const { return TUtil<f32>::sqrt(squared()); }

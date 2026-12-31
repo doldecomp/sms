@@ -117,9 +117,6 @@ public:
 	static f32 mThroughHoseiDistY;
 	static f32 mAngTestY;
 
-	// fabricated
-	TGessoSaveLoadParams* getSaveParams() const { return unk1E8; }
-
 	inline f32 getSightDirection() const
 	{
 		if (mState == STATE_WANDERING)

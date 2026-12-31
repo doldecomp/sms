@@ -49,24 +49,16 @@ public:
 	/* 0x58 */ TParamRT<f32> mAlive;
 };
 
+// NOTE: Enemy/BossHanachanSub.hpp defines an unrelated class with this same
+// name (an ODR violation in the original game: the linker map shows a weak
+// vtable from ModelWaterManager.cpp and a global one from BossHanachanSub.cpp).
+// Never include both headers in one file.
 class TWaterHitActor : public THitActor {
 public:
 	TWaterHitActor() { }
-	TWaterHitActor(const char* name)
-	    : THitActor(name)
-	    , mWaterHitCounter(0)
-	{
-	}
-	virtual BOOL receiveMessage(THitActor* sender, u32 message);
-	void onWaterHitCounter();
 
 public:
-	// TODO: this is cursed, but it's what they do? Maybe ODR violation on the
-	// TWaterHitActor type?
-	union {
-		/* 0x68 */ int unk68; // Particle index for the static water actor.
-		/* 0x68 */ s16 mWaterHitCounter;
-	};
+	/* 0x68 */ int unk68; // Particle index
 };
 
 class TModelWaterManager;
@@ -143,6 +135,19 @@ public:
 	s16 getParticleAttack(TWaterHitActor* hit)
 	{
 		return mParticleAttackSOA[hit->unk68];
+	}
+
+	// fabricated
+	f32 getWPCleanSize(int i) const
+	{
+		return getWaterParticleType(mParticleTypeSOA[i])->mCleanSize.get();
+	}
+	// Makes the static hit actor stand for particle i.
+	// fabricated
+	void setStaticHitActor(int i)
+	{
+		mStaticHitActor.mPosition = mParticlePositionSOA[i];
+		mStaticHitActor.unk68     = i;
 	}
 	int getFlagBottom4Bits(int i) const { return mParticleFlagSOA[i] & 0xf; }
 	void setFlagBottom4Bits(int i, int flag)

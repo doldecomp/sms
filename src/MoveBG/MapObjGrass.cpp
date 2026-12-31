@@ -19,9 +19,9 @@ f32 TMapObjGrassManager::mDistFar    = 25000.0f;
 JUtility::TColor TMapObjGrassManager::mColorUpper;
 JUtility::TColor TMapObjGrassManager::mColorLower;
 JUtility::TColor TMapObjGrassManager::mColorFar;
-S16Vec TMapObjGrassManager::mDrawVecS16;
+JGeometry::TVec3<s16> TMapObjGrassManager::mDrawVecS16;
 TMapObjGrassManager* gpMapObjGrassManager;
-Vec TMapObjGrassManager::mDrawVec;
+JGeometry::TVec3<f32> TMapObjGrassManager::mDrawVec;
 
 static f32 sGrassAddTime = 0.2f;
 static GXColor color_table[]
@@ -139,13 +139,8 @@ void TMapObjGrassManager::initDrawNear() const
 	JGeometry::TVec3<f32> vec(viewItm[0][0], viewItm[1][0], viewItm[2][0]);
 	vec *= mWidth;
 
-	mDrawVec.x = vec.x;
-	mDrawVec.y = vec.y;
-	mDrawVec.z = vec.z;
-
-	mDrawVecS16.x = vec.x;
-	mDrawVecS16.y = vec.y;
-	mDrawVecS16.z = vec.z;
+	mDrawVec.set(vec.x, vec.y, vec.z);
+	mDrawVecS16.set(vec.x, vec.y, vec.z);
 
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);

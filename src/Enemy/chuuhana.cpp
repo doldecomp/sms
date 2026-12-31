@@ -112,10 +112,9 @@ TChuuHanaManager::TChuuHanaManager(const char* param_1)
     , mKeepBalanceCount(0)
 #endif
 {
-	gpCurChuuHana           = nullptr;
-	mSmallMirrorAttackFlag  = false;
-	mMediumMirrorAttackFlag = false;
-	mLargeMirrorAttackFlag  = false;
+	gpCurChuuHana = nullptr;
+	for (s32 i = 0; i < MIRROR_COUNT; i++)
+		mMirrorAttackFlags[i] = false;
 }
 
 void TChuuHanaManager::load(JSUMemoryInputStream& param_1)
@@ -174,15 +173,16 @@ void TChuuHanaManager::initSetEnemies()
 		TChuuHana* enemy = (TChuuHana*)getObj(i);
 
 		if (i == 0)
-			enemy->mMirrorAttackFlag = &mSmallMirrorAttackFlag;
+			enemy->mMirrorAttackFlag = &mMirrorAttackFlags[MIRROR_SMALL];
 		else if (i < 3)
-			enemy->mMirrorAttackFlag = &mMediumMirrorAttackFlag;
+			enemy->mMirrorAttackFlag = &mMirrorAttackFlags[MIRROR_MEDIUM];
 		else
-			enemy->mMirrorAttackFlag = &mLargeMirrorAttackFlag;
+			enemy->mMirrorAttackFlag = &mMirrorAttackFlags[MIRROR_LARGE];
 
 		TMsRange<s32> nodeRange(0, graph->getNodeNum());
+		const TGraphNode& node = graph->getGraphNode(nodeRange.rand());
 		JGeometry::TVec3<f32> point;
-		graph->getGraphNode(nodeRange.rand()).getPoint(&point);
+		node.getPoint(&point);
 
 		enemy->mPosition = point;
 		enemy->mPosition.y += 50.0f;
@@ -418,11 +418,10 @@ void TChuuHana::behaveToWater(THitActor* param_1)
 
 void TChuuHana::attackToMario()
 {
-	if (mSpine->getCurrentNerve() != &TNerveChuuHanaObject::theNerve()) {
+	if (getCurrentNerve() != &TNerveChuuHanaObject::theNerve()) {
 		if (mDamageSw) {
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
-		} else if (mSpine->getCurrentNerve()
-		           == &TNerveChuuHanaAttack::theNerve()) {
+		} else if (getCurrentNerve() == &TNerveChuuHanaAttack::theNerve()) {
 			if (SMS_IsMarioTouchGround4cm()) {
 				SMS_SendMessageToMario(this, HIT_MESSAGE_THROWN);
 				JGeometry::TVec3<f32> toMario = mPosition - SMS_GetMarioPos();
@@ -725,8 +724,8 @@ bool TChuuHana::willFall(s32 param_1)
 
 void TChuuHana::setGoal()
 {
-	JGeometry::TVec3<f32> goal;
-	goal.set(mPosition);
+	JGeometry::TVec3<f32> goal(mPosition.x, mPosition.y, mPosition.z);
+	f32 walkDistance = 1000.0f;
 	TMsRange<f32> goalAngle(-30.0f, 30.0f);
 	f32 angle = goalAngle.rand();
 
@@ -735,8 +734,8 @@ void TChuuHana::setGoal()
 	MsMtxSetRotRPH(mtx, mRotation.x, mRotation.y + angle, mRotation.z);
 	MTXMultVec(mtx, &dir, &dir);
 
-	goal.x += 1000.0f * dir.x;
-	goal.z += 1000.0f * dir.z;
+	goal.x += walkDistance * dir.x;
+	goal.z += walkDistance * dir.z;
 
 	TSpineEnemy::setGoal(goal);
 	unk1A4 = mCheckOnPanelTime;

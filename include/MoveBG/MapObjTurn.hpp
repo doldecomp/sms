@@ -14,6 +14,16 @@ public:
 	virtual u32 touchWater(THitActor*);
 	virtual void turn();
 
+	// fabricated
+	void setModelMtxTrans(MtxPtr mtx)
+	{
+		mtx[0][3] = mPosition.x;
+		mtx[1][3] = mPosition.y;
+		mtx[2][3] = mPosition.z;
+		mtx[1][3] -= getObjCollisionHeightOffset();
+		getModel()->setAnmMtx(0, mtx);
+	}
+
 protected:
 	/* 0x150 */ u32 unk150;
 	/* 0x154 */ f32 unk154;

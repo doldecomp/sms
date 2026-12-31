@@ -24,7 +24,12 @@ public:
 	void setBlurDefaultValue();
 	void calcDashBlurValue();
 
-	BOOL checkFlag(u32 flag) { return unk14 & flag ? TRUE : FALSE; }
+	BOOL checkFlag(u32 flag)
+	{
+		if (unk14 & flag)
+			return TRUE;
+		return FALSE;
+	}
 
 	// fabricated
 	void setDirectionalBlur(u8 alpha, const JGeometry::TVec3<f32>& dir,

@@ -219,7 +219,7 @@ DSError TRKAppendBuffer1_ui64(TRKBuffer* buffer, const u64 data)
 	return TRKAppendBuffer(buffer, (const void*)bigEndianData, sizeof(data));
 }
 
-DSError TRKAppendBuffer_ui8(TRKBuffer* buffer, const u8* data, int count)
+DSError TRKAppendBuffer_ui8(TRKBuffer* buffer, const u8* data, s32 count)
 {
 	DSError err;
 	int i;
@@ -231,7 +231,7 @@ DSError TRKAppendBuffer_ui8(TRKBuffer* buffer, const u8* data, int count)
 	return err;
 }
 
-DSError TRKAppendBuffer_ui32(TRKBuffer* buffer, const u32* data, int count)
+DSError TRKAppendBuffer_ui32(TRKBuffer* buffer, const u32* data, s32 count)
 {
 	DSError err;
 	int i;
@@ -334,7 +334,7 @@ DSError TRKReadBuffer1_ui64(TRKBuffer* buffer, u64* data)
 	return err;
 }
 
-DSError TRKReadBuffer_ui8(TRKBuffer* buffer, u8* data, int count)
+DSError TRKReadBuffer_ui8(TRKBuffer* buffer, u8* data, s32 count)
 {
 	DSError err;
 	int i;
@@ -346,7 +346,7 @@ DSError TRKReadBuffer_ui8(TRKBuffer* buffer, u8* data, int count)
 	return err;
 }
 
-DSError TRKReadBuffer_ui32(TRKBuffer* buffer, u32* data, int count)
+DSError TRKReadBuffer_ui32(TRKBuffer* buffer, u32* data, s32 count)
 {
 	DSError err;
 	s32 i;

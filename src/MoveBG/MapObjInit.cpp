@@ -11079,10 +11079,10 @@ void TMapObjBase::initHoldData()
 		hold->mTakingModelData = J3DModelLoaderDataBase::load(
 		    JKRGetResource(hold->mTakingBmdPath),
 		    J3DMLF_UseUniqueMaterials | (4 << J3DMLF_TevStageNumShift));
-		hold->mTakingModel = new J3DModel(hold->mTakingModelData, 0, 1);
-		u16 jointIdx       = hold->mTakingModelData->getJointName()->getIndex(
-            hold->mTakingJointName);
-		hold->mTakingMtx = hold->mTakingModel->getAnmMtx(jointIdx);
+		hold->mTakingModel    = new J3DModel(hold->mTakingModelData, 0, 1);
+		JUTNameTab* jointName = hold->mTakingModelData->getJointName();
+		u16 jointIdx          = jointName->getIndex(hold->mTakingJointName);
+		hold->mTakingMtx      = hold->mTakingModel->getAnmMtx(jointIdx);
 	}
 }
 
@@ -11127,10 +11127,10 @@ void TMapObjBase::initObjCollisionData()
 		mHeadHeight = 0.0f;
 	}
 
-	if (mAttackRadius == 0.0f || mAttackHeight == 0.0f)
+	if (getAttackRadius() == 0.0f || getAttackHeight() == 0.0f)
 		onHitFilter(HIT_FILTER_NO_ATTACK);
 
-	if (mDamageRadius == 0.0f || mDamageHeight == 0.0f)
+	if (getDamageRadius() == 0.0f || getDamageHeight() == 0.0f)
 		onHitFilter(HIT_FILTER_NO_DAMAGE);
 }
 
@@ -11177,7 +11177,7 @@ bool isAlreadyRegistered(const TMapObjAnimDataInfo* anim, int i)
 MActor* TMapObjBase::initMActor(const char* bmd_file, const char* param_2,
                                 u32 param_3)
 {
-	MActor* oldActor = mMActor;
+	MActor* oldActor = getMActor();
 	MActor* newActor = getActorKeeper()->createMActor(bmd_file, param_3);
 	mMActor          = newActor;
 	if (checkMapObjFlag(MAP_OBJ_FLAG_UNK4000)) {
@@ -11185,8 +11185,8 @@ MActor* TMapObjBase::initMActor(const char* bmd_file, const char* param_2,
 		mMActor->unmarkUnk40();
 	}
 	calcRootMatrix();
-	mMActor->calc();
-	mMActor->viewCalc();
+	getMActor()->calc();
+	getMActor()->viewCalc();
 	mMActor = oldActor;
 	return newActor;
 }
@@ -11261,7 +11261,7 @@ void TMapObjBase::initModelData()
 void TMapObjBase::initActorData()
 {
 	int i    = 0;
-	u16 code = JDrama::TNameRef::calcKeyCode(mIndividualName);
+	u32 code = JDrama::TNameRef::calcKeyCode(mIndividualName);
 	for (; sObjDataTable[i]->mActorType; ++i) {
 		if (code == sObjDataTable[i]->mIndividualKeycode
 		    && strcmp(sObjDataTable[i]->mIndividualName, mIndividualName) == 0)
@@ -11302,8 +11302,8 @@ void TMapObjBase::initMapObj()
 	initUnique();
 	checkIllegalAttr();
 
-	if (mMActor && isHitCategory(HIT_CATEGORY_MAP_OBJECT))
-		mMActor->setLightType(LIGHT_TYPE_MAPOBJECT);
+	if (getMActor() && isHitCategory(HIT_CATEGORY_MAP_OBJECT))
+		getMActor()->setLightType(LIGHT_TYPE_MAPOBJECT);
 
 	if (getMapObjData()->unk30 == 0.0f)
 		onLiveFlag(LIVE_FLAG_NO_SHADOW);
@@ -11314,7 +11314,7 @@ void TMapObjBase::initMapObj()
 		    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
 		const ResTIMG* img = scrTex->getTexture()->getTexInfo();
 		getModel()->getModelData()->getTexture()->setResTIMG(2, *img);
-		mMActor->setLightType(LIGHT_TYPE_INDIRECT);
+		getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
 	}
 
 	makeObjDead();

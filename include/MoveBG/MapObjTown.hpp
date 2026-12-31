@@ -4,6 +4,7 @@
 #include "Strategic/HitActor.hpp"
 #include <JSystem/JDrama/JDRActor.hpp>
 #include <MoveBG/MapObjBase.hpp>
+#include <System/Particles.hpp>
 #include <MoveBG/MapObjGeneral.hpp>
 #include <MoveBG/MapObjHide.hpp>
 
@@ -136,7 +137,7 @@ public:
 	virtual void calc();
 
 private:
-	/* 0x138 */ u32 mParticleId;
+	/* 0x138 */ E_SMS_EFFECT_LOOP_NORMAL mParticleId;
 	/* 0x13C */ f32 mEmitRate;
 	/* 0x140 */ JGeometry::TVec3<f32> mParticleScale;
 	/* 0x14C */ JUtility::TColor mParticleColor;

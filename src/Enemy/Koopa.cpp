@@ -105,8 +105,24 @@ enum TKoopaTargetSide {
 };
 
 // fabricated
-inline int TKoopa::getTargetSide() const
+inline int TKoopa::updateTarget(bool& nearGrip)
 {
+	TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
+	JGeometry::TVec3<f32> velocity;
+	velocity.scale(getParam()->getMarioEstimationWait(),
+	               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
+	                                     SMS_GetMarioSpeedY(),
+	                                     SMS_GetMarioSpeedZ()));
+	nearGrip = bathtub->getNextGrip(*gpMarioPos, velocity,
+	                                getParam()->getWaitRange(), &unk150);
+	if (!nearGrip) {
+		velocity.scale(getParam()->getMarioEstimationFire(),
+		               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
+		                                     SMS_GetMarioSpeedY(),
+		                                     SMS_GetMarioSpeedZ()));
+		unk150 = bathtub->getNextJuncture(*gpMarioPos, velocity);
+	}
+
 	f32 diff = MsRepeat(unk150 - mRotation.y, -180.0f, 180.0f);
 	if (diff < -getParam()->getFocusRange())
 		return KOOPA_TARGET_SIDE_LEFT;
@@ -140,8 +156,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaWait, TLiveActor)
 		koopa->changeAnm(KOOPA_ANM_WAIT, 1, koopa->getParam()->getWaitSpeed());
 		return false;
 	}
-	bool nearGrip = koopa->updateTarget();
-	int side      = koopa->getTargetSide();
+	bool nearGrip;
+	int side = koopa->updateTarget(nearGrip);
 	if (nearGrip) {
 		switch (side) {
 		case KOOPA_TARGET_SIDE_LEFT:
@@ -185,7 +201,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaTumble, TLiveActor)
 	koopa->getAnmFrame();
 	if (spine->getTime() == 190) {
 		gpCameraShake->startShake((EnumCamShakeMode)0x27, 1.0f);
-		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
+		static TBathtub* bathtub
+		    = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
 		gpMarioParticleManager->emitAndBindToMtx(
 		    SCENE_KOOPA_JPA_MS_KP_HIPDROP, (MtxPtr)bathtub->getRootJointMtx(),
 		    0, this);
@@ -226,8 +243,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaFlame, TLiveActor)
 				spine->setNext(&TNerveKoopaWait::theNerve());
 				return false;
 			}
-			bool nearGrip = koopa->updateTarget();
-			int side      = koopa->getTargetSide();
+			bool nearGrip;
+			int side = koopa->updateTarget(nearGrip);
 			if (nearGrip) {
 				spine->setNext(&TNerveKoopaWait::theNerve());
 			} else {
@@ -251,8 +268,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaFlame, TLiveActor)
 	case KOOPA_ANM_FIRE_LOOP:
 		if (spine->getTime() >= koopa->getParam()->getFlameCount()) {
 			if (!(spine->getTime() & 7)) {
-				bool nearGrip = koopa->updateTarget();
-				int side      = koopa->getTargetSide();
+				bool nearGrip;
+				int side = koopa->updateTarget(nearGrip);
 				if (nearGrip || side != KOOPA_TARGET_SIDE_FRONT)
 					koopa->changeAnm(KOOPA_ANM_FIRE_END, 0,
 					                 koopa->getParam()->getFireSpeed());
@@ -314,8 +331,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaGetDown, TLiveActor)
 		break;
 	case KOOPA_ANM_DOWN_LOOP: {
 		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
-		f32 downStep      = koopa->getParam()->getDownStep();
-		if (!(spine->getTime() * (bathtub->getNumGripsDead() + 2) < downStep)
+		if (!(spine->getTime() * (bathtub->getNumGripsDead() + 2)
+		      < koopa->getParam()->getDownStep())
 		    && koopa->endsAnm())
 			koopa->changeAnm(KOOPA_ANM_GETUP, 0,
 			                 koopa->getParam()->getDownSpeed());
@@ -327,7 +344,8 @@ DEFINE_NERVE_EXECUTE(TNerveKoopaGetDown, TLiveActor)
 		break;
 	default:
 		koopa->changeAnm(KOOPA_ANM_DOWN, 0, koopa->getParam()->getDownSpeed());
-		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
+		static TBathtub* bathtub
+		    = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
 		gpMarioParticleManager->emitAndBindToMtx(
 		    SCENE_KOOPA_JPA_MS_KP_HIPDROP, (MtxPtr)bathtub->getRootJointMtx(),
 		    0, this);
@@ -444,9 +462,8 @@ void TKoopaFlame::attack_(THitActor* target)
 {
 	if (target->receiveMessage(this, HIT_MESSAGE_BURN)
 	    && target == gpMarioAddress) {
-		f32 jump = unk68->getParam()->getFlameJump();
-		JGeometry::TVec3<f32> dir(0.0f, 1.0f, 0.0f);
-		SMS_ThrowMario(dir, jump);
+		SMS_ThrowMario(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f),
+		               unk68->getParam()->getFlameJump());
 		unk68->setUnk155(true);
 		unk68->stopFlame();
 		unk68->setIgnoreMario(240);
@@ -540,6 +557,7 @@ BOOL KoopaNeckCallBack(J3DNode* node, int timing)
 	TKoopa* koopa     = (TKoopa*)node->getCallBackUserData();
 	TPosition3f* head = (TPosition3f*)j3dSys.getModel()->getAnmMtx(
 	    ((J3DJoint*)node)->getJntNo());
+	TPosition3f rotation;
 	JGeometry::TVec3<f32> target = *gpMarioPos;
 	target.y += 85.0f;
 	JGeometry::TVec3<f32> headPos;
@@ -554,7 +572,6 @@ BOOL KoopaNeckCallBack(J3DNode* node, int timing)
 			pitch = -pitch;
 		if (koopa->unk154)
 			yaw = -yaw;
-		TPosition3f rotation;
 		rotation.setEularY(yaw);
 		rotation.setTrans(0.0f, 0.0f, 0.0f);
 		head->concat(rotation, *head);
@@ -564,21 +581,26 @@ BOOL KoopaNeckCallBack(J3DNode* node, int timing)
 	}
 	f32 focus = koopa->getNeckFocus();
 	JGeometry::TVec3<f32> up;
-	head->getYDir(up);
+	up.x = head->at(0, 1);
+	up.y = head->at(1, 1);
+	up.z = head->at(2, 1);
 	JGeometry::TVec3<f32> forward;
-	head->getXDir(forward);
+	forward.x = head->at(0, 0);
+	forward.y = head->at(1, 0);
+	forward.z = head->at(2, 0);
 	JGeometry::TVec3<f32> projected;
 	projected.scaleAdd(-up.dot(target), up, target);
-	projected.normalize();
+	JGeometry::TVec3<f32> direction;
+	direction.normalize(projected);
 	target.normalize();
-	f32 dot = projected.dot(forward);
+	f32 dot = direction.dot(forward);
 	if (dot < 0.5)
 		focus *= (1.0f + dot) / 1.5f;
 	JGeometry::TQuat4<f32> turn;
-	turn.setRotate(forward, projected, focus);
+	turn.setRotate(forward, direction, focus);
 	turn.normalize();
 	if (!koopa->isFlaming()) {
-		f32 angle = MsAngleBetween(projected, target);
+		f32 angle = MsAngleBetween(direction, target);
 		if (target.dot(up) < 0.0f)
 			angle = -angle;
 		JGeometry::TVec3<f32> axis;
@@ -588,7 +610,6 @@ BOOL KoopaNeckCallBack(J3DNode* node, int timing)
 		pitch.normalize();
 		turn.mul(pitch, turn);
 	}
-	TPosition3f rotation;
 	rotation.setQuat(turn);
 	rotation.setTrans(0.0f, 0.0f, 0.0f);
 	head->concat(*head, rotation);
@@ -607,7 +628,8 @@ void TKoopa::stopFlame()
 void TKoopa::breathFlame()
 {
 	getMActor()->calc();
-	JGeometry::TVec3<f32> scale(getParam()->getFlameScale());
+	f32 flameScale = getParam()->getFlameScale();
+	JGeometry::TVec3<f32> scale(flameScale);
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
 	    KOOPA_JPA_MS_KP_FIRE_E, getHeadMtx(),
 	    TMarioParticleManager::EFFECT_LOOP_INDIRECT, this);
@@ -640,9 +662,17 @@ void TKoopa::setUpHitActors()
 		}
 		if (!nearFlame && freeFlame >= 0) {
 			MtxPtr head = getHeadMtx();
-			JGeometry::TVec3<f32> pos(head[0][3], head[1][3] - 500.0f,
-			                          head[2][3]);
-			JGeometry::TVec3<f32> dir(head[0][0], 0.0f, head[2][0]);
+			JGeometry::TVec3<f32> pos;
+			pos.x = head[0][3];
+			pos.y = head[1][3];
+			pos.z = head[2][3];
+			pos.y -= 500.0f;
+			f32 dirX = head[0][0];
+			f32 dirZ = head[2][0];
+			JGeometry::TVec3<f32> dir;
+			dir.y = 0.0f;
+			dir.x = dirX;
+			dir.z = dirZ;
 			dir.normalize();
 			unk164[freeFlame]->fire(pos, dir, getParam()->getFlameVelocity(),
 			                        4000.0f, getParam()->getFlameRadius(),
@@ -651,9 +681,11 @@ void TKoopa::setUpHitActors()
 	} else {
 		resetFlame_();
 	}
-	TPosition3f* jaw = (TPosition3f*)getMActor()->getModel()->getAnmMtx(unk1A8);
+	MtxPtr jaw = getMActor()->getModel()->getAnmMtx(unk1A8);
 	JGeometry::TVec3<f32> headPos;
-	jaw->getTrans(headPos);
+	headPos.x = jaw[0][3];
+	headPos.y = jaw[1][3];
+	headPos.z = jaw[2][3];
 	headPos.y -= 200.0f;
 	unk194->set(headPos, getParam()->getHeadRadius(), 0.0f);
 	unk198->set(mPosition, 800.0f, 2000.0f);
@@ -766,7 +798,8 @@ bool TKoopa::isProvoking() const
 f32 TKoopa::getNeckFocus() const
 {
 	int anm            = getAnmIndex();
-	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	MActor* actor      = getMActor();
+	J3DFrameCtrl* ctrl = actor->getFrameCtrl(ANM_TYPE_BCK);
 	f32 end            = ctrl->getEnd();
 	f32 frame          = ctrl->getFrame();
 	f32 focus          = 1.0f;
@@ -854,30 +887,29 @@ f32 TKoopa::getNeckFocus() const
 
 bool TKoopa::allowsLaunch() const
 {
-	if (&TNerveKoopaTumble::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaTumble::theNerve() == getCurrentNerve())
 		return false;
 	return true;
 }
 
 void TKoopa::getDown()
 {
-	if (&TNerveKoopaFall::theNerve() != mSpine->getCurrentNerve())
-		if (&TNerveKoopaProvoke::theNerve() != mSpine->getCurrentNerve())
-			if (&TNerveKoopaTumble::theNerve() != mSpine->getCurrentNerve()) {
-				if (&TNerveKoopaStagger::theNerve()
-				    == mSpine->getCurrentNerve())
+	if (&TNerveKoopaFall::theNerve() != getCurrentNerve())
+		if (&TNerveKoopaProvoke::theNerve() != getCurrentNerve())
+			if (&TNerveKoopaTumble::theNerve() != getCurrentNerve()) {
+				if (&TNerveKoopaStagger::theNerve() == getCurrentNerve())
 					mSpine->setNext(&TNerveKoopaGetDown::theNerve());
-				if (&TNerveKoopaGetShowered::theNerve()
-				    == mSpine->getCurrentNerve())
+				if (&TNerveKoopaGetShowered::theNerve() == getCurrentNerve())
 					mSpine->setNext(&TNerveKoopaGetDown::theNerve());
-				mSpine->pushNerve(&TNerveKoopaGetDown::theNerve());
+				pushNerve(&TNerveKoopaGetDown::theNerve());
 			}
 }
 
 bool TKoopa::effectsTumble() const
 {
-	if (&TNerveKoopaTumble::theNerve() == mSpine->getCurrentNerve()) {
-		if (mSpine->getTime() < 900 && mSpine->getTime() > 190)
+	if (&TNerveKoopaTumble::theNerve() == getCurrentNerve()) {
+		int time = mSpine->getTime();
+		if (time < 900 && time > 190)
 			return true;
 	}
 	return false;
@@ -885,50 +917,50 @@ bool TKoopa::effectsTumble() const
 
 bool TKoopa::getShowered()
 {
-	if (&TNerveKoopaFall::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaFall::theNerve() == getCurrentNerve())
 		return false;
-	if (&TNerveKoopaProvoke::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaProvoke::theNerve() == getCurrentNerve())
 		return false;
-	if (&TNerveKoopaTumble::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaTumble::theNerve() == getCurrentNerve())
 		return false;
-	if (&TNerveKoopaGetDown::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaGetDown::theNerve() == getCurrentNerve())
 		return false;
-	if (&TNerveKoopaGetShowered::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaGetShowered::theNerve() == getCurrentNerve())
 		return true;
-	if (&TNerveKoopaStagger::theNerve() == mSpine->getCurrentNerve()) {
+	if (&TNerveKoopaStagger::theNerve() == getCurrentNerve()) {
 		mSpine->setNext(&TNerveKoopaGetShowered::theNerve());
 		return true;
 	}
-	if (&TNerveKoopaFlame::theNerve() == mSpine->getCurrentNerve()) {
+	if (&TNerveKoopaFlame::theNerve() == getCurrentNerve()) {
 		mSpine->setNext(&TNerveKoopaWait::theNerve());
 		return false;
 	}
-	mSpine->pushNerve(&TNerveKoopaGetShowered::theNerve());
+	pushNerve(&TNerveKoopaGetShowered::theNerve());
 	return true;
 }
 
 void TKoopa::stagger(bool force)
 {
-	if (&TNerveKoopaFall::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaFall::theNerve() == getCurrentNerve())
 		return;
-	if (&TNerveKoopaProvoke::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaProvoke::theNerve() == getCurrentNerve())
 		return;
-	if (!force && mSpine->getCurrentNerve() == &TNerveKoopaFlame::theNerve())
+	if (!force && getCurrentNerve() == &TNerveKoopaFlame::theNerve())
 		return;
-	if (&TNerveKoopaTumble::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaTumble::theNerve() == getCurrentNerve())
 		return;
-	if (&TNerveKoopaGetDown::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaGetDown::theNerve() == getCurrentNerve())
 		return;
-	if (&TNerveKoopaGetShowered::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveKoopaGetShowered::theNerve() == getCurrentNerve())
 		return;
-	mSpine->pushNerve(&TNerveKoopaStagger::theNerve());
+	pushNerve(&TNerveKoopaStagger::theNerve());
 }
 
 // Unused
 bool TKoopa::isTumbling() const
 {
 	f32 frame = getAnmFrame();
-	return (mSpine->getCurrentNerve() == &TNerveKoopaTumble::theNerve()
+	return (getCurrentNerve() == &TNerveKoopaTumble::theNerve()
 	        && frame >= getParam()->getTumbleStartFrame())
 	       && frame <= getParam()->getTumbleEndFrame();
 }
@@ -949,7 +981,7 @@ f32 TKoopa::getTargetDir(const JGeometry::TVec3<f32>& target) const
 	offset.sub(target, position);
 	f32 z = zDir.dot(offset);
 	f32 x = xDir.dot(offset);
-	return MsAtan2(z, x);
+	return MsAtan2(x, z);
 }
 
 // Unused
@@ -962,7 +994,8 @@ f32 TKoopa::getAnmFrame() const
 f32 TKoopa::getAnmFrameNext() const
 {
 	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
-	return 0.005f + (ctrl->getFrame() + ctrl->getRate());
+	f32 frame          = ctrl->getFrame();
+	return 0.005f + (frame + ctrl->getRate());
 }
 
 // Unused
@@ -1010,7 +1043,8 @@ void TKoopa::updateAnmSound()
 // Unused
 f32 TKoopa::getAnmEnd() const
 {
-	return getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd();
+	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	return ctrl->getEnd();
 }
 
 TKoopa::TKoopa(const char* name)
@@ -1142,8 +1176,9 @@ void TKoopa::calcRootMatrix()
 // Unused
 void TKoopa::checkMarioWhichSide()
 {
-	unk154 = MsRepeat(getTargetDir(SMS_GetMarioPos()) - unk150, -180.0f, 180.0f)
-	         < 0.0f;
+	f32 diff
+	    = MsRepeat(getTargetDir(SMS_GetMarioPos()) - unk150, -180.0f, 180.0f);
+	unk154 = diff < 0.0f;
 }
 
 // Unused

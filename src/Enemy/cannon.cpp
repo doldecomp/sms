@@ -104,7 +104,8 @@ void TChorobei::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_CALC_ANIM) {
 		if (unk74 != nullptr && unk78 != nullptr) {
-			J3DFrameCtrl* ctrl = unk6C->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+			MActor* chorobei   = unk6C->getMActor();
+			J3DFrameCtrl* ctrl = chorobei->getFrameCtrl(ANM_TYPE_BCK);
 			unk74->animeLoop(&mPosition, ctrl->getFrame(), ctrl->getRate(), 0,
 			                 4);
 		}
@@ -128,7 +129,7 @@ void TChorobei::setBckAnm(int param_1)
 	unk6C->getMActor()->setBckFromIndex(param_1);
 	unk78 = unk68->getBas(param_1);
 	if (unk78 != nullptr)
-		unk74->initAnmSound(JKRGetResource(unk78), 1, 0.0f);
+		unk74->initAnmSound(JKRFileLoader::getGlbResource(unk78), 1, 0.0f);
 	else
 		unk74->initAnmSound(nullptr, 1, 0.0f);
 }
@@ -140,12 +141,13 @@ void TChorobei::checkHit()
 		if (actor->isActorType(ACTOR_TYPE_MARIO))
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 		if (actor->isActorType(ACTOR_TYPE_BOMB_HEI)) {
-			unk68->hitHead(static_cast<TBombHei*>(actor));
+			TBombHei* bombHei = static_cast<TBombHei*>(actor);
+			unk68->hitHead(bombHei);
 		}
 		if (actor->isActorType(ACTOR_TYPE_KILLER)) {
 			TKiller* killer = static_cast<TKiller*>(actor);
 			if (killer->isRollFly()) {
-				unk68->mSpine->pushNerve(&TNerveCannonDamage::theNerve());
+				unk68->pushNerve(&TNerveCannonDamage::theNerve());
 				killer->kill();
 			}
 		}
@@ -183,7 +185,8 @@ TCannonDom::TCannonDom(TLiveActor* param_1, int param_2, SDLModelData* param_3,
     , unk2C(0.0f)
     , unk30(0.0f)
 {
-	unk30 = TMsRange<f32>(0.0f, 360.0f).rand();
+	TMsRange<f32> phaseRange(0.0f, 360.0f);
+	unk30 = phaseRange.rand();
 
 	if (unk1C)
 		return;
@@ -200,7 +203,7 @@ void TCannonDom::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue == CUE_CALC_ANIM) {
 		if (unk1C != nullptr && unk20 != nullptr) {
-			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+			J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 			unk1C->animeLoop((Vec*)&mActor->mPosition, ctrl->getFrame(),
 			                 ctrl->getRate(), 0, 4);
 		}
@@ -210,10 +213,10 @@ void TCannonDom::perform(u32 cue, JDrama::TGraphics* graphics)
 		Mtx rot;
 		MsMtxSetRotRPH(rot, unk28, unk2C, 0.0f);
 		MTXConcat(mtx, rot, mtx);
-		mMActor->getModel()->setBaseTRMtx(mtx);
+		getMActor()->getModel()->setBaseTRMtx(mtx);
 	}
 
-	mMActor->perform(cue, graphics);
+	getMActor()->perform(cue, graphics);
 }
 
 void TCannonDom::setBckAnm(int param_1)
@@ -308,15 +311,16 @@ void TCannon::init(TLiveManager* manager)
 		                       ->getModelData()
 		                       ->getJointNum();
 		     ++i) { }
+		f32 attackRadius = unk28C->mSLChorobeiAttackRadius.get();
+		f32 attackHeight = unk28C->mSLChorobeiAttackHeight.get();
+		f32 damageRadius = unk28C->mSLChorobeiDamageRadius.get();
 		unk1A8->initHitActor(ACTOR_TYPE_CHOROBEI, 3,
 		                     HIT_CATEGORY_PLAYER | HIT_CATEGORY_ENEMY,
-		                     unk28C->mSLChorobeiAttackRadius.get(),
-		                     unk28C->mSLChorobeiAttackHeight.get(),
-		                     unk28C->mSLChorobeiDamageRadius.get(),
+		                     attackRadius, attackHeight, damageRadius,
 		                     unk28C->mSLChorobeiDamageHeight.get());
-		static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-		    ->getChildren()
-		    .push_back(unk1A8);
+		TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+		    JDrama::TNameRefGen::search("敵グループ"));
+		group->getChildren().push_back(unk1A8);
 
 		static const char* sCannonDomPartsJointTable[] = {
 			"nullC",
@@ -343,10 +347,10 @@ void TCannon::init(TLiveManager* manager)
 		unk1B8        = new TCannonDom(this, jointIndex, modelData, 3);
 		unk1B8->unk24 = 1;
 	}
-	void* marioResource      = JKRGetResource("/scene/cannon/hodai_mario.bmd");
-	SDLModelData* marioModel = new SDLModelData(
-	    J3DModelLoaderDataBase::load(marioResource, 0x10010000));
-	unk1BC = new TSharedParts(this, 0, marioModel, 3);
+	resource = JKRGetResource("/scene/cannon/hodai_mario.bmd");
+	modelData
+	    = new SDLModelData(J3DModelLoaderDataBase::load(resource, 0x10010000));
+	unk1BC = new TSharedParts(this, 0, modelData, 3);
 	for (u8 i = 0; i < getModel()->getModelData()->getJointNum(); ++i) { }
 
 	unk258 = new TMapCollisionMove;
@@ -464,9 +468,9 @@ void TCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 		if ((cue & CUE_MOVE) && unk1BC->getMActor()->curAnmEndsNext())
 			unk238 = 0;
 		if ((cue & CUE_CALC_ANIM) && unk230 == 1) {
-			if (unk1BC->getMActor()
-			        ->getFrameCtrl(ANM_TYPE_BCK)
-			        ->checkPass(174.0f)) {
+			J3DFrameCtrl* ctrl
+			    = unk1BC->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+			if (ctrl->checkPass(174.0f)) {
 				MtxPtr mtx = unk1B8->getMActor()->getModel()->getAnmMtx(0);
 				gpMarioParticleManager->emitAndBindToMtxPtr(
 				    CANNON_JPA_MS_CANNON_A, mtx, 0, nullptr);
@@ -479,18 +483,19 @@ void TCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 				gpMarioParticleManager->emitAndBindToMtxPtr(
 				    CANNON_JPA_MS_CANNON_E, mtx, 0, nullptr);
 			}
-			if (unk1BC->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-			    > 175.0f) {
+			f32 frame
+			    = unk1BC->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+			if (frame > 175.0f) {
+				MtxPtr mtx = unk1BC->getMActor()->getModel()->getAnmMtx(0);
 				gpMarioParticleManager->emitAndBindToMtxPtr(
-				    CANNON_JPA_MS_CANNON_SMOKE,
-				    unk1BC->getMActor()->getModel()->getAnmMtx(0), 1, this);
+				    CANNON_JPA_MS_CANNON_SMOKE, mtx, 1, this);
 			}
 		}
 	}
 	if (unk230 == 5 || unk230 == 9) {
 		unk1A8->perform(cue, graphics);
 		if ((cue & CUE_ENTRY)
-		    && mSpine->getCurrentNerve() == &TNerveCannonDamage::theNerve()) {
+		    && getCurrentNerve() == &TNerveCannonDamage::theNerve()) {
 			unk1A8->unk6C->getMActor()->offMakeDL();
 			SMS_AddDamageFogEffect(
 			    unk1A8->unk6C->getMActor()->getModel()->getModelData(),
@@ -501,22 +506,21 @@ void TCannon::perform(u32 cue, JDrama::TGraphics* graphics)
 				continue;
 			if (cue == CUE_MOVE) {
 				f32 dist = unk28C->mSLBombDist.get();
-				if (dist * dist < mDistToMarioSquared && unk230 == 5) {
+				if (dist * dist < getDistToMarioSquared() && unk230 == 5) {
 					unk1AC[i]->unk2C = unk224[i];
 					if (i != unk214
-					    && mSpine->getCurrentNerve()
+					    && getCurrentNerve()
 					           != &TNerveCannonObject::theNerve()) {
 						unk1AC[i]->unk30 += 1.0f;
 						if (unk1AC[i]->unk30 > 360.0f)
 							unk1AC[i]->unk30 -= 360.0f;
-						if (i == 2)
-							unk1AC[i]->unk28 = -10.0f
-							                   * JMASSin(DEG2SHORTANGLE(
-							                       0.5f * unk1AC[i]->unk30));
-						else
-							unk1AC[i]->unk28 = -20.0f
-							                   * JMASSin(DEG2SHORTANGLE(
-							                       0.5f * unk1AC[i]->unk30));
+						if (i == 2) {
+							f32 wave         = MsSin(0.5f * unk1AC[i]->unk30);
+							unk1AC[i]->unk28 = -10.0f * wave;
+						} else {
+							f32 wave         = MsSin(0.5f * unk1AC[i]->unk30);
+							unk1AC[i]->unk28 = -20.0f * wave;
+						}
 					}
 				} else {
 					unk1AC[i]->unk30 = 0.0f;
@@ -717,7 +721,7 @@ void TCannon::killerShoot()
 		TPosition3f mtx;
 		mtx.translation(0.0f, -60.0f, 150.0f);
 		MTXConcat(unk1E0, mtx, mtx);
-		mtx.getTrans(killer->mPosition);
+		killer->mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		f32 speedX                 = SMS_GetMarioSpeedX();
 		f32 speedZ                 = SMS_GetMarioSpeedZ();
 		JGeometry::TVec3<f32> goal = SMS_GetMarioPos();
@@ -738,8 +742,9 @@ void TCannon::killerShoot()
 		JGeometry::TVec3<f32> delta = goal - mPosition;
 		f32 time = fabsf(MsVECMag2(&delta) / (velocity.x * mVelocityRate));
 		killer->setHoming(false);
+		TMsRange<s32> percent(0, 100);
 		f32 rate = mVelocityRate;
-		if (TMsRange<s32>(0, 100).rand() % 5 == 0) {
+		if (percent.rand() % 5 == 0) {
 			killer->setHoming(true);
 		} else {
 			if (SMS_GetMarioSpeedX() > 2.0f)
@@ -784,7 +789,7 @@ void TCannon::killerShoot()
 		TPosition3f mtx;
 		mtx.translation(0.0f, -60.0f, 150.0f);
 		MTXConcat(unk1E0, mtx, mtx);
-		mtx.getTrans(igaiga->mPosition);
+		igaiga->mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitWithRotate(
 		    PARTICLE_MS_IGA_FUMI_AIR, &igaiga->mPosition, 0,
 		    DEG2SHORTANGLE(igaiga->mRotation.y), 0, 0, nullptr);
@@ -825,8 +830,10 @@ void TCannon::damage()
 void TCannon::setKillerGoalPoint()
 {
 	if (unk239) {
-		s16 angle                  = TMsRange<f32>(0.0f, 360000.0f).rand();
+		TMsRange<f32> angleRange(0.0f, 360000.0f);
+		f32 sample                 = angleRange.rand();
 		JGeometry::TVec3<f32> goal = SMS_GetMarioPos();
+		int angle                  = (int)sample;
 		goal.x += 500.0f * JMASCos(angle);
 		goal.z += 500.0f * JMASSin(angle);
 		setGoal(goal);
@@ -895,9 +902,10 @@ DEFINE_NERVE(TNerveCannonSearch, TLiveActor)
 	TCannon* cannon = static_cast<TCannon*>(spine->getBody());
 	cannon->updateSquareToMario();
 	f32 initialBombDist = cannon->unk28C->mSLBombDist.get();
-	f32 distSquared     = cannon->getDistToMarioSquared();
+	initialBombDist *= initialBombDist;
+	f32 distSquared = cannon->getDistToMarioSquared();
 	if (spine->getTime() == 0) {
-		if (distSquared < initialBombDist * initialBombDist)
+		if (distSquared < initialBombDist)
 			cannon->setGoal((THitActor*)gpMarioAddress);
 		cannon->unk1A8->setBckAnm(19);
 	}

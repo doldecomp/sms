@@ -463,17 +463,16 @@ static int MarioHeadCtrl(J3DNode* param_1, int param_2)
 
 static int MarioWaistCtrl(J3DNode* param_1, int param_2)
 {
-	volatile u32 padding[3];
+	Mtx transform;
 	if (param_2 == 0) {
-		TMario* mario = gpMarioForCallBack;
-		s16* unk      = &mario->unkFC.x; // This feels wrong
-		if (mario == gpMarioOriginal && gpCamera->isLButtonCamera() == true
+		JGeometry::TVec3<s16>& angles = gpMarioForCallBack->unkFC;
+		if (gpMarioForCallBack == gpMarioOriginal
+		    && gpCamera->isLButtonCamera() == true
 		    && gpMarioForCallBack->canBendBody() != 0
 		    && gpCamera->mCurrentTarget.mPitch > 0) {
-			*unk = gpCamera->mCurrentTarget.mPitch;
-			Mtx transform;
-			MsMtxSetRotRPH(transform, SHORTANGLE2DEG(-mario->unkFC.z), 0.0f,
-			               SHORTANGLE2DEG(gpCamera->mCurrentTarget.mPitch));
+			angles.x = gpCamera->mCurrentTarget.mPitch;
+			MsMtxSetRotRPH(transform, CLBShortAngleToDeg(-angles.z), 0.0f,
+			               CLBShortAngleToDeg(angles.x));
 			MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
 			return 1;
 		} else if (gpMarioForCallBack->checkStatusType(MARIO_FLAG_HAS_FLUDD)
@@ -482,35 +481,25 @@ static int MarioWaistCtrl(J3DNode* param_1, int param_2)
 			TNozzleBase* currentNozzle = gun->getCurrentNozzle();
 			s16 gunAngle               = currentNozzle->getGunAngle();
 			if (gunAngle > 0) {
-				Mtx gunMtx;
-				MsMtxSetRotRPH(gunMtx, 0.0f, 0.0f, SHORTANGLE2DEG(gunAngle));
-				MTXConcat(J3DSys::mCurrentMtx, gunMtx, J3DSys::mCurrentMtx);
+				MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(gunAngle));
+				MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
 				return 1;
 			}
-		} else if ((gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN1
-		            || gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN2
-		            || gpMarioForCallBack->mAnimationId
-		                   == TMario::ANIM_RIDE_SHELL)
-		           && !gpMarioForCallBack->checkFlag(
-		               MARIO_FLAG_FLUDD_EMITTING)) {
+		}
 
-			// Ah, i love storing floats, casting them to s16
-			// and then transforming them to floats again...
-			// This matches for me...
-			// Definition from TMario
-			// /* 0x3D8 */ f32 unk3D8;
-			// /* 0x3DC */ f32 unk3DC;
-			s16 unk3D8 = gpMarioForCallBack->mWaistRoll;
-			s16 unk3DC = gpMarioForCallBack->mWaistPitch;
-			Mtx transform;
-			MsMtxSetRotRPH(transform, SHORTANGLE2DEG(unk3D8), 0.0f,
-			               SHORTANGLE2DEG(unk3DC));
+		if ((gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN1
+		     || gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN2
+		     || gpMarioForCallBack->mAnimationId == TMario::ANIM_RIDE_SHELL)
+		    && !gpMarioForCallBack->checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
+			MsMtxSetRotRPH(
+			    transform, CLBShortAngleToDeg(gpMarioForCallBack->mWaistRoll),
+			    0.0f, CLBShortAngleToDeg(gpMarioForCallBack->mWaistPitch));
 			MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
 			return 1;
-		} else {
-			*unk           = 0;
-			mario->unkFC.z = 0;
 		}
+
+		angles.x = 0;
+		angles.z = 0;
 	}
 	return 1;
 }
@@ -566,9 +555,14 @@ static int MarioFootDirRCtrl(J3DNode* param_1, int param_2)
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
 			if (!checkData->isIllegalData()) {
+				// currentMtxUp is never read. The original .rodata still has
+				// its initializer, but which values it held is a guess.
 				Vec currentMtxDir = (Vec) { J3DSys::mCurrentMtx[0][0],
 					                        J3DSys::mCurrentMtx[1][0],
 					                        J3DSys::mCurrentMtx[2][0] };
+				Vec currentMtxUp  = (Vec) { J3DSys::mCurrentMtx[0][1],
+					                        J3DSys::mCurrentMtx[1][1],
+					                        J3DSys::mCurrentMtx[2][1] };
 				Vec normalDir     = (Vec) { -checkData->getNormal().x,
 					                        -checkData->getNormal().y,
 					                        -checkData->getNormal().z };
@@ -653,10 +647,13 @@ static int MarioFootDirLCtrl(J3DNode* param_1, int param_2)
 			f32 dist = gpMap->checkGround(footMtx[0][3], footMtx[1][3],
 			                              footMtx[2][3], &checkData);
 			if (!checkData->isIllegalData()) {
-
+				// currentMtxUp is unused here too, see MarioFootDirRCtrl.
 				Vec currentMtxDir = (Vec) { J3DSys::mCurrentMtx[0][0],
 					                        J3DSys::mCurrentMtx[1][0],
 					                        J3DSys::mCurrentMtx[2][0] };
+				Vec currentMtxUp  = (Vec) { J3DSys::mCurrentMtx[0][1],
+					                        J3DSys::mCurrentMtx[1][1],
+					                        J3DSys::mCurrentMtx[2][1] };
 				Vec normalDir     = (Vec) { -checkData->getNormal().x,
 					                        -checkData->getNormal().y,
 					                        -checkData->getNormal().z };
@@ -883,11 +880,11 @@ void TMario::changeHandByRate(f32 rate)
 	}
 }
 
-f32 TMario::setAnimation(int anm_id, f32 rate)
+f32 TMario::setAnimation(int requested_id, f32 rate)
 {
-	// volatile u32 padding[37];
+	int anm_id = requested_id;
 	if (onYoshi()) {
-		if (anm_id == ANIM_LOST) {
+		if (requested_id == ANIM_LOST) {
 			mYoshi->changeAnimation(0x12);
 		}
 
@@ -1028,7 +1025,7 @@ f32 TMario::setReverseAnimation(int anm_id, f32 rate)
 
 void TMario::loadAnm(J3DAnmTransform** param_1, const char* param_2)
 {
-	void* data = JKRFileLoader::getGlbResource(param_2);
+	void* data = JKRGetResource(param_2);
 	if (data != nullptr) {
 		*param_1 = (J3DAnmTransform*)J3DAnmLoaderDataBase::load(data);
 	}
@@ -1046,7 +1043,7 @@ void TMario::loadBas(void** param_1, const char* param_2)
 void TMario::loadAnmTexPattern(J3DAnmTexPattern** param_1, char* param_2,
                                J3DModelData* param_3)
 {
-	void* data = JKRFileLoader::getGlbResource(param_2);
+	void* data = JKRGetResource(param_2);
 	if (data == nullptr) {
 		*param_1 = nullptr;
 		return;
@@ -1102,30 +1099,16 @@ void TMario::initModel()
 	    "/mario/bmd/ma_hnd4r.bmd",
 	    J3DMLF_MaterialPEFull | (16 << J3DMLF_TevStageNumShift));
 
-	// possible inlines around setting ResTIMG through J3DTexture?
-	mHandModels[0][0]->getModelData()->getTexture()->setResTIMG(
-	    0, *mBodyModelData->getTexture()->getResTIMG(0));
-	DCFlushRange(mHandModels[0][0]->getModelData()->getTexture()->getResTIMG(0),
-	             0x20);
-
-	mHandModels[0][1]->getModelData()->getTexture()->setResTIMG(
-	    0, *mBodyModelData->getTexture()->getResTIMG(0));
-	DCFlushRange(mHandModels[0][1]->getModelData()->getTexture()->getResTIMG(0),
-	             0x20);
-
-	mHandModels[1][0]->getModelData()->getTexture()->setResTIMG(
-	    0, *mBodyModelData->getTexture()->getResTIMG(0));
-	DCFlushRange(mHandModels[1][0]->getModelData()->getTexture()->getResTIMG(0),
-	             0x20);
-	mHandModels[1][1]->getModelData()->getTexture()->setResTIMG(
-	    0, *mBodyModelData->getTexture()->getResTIMG(0));
-	DCFlushRange(mHandModels[1][1]->getModelData()->getTexture()->getResTIMG(0),
-	             0x20);
-
-	mRHand4ndModel->getModelData()->getTexture()->setResTIMG(
-	    0, *mBodyModelData->getTexture()->getResTIMG(0));
-	DCFlushRange(mRHand4ndModel->getModelData()->getTexture()->getResTIMG(0),
-	             0x20);
+	SMS_ChangeTexture(mHandModels[0][0]->getModelData(), 0,
+	                  *mBodyModelData->getTexture()->getResTIMG(0));
+	SMS_ChangeTexture(mHandModels[0][1]->getModelData(), 0,
+	                  *mBodyModelData->getTexture()->getResTIMG(0));
+	SMS_ChangeTexture(mHandModels[1][0]->getModelData(), 0,
+	                  *mBodyModelData->getTexture()->getResTIMG(0));
+	SMS_ChangeTexture(mHandModels[1][1]->getModelData(), 0,
+	                  *mBodyModelData->getTexture()->getResTIMG(0));
+	SMS_ChangeTexture(mRHand4ndModel->getModelData(), 0,
+	                  *mBodyModelData->getTexture()->getResTIMG(0));
 
 	mBodyModelData->getShapeNodePointer(4)->hide();
 
@@ -1142,10 +1125,11 @@ void TMario::initModel()
 	J3DAnmTransform** anmTransform = new J3DAnmTransform*[199];
 	mAnmSoundTbl                   = new JAIAnimeSound*[199];
 
-	char buffer[0x10C];
+	char buffer[0x100];
+	J3DAnmTransform** trans;
 	for (int i = 0; i < 199; ++i) {
 		snprintf(buffer, 0xff, "/mario/bck/ma_%s.bck", marioAnimeFiles[i].unk4);
-		J3DAnmTransform** trans = &anmTransform[i];
+		trans = &anmTransform[i];
 		loadAnm(trans, buffer);
 
 		snprintf(buffer, 0xff, "/mario/bas/ma_%s.bas", marioAnimeFiles[i].unk4);
@@ -1161,7 +1145,7 @@ void TMario::initModel()
 		u16 matCount   = anmTexPattern[i]->getUpdateMaterialNum();
 		anmTexNoAnm[i] = new J3DTexNoAnm[matCount];
 
-		for (int j = 0; j < matCount; ++j) {
+		for (int j = 0; j < anmTexPattern[i]->getUpdateMaterialNum(); ++j) {
 			anmTexNoAnm[i][j].setAnmIndex(j);
 			anmTexNoAnm[i][j].setAnmTexPattern(anmTexPattern[i]);
 		}
@@ -1212,12 +1196,13 @@ void TMario::initModel()
 	modelMario->changeMtxCalcSIAnmBQAnmTransform(0, 0, 0x3e);
 	modelMario->changeMtxCalcSIAnmBQAnmTransform(1, 0, 0x41);
 
-	modelMario->unkC[1].setRate(0.0f);
+	modelMario->getFrameCtrl(1).setRate(0.0f);
 	marioCommon->unk18[1].mMotionBlendRatio = 0.0f;
 	mModel                                  = modelMario;
 
 	setAnimation(ANIM_WAIT, 1.0f);
 
+	Mtx transform;
 	J3DTransformInfo transformInfo;
 	transformInfo.mScale.x     = 1.0f;
 	transformInfo.mScale.y     = 1.0f;
@@ -1228,29 +1213,14 @@ void TMario::initModel()
 	transformInfo.mTranslate.x = mPosition.x;
 	transformInfo.mTranslate.y = mPosition.y;
 	transformInfo.mTranslate.z = mPosition.z;
-	Mtx transform;
 	J3DGetTranslateRotateMtx(transformInfo, transform);
-	mModel->unk8->setBaseTRMtx(transform);
+	mModel->getModel()->setBaseTRMtx(transform);
 
 	mModel->updateInMotion();
 
-	mModel->unk8->calc();
+	mModel->getModel()->calc();
 
-	if (mHandModels[0][0] != nullptr) {
-		// Possibly inline since this exact same thing exists in
-		// TMario::calcAnim
-		mHandModels[0][0]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
-		mHandModels[0][1]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandL));
-		mHandModels[1][0]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
-		mHandModels[1][1]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandL));
-		mRHand4ndModel->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
-
-		mHandModels[0][0]->calc();
-		mHandModels[0][1]->calc();
-		mHandModels[1][0]->calc();
-		mHandModels[1][1]->calc();
-		mRHand4ndModel->calc();
-	}
+	calcAnimHands();
 
 	mSurfGesso = nullptr;
 	if (SMSGetMarDirector()->getCurrentStage() == 58
@@ -1343,10 +1313,10 @@ void TMario::initModel()
 	mtxTypes[1]  = TMTX_EFFECT_TIME_LAG;
 	mtxTypes[2]  = TMTX_EFFECT_TIME_LAG;
 	mMultiMtxEffect->setMtxEffectType(mtxTypes);
-	mMultiMtxEffect->setup(mModel->unk8, "Mario");
+	mMultiMtxEffect->setup(mModel->getModel(), "Mario");
 
 	mTrembleModelEffect = new TTrembleModelEffect();
-	mTrembleModelEffect->init(mModel->unk8);
+	mTrembleModelEffect->init(mModel->getModel());
 
 	unk3A4 = new SampleCtrlModelData(mBodyModelData);
 }
@@ -1396,8 +1366,8 @@ void TMario::considerWaist()
 {
 	// volatile u32 padding[6];
 	f32 maxPitch;
-	f32 targetPitch;
 	f32 angleChangeRate;
+	f32 targetPitch;
 
 	// Possibly unused get params function?
 	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
@@ -1436,8 +1406,8 @@ void TMario::considerWaist()
 	targetPitch = targetPitchCopy;
 	mWaistPitch += angleChangeRate * (targetPitch - mWaistPitch);
 
-	f32 rollMax;
 	f32 targetRoll;
+	f32 rollMax;
 	s16 diffAngle = mFaceAngle.y - unk9C;
 	// Possibly unused get params function?
 	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
@@ -1465,17 +1435,13 @@ void TMario::considerWaist()
 		}
 	}
 
-	// Likely clamp inline, but i couldn't find an existing that worked
-	f32 targetRollCopy = targetRoll * diffAngle * mForwardVel;
-	if (targetRollCopy > rollMax) {
-		targetRollCopy = rollMax;
-	}
-	if (targetRollCopy < -rollMax) {
-		targetRollCopy = -rollMax;
-	}
-	targetRoll = targetRollCopy;
+	f32 roll = diffAngle * mForwardVel * targetRoll;
+	if (roll > rollMax)
+		roll = rollMax;
+	if (roll < -rollMax)
+		roll = -rollMax;
 
-	mWaistRoll += angleChangeRate * (targetRoll - mWaistRoll);
+	mWaistRoll += angleChangeRate * (roll - mWaistRoll);
 }
 
 void TMario::calcBaseMtxTorocco(MtxPtr mtx)
@@ -1492,7 +1458,7 @@ void TMario::calcBaseMtxTorocco(MtxPtr mtx)
 
 	mTorocco->calcAnm();
 	Mtx transform;
-	MsMtxSetRotRPH(transform, 0.0f, SHORTANGLE2DEG(mToroccoAngle), 0.0f);
+	MsMtxSetRotRPH(transform, 0.0f, CLBShortAngleToDeg(mToroccoAngle), 0.0f);
 	MTXConcat(mTorocco->getModel()->getAnmMtx(2), transform, mtx);
 
 	mToroccoPos = mPosition;
@@ -1527,9 +1493,8 @@ void TMario::calcBaseMtxSwim(MtxPtr mtx)
 	ti.mTranslate.x = mPosition.x;
 	ti.mTranslate.y = mPosition.y;
 	ti.mTranslate.z = mPosition.z;
-	ti.mTranslate.y
-	    += gpMapObjWave->getHeight(mPosition.x, mWaterHeight, mPosition.z)
-	       - mWaterHeight;
+	f32 waveY = gpMapObjWave->getHeight(mPosition.x, mWaterHeight, mPosition.z);
+	ti.mTranslate.y += waveY - mWaterHeight;
 	J3DGetTranslateRotateMtx(ti, mtx);
 }
 
@@ -1564,7 +1529,12 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 	if (checkUnk114(UNK114_FLAG_ALIGN_TO_GROUND)) {
 		// Sample ground heights at three points around mario to form a
 		// triangle, then build a rotation matrix oriented to its normal.
+		const TBGCheckData* groundData;
 		JGeometry::TVec3<f32> p1, p2, p3;
+		JGeometry::TVec3<f32> forward;
+		JGeometry::TVec3<f32> axis, ncross, bin;
+		f32 modelY;
+
 		p1.x = JMASSin(mFaceAngle.y + 0x2AAA) * 40.0f + mPosition.x;
 		p1.z = JMASCos(mFaceAngle.y + 0x2AAA) * 40.0f + mPosition.z;
 		p2.x = JMASSin(mFaceAngle.y + 0x8000) * 40.0f + mPosition.x;
@@ -1572,7 +1542,6 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 		p3.x = JMASSin(mFaceAngle.y + 0xD555) * 40.0f + mPosition.x;
 		p3.z = JMASCos(mFaceAngle.y + 0xD555) * 40.0f + mPosition.z;
 
-		const TBGCheckData* groundData;
 		checkGroundPlane(p1.x, mPosition.y + 160.0f, p1.z, &p1.y, &groundData);
 		checkGroundPlane(p2.x, mPosition.y + 160.0f, p2.z, &p2.y, &groundData);
 		checkGroundPlane(p3.x, mPosition.y + 160.0f, p3.z, &p3.y, &groundData);
@@ -1586,33 +1555,18 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 
 		f32 avgY = (p1.y + p2.y + p3.y) / 3.0f;
 
-		JGeometry::TVec3<f32> forward;
 		forward.x = JMASSin(mFaceAngle.y);
 		forward.y = 0.0f;
 		forward.z = JMASCos(mFaceAngle.y);
 
-		JGeometry::TVec3<f32> v1;
-		v1.sub(p2, p1);
-		JGeometry::TVec3<f32> v2;
-		v2.sub(p3, p2);
+		TPartition3f plane(p1, p2, p3);
 
-		JGeometry::TVec3<f32> cross;
-		cross.cross2(v2, v1);
-		cross.normalize();
+		ncross.set(-plane.mNormal.x, -plane.mNormal.y, -plane.mNormal.z);
 
-		f32 d = cross.dot(p1);
-
-		JGeometry::TVec3<f32> ncross;
-		ncross.x = -cross.x;
-		ncross.y = -cross.y;
-		ncross.z = -cross.z;
-
-		JGeometry::TVec3<f32> axis;
-		axis.cross(ncross, forward);
+		axis.cross3(ncross, forward);
 		MsVECNormalize(&axis, &axis);
 
-		JGeometry::TVec3<f32> bin;
-		bin.cross(axis, ncross);
+		bin.cross3(axis, ncross);
 		MsVECNormalize(&ncross, &ncross);
 
 		mtx[0][0] = axis.x;
@@ -1622,12 +1576,12 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 		mtx[1][0] = axis.y;
 		mtx[1][1] = ncross.y;
 		mtx[1][2] = bin.y;
-		mtx[1][3] = (avgY < mPosition.y) ? mPosition.y : avgY;
+		modelY    = (avgY < mPosition.y) ? mPosition.y : avgY;
+		mtx[1][3] = modelY;
 		mtx[2][0] = axis.z;
 		mtx[2][1] = ncross.z;
 		mtx[2][2] = bin.z;
 		mtx[2][3] = mPosition.z;
-		(void)d;
 	} else {
 		J3DTransformInfo ti;
 		ti.mScale.x     = 1.0f;
@@ -1643,6 +1597,7 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 	}
 
 	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
+		Mtx rot;
 		if (mGroundPlane->isWaterSurface()) {
 			s16 pitchMax = mSurfingParamsWaterRed.mPitchMax.get();
 
@@ -1654,12 +1609,12 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 			s16 rollMax = mSurfingParamsWaterRed.mRollMax.get();
 			if (pitch > pitchMax)
 				pitch = pitchMax;
-			if (pitch < -pitchMax)
+			if (pitch < (s16)-pitchMax)
 				pitch = -pitchMax;
 
 			if (roll > rollMax)
 				roll = rollMax;
-			if (roll < -rollMax)
+			if (roll < (s16)-rollMax)
 				roll = -rollMax;
 
 			unk414.y = ((f32)pitch - unk414.y)
@@ -1679,12 +1634,12 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 			s16 rollMax = mSurfingParamsGroundRed.mRollMax.get();
 			if (pitch > pitchMax)
 				pitch = pitchMax;
-			if (pitch < -pitchMax)
+			if (pitch < (s16)-pitchMax)
 				pitch = -pitchMax;
 
 			if (roll > rollMax)
 				roll = rollMax;
-			if (roll < -rollMax)
+			if (roll < (s16)-rollMax)
 				roll = -rollMax;
 
 			unk414.y = ((f32)pitch - unk414.y)
@@ -1695,18 +1650,16 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 			           + unk414.x;
 		}
 
-		Mtx rot;
-		MsMtxSetRotRPH(rot, SHORTANGLE2DEG((s16)unk414.y), 0.0f,
-		               SHORTANGLE2DEG((s16)unk414.x));
+		MsMtxSetRotRPH(rot, CLBShortAngleToDeg(unk414.y), 0.0f,
+		               CLBShortAngleToDeg(unk414.x));
 		MTXConcat(mtx, rot, mtx);
 	}
 
 	MTXIdentity(unk318);
 	if (isSinking()) {
-		MTXTrans(unk318, 0.0f,
-		         -(mSinkTimer / mGraffitoParams.mSinkTime.get())
-		             * mGraffitoParams.mSinkHeight.get(),
-		         0.0f);
+		f32 sinkY = -(mSinkTimer / mGraffitoParams.mSinkTime.get())
+		            * mGraffitoParams.mSinkHeight.get();
+		MTXTrans(unk318, 0.0f, sinkY, 0.0f);
 	}
 
 	if (unk378 < 0.0f ? TRUE : FALSE)
@@ -1715,11 +1668,11 @@ void TMario::calcBaseMtx(MtxPtr mtx)
 	if (mStatus == MARIO_STATUS_SURF) {
 		const TBGCheckData* gp;
 		gpMap->checkGround(mPosition.x, mPosition.y + 160.0f, mPosition.z, &gp);
-		if (gp->isWaterSurface()) {
-			MTXTrans(
-			    unk318, 0.0f,
-			    gpMapObjWave->getHeight(mPosition.x, mPosition.y, mPosition.z),
-			    0.0f);
+		bool onWater = gp->isWaterSurface();
+		if (onWater) {
+			f32 waveY = gpMapObjWave->getHeight(mPosition.x, mPosition.y,
+			                                    mPosition.z);
+			MTXTrans(unk318, 0.0f, waveY, 0.0f);
 		}
 	}
 	MTXConcat(mtx, unk318, mtx);
@@ -1737,11 +1690,16 @@ void TMario::calcAnimBody(u32 cue, JDrama::TGraphics* graphics)
 void TMario::calcAnimHands()
 {
 	if (mHandModels[0][0] != nullptr) {
-		mHandModels[0][0]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
-		mHandModels[0][1]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandL));
-		mHandModels[1][0]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
-		mHandModels[1][1]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandL));
-		mRHand4ndModel->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHandR));
+		mHandModels[0][0]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHandR));
+		mHandModels[0][1]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHandL));
+		mHandModels[1][0]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHandR));
+		mHandModels[1][1]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHandL));
+		mRHand4ndModel->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHandR));
 
 		mHandModels[0][0]->calc();
 		mHandModels[0][1]->calc();
@@ -1918,7 +1876,7 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (mYoshi != nullptr) {
-		MActor* yoshiActor = mYoshi->mActor;
+		MActor* yoshiActor = mYoshi->getMActor();
 		if (yoshiActor->getCurAnmIdx(ANM_TYPE_BCK) == 0xf) {
 			yoshiActor->initBckNormalMotionBlend();
 			yoshiActor->setBckMotionBlendRatio(unk414.z);
@@ -1954,9 +1912,8 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 
 void TMario::calcView(JDrama::TGraphics* graphics)
 {
-	// volatile u32 padding[4];
-	MTXCopy(graphics->mViewMtx, j3dSys.mViewMtx);
-	mModel->unk8->viewCalc();
+	j3dSys.setViewMtx(graphics->getViewMtx());
+	mModel->getModel()->viewCalc();
 	if (mHandModels[0][0] != nullptr) {
 		mHandModels[0][0]->viewCalc();
 		mHandModels[0][1]->viewCalc();
@@ -2046,7 +2003,8 @@ void TMario::drawLogic()
 	unk398->draw();
 	GXSetColorUpdate(GX_TRUE);
 	GXSetAlphaUpdate(GX_FALSE);
-	if (checkUnk114(UNK114_FLAG_UNK20)) {
+	bool drawColor = checkUnk114(UNK114_FLAG_UNK20);
+	if (drawColor) {
 		unk394->draw();
 		unk398->draw();
 	}

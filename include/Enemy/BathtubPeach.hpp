@@ -20,6 +20,9 @@ public:
 		TParams::load(mPrmPath);
 	}
 
+	// fabricated
+	f32 getSpeed() const { return speed.get(); }
+
 	/* 0xA8 */ TParamRT<f32> turnSpeed;
 	/* 0xBC */ TParamRT<f32> turnSpeed2;
 	/* 0xD0 */ TParamRT<f32> speed;
@@ -56,6 +59,12 @@ public:
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void createModelData();
 	virtual TSpineEnemy* createEnemyInstance();
+
+	// fabricated
+	TBathtubPeachParams* getSaveParam() const
+	{
+		return (TBathtubPeachParams*)TEnemyManager::getSaveParam();
+	}
 };
 
 #endif

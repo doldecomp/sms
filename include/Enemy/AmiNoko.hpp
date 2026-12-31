@@ -73,7 +73,7 @@ public:
 	/* 0x1A8 */ JGeometry::TVec3<f32> unk1A8;
 	/* 0x1B4 */ JGeometry::TVec3<f32> unk1B4;
 	/* 0x1C0 */ JGeometry::TVec3<f32> unk1C0;
-	/* 0x1CC */ Mtx unk1CC;
+	/* 0x1CC */ TPosition3f unk1CC;
 	/* 0x1FC */ JGeometry::TVec3<f32> unk1FC;
 #if !defined(VERSION_GMSJ01)
 	/* 0x208 */ TAmiNokoSaveLoadParams* unk20C;

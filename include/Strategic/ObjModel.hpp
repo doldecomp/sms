@@ -35,6 +35,14 @@ public:
 
 	const char* getFolder() const { return mFolder; }
 
+	// fabricated: createMActor calls loadModelData and
+	// registerDataAndJoinNewNode out of line, so it reaches createAndKeepData
+	// through one more inline. The real name and shape are unknown.
+	void addModelData(const char* file_name, u32 flags)
+	{
+		createAndKeepData(file_name, flags);
+	}
+
 private:
 	/* 0x0 */ const char* mFolder;
 	/* 0x4 */ TModelDataNode mHead;

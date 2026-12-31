@@ -18,6 +18,7 @@
 #include <MSound/MSound.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <MarioUtil/MathUtil.hpp>
+#include <MarioUtil/RandomUtil.hpp>
 #include <MarioUtil/ShadowUtil.hpp>
 #include <JSystem/JDrama/JDRNameRefGen.hpp>
 #include <JSystem/J3D/J3DGraphBase/J3DShape.hpp>
@@ -84,9 +85,9 @@ THino2Params::THino2Params(const char* path)
     , PARAM_INIT(mSLHeadHitH, 20.0f)
     , PARAM_INIT(mSLBodyHitR, 175.0f)
     , PARAM_INIT(mSLBodyHitH, 180.0f)
-    , PARAM_INIT(mSLBodyHitR0, 200.0f)
-    , PARAM_INIT(mSLBodyHitH0, 0.5f)
-    , PARAM_INIT(mSLBankProp, 10.0f)
+    , PARAM_INIT(mSLBodyHitR0, 100.0f)
+    , PARAM_INIT(mSLBodyHitH0, 200.0f)
+    , PARAM_INIT(mSLBankProp, 0.5f)
     , PARAM_INIT(mSLBankLimit, 10.0f)
     , PARAM_INIT(mSLJumpQuakeLen, 2000.0f)
     , PARAM_INIT(mSLStampProb, 0.5f)
@@ -145,17 +146,17 @@ void THino2MtxCalc::calc(u16 param_1)
 {
 	j3dSys.setCurrentMtxCalc(this);
 
-	if (gpCurHinokuri->mLevel == 2 && (param_1 == 0x13 || param_1 == 0x17)) {
+	if (gpCurHinokuri->getLevel() == 2
+	    && (param_1 == 0x13 || param_1 == 0x17)) {
 		J3DTransformInfo info;
 
 		if (mOne[0]) {
 			mOne[0]->getTransform(param_1, &info);
 		} else {
-			J3DJoint* joint
-			    = j3dSys.getModel()->getModelData()->getJointNodePointer(
-			        param_1);
-
-			info = joint->getTransformInfo();
+			info = j3dSys.getModel()
+			           ->getModelData()
+			           ->getJointNodePointer(param_1)
+			           ->getTransformInfo();
 		}
 
 		info.mScale.x = 1.0f;
@@ -167,12 +168,10 @@ void THino2MtxCalc::calc(u16 param_1)
 
 		if (!mOne[0] && !mOne[1]) {
 			J3DTransformInfo info;
-			J3DJoint* joint
-			    = j3dSys.getModel()->getModelData()->getJointNodePointer(
-			        param_1);
-
-			info = joint->getTransformInfo();
-
+			info = j3dSys.getModel()
+			           ->getModelData()
+			           ->getJointNodePointer(param_1)
+			           ->getTransformInfo();
 			calcTransform(param_1, info);
 		} else if (unk78 == 0.0f || !mOne[1]) {
 			J3DTransformInfo auStack_74;
@@ -183,12 +182,12 @@ void THino2MtxCalc::calc(u16 param_1)
 			mOne[1]->getTransform(param_1, &auStack_94);
 			calcTransform(param_1, auStack_94);
 		} else {
-			J3DTransformInfo JStack_d4;
-			J3DTransformInfo JStack_b4;
-			mOne[0]->getTransform(param_1, &JStack_d4);
-			J3DTransformInfo* ptr = &JStack_b4;
+			J3DTransformInfo infoOld;
+			J3DTransformInfo infoNew;
+			mOne[0]->getTransform(param_1, &infoNew);
+			J3DTransformInfo* ptr = &infoOld;
 			mOne[1]->getTransform(param_1, ptr);
-			M3UMtxCalcBlendAux(param_1, &JStack_d4, ptr, unk78, false);
+			M3UMtxCalcBlendAux(param_1, &infoNew, &infoOld, unk78, false);
 		}
 	}
 
@@ -301,7 +300,15 @@ void THino2Mask::setMatrix(MtxPtr mtx)
 		MTXCopy(mtx, unk4C);
 }
 
-void THino2Mask::breakMask() { }
+void THino2Mask::breakMask()
+{
+	unk4 = 2;
+	unk8 = 0;
+	unk1C.zero();
+	unk28.zero();
+	unk34.set(0.0f, 0.0f, -5.0f);
+	unk40.set(0.0f, 0.0f, 5.0f);
+}
 
 void THino2Mask::startDamageMotion() { unk10->setBckFromIndex(0xF); }
 
@@ -338,29 +345,22 @@ void THino2Mask::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 
 		if (cue & CUE_CALC_ANIM) {
-			Mtx afStack_58;
-			Mtx afStack_88;
-			{
-				MTXIdentity(afStack_58);
-				afStack_58[0][3] = unk28.x;
-				afStack_58[1][3] = unk28.y;
-				afStack_58[2][3] = unk28.z;
-				MsMtxSetRotRPH(afStack_88, 0.0f, 360.0f - unk8, 0.0f);
-				MTXConcat(getUnk4C(), afStack_58, afStack_58);
-				MTXConcat(afStack_58, afStack_88, afStack_58);
-				unk14->getModel()->setBaseTRMtx(afStack_58);
-			}
+			TPosition3f mtx;
+			TRotation3f rot;
 
-			{
-				PSMTXIdentity(afStack_58);
-				afStack_58[0][3] = unk1C.x;
-				afStack_58[1][3] = unk1C.y;
-				afStack_58[2][3] = unk1C.z;
-				MsMtxSetRotRPH(afStack_88, 0.0f, unk8, 0.0f);
-				MTXConcat(getUnk4C(), afStack_58, afStack_58);
-				MTXConcat(afStack_58, afStack_88, afStack_58);
-				unk18->getModel()->setBaseTRMtx(afStack_58);
-			}
+			MTXIdentity(mtx);
+			mtx.setTrans(unk28);
+			MsMtxSetRotRPH(rot, 0.0f, 360.0f - unk8, 0.0f);
+			MTXConcat(unk4C, mtx, mtx);
+			MTXConcat(mtx, rot, mtx);
+			unk14->getModel()->setBaseTRMtx(mtx);
+
+			MTXIdentity(mtx);
+			mtx.setTrans(unk1C);
+			MsMtxSetRotRPH(rot, 0.0f, unk8, 0.0f);
+			MTXConcat(unk4C, mtx, mtx);
+			MTXConcat(mtx, rot, mtx);
+			unk18->getModel()->setBaseTRMtx(mtx);
 		}
 
 		if ((cue & CUE_ENTRY) && unk8 > 60 && unk8 % 6 >= 3)
@@ -374,41 +374,28 @@ void THino2Mask::perform(u32 cue, JDrama::TGraphics* graphics)
 static int Hino2HeadCallback(J3DNode* param_1, int param_2)
 {
 	if (param_2 == 0) {
-		MtxPtr mA = gpCurHinokuri->getModel()->getAnmMtx(
-		    ((J3DJoint*)param_1)->getJntNo());
+		int jntNo = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mA = gpCurHinokuri->getModel()->getAnmMtx(jntNo);
 
-		if (gpCurHinokuri->mLevel == 1) {
-			f32 scale = gpCurHinokuri->unk194;
+		if (gpCurHinokuri->getLevel() == 1) {
+			TPosition3f scaling;
+			scaling.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
+			scaling.setScale(gpCurHinokuri->unk194, gpCurHinokuri->unk194,
+			                 gpCurHinokuri->unk194);
 
-			Mtx local_44;
-			local_44[0][0] = scale;
-			local_44[0][1] = 0.0;
-			local_44[0][2] = 0.0;
-			local_44[0][3] = 0.0;
+			TRotation3f rotation;
+			MsMtxSetRotY(rotation, gpCurHinokuri->unk198);
 
-			local_44[1][0] = 0.0;
-			local_44[1][1] = scale;
-			local_44[1][2] = 0.0;
-			local_44[1][3] = 0.0;
-
-			local_44[2][0] = 0.0;
-			local_44[2][1] = 0.0;
-			local_44[2][2] = scale;
-			local_44[2][3] = 0.0;
-
-			Mtx local_74;
-			MsMtxSetRotY(local_74, gpCurHinokuri->unk198);
-
-			MTXConcat(mA, local_74, mA);
-			MTXConcat(mA, local_44, mA);
-			MTXConcat(J3DSys::mCurrentMtx, local_74, J3DSys::mCurrentMtx);
-			MTXConcat(J3DSys::mCurrentMtx, local_44, J3DSys::mCurrentMtx);
+			MTXConcat(mA, rotation, mA);
+			MTXConcat(mA, scaling, mA);
+			MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
+			MTXConcat(J3DSys::mCurrentMtx, scaling, J3DSys::mCurrentMtx);
 		} else {
-			Mtx local_a4;
-			MsMtxSetRotY(local_a4, gpCurHinokuri->unk198);
+			TRotation3f rotation;
+			MsMtxSetRotY(rotation, gpCurHinokuri->unk198);
 
-			MTXConcat(mA, local_a4, mA);
-			MTXConcat(J3DSys::mCurrentMtx, local_a4, J3DSys::mCurrentMtx);
+			MTXConcat(mA, rotation, mA);
+			MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
 		}
 	}
 
@@ -565,20 +552,14 @@ void THinokuri2::stopPolParticle() { }
 
 void THinokuri2::updatePolTrans() { }
 
-// TODO: fake & wrong
-template <class T> static inline T randy(T l, T r)
-{
-	r -= l;
-	T k = (1.f / (RAND_MAX + 1)) * rand() * r;
-	l += k;
-	return l;
-}
-
 void THinokuri2::resetPolInterval()
 {
-	int l  = ((THino2Params*)getSaveParam())->mSLPolIntervalMin.value;
-	int r  = ((THino2Params*)getSaveParam())->mSLPolIntervalMax.value;
-	unk164 = randy(l, r);
+	int range;
+	int min    = getSaveParams()->mSLPolIntervalMin.get();
+	int max    = getSaveParams()->mSLPolIntervalMax.get();
+	range      = max - min;
+	int offset = range * MsRandF();
+	unk164     = min + offset;
 }
 
 // TODO: are validate & invalidate reversed?
@@ -607,19 +588,45 @@ void THinokuri2::emitWaterParticle()
 		return;
 
 	JGeometry::TVec3<f32> position;
-	if (mLevel >= 1) {
+	if (getLevel() >= 1) {
 		getJointTransByIndex(0x19, &position);
 	} else {
 		position = mPosition;
-		position.y += ((THino2Params*)getSaveParam())->mSLWaterEmitPos.get();
+		position.y += getSaveParams()->mSLWaterEmitPos.get();
 	}
-	unk19C->mPos.value = position;
+	unk19C->mPos.get() = position;
 	gpModelWaterManager->emitRequest(*unk19C);
 }
 
-void THinokuri2::shakeCamera(int) { }
+void THinokuri2::shakeCamera(int mode)
+{
+	switch (mode) {
+	case 0: {
+		f32 len = getSaveParams()->mSLWalkShake.get();
+		len *= len;
+		if (!(len < getDistToMarioSquared()))
+			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK3, 0.8f);
+		break;
+	}
+	default: {
+		f32 len = getSaveParams()->mSLJumpShake.get();
+		len *= len;
+		if (!(len < getDistToMarioSquared()))
+			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK4, 0.8f);
+		break;
+	}
+	}
+}
 
-void THinokuri2::makeQuake(f32) { }
+bool THinokuri2::makeQuake(f32 len)
+{
+	len *= len;
+	if (getDistToMarioSquared() < len) {
+		SMS_SendMessageToMario(this, HIT_MESSAGE_SUPER_HIP_DROP);
+		return true;
+	}
+	return false;
+}
 
 void THinokuri2::setLevel(int level)
 {
@@ -782,7 +789,7 @@ BOOL THinokuri2::receiveMessageLv1(THitActor* sender, u32 message)
 		if (dmgAmount >= mHitPoints)
 			mHitPoints = 0;
 		else
-			mHitPoints -= dmgAmount;
+			mHitPoints = mHitPoints - dmgAmount;
 
 		++unk18C;
 
@@ -830,7 +837,7 @@ BOOL THinokuri2::receiveMessageLv2(THitActor* sender, u32 message)
 			unk190 = 0;
 			setLevel(mLevel - 1);
 
-			unk1A4->reset();
+			unk1A4->breakMask();
 
 			mHitPoints = calcHitPoints();
 		}
@@ -851,7 +858,7 @@ BOOL THinokuri2::receiveMessageLv2(THitActor* sender, u32 message)
 			unk190 = 0;
 			setLevel(mLevel - 1);
 
-			unk1A4->reset();
+			unk1A4->breakMask();
 
 			mHitPoints = calcHitPoints();
 		} else {
@@ -956,7 +963,8 @@ void THinokuri2::moveObject()
 
 	// looks like symmetric_clamp but it isn't???
 	if (unk198 < 0.0f) {
-		f32 fVar1 = 0.1f + unk198;
+		f32 fVar1 = unk198;
+		fVar1 += 0.1f;
 		if (fVar1 > 0.0f)
 			fVar1 = 0.0f;
 		unk198 = fVar1;
@@ -1078,9 +1086,7 @@ DEFINE_NERVE(TNerveHino2GraphWander, TLiveActor)
 	int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
 	if (self->getLevel() != 0 && !self->checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)
 	    && !self->isAirborne() && (frame == 0x24 || frame == 0x55)) {
-		f32 ws = ((THino2Params*)self->getSaveParam())->mSLWalkShake.get();
-		if (!(ws * ws < self->getDistToMarioSquared()))
-			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK3, 0.8f);
+		self->shakeCamera(0);
 
 		JGeometry::TVec3<f32> TStack_3C;
 		if (frame == 0x24)
@@ -1119,10 +1125,10 @@ DEFINE_NERVE(TNerveHino2JumpIn, TLiveActor)
 		self->changeBck(0x9);
 
 	if (self->getMActor()->curAnmEndsNext()) {
-		const JGeometry::TVec3<f32>& p = self->getGoal().getPoint();
-		f32 f                          = self->unk124->unkC;
-		f32 grav                       = self->getGravityY();
-		self->mVelocity = self->calcVelocityToJumpToY(p, f, grav);
+		JGeometry::TVec3<f32> velocity = self->calcVelocityToJumpToY(
+		    self->getGoal().getPoint(), self->getJumpSpeed(),
+		    self->getGravityY());
+		self->setVelocity(velocity);
 		self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		spine->pushAfterCurrent(&TNerveHino2Fly::theNerve());
 		return true;
@@ -1137,14 +1143,14 @@ DEFINE_NERVE(TNerveHino2Landing, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		self->changeBck(0xE);
-		f32 js = ((THino2Params*)self->getSaveParam())->mSLJumpShake.get();
-		if (!(js * js < self->getDistToMarioSquared()))
-			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK4, 0.8f);
+		self->shakeCamera(1);
 	}
 
-	// TODO: asserts or something? Hard to match
-	self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
-	self->checkLiveFlag(LIVE_FLAG_HIDDEN);
+	int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+	if (!self->checkLiveFlag(LIVE_FLAG_CLIPPED_OUT) && frame == 5) {
+		// TODO: only the reads of the frame and the flag are left of this check
+		// in the original, so the frame number and the empty body are guesses
+	}
 
 	if (self->getMActor()->curAnmEndsNext())
 		return true;
@@ -1164,7 +1170,7 @@ DEFINE_NERVE(TNerveHino2Turn, TLiveActor)
 	    MsWrap(MsGetRotFromZaxisY(posDiff), 0.0f, 360.0f), self->mRotation.y);
 
 	if (spine->getTime() == 0 && fabsf(angleDiff) > 15.0f
-	    && self->mCurrentBck != 0x15) {
+	    && self->getCurrentBck() != 0x15) {
 		self->changeBck(0x15);
 	}
 
@@ -1190,13 +1196,13 @@ DEFINE_NERVE(TNerveHino2PrePol, TLiveActor)
 	if (spine->getTime() == 0)
 		self->changeBck(0x16);
 
-	if (self->mCurrentBck == 0x16) {
+	if (self->getCurrentBck() == 0x16) {
 		if (self->getMActor()->curAnmEndsNext()) {
-			int uVar5 = self->mWaitTimer;
-			uVar5 += 1;
+			int count = self->getUnk160();
+			++count;
 
 			int wait = self->getSaveParams()->mSLPrePolWait.get();
-			if (uVar5 > wait) {
+			if (count > wait) {
 				f32 prob = self->getSaveParams()->mSLStampProb.get();
 				if (rand() * (1.0f / (RAND_MAX + 1)) < prob) {
 					spine->pushAfterCurrent(&TNerveHino2Stamp::theNerve());
@@ -1204,11 +1210,11 @@ DEFINE_NERVE(TNerveHino2PrePol, TLiveActor)
 					spine->pushAfterCurrent(&TNerveHino2Pollute::theNerve());
 				}
 
-				self->mWaitTimer = 0;
+				self->setUnk160(0);
 				return true;
 			}
 
-			self->mWaitTimer = uVar5;
+			self->setUnk160(count);
 		}
 		return false;
 	}
@@ -1225,7 +1231,7 @@ DEFINE_NERVE(TNerveHino2Pollute, TLiveActor)
 		return 0;
 	}
 
-	if (self->mCurrentBck == 2) {
+	if (self->getCurrentBck() == 2) {
 		if (self->getMActor()->curAnmEndsNext()) {
 			self->changeBck(3);
 			self->unk180 = TRUE;
@@ -1233,23 +1239,23 @@ DEFINE_NERVE(TNerveHino2Pollute, TLiveActor)
 		return false;
 	}
 
-	if (self->mCurrentBck == 3) {
+	if (self->getCurrentBck() == 3) {
 		if (self->getMActor()->curAnmEndsNext()) {
-			int uVar1 = self->mWaitTimer;
-			++uVar1;
-			int polWait
-			    = ((THino2Params*)self->getSaveParam())->mSLPolWaitCount.get();
-			if (uVar1 > polWait) {
+			int count = self->getUnk160();
+			++count;
+
+			int polWait = self->getSaveParams()->mSLPolWaitCount.get();
+			if (count > polWait) {
 				self->unk180 = FALSE;
 				self->changeBck(16);
-				uVar1 = 0;
+				count = 0;
 			}
-			self->mWaitTimer = uVar1;
+			self->setUnk160(count);
 		}
 		return false;
 	}
 
-	if (self->mCurrentBck == 16) {
+	if (self->getCurrentBck() == 16) {
 		if (self->getMActor()->curAnmEndsNext()) {
 			self->changeBck(17);
 			self->emitPolParticle();
@@ -1257,17 +1263,15 @@ DEFINE_NERVE(TNerveHino2Pollute, TLiveActor)
 		return false;
 	}
 
-	if (self->mCurrentBck == 17) {
+	if (self->getCurrentBck() == 17) {
 		if (self->getMActor()->curAnmEndsNext()) {
 			self->changeBck(1);
 		}
 		return false;
 	}
 
-	if (self->mCurrentBck == 1 && self->getMActor()->curAnmEndsNext()) {
-		u8 hitPoints = self->calcHitPoints();
-		self->setHitPoints(hitPoints);
-
+	if (self->getCurrentBck() == 1 && self->getMActor()->curAnmEndsNext()) {
+		self->setHitPoints(self->calcHitPoints());
 		self->resetPolInterval();
 		spine->pushAfterCurrent(&TNerveHino2GraphWander::theNerve());
 
@@ -1344,9 +1348,7 @@ DEFINE_NERVE(TNerveHino2Squat, TLiveActor)
 
 	if (self->getMActor()->curAnmEndsNext()) {
 		if (self->mCurrentBck == 0x13) {
-			f32 js = ((THino2Params*)self->getSaveParam())->mSLJumpShake.get();
-			if (!(js * js < self->getDistToMarioSquared()))
-				gpCameraShake->startShake(CAM_SHAKE_MODE_UNK4, 0.8f);
+			self->shakeCamera(1);
 			self->changeBck(0x14);
 		}
 
@@ -1385,7 +1387,9 @@ DEFINE_NERVE(TNerveHino2Burst, TLiveActor)
 DEFINE_NERVE(TNerveHino2Die, TLiveActor)
 {
 	THinokuri2* self = (THinokuri2*)spine->getBody();
-	if (spine->getTime() == 0) {
+	bool firstFrame  = spine->getTime() == 0;
+
+	if (firstFrame) {
 		self->changeBck(0xD);
 		JGeometry::TVec3<f32> local_1C = self->mPosition;
 		gpItemManager->makeObjAppear(local_1C.x, local_1C.y, local_1C.z,
@@ -1430,14 +1434,8 @@ DEFINE_NERVE(TNerveHino2Stamp, TLiveActor)
 
 	int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
 	if (!self->isAirborne() && (frame == 0x1C || frame == 0x3E)) {
-		f32 js = ((THino2Params*)self->getSaveParam())->mSLJumpShake.get();
-		if (!(js * js < self->getDistToMarioSquared()))
-			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK4, 0.8f);
-
-		f32 sql = ((THino2Params*)self->getSaveParam())->mSLStampQuakeLen.get();
-		sql     = sql * sql;
-		if (self->getDistToMarioSquared() < sql)
-			SMS_SendMessageToMario(self, HIT_MESSAGE_SUPER_HIP_DROP);
+		self->shakeCamera(1);
+		self->makeQuake(self->getSaveParams()->mSLStampQuakeLen.get());
 	}
 
 	return false;

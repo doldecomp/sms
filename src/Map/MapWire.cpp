@@ -39,10 +39,10 @@ f32 TMapWire::mDrawHeight     = 6.0f;
 
 void TMapWire::drawLower() const
 {
-	f32 xOffset = mDrawAxes.x;
-	f32 zOffset = mDrawAxes.y;
-	xOffset *= mDrawWidth;
-	zOffset *= mDrawWidth;
+	JGeometry::TVec2<f32> offset = mDrawAxes;
+	offset.scale(mDrawWidth);
+	f32 xOffset = offset.x;
+	f32 zOffset = offset.y;
 
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, (mNumActiveMapWirePoints + 2) * 2);
 
@@ -51,12 +51,10 @@ void TMapWire::drawLower() const
 	GXPosition3f32(mStartPoint.x, mStartPoint.y - mDrawHeight, mStartPoint.z);
 
 	for (int i = 0; i < mNumActiveMapWirePoints; i++) {
-		GXPosition3f32(mMapWirePoints[i].mPosition.x - xOffset,
-		               mMapWirePoints[i].mPosition.y,
-		               mMapWirePoints[i].mPosition.z - zOffset);
-		GXPosition3f32(mMapWirePoints[i].mPosition.x,
-		               mMapWirePoints[i].mPosition.y - mDrawHeight,
-		               mMapWirePoints[i].mPosition.z);
+		const TMapWirePoint* wirePoint     = getPoint(i);
+		const JGeometry::TVec3<f32>& point = wirePoint->mPosition;
+		GXPosition3f32(point.x - xOffset, point.y, point.z - zOffset);
+		GXPosition3f32(point.x, point.y - mDrawHeight, point.z);
 	}
 
 	GXPosition3f32(mEndPoint.x - xOffset, mEndPoint.y, mEndPoint.z - zOffset);
@@ -70,11 +68,11 @@ void TMapWire::drawLower() const
 	GXPosition3f32(mStartPoint.x + xOffset, mStartPoint.y,
 	               mStartPoint.z + zOffset);
 
-	const JGeometry::TVec3<f32>* point;
 	for (int i = 0; i < mNumActiveMapWirePoints; i++) {
-		point = &mMapWirePoints[i].mPosition;
-		GXPosition3f32(point->x, point->y - mDrawHeight, point->z);
-		GXPosition3f32(point->x + xOffset, point->y, point->z + zOffset);
+		const TMapWirePoint* wirePoint     = getPoint(i);
+		const JGeometry::TVec3<f32>& point = wirePoint->mPosition;
+		GXPosition3f32(point.x, point.y - mDrawHeight, point.z);
+		GXPosition3f32(point.x + xOffset, point.y, point.z + zOffset);
 	}
 
 	GXPosition3f32(mEndPoint.x, mEndPoint.y - mDrawHeight, mEndPoint.z);
@@ -85,10 +83,10 @@ void TMapWire::drawLower() const
 
 void TMapWire::drawUpper() const
 {
-	f32 xOffset = mDrawAxes.x;
-	f32 zOffset = mDrawAxes.y;
-	xOffset *= mDrawWidth;
-	zOffset *= mDrawWidth;
+	JGeometry::TVec2<f32> offset = mDrawAxes;
+	offset.scale(mDrawWidth);
+	f32 xOffset = offset.x;
+	f32 zOffset = offset.y;
 
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, (mNumActiveMapWirePoints + 2) * 2);
 
@@ -97,11 +95,10 @@ void TMapWire::drawUpper() const
 	GXPosition3f32(mStartPoint.x - xOffset, mStartPoint.y,
 	               mStartPoint.z - zOffset);
 
-	const JGeometry::TVec3<f32>* point;
 	for (int index = 0; index < mNumActiveMapWirePoints; index++) {
-		point = &mMapWirePoints[index].mPosition;
-		GXPosition3f32(point->x + xOffset, point->y, point->z + zOffset);
-		GXPosition3f32(point->x - xOffset, point->y, point->z - zOffset);
+		const JGeometry::TVec3<f32>& point = getPoint(index)->mPosition;
+		GXPosition3f32(point.x + xOffset, point.y, point.z + zOffset);
+		GXPosition3f32(point.x - xOffset, point.y, point.z - zOffset);
 	}
 
 	GXPosition3f32(mEndPoint.x + xOffset, mEndPoint.y, mEndPoint.z + zOffset);
@@ -133,23 +130,26 @@ void TMapWire::getPointPosAtReleased(f32 pos, JGeometry::TVec3<f32>* out) const
 	getPointPosDefault(pos, &defaultPoint);
 
 	f32 power = getPointPowerAtReleased(pos);
-	out->set(linePoint.x,
-	         linePoint.y
-	             + (1.0f - mBounceRemainingPower)
-	                   * (defaultPoint.y - linePoint.y)
-	             + power * mHangOrBouncePoint.y,
-	         linePoint.z);
+	f32 x     = linePoint.x;
+	f32 y     = linePoint.y
+	        + (1.0f - mBounceRemainingPower) * (defaultPoint.y - linePoint.y)
+	        + power * mHangOrBouncePoint.y;
+	f32 z = linePoint.z;
+	out->set(x, y, z);
 }
 
 void TMapWire::updatePointAtReleased(int index)
 {
 	TMapWirePoint* mapWirePoint = &mMapWirePoints[index];
 
-	f32 pos = mapWirePoint->mDefaultPosOnWire;
-	if (fabsf(pos - mapWirePoint->mPosOnWire)
-	    > fabsf(mapWirePoint->mPosReturnRate)) {
+	f32 distance
+	    = fabsf(mapWirePoint->mDefaultPosOnWire - mapWirePoint->mPosOnWire);
+
+	f32 pos;
+	if (distance > fabsf(mapWirePoint->mPosReturnRate))
 		pos = mapWirePoint->mPosOnWire + mapWirePoint->mPosReturnRate;
-	}
+	else
+		pos = mapWirePoint->mDefaultPosOnWire;
 
 	getPointPosAtReleased(pos, &mapWirePoint->mPosition);
 }
@@ -175,7 +175,11 @@ bool TMapWire::updateMovePointAtReleased()
 void TMapWire::initPointAtJustReleased(f32 pos, TMapWirePoint* point)
 {
 	point->mPosOnWire = pos;
-	getPointPosAtReleased(pos, &point->mPosition);
+
+	JGeometry::TVec3<f32> outPoint;
+	getPointPosAtReleased(pos, &outPoint);
+	point->mPosition.set(outPoint.x, outPoint.y, outPoint.z);
+
 	point->mPosReturnRate = (point->mDefaultPosOnWire - pos) / 1000.0f;
 }
 
@@ -219,10 +223,10 @@ void TMapWire::release()
 	f32 stretchRatio = mStretchRate * abs(mHangPos - 0.5f);
 
 	if (SMS_GetMarioSpeedY() > 0) {
-		JGeometry::TVec3<f32> marioVel;
-		marioVel.x       = SMS_GetMarioSpeedX();
-		marioVel.y       = SMS_GetMarioSpeedY();
-		marioVel.z       = SMS_GetMarioSpeedZ();
+		f32 speedX = SMS_GetMarioSpeedX();
+		f32 speedY = SMS_GetMarioSpeedY();
+		f32 speedZ = SMS_GetMarioSpeedZ();
+		JGeometry::TVec3<f32> marioVel(speedX, speedY, speedZ);
 		mBounceAmplitude = mHeightRate * marioVel.length();
 	} else {
 		mBounceAmplitude = mReleaseHeight;
@@ -390,15 +394,15 @@ void TMapWire::getPointPosOnWire(f32 pos, JGeometry::TVec3<f32>* out) const
 
 void TMapWire::getPointPosDefault(f32 pos, JGeometry::TVec3<f32>* out) const
 {
+	f32 sine = JMASSin(pos * 32768.0f);
 	out->set(mStartPoint.x + mWireSpan.x * pos,
-	         mStartPoint.y + mWireSpan.y * pos
-	             - mWireSag * JMASSin(pos * 32768.0f),
+	         mStartPoint.y + mWireSpan.y * pos - mWireSag * sine,
 	         mStartPoint.z + mWireSpan.z * pos);
 }
 
 void TMapWire::initTipPoints(const TCubeGeneralInfo* cubeInfo)
 {
-	JGeometry::TVec3<f32> halfWire(0.0f, 0.0f, mWireLength * 0.5f);
+	JGeometry::TVec3<f32> halfWire(0.0f, 0.0f, mWireLength / 2.0f);
 
 	JGeometry::TRotation3<TMtx33f> wireTransform;
 	wireTransform.identity();
@@ -435,21 +439,26 @@ void TMapWire::init(const TCubeGeneralInfo* cubeInfo)
 
 	TMapWirePoint* point2;
 	for (int i = 0; i < mNumMapWirePoints; i++) {
-		{
-			TMapWirePoint* point = &mMapWirePoints[i];
-			f32 pos              = (f32)(i + 1) / (f32)(mNumMapWirePoints);
-			point->mPosOnWire = point->mDefaultPosOnWire = pos;
-		}
+		mMapWirePoints[i].setDefaultPosOnWire((f32)(i + 1)
+		                                      / (f32)mNumMapWirePoints);
 
-		point2 = &mMapWirePoints[i];
-		getPointPosDefault(point2->mPosOnWire, &point2->mDefaultPosition);
+		point2  = &mMapWirePoints[i];
+		f32 pos = point2->mPosOnWire;
+		JGeometry::TVec3<f32> defaultPoint;
+		defaultPoint.x = mStartPoint.x + mWireSpan.x * pos;
+		defaultPoint.y = mStartPoint.y + mWireSpan.y * pos
+		                 - mWireSag * JMASSin(pos * 32768.0f);
+		defaultPoint.z = mStartPoint.z + mWireSpan.z * pos;
+		point2->mDefaultPosition.set(defaultPoint.x, defaultPoint.y,
+		                             defaultPoint.z);
 
 		point2->reset();
 	}
 
 	if (mEndPoint.x != mStartPoint.x) {
-		f32 angle   = atanf((mEndPoint.z - mStartPoint.z)
-		                    / (mEndPoint.x - mStartPoint.x));
+		f32 slope
+		    = (mEndPoint.z - mStartPoint.z) / (mEndPoint.x - mStartPoint.x);
+		f32 angle   = atanf(slope);
 		mWireHAngle = -angle * 180.0f / M_PI + 90.0f;
 	} else {
 		mWireHAngle = 0.0f;

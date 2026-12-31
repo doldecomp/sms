@@ -15,6 +15,9 @@ public:
 	void setNextMessage(u32, s32);
 
 public:
+	// fabricated
+	int getMessageID() const { return unk0; }
+
 	/* 0x0 */ int unk0;
 	/* 0x4 */ int mBalloonAppearTimer;
 };

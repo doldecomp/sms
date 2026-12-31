@@ -77,35 +77,39 @@ void THamuKuriLauncher::stateLaunch()
 		THamuKuri* hamukuri
 		    = (THamuKuri*)getProperEnemy("ハムクリマネージャー");
 		if (hamukuri) {
-			Mtx afStack_6c;
-			MsMtxSetRotRPH(afStack_6c, mRotation.x, mRotation.y, mRotation.z);
-			JGeometry::TVec3<f32> local_3c(0.0f, 4.0f, 4.0f);
-			JGeometry::TVec3<f32> local_30(0.0f, mRotation.y, 0.0f);
+			JGeometry::TVec3<f32> rotation;
+			JGeometry::TVec3<f32> velocity;
+
+			Mtx mtx;
+			MsMtxSetRotRPH(mtx, mRotation.x, mRotation.y, mRotation.z);
+
+			velocity.set(0.0f, 4.0f, 4.0f);
+			rotation.set(0.0f, mRotation.y, 0.0f);
 			hamukuri->unk1A1 = 0;
-			int iVar2        = mRotation.x;
-			int iVar1        = iVar2 / 180 + (iVar2 >> 15);
-			if ((int)mRotation.x % 180 != 0) {
+			int pitch        = mRotation.x;
+			if (pitch % 180 != 0) {
 				hamukuri->unk1A1 = 1;
-				float dVar5      = THamuKuri::mLandAnmFrameNum;
-				const TBGCheckData* apTStack_74;
-				float dVar3
-				    = gpMap->checkGround(mPosition.x, mPosition.y + 10.0f,
-				                         mPosition.z, &apTStack_74);
-				local_3c.set(0.0f,
-				             (dVar5 * (dVar5 * hamukuri->getGravityY()) * 0.5f
-				              + (dVar3 - mPosition.y))
-				                 / dVar5,
-				             200.0f / dVar5);
+				f32 flightTime   = THamuKuri::mLandAnmFrameNum;
+				const TBGCheckData* ground;
+				f32 groundY = gpMap->checkGround(
+				    mPosition.x, mPosition.y + 10.0f, mPosition.z, &ground);
+				f32 speedY
+				    = (flightTime * (flightTime * hamukuri->getGravityY())
+				           * 0.5f
+				       + (groundY - mPosition.y))
+				      / flightTime;
+				f32 speedZ = 200.0f / flightTime;
+				velocity.set(0.0f, speedY, speedZ);
 			} else {
-				local_3c.set(0.0f, 0.0f, 0.0f);
+				velocity.set(0.0f, 0.0f, 0.0f);
 			}
-			PSMTXMultVec(afStack_6c, &local_3c, &local_3c);
-			hamukuri->resetSRTV(mPosition, local_30, hamukuri->mScaling,
-			                    local_3c);
+			MTXMultVec(mtx, &velocity, &velocity);
+			hamukuri->resetSRTV(mPosition, rotation, hamukuri->mScaling,
+			                    velocity);
 		}
 	}
 
-	if (mMActor->curAnmEndsNext()) {
+	if (getMActor()->curAnmEndsNext()) {
 		resetLaunchTimer();
 		changeState(STATE_NORMAL);
 	}
@@ -241,13 +245,13 @@ void THamuKuriManager::setSearchHamuKuri()
 		                        | LIVE_FLAG_CLIPPED_OUT))
 			continue;
 
-		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
-		s32 searchActorTime             = params->mSLSearchActorTimer.get();
+		THamuKuriSaveLoadParams* params
+		    = (THamuKuriSaveLoadParams*)getSaveParam();
+		s32 searchActorTime = params->mSLSearchActorTimer.get();
 		if (kuri->unk19C >= searchActorTime) {
-			f32 canSearchDist = params->mSLCanSearchDist.get();
-
 			TMapObjBase* pTVar18 = nullptr;
-			f32 fVar1            = canSearchDist * canSearchDist;
+			f32 fVar1            = params->mSLCanSearchDist.get();
+			fVar1 *= fVar1;
 
 			for (int i = 0; i < unk68; ++i) {
 				TMapObjBase* uVar16 = unk64[i];
@@ -263,8 +267,8 @@ void THamuKuriManager::setSearchHamuKuri()
 				f32 len_sq = tmp.squared();
 
 				if (len_sq < fVar1) {
-					pTVar18 = uVar16;
 					fVar1   = len_sq;
+					pTVar18 = uVar16;
 				}
 			}
 
@@ -278,7 +282,7 @@ void THamuKuriManager::requestSerialKill(THamuKuri* param_1)
 {
 	int trampled = 1;
 
-	THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
+	THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)getSaveParam();
 
 	s32 trampleBonusNum = params->mSLTrampleBonusNum.get();
 
@@ -300,8 +304,9 @@ void THamuKuriManager::requestSerialKill(THamuKuri* param_1)
 void THamuKuriManager::checkSerialKill()
 {
 	if (unk6C != 0) {
-		int count                       = 0;
-		THamuKuriSaveLoadParams* params = (THamuKuriSaveLoadParams*)mParams;
+		int count = 0;
+		THamuKuriSaveLoadParams* params
+		    = (THamuKuriSaveLoadParams*)getSaveParam();
 
 		int crashBonusNum    = params->mSLCrashBonusNum.value;
 		int serialCrashFrame = params->mSLSerialCrashFrame.value;
@@ -444,7 +449,7 @@ void TDoroHaneKuriManager::createHige()
 	SDLModelData* modelData = new SDLModelData(J3DModelLoaderDataBase::load(
 	    rawModelData, J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
 	                      | (1 << J3DMLF_TevStageNumShift)));
-	unk74 = new TDoroHige((TLiveActor*)unk18[0], 7, modelData);
+	unk74 = new TDoroHige((THamuKuri*)getObj(0), 7, modelData);
 }
 
 TBossDangoHamuKuriManager::TBossDangoHamuKuriManager(const char* name)
@@ -512,7 +517,7 @@ void TFireHamuKuriManager::initSetEnemies()
 			{ 200, 160, 130, 255 },
 		};
 
-		u32 matBodyBottom1Idx = ((TFireHamuKuri*)unk18[0])
+		u32 matBodyBottom1Idx = ((TFireHamuKuri*)getObj(0))
 		                            ->getModel()
 		                            ->getModelData()
 		                            ->getMaterialName()
@@ -629,7 +634,7 @@ void TDoroHamuKuriManager::createHige()
 	SDLModelData* modelData = new SDLModelData(J3DModelLoaderDataBase::load(
 	    rawModelData, J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
 	                      | (1 << J3DMLF_TevStageNumShift)));
-	unk74 = new TDoroHige((TLiveActor*)unk18[0], 5, modelData);
+	unk74 = new TDoroHige((THamuKuri*)getObj(0), 5, modelData);
 }
 
 THamuKuri::THamuKuri(const char* name)
@@ -671,11 +676,12 @@ void THamuKuri::setMActorAndKeeper()
 	unk1FC.a = 0x80;
 	ResTIMG* img
 	    = (ResTIMG*)JKRGetResource("/scene/map/pollution/H_ma_rak.bti");
-	if (img != nullptr)
-		SMS_ChangeTextureAll(mMActor->getModel()->getModelData(),
-		                     "H_ma_rak_dummy", *img);
-	else
+	if (img) {
+		J3DModelData* modelData = mMActor->getModel()->getModelData();
+		SMS_ChangeTextureAll(modelData, "H_ma_rak_dummy", *img);
+	} else {
 		unk1FC.a = 0;
+	}
 }
 
 void THamuKuri::reset()
@@ -741,8 +747,8 @@ void THamuKuri::releaseCap()
 		TMapObjBase* heldObj = (TMapObjBase*)mHeldObject;
 		heldObj->mHolder     = nullptr;
 		heldObj->offLiveFlag(LIVE_FLAG_HIDDEN);
-		heldObj->mPosition   = mPosition;
-		heldObj->mPosition.y = mGroundHeight;
+		heldObj->mPosition   = getPosition();
+		heldObj->mPosition.y = getGroundHeight();
 		heldObj->offHitFilter(HIT_FILTER_NO_COLLISION);
 		heldObj->makeObjDead();
 		mHeldObject = nullptr;
@@ -870,9 +876,8 @@ void THamuKuri::moveObject()
 			if (checkLiveFlag(LIVE_FLAG_HIDDEN)) {
 				mSpine->reset();
 				mSpine->setNext(&TNerveWalkerGenerate::theNerve());
-				TLiveActor* heldObj = (TLiveActor*)mHeldObject;
-				if (heldObj)
-					heldObj->onLiveFlag(LIVE_FLAG_HIDDEN);
+				if (mHeldObject != nullptr)
+					((TLiveActor*)mHeldObject)->onLiveFlag(LIVE_FLAG_HIDDEN);
 			}
 
 			offLiveFlag(LIVE_FLAG_HIDDEN);
@@ -902,13 +907,13 @@ void THamuKuri::moveObject()
 void THamuKuri::setBehavior()
 {
 	if (isAirborne() && mPosition.y > mGroundHeight + 250.0f
-	    && mSpine->getCurrentNerve() != &TNerveWalkerGenerate::theNerve()) {
+	    && getCurrentNerve() != &TNerveWalkerGenerate::theNerve()) {
 		unk1F0 = 1;
 	}
 
 	if (!isAirborne() && unk1F0
-	    && (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
-	        || mSpine->getCurrentNerve() == &TNerveWalkerAttack::theNerve())) {
+	    && (getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
+	        || getCurrentNerve() == &TNerveWalkerAttack::theNerve())) {
 		mSpine->pushNerve(&TNerveHamuKuriLand::theNerve());
 	}
 }
@@ -919,14 +924,21 @@ void THamuKuri::selectCapHolder()
 {
 	if (!gpMarioOriginal->isWearingCap()) {
 		sendAttackMsgToMario();
+		return;
 	} else {
 		sendAttackMsgToMario();
-		if (getManager()->unk70 == nullptr) {
+
+		THamuKuriManager* manager = getManager();
+		if (manager->unk70 != nullptr) {
+			return;
+		} else {
 			TMapObjBase* obj = gpItemManager->makeObjAppear(
 			    mPosition.x, mPosition.y, mPosition.z, ACTOR_TYPE_MARIO_CAP,
 			    false);
 
-			if (obj) {
+			if (obj == nullptr) {
+				return;
+			} else {
 				offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 				makeCapFly(obj);
 			}
@@ -1099,20 +1111,25 @@ void THamuKuri::setCrashAnm()
 	unk1A4 = 0;
 	setBckAnm(1);
 
-	if (unk1A3 && getManager()->getUnk6C() == 0)
-		getManager()->setUnk6C(1);
+	if (unk1A3) {
+		THamuKuriManager* manager = getManager();
+		if (manager->unk6C == 0)
+			manager->unk6C = 1;
+	}
 }
 
 void THamuKuri::setWallDeadEffect()
 {
 	JGeometry::TVec3<f32> local_34;
 	if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-		local_34 = getPosition();
+		local_34 = mPosition;
 	} else {
-		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(1);
-		local_34.x = mtx[0][3];
-		local_34.y = mtx[1][3];
-		local_34.z = mtx[2][3];
+		MActor* actor   = getMActor();
+		J3DModel* model = actor->getModel();
+		MtxPtr mtx      = model->getAnmMtx(1);
+		local_34.x      = mtx[0][3];
+		local_34.y      = mtx[1][3];
+		local_34.z      = mtx[2][3];
 	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitWithRotate(
@@ -1171,7 +1188,7 @@ MtxPtr THamuKuri::getTakingMtx()
 	unk1B0[2][1] = 0.0f;
 	unk1B0[2][2] = 1.0f;
 
-	MTXConcat(mat, unk1B0, unk1B0);
+	MTXConcat(mat, getUnk1B0(), unk1B0);
 
 	return unk1B0;
 }
@@ -1194,7 +1211,8 @@ bool THamuKuri::isResignationAttack()
 bool THamuKuri::isHitValid(u32 param_1)
 {
 	if (isBckAnm(3)) {
-		getManager()->requestSerialKill(this);
+		THamuKuriManager* manager = (THamuKuriManager*)mManager;
+		manager->requestSerialKill(this);
 		return true;
 	}
 
@@ -1467,10 +1485,10 @@ void THaneHamuKuri::bind()
 	if (checkLiveFlag(LIVE_FLAG_NO_BIND))
 		return;
 
-	JGeometry::TVec3<f32> local_18 = mPosition;
-	local_18.y -= unk234 + unk210;
-	local_18 += mPositionDelta;
-	local_18 += mVelocity;
+	JGeometry::TVec3<f32> nextPos = getPosition();
+	nextPos.y -= unk234 + unk210;
+	nextPos += mPositionDelta;
+	nextPos += mVelocity;
 
 	mVelocity.y -= getGravityY();
 
@@ -1479,25 +1497,27 @@ void THaneHamuKuri::bind()
 
 	if (unk214 == 0.0f) {
 		mGroundHeight
-		    = gpMap->checkGround(local_18.x, local_18.y + mHeadHeight + 200.0f,
-		                         local_18.z, &mGroundPlane);
+		    = gpMap->checkGround(nextPos.x, nextPos.y + mHeadHeight + 200.0f,
+		                         nextPos.z, &mGroundPlane);
 		mGroundHeight += 1.0f;
 	}
 
-	if (local_18.y <= mGroundHeight + 0.05f) {
+	bool landed = nextPos.y <= mGroundHeight + 0.05f;
+	if (landed) {
 		offLiveFlag(LIVE_FLAG_AIRBORNE);
 		mVelocity.set(0.0f, 0.0f, 0.0f);
 	} else {
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 	}
 
-	mPositionDelta = local_18 - mPosition;
+	mPositionDelta = nextPos - mPosition;
 	mPositionDelta.y += unk234 + unk210;
 }
 
 BOOL THaneHamuKuri::isReachedToGoal() const
 {
-	JGeometry::TVec3<f32> local_c = mGoal.getPoint();
+	JGeometry::TVec3<f32> local_c;
+	getGoal().getPoint(&local_c);
 	local_c -= mPosition;
 	local_c.y = 0.0f;
 	if (MsVECMag2(&local_c) < 100.0f)
@@ -1701,10 +1721,8 @@ void THaneHamuKuri2::walkBehavior(int param_1, f32 param_2)
 
 	unk210      = MsSin(unk20C * 360.0f / flyBaseFrequency) * flyBaseAmplitude;
 	mPosition.y = unk230 + unk234 + unk210;
-	mTurnSpeed
-	    = ((THaneHamuKuriSaveLoadParams*)getSaveParam())->mSLTurnSpeedLow.get();
-	mMarchSpeed = ((THaneHamuKuriSaveLoadParams*)getSaveParam())
-	                  ->mSLMarchSpeedLow.get();
+	mTurnSpeed  = getSaveParam2()->mSLTurnSpeedLow.get();
+	mMarchSpeed = getSaveParam2()->mSLMarchSpeedLow.get();
 
 	if (!isBckAnm(4))
 		TWalkerEnemy::walkBehavior(param_1, param_2);
@@ -1712,7 +1730,8 @@ void THaneHamuKuri2::walkBehavior(int param_1, f32 param_2)
 
 BOOL THaneHamuKuri2::isReachedToGoal() const
 {
-	JGeometry::TVec3<f32> local_c = mGoal.getPoint();
+	JGeometry::TVec3<f32> local_c;
+	getGoal().getPoint(&local_c);
 	local_c -= mPosition;
 	local_c.y = 0.0f;
 	if (MsVECMag2(&local_c) < 20.0f)
@@ -1790,14 +1809,15 @@ void TDangoHamuKuri::attackToMario()
 MtxPtr TDangoHamuKuri::getTakingMtx()
 {
 	mMActor->calc();
-	MtxPtr mtx = mMActor->getModel()->getAnmMtx(unk1AC);
-	f32 fVar2  = 0.0f;
-	if (mBoss == this)
-		fVar2 = 40.0f;
-
 	TPosition3f pos;
-	pos.translation(mtx[0][3], mtx[1][3] + fVar2, mtx[2][3]);
 	Mtx afSstack_84;
+	{
+		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(unk1AC);
+		f32 offset = 0.0f;
+		if (mBoss == this)
+			offset = 40.0f;
+		pos.translation(mtx[0][3], mtx[1][3] + offset, mtx[2][3]);
+	}
 	MsMtxSetRotRPH(afSstack_84, 0.0f, mBoss->mRotation.y, 0.0f);
 	MtxPtr result = unk1B0;
 	MTXConcat(pos.mMtx, afSstack_84, result);
@@ -1933,7 +1953,11 @@ void TDangoHamuKuri::forceKill()
 	}
 }
 
-void TDangoHamuKuri::nerveInit() { }
+void TDangoHamuKuri::nerveInit()
+{
+	mSpine->reset();
+	mSpine->setNext(&TNerveDangoHamuKuriWait::theNerve());
+}
 
 void TDangoHamuKuri::behaveToWater(THitActor* param_1)
 {
@@ -2094,10 +2118,9 @@ void TBossDangoHamuKuri::generateBody()
 		return;
 
 	newHamu->reset();
-	newHamu->mSpine->reset();
-	newHamu->mSpine->setNext(&TNerveDangoHamuKuriWait::theNerve());
+	newHamu->nerveInit();
 	newHamu->mPosition.set(0.0f, 0.0f, 0.0f);
-	newHamu->unk124->unk0 = unk124->unk0;
+	newHamu->getTracer()->setGraph(unk124->getGraph());
 	++unk238;
 
 	for (int i = 0; i < numArray; ++i) {
@@ -2182,9 +2205,10 @@ void TFireHamuKuri::setMActorAndKeeper()
 	mMActor       = mMActorKeeper->createMActor("default.bmd", 3);
 	ResTIMG* img
 	    = (ResTIMG*)JKRGetResource("/scene/map/pollution/H_ma_rak.bti");
-	if (img)
-		SMS_ChangeTextureAll(mMActor->getModel()->getModelData(),
-		                     "H_ma_rak_dummy", *img);
+	if (img) {
+		J3DModelData* modelData = mMActor->getModel()->getModelData();
+		SMS_ChangeTextureAll(modelData, "H_ma_rak_dummy", *img);
+	}
 }
 
 void TFireHamuKuri::moveObject()
@@ -2199,26 +2223,26 @@ void TFireHamuKuri::calcRootMatrix()
 	if (unk210 && !checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_MOE_FIRE_C, mMActor->getModel()->getAnmMtx(unk1AC),
-		        3, this)) {
+		        PARTICLE_MS_MOE_FIRE_C,
+		        getMActor()->getModel()->getAnmMtx(unk1AC), 3, this)) {
 			emitter->setGlobalScale(mScaling);
 		}
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_MOE_FIRE_A, mMActor->getModel()->getAnmMtx(unk1AC),
-		        1, this)) {
+		        PARTICLE_MS_MOE_FIRE_A,
+		        getMActor()->getModel()->getAnmMtx(unk1AC), 1, this)) {
 			emitter->setGlobalScale(mScaling);
 		}
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_MOE_FIRE_B, mMActor->getModel()->getAnmMtx(unk1AC),
-		        1, this)) {
+		        PARTICLE_MS_MOE_FIRE_B,
+		        getMActor()->getModel()->getAnmMtx(unk1AC), 1, this)) {
 			emitter->setGlobalScale(mScaling);
 		}
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_MOE_FIRE_D, mMActor->getModel()->getAnmMtx(unk1AC),
-		        1, this)) {
+		        PARTICLE_MS_MOE_FIRE_D,
+		        getMActor()->getModel()->getAnmMtx(unk1AC), 1, this)) {
 			emitter->setGlobalScale(mScaling);
 		}
 	}
@@ -2277,9 +2301,9 @@ void TFireHamuKuri::dieFire()
 	unk214 = 1;
 	SMSGetMSound()->startSoundActor(MSD_SE_EN_MOEKURI_COOL, &mPosition, 0,
 	                                nullptr, 0, 4);
+	MtxPtr mtx = getMActor()->getModel()->getAnmMtx(unk1AC);
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	        PARTICLE_MS_MOE_FIRE_OFF, mMActor->getModel()->getAnmMtx(unk1AC), 0,
-	        nullptr)) {
+	        PARTICLE_MS_MOE_FIRE_OFF, mtx, 0, nullptr)) {
 		emitter->setGlobalScale(mScaling);
 	}
 }
@@ -2358,7 +2382,7 @@ void TDoroHamuKuri::setMActorAndKeeper()
 void TDoroHamuKuri::attackToMario()
 {
 	if (mSpine->getCurrentNerve() == &TNerveHamuKuriJitabata::theNerve()) {
-		if (mPosition.y + 10.0f > gpMarioPos->y) {
+		if (mPosition.y + 10.0f > SMS_GetMarioY()) {
 			forceRoll(SMS_GetMarioPos(), false);
 			SMSRumbleMgr->start(0x15, 5, (f32*)nullptr);
 		}
@@ -2371,7 +2395,7 @@ void TDoroHamuKuri::setBehavior()
 {
 	TDoroHamuKuriManager* man = (TDoroHamuKuriManager*)getManager();
 	if (!unk198 && man->unk70) {
-		if (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
+		if (getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
 		    && !isAirborne()) {
 			mSpine->pushNerve(&TNerveDoroHamuKuriRobCap::theNerve());
 			unk1F8 = man->unk70;
@@ -2651,24 +2675,25 @@ DEFINE_NERVE(TNerveHaneHamuKuriMoveOnGraph, TLiveActor)
 		if (self->isReachedToGoal())
 			self->goToRandomNextGraphNode();
 		if (self->getTracer()->getPrevIndex() >= 0) {
-			JGeometry::TVec3<f32> curPos;
-			self->getTracer()
-			    ->getGraph()
-			    ->getGraphNode(self->getTracer()->getPrevIndex())
-			    .getPoint(&curPos);
+			TGraphNode& prevNode = self->getTracer()->getGraph()->getGraphNode(
+			    self->getTracer()->getPrevIndex());
 			JGeometry::TVec3<f32> prevPos;
-			self->getTracer()
-			    ->getGraph()
-			    ->getGraphNode(self->getTracer()->getCurGraphIndex())
-			    .getPoint(&prevPos);
+			prevNode.getPoint(&prevPos);
 
-			JGeometry::TVec3<f32> toCur  = curPos - self->mPosition;
-			f32 distToCur                = toCur.length();
-			JGeometry::TVec3<f32> toPrev = prevPos - self->mPosition;
-			f32 distToPrev               = toPrev.length();
-			self->unk230                 = curPos.y
-			               + (distToCur * (prevPos.y - curPos.y))
-			                     / (distToCur + distToPrev);
+			TGraphNode& curNode = self->getTracer()->getGraph()->getGraphNode(
+			    self->getTracer()->getCurGraphIndex());
+			JGeometry::TVec3<f32> curPos;
+			curNode.getPoint(&curPos);
+
+			JGeometry::TVec3<f32> diff = prevPos - self->mPosition;
+			f32 distToPrev             = diff.length();
+			diff                       = curPos - self->mPosition;
+			f32 distToCur              = diff.length();
+
+			// Interpolate the base height between the two nodes
+			self->unk230 = prevPos.y
+			               + (distToPrev * (curPos.y - prevPos.y))
+			                     / (distToPrev + distToCur);
 			self->walkBehavior(2, 1.0f);
 		}
 	}
@@ -2714,8 +2739,10 @@ DEFINE_NERVE(TNerveDoroHaneRise, TLiveActor)
 {
 	TDoroHaneKuri* self = (TDoroHaneKuri*)spine->getBody();
 
-	if (self->mPosition.y < self->getGroundHeight() + 800.0f)
-		self->unk234 += MsClamp(self->mSpine->getTime() * 0.01f, 0.01f, 5.0f);
+	if (self->mPosition.y < self->getGroundHeight() + 800.0f) {
+		f32 riseSpeed = MsClamp(self->mSpine->getTime() * 0.01f, 0.01f, 5.0f);
+		self->unk234 += riseSpeed;
+	}
 
 	self->mScaling.x = self->mScaling.z
 	    = MsClamp(self->mScaling.x * 0.9f, self->getBodyScale(),
@@ -2739,7 +2766,7 @@ DEFINE_NERVE(TNerveDoroHaneHitWater, TLiveActor)
 {
 	TDoroHaneKuri* self = (TDoroHaneKuri*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->setGoal((SMS_GetMarioPos()));
+		self->setGoal(*gpMarioPos);
 		self->getMActor()->setFrameRate(SMSGetAnmFrameRate() * 1.5f,
 		                                ANM_TYPE_BCK);
 	}

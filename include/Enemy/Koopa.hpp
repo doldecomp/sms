@@ -278,28 +278,7 @@ public:
 	}
 
 	// fabricated
-	int getTargetSide() const;
-
-	// fabricated
-	bool updateTarget()
-	{
-		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
-		JGeometry::TVec3<f32> velocity;
-		velocity.scale(getParam()->getMarioEstimationWait(),
-		               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
-		                                     SMS_GetMarioSpeedY(),
-		                                     SMS_GetMarioSpeedZ()));
-		bool nearGrip = bathtub->getNextGrip(
-		    *gpMarioPos, velocity, getParam()->getWaitRange(), &unk150);
-		if (!nearGrip) {
-			velocity.scale(getParam()->getMarioEstimationFire(),
-			               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
-			                                     SMS_GetMarioSpeedY(),
-			                                     SMS_GetMarioSpeedZ()));
-			unk150 = bathtub->getNextJuncture(*gpMarioPos, velocity);
-		}
-		return nearGrip;
-	}
+	int updateTarget(bool& nearGrip);
 
 	// fabricated
 	f32 getUnk150() const { return unk150; }

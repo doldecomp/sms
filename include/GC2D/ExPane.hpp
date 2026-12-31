@@ -85,11 +85,13 @@ public:
 	}
 
 	// fabricated
+	// NOTE: the ROM really does take the starting size from the current
+	// *offset* here, see TCardSave::waitForChoiceBM.
 	void updateCenteredSize(s32 time, s32 target_w, s32 target_h)
 	{
 		setCenteredSize(time, target_w, target_h,
-		                mSizeInterpolator.getCurrentX(),
-		                mSizeInterpolator.getCurrentY());
+		                mOffsetInterpolator.getCurrentX(),
+		                mOffsetInterpolator.getCurrentY());
 	}
 
 	J2DPane* getPane() const { return mPane; }
@@ -139,5 +141,11 @@ public:
 	/* 0x4F */ bool mSizeAnimPending;
 	/* 0x50 */ bool mAlphaAnimPending;
 };
+
+// fabricated
+static inline int getBelowScreenOffsetY(const JUTRect& bounds)
+{
+	return 465 - bounds.y1;
+}
 
 #endif

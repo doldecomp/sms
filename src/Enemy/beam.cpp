@@ -121,7 +121,7 @@ void TConeBeam::calcVertices(int count)
 		partition.mDist = mBGCheckData->getPlaneDistance();
 		partition.mNormal.set(mBGCheckData->getNormal());
 		f32 local_128Len = PSVECMag(&local_128);
-		f32 coneAngle    = MsAtan2(local_128Len, mScale);
+		f32 coneAngle    = MsAtan2(mScale, local_128Len);
 
 		PSVECNormalize(&local_128, &local_128);
 

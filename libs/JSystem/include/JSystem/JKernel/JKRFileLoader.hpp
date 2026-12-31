@@ -86,4 +86,10 @@ inline void* JKRGetResource(const char* name)
 	return JKRFileLoader::getGlbResource(name);
 }
 
+// fabricated
+inline JKRFileFinder* JKRFindFirstFile(const char* path)
+{
+	return JKRFileLoader::findFirstFile(path);
+}
+
 #endif

@@ -2,12 +2,12 @@
 #define ENEMY_BOSS_HANACHAN_PARTS_HPP
 
 #include <Enemy/BossHanachanAnm.hpp>
+#include <M3DUtil/MActor.hpp>
 #include <NPC/NpcInbetween.hpp>
 #include <Strategic/LiveActor.hpp>
-#include <Player/ModelWaterManager.hpp>
+#include <Enemy/BossHanachanSub.hpp>
 
 class TBossHanachan;
-class TWaterHitActor;
 class TMapCollisionBase;
 class TIdxGroupObj;
 
@@ -17,6 +17,10 @@ public:
 	    : TWaterHitActor(name)
 	{
 	}
+
+	// fabricated
+	MtxPtr getMtx() const { return unk6C; }
+
 	/* 0x6C */ MtxPtr unk6C;
 };
 
@@ -44,8 +48,32 @@ public:
 	void offNonstopMotionBlend_();
 	void initMapCollisionAndHitActor_(TIdxGroupObj*);
 
+	// fabricated
+	J3DFrameCtrl* getBckFrameCtrl() const
+	{
+		return getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	}
+
+	// fabricated
+	bool isTumbleCompletely() const
+	{
+		return (mRotation.z == -179.0f || mRotation.z == 179.0f) ? true : false;
+	}
+
 public:
-	/* 0xF4 */ s32 mCurAnm;
+	// fabricated
+	s32 getCurAnm() const { return mCurAnm; }
+
+	// fabricated, same body as TBaseNPC::isNowMotionBlend
+	bool isNowMotionBlend_() const
+	{
+		bool result = true;
+		if (!unk110->isMotionBlending() && !unk110->isForcedBlendRatio())
+			result = false;
+		return result;
+	}
+
+	/* 0xF4 */ EnumBossHanachanAnmKind mCurAnm;
 	/* 0xF8 */ s32 mPrevAnm;
 	/* 0xFC */ TBossHanachan* mOwner;
 	/* 0x100 */ TWaterHitActor* unk100;

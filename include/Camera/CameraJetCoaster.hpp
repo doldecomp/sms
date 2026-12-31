@@ -16,6 +16,9 @@ public:
 	u16 getUnk38() const { return unk38; }
 	s16 getOffsetAngleX() const { return unk4; }
 	s16 getOffsetAngleY() const { return unk6; }
+	JGeometry::TVec3<f32>& getTarget() { return unk1C; }
+	JGeometry::TVec3<f32>& getUp() { return unk28; }
+	f32& getFovy() { return unk34; }
 
 public:
 	/* 0x0 */ TCamSaveJetCoaster* unk0;

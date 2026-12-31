@@ -309,8 +309,7 @@ void JAIBasic::sendPlayingSeCommand()
 					setSeqMuteFromSeStart(sound);
 
 				if (soundFlags & JAISeSwBit_RandomPitchWidthMask) {
-					s32 randomValue
-					    = (s32)(255.0f * JAIConst::random.get_ufloat_1());
+					u8 randomValue = JAIConst::random.get_uint8(255);
 					switch (soundFlags & JAISeSwBit_RandomPitchWidthMask) {
 					case JAISeSwBit_RandomPitchWidthSmall:
 						sound->setRandom(randomValue & 0xF);

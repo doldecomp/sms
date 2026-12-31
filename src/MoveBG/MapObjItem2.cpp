@@ -143,12 +143,12 @@ void TMushroom1up::control()
 
 void TMushroom1up::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if (mBehaviorType != BEHAVIOR_STATIONARY && mStateTimer < 240
+	if (mBehaviorType != BEHAVIOR_STATIONARY && getStateTimer() < 240
 	    && (cue & CUE_ENTRY) && SMSGetMarDirector()->getMoveTickCount() % 6 > 2)
 		cue &= ~CUE_ENTRY;
 
 	if ((cue & CUE_MOVE) && mIsCollected == FALSE
-	    && mBehaviorType != BEHAVIOR_STATIONARY && mStateTimer <= 0)
+	    && mBehaviorType != BEHAVIOR_STATIONARY && getStateTimer() <= 0)
 		kill();
 
 	TMapObjBase::perform(cue, graphics);

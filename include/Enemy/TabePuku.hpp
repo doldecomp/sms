@@ -15,6 +15,7 @@
 class JSUMemoryInputStream;
 class TLiveManager;
 class TTPHitActor;
+class TTabePukuParams;
 
 DECLARE_NERVE(TNerveTabePukuDrag, TLiveActor);
 
@@ -57,6 +58,17 @@ public:
 	virtual bool doKeepDistance();
 	virtual bool isFindMario(f32);
 
+	TTabePukuParams* getSaveParam2() const
+	{
+		return (TTabePukuParams*)getSaveParam();
+	}
+
+	// fabricated
+	BOOL isHoldingActor() const
+	{
+		return mHeldObject != nullptr ? TRUE : FALSE;
+	}
+
 	void detach();
 	void setMomentumFromQuat();
 	void swimTo(const JGeometry::TVec3<f32>&);
@@ -97,6 +109,9 @@ public:
 	void bind();
 	void updateTerrainCollsion();
 	void updateObjCollision();
+
+	// fabricated
+	BOOL isAirborne() const { return mAirborne; }
 
 public:
 	/* 0x68 */ TTabePuku* mOwner;

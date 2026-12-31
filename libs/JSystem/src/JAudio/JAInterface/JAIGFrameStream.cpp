@@ -219,7 +219,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mVolumeUpdate ^= 1 << j;
 
-			vol *= mps->mCurrentValue;
+			f32 volumeScale = mps->mCurrentValue;
+			vol *= volumeScale;
 		}
 		if (mData->mStreamUpdate->mVolume != vol) {
 			JAInter::StreamLib::setVolume(vol);
@@ -237,7 +238,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mPitchUpdate ^= 1 << j;
 
-			pitch *= mps->mCurrentValue;
+			f32 pitchScale = mps->mCurrentValue;
+			pitch *= pitchScale;
 		}
 		if (mData->mStreamUpdate->mPitch != pitch) {
 			JAInter::StreamLib::setPitch(pitch);
@@ -255,7 +257,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mPanUpdate ^= 1 << j;
 
-			pan += mps->mCurrentValue - 0.5f;
+			f32 panOffset = mps->mCurrentValue - 0.5f;
+			pan += panOffset;
 		}
 		pan += 0.5f;
 		if (pan > 1.0f)

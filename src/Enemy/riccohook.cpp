@@ -178,7 +178,8 @@ DEFINE_NERVE(TNerveRHGraphWander, TLiveActor)
 		spine->pushAfterCurrent(&TNerveRHGraphWander::theNerve());
 		return true;
 	} else {
-		if (self->unk124->unk0 == nullptr || self->unk124->unk0->isDummy()) {
+		if (self->getTracer()->getGraph() == nullptr
+		    || self->getTracer()->getGraph()->isDummy()) {
 			return false;
 		}
 

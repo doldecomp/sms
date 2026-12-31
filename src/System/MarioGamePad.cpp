@@ -16,7 +16,27 @@ void TMarioGamePad::updateMeaning()
 	if (mDisabledFrames > 0)
 		mDisabledFrames -= 1;
 
-	u32 prevMeaning = resetMeaning();
+	u16 dc = _DC;
+	_DC    = 0;
+
+	if (mButton.mButton & (DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT))
+		_DC |= 1;
+
+	if ((dc & 1) != 0) {
+		if (mButton.mAnalogRf > 0.25f)
+			_DC |= 1;
+	} else if (mButton.mAnalogRf > 0.5f) {
+		_DC |= 1;
+	}
+
+	_DE = _DC & ~dc;
+	_E0 = dc & ~_DC;
+
+	for (int i = 0; i < 2 * VARIANTS; i++)
+		mCompSPos[i] = 0.0f;
+
+	u32 prevMeaning = mMeaning;
+	mMeaning        = 0;
 
 	updateMeaning(START, MEANING_START, prevMeaning);
 
@@ -91,7 +111,14 @@ void TMarioGamePad::updateMeaning()
 
 			updateMeaning(X, MEANING_X, prevMeaning);
 		} else {
-			considerMarioStick(&mCompSPos[0 * 2]);
+			f32 stickRatio;
+			if (considerMarioStick(&stickRatio)) {
+				mCompSPos[0 * 2]     = stickRatio * mMainStick.mPosX;
+				mCompSPos[0 * 2 + 1] = stickRatio * mMainStick.mPosY;
+			} else {
+				mCompSPos[0 * 2]     = mMainStick.mPosX;
+				mCompSPos[0 * 2 + 1] = mMainStick.mPosY;
+			}
 
 			mCompSPos[1 * 2]     = (f32)mButton.mAnalogL;
 			mCompSPos[1 * 2 + 1] = (f32)mButton.mAnalogR;
@@ -127,10 +154,10 @@ finalize:
 	mDisabledFrameMeaning = prevMeaning & ~mMeaning;
 }
 
-void TMarioGamePad::considerMarioStick(f32* stick)
+bool TMarioGamePad::considerMarioStick(f32* ratio)
 {
-	f32 stickScaling = 1.0f;
-	bool isScaled    = false;
+	bool isScaled = false;
+	*ratio        = 1.0f;
 
 	if (0 < mNeutralKeyTimer)
 		mNeutralKeyTimer -= 1;
@@ -138,17 +165,13 @@ void TMarioGamePad::considerMarioStick(f32* stick)
 	if (0 < mNeutralKeyTimer) {
 		s16 frame = 0x3d - mNeutralKeyTimer;
 		isScaled  = true;
-		stickScaling
-		    = frame <= 0x28 ? 0.0f : CLBCalcRatio<s16>(0x28, 0x3c, frame);
+		if (frame <= 0x28)
+			*ratio = 0.0f;
+		else
+			*ratio = CLBCalcRatio<s16>(0x28, 0x3c, frame);
 	}
 
-	if (isScaled) {
-		stick[0] = stickScaling * mMainStick.mPosX;
-		stick[1] = stickScaling * mMainStick.mPosY;
-	} else {
-		stick[0] = mMainStick.mPosX;
-		stick[1] = mMainStick.mPosY;
-	}
+	return isScaled;
 }
 
 void TMarioGamePad::onNeutralMarioKey() { mNeutralKeyTimer = 0x3c; }
@@ -158,8 +181,13 @@ void TMarioGamePad::read()
 	JUTGamePad::read();
 
 	s32 resetPort = 0;
-	if (checkReset(&resetPort))
-		handleReset(resetPort);
+	if (checkReset(&resetPort)) {
+		if (resetPort == EPortInvalid)
+			mResetFlag.on(0xf);
+		else
+			mResetFlag.on(1 << resetPort);
+		JUTGamePad::clearResetOccurred();
+	}
 }
 
 void TMarioGamePad::rumble(TType type, u32 length) { }

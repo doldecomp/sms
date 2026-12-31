@@ -101,7 +101,8 @@ BOOL TMario::checkSwimJump()
 			return changePlayerJumping(MARIO_STATUS_BROAD_JUMP, 0);
 		}
 
-		if (mWaterHeight - mSwimParams.mCanJumpDepth.get() < mPosition.y) {
+		f32 limit = mWaterHeight - mSwimParams.mCanJumpDepth.get();
+		if (limit < mPosition.y) {
 			bool doJump = false;
 			if (mIntendedMag == 0.0f)
 				doJump = true;

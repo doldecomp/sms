@@ -24,8 +24,10 @@ const int cLongHeightMovieIdList[] = { 9, 20 };
 
 bool is_longheight_movie(u32 param_1)
 {
-	const int* i = cLongHeightMovieIdList;
-	const int* e = cLongHeightMovieIdList + ARRAY_COUNT(cLongHeightMovieIdList);
+	const int* begin = cLongHeightMovieIdList;
+	int count        = ARRAY_COUNT(cLongHeightMovieIdList);
+	const int* i     = begin;
+	const int* e     = begin + count;
 	while (i != e && *i != param_1)
 		++i;
 	return i != e;
@@ -43,7 +45,10 @@ TMovieSubTitle::TMovieSubTitle(const TTHPRender* thpRender)
 
 void TMovieSubTitle::setupResource(const char* param_1, JKRArchive* param_2)
 {
-	if (is_longheight_movie(SMSGetApplication()->getMovie()))
+	char buffer[VERSION_SELECT(1024, GMSJ01(256), GMSE01(256))];
+
+	bool longHeight = is_longheight_movie(SMSGetApplication()->getMovie());
+	if (longHeight)
 		unk14 = new J2DSetScreen("demo_1.blo", param_2);
 	else
 		unk14 = new J2DSetScreen("demo_2.blo", param_2);
@@ -52,8 +57,6 @@ void TMovieSubTitle::setupResource(const char* param_1, JKRArchive* param_2)
 
 	unk18 = (J2DTextBox*)unk14->search('me_a');
 	unk1C = (J2DTextBox*)unk14->search('me_b');
-
-	char buffer[VERSION_SELECT(1024, GMSJ01(256), GMSE01(256))];
 
 	// inline?
 	memset(buffer, ' ', ARRAY_COUNT(buffer));

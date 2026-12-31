@@ -197,10 +197,7 @@ public:
 	void deactivate(bool force);
 	void activate();
 	void setValue(RumbleType value);
-	RumbleType getValue() const
-	{
-		return (RumbleType)mSelectionText->getNumber();
-	}
+	int getValue() const { return mSelectionText->getNumber(); }
 	void setState(State state);
 	void setInfluencedAlphaRecursive(J2DPane* pane, bool influenced_alpha);
 

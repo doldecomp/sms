@@ -140,9 +140,10 @@ TBathtubGrip::TBathtubGrip(TBathtub* param_1, f32 param_2,
 	initAndRegister("stand_break");
 	calcRootMatrix();
 	getModel()->calc();
-	JUTNameTab* names = getModel()->getModelData()->getJointName();
+	J3DModelData* gripData = getModel()->getModelData();
+	JUTNameTab* names      = gripData->getJointName();
 	for (int i = 0; i < ARRAY_COUNT(unk164); ++i) {
-		char joint[32];
+		char joint[8];
 		char path[256];
 		sprintf(joint, "c%d", i + 1);
 		sprintf(path, "/scene/mapObj/stand_break_%s.col", joint);
@@ -169,7 +170,7 @@ void TBathtubGrip::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_MOVE) {
 		MTXCopy(*getRootJointMtx(), unk25C->getModel()->getBaseTRMtx());
-		if (isCracking()) {
+		if (unk254 > 0 || unk248 != 0) {
 			if (unk25C->curAnmEndsNext(0, nullptr))
 				unk260 = 1;
 		}
@@ -184,7 +185,6 @@ bool TBathtubGrip::isCracking() const { return unk254 > 0 || unk248 != 0; }
 // Unused
 void TBathtubGrip::startCrack()
 {
-	unk254 = 1;
 	unk25C->setBck("stand_effect");
 	unk25C->setBtk("stand_effect");
 	unk25C->setBrk("stand_effect");
@@ -198,6 +198,7 @@ void TBathtubGrip::startBreak(int animation, int count, f32 speed)
 {
 	unk258 = count;
 	unk250 = speed;
+	unk254 = 1;
 	startCrack();
 	unk248 = 1;
 	unk249 = 0;
@@ -232,24 +233,24 @@ BOOL TBathtubGrip::receiveMessage(THitActor* sender, u32 message)
 		f32 speed;
 		switch (dead) {
 		case 1:
-			count = unk244->unk16C->breakCount0.get();
-			speed = unk244->unk16C->animSpeed1.get();
+			count = unk244->getParams()->breakCount0.get();
+			speed = unk244->getParams()->animSpeed1.get();
 			break;
 		case 2:
-			count = unk244->unk16C->breakCount1.get();
-			speed = unk244->unk16C->animSpeed2.get();
+			count = unk244->getParams()->breakCount1.get();
+			speed = unk244->getParams()->animSpeed2.get();
 			break;
 		case 3:
-			count = unk244->unk16C->breakCount2.get();
-			speed = unk244->unk16C->animSpeed3.get();
+			count = unk244->getParams()->breakCount2.get();
+			speed = unk244->getParams()->animSpeed3.get();
 			break;
 		case 4:
-			count = unk244->unk16C->breakCount3.get();
-			speed = unk244->unk16C->animSpeed4.get();
+			count = unk244->getParams()->breakCount3.get();
+			speed = unk244->getParams()->animSpeed4.get();
 			break;
 		default:
-			count = unk244->unk16C->breakCount0.get();
-			speed = unk244->unk16C->animSpeed0.get();
+			count = unk244->getParams()->breakCount0.get();
+			speed = unk244->getParams()->animSpeed0.get();
 			break;
 		}
 		startBreak(dead, count, speed);
@@ -272,13 +273,11 @@ Mtx* TBathtubGrip::getRootJointMtx() const
 
 void TBathtubGrip::calcRootMatrix()
 {
-	MtxPtr m = getModel()->getBaseTRMtx();
-	Mtx rot;
-	MsMtxSetRotRPH(rot, 0.0f, unk24C, 0.0f);
-	rot[0][3] = 0.0f;
-	rot[1][3] = 0.0f;
-	rot[2][3] = 0.0f;
-	MTXConcat(*unk244->getRootJointMtx(), rot, m);
+	TPosition3f* mtx = (TPosition3f*)getModel()->getBaseTRMtx();
+	TPosition3f rotation;
+	MsMtxSetRotRPH(rotation, 0.0f, unk24C, 0.0f);
+	rotation.setTrans(0.0f, 0.0f, 0.0f);
+	mtx->concat(*(TPosition3f*)unk244->getRootJointMtx(), rotation);
 }
 
 // Unused
@@ -330,8 +329,8 @@ void TBathtubGrip::control()
 			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
 			if (ctrl != nullptr)
 				ctrl->setRate(SMSGetAnmFrameRate() * unk250 * 0.5f);
-			MtxPtr mtx = *unk1A8[0]->getRootJointMtx();
-			unk138[1].set(mtx[0][3], mtx[1][3], mtx[2][3]);
+			TPosition3f* mtx = (TPosition3f*)unk1A8[0]->getRootJointMtx();
+			mtx->getTrans(unk138[1]);
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_STAND_BREAK, &unk138[1],
 			                                0, nullptr, 0, 4);
 			SMSRumbleMgr->start(8, unk138[0]);
@@ -372,9 +371,10 @@ void TBathtub::hipdrop(const JGeometry::TVec3<f32>& pos)
 
 	JGeometry::TVec3<f32> dir;
 	JGeometry::TVec3<f32> d;
-	d.x = pos.x - mInitialPosition.x;
-	d.y = 0.0f;
-	d.z = pos.z - mInitialPosition.z;
+	const JGeometry::TVec3<f32>& initialPosition = mInitialPosition;
+	d.x                                          = pos.x - initialPosition.x;
+	d.y                                          = 0.0f;
+	d.z                                          = pos.z - initialPosition.z;
 	dir.normalize(d);
 
 	unk250 = unk16C->hipdropRelease.get();
@@ -392,9 +392,10 @@ void TBathtub::quake(const JGeometry::TVec3<f32>& pos)
 
 	JGeometry::TVec3<f32> dir;
 	JGeometry::TVec3<f32> d;
-	d.x = pos.x - mInitialPosition.x;
-	d.y = 0.0f;
-	d.z = pos.z - mInitialPosition.z;
+	const JGeometry::TVec3<f32>& initialPosition = mInitialPosition;
+	d.x                                          = pos.x - initialPosition.x;
+	d.y                                          = 0.0f;
+	d.z                                          = pos.z - initialPosition.z;
 	dir.normalize(d);
 
 	unk24C = 300;
@@ -404,7 +405,9 @@ void TBathtub::quake(const JGeometry::TVec3<f32>& pos)
 	unk254 = unk16C->hipdropRelease.get();
 	unk248 = unk16C->launchStopCount.get();
 
-	TKoopa* koopa = static_cast<TKoopa*>(JDrama::TNameRefGen::search("クッパ"));
+	JDrama::TNameRef* root
+	    = JDrama::TNameRefGen::getInstance()->getRootNameRef();
+	TKoopa* koopa = static_cast<TKoopa*>(root->search("クッパ"));
 	gpCameraShake->startShake(CAM_SHAKE_MODE_UNK25, 1.0f);
 	gpCameraShake->startShake(CAM_SHAKE_MODE_UNK26, 1.0f);
 	SMSRumbleMgr->start(4, (f32*)nullptr);
@@ -429,7 +432,7 @@ void TBathtub::trample(const JGeometry::TVec3<f32>&)
 	if (unk29A != 0)
 		return;
 
-	if (unk250 <= unk16C->trampleRelease.get()) {
+	if (unk250 <= unk16C->getTrampleRelease()) {
 		unk250 = unk16C->trampleRelease.get();
 		unk258 = unk16C->trampleRecover.get();
 		unk25C = unk16C->trampleRecover.get();
@@ -447,12 +450,11 @@ void TBathtub::liftMario(const JGeometry::TVec3<f32>& pos)
 		return;
 
 	static JGeometry::TVec3<f32> yDown(0.0f, -1.0f, 0.0f);
-	JGeometry::TVec3<f32> lever;
-	lever.sub(pos, mPosition);
-	JGeometry::TVec3<f32> torque;
-	torque.cross(lever, yDown);
-	torque.scale(0.00000001f * weight);
-	unk1E8.add(torque);
+	JGeometry::TVec3<f32> delta;
+	delta.sub(pos, mPosition);
+	delta.cross2(delta, yDown);
+	delta.scale(0.00000001f * weight);
+	unk1E8.add(delta);
 }
 
 void TBathtub::tumble(f32 param_1, f32 param_2)
@@ -574,9 +576,9 @@ void TBathtub::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_CALC_VIEW)
 		unk29C->viewCalc();
 	if (cue & CUE_ENTRY) {
-		MtxPtr mtx = unk29C->getModel()->getBaseTRMtx();
+		TPosition3f* mtx = (TPosition3f*)unk29C->getModel()->getBaseTRMtx();
 		JGeometry::TVec3<f32> pos;
-		pos.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+		mtx->getTrans(pos);
 		unk29C->setLightData(mGroundPlane, pos);
 		unk29C->entry();
 	}
@@ -605,8 +607,8 @@ void TBathtub::control()
 		if (emitter != nullptr)
 			emitter->setGlobalScale(scale);
 
-		MtxPtr shineMtx = getShineMtx();
-		unk200.set(shineMtx[0][3], shineMtx[1][3], shineMtx[2][3]);
+		TPosition3f* shineMtx = (TPosition3f*)getShineMtx();
+		shineMtx->getTrans(unk200);
 		SMSGetMSound()->startSoundActor(MSD_SE_SHINE_EXIST, &unk200, 0, nullptr,
 		                                0, 4);
 		calcRootMatrix();
@@ -634,16 +636,14 @@ void TBathtub::control()
 	TMapObjBase::control();
 	calcBathtubData();
 	getModel()->calc();
-	JGeometry::TVec3<f32> up(mBathtubData.unk18.at(1, 0),
-	                         mBathtubData.unk18.at(1, 1),
-	                         mBathtubData.unk18.at(1, 2));
+	JGeometry::TVec3<f32> up;
+	mBathtubData.unk18.getYDir(up);
 	if (mBathtubData.unk0C.dot(up) > 0.995f)
 		gpMarioParticleManager->emit(MAP_MAP_MS_LKP_YUGE1, &unk1F4, 1, this);
 	for (int i = 0; i < 5; ++i) {
 		if (unk168[i]->unk248 != 0) {
-			MtxPtr mtx = getWaterMtx(i);
-			gpMarioParticleManager->emitAndBindToMtxPtr(MAP_MAP_MS_KP_FUNSUI,
-			                                            mtx, 1, mtx);
+			gpMarioParticleManager->emitAndBindToMtxPtr(
+			    MAP_MAP_MS_KP_FUNSUI, getWaterMtx(i), 1, getWaterMtx(i));
 		}
 	}
 	if (mHeldObject == nullptr)
@@ -654,32 +654,28 @@ void TBathtub::control()
 
 void TBathtub::calcBathtubData()
 {
-	Mtx& mtx = *getRootJointMtx();
-	mBathtubData.unk18.setXDir(mtx[0][0], mtx[1][0], mtx[2][0]);
-	mBathtubData.unk18.setYDir(mtx[0][1], mtx[1][1], mtx[2][1]);
-	mBathtubData.unk18.setZDir(mtx[0][2], mtx[1][2], mtx[2][2]);
-	mBathtubData.mPos.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+	mBathtubData.setFromMtx(*(TPosition3f*)getRootJointMtx());
 
 	f32 upY  = mBathtubData.unk18.at(1, 1);
 	f32 tilt = JGeometry::TUtil<f32>::sqrt(1.0f - upY * upY);
 	f32 depth
 	    = unk16C->watermark.get() >= tilt ? unk16C->watermark.get() : tilt;
-	mBathtubData.unk44   = mBathtubData.unk3C * depth;
-	mBathtubData.unk48   = unk16C->outerHeight.get();
-	mBathtubData.unk0C.x = mBathtubData.unk18.at(0, 1);
-	mBathtubData.unk0C.y = mBathtubData.unk18.at(1, 1);
-	mBathtubData.unk0C.z = mBathtubData.unk18.at(2, 1);
+	mBathtubData.unk44 = mBathtubData.unk3C * depth;
+	mBathtubData.unk48 = unk16C->outerHeight.get();
+	mBathtubData.unk0C.set(mBathtubData.unk18.mYDir);
 	mBathtubData.unk58.zero();
 
 	TKoopa* koopa = static_cast<TKoopa*>(JDrama::TNameRefGen::search("クッパ"));
 	if (koopa->effectsTumble() || unk24C > 0) {
+		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		JGeometry::TVec3<f32> axis;
-		axis.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), mBathtubData.unk0C);
+		axis.cross3(up, mBathtubData.unk0C);
 		axis.normalize();
 		if (!axis.isZero()) {
 			JGeometry::TQuat4<f32> rotation;
 			rotation.setRotate(axis, unk16C->maxAngle.get()
-			                             * (2.0f * 3.1415927f) / 360.0f);
+			                             * (2.0f * JGeometry::TUtil<f32>::PI())
+			                             / 360.0f);
 			rotation.rotate(mBathtubData.unk0C, mBathtubData.unk0C);
 			mBathtubData.unk58.set(0.0f, unk16C->shake.get(), 0.0f);
 		}
@@ -699,22 +695,23 @@ void TBathtub::setupCollisions_()
 {
 	JGeometry::TVec3<f32> delta;
 	delta.sub(SMS_GetMarioPos(), mBathtubData.mPos);
-	JGeometry::TVec3<f32> local;
-	mBathtubData.unk18.mult(delta, local);
+	f32 x = mBathtubData.unk18.mXDir.dot(delta);
+	f32 z = mBathtubData.unk18.mZDir.dot(delta);
 
-	if (SMS_GetMarioPos().y < 300.0f
-	    || local.x * local.x + local.z * local.z < 0.01f) {
-		removeCollisions_();
-		for (int i = 0; i < 5; ++i)
+	f32 distSq = x * x + z * z;
+	if (SMS_GetMarioPos().y < 300.0f || distSq < 0.01f) {
+		for (int i = 0; i < 30; ++i)
+			unk164[i]->remove();
+		for (int i = 0; i < ARRAY_COUNT(unk150); ++i)
 			unk168[i]->unk24B = 0;
 		return;
 	}
 
-	f32 angle = atan2f(local.x, local.z);
+	f32 angle = atan2f(x, z);
 	if (angle < 0.0f)
-		angle += 2.0f * 3.1415927f;
+		angle += 2.0f * JGeometry::TUtil<f32>::PI();
 
-	f32 segment = angle * (30.0f / (2.0f * 3.1415927f));
+	f32 segment = angle * (30.0f / (2.0f * JGeometry::TUtil<f32>::PI()));
 	if (segment < 0.0f)
 		segment += 30.0f;
 	int first = ((int)(segment + 0.5f - 1.0f) + 30) % 30;
@@ -723,20 +720,26 @@ void TBathtub::setupCollisions_()
 	for (i = 0; i < 2; ++i) {
 		int index = (i + first) % 30;
 		TPosition3f rotation;
-		rotation.setEularY((index + 1) * (2.0f * 3.1415927f) / 30.0f
-		                   - 3.1415927f);
-		rotation.zeroTrans();
+		rotation.setEularY((index + 1) * (2.0f * JGeometry::TUtil<f32>::PI())
+		                       / 30.0f
+		                   - JGeometry::TUtil<f32>::PI());
+		rotation.setTrans(0.0f, 0.0f, 0.0f);
 		TPosition3f mtx;
 		mtx.concat(*(TPosition3f*)getModel()->getBaseTRMtx(), rotation);
 		unk164[index]->moveMtx(mtx);
 		unk164[index]->setUp();
 	}
-	for (; i < 30; ++i)
-		unk164[(i + first) % 30]->remove();
+	for (; i < 30; ++i) {
+		int index = (i + first) % 30;
+		unk164[index]->remove();
+	}
 
-	for (int i = 0; i < 5; ++i)
+	int numGrips = ARRAY_COUNT(unk150);
+	for (int i = 0; i < numGrips; ++i)
 		unk168[i]->unk24B = 0;
-	unk168[((int)(5.0f * angle / (2.0f * 3.1415927f)) + 10) % 5]->unk24B = 1;
+	f32 gripSegment = numGrips * angle / (2.0f * JGeometry::TUtil<f32>::PI());
+	int gripIndex   = ((int)gripSegment + 2 * numGrips) % numGrips;
+	unk168[gripIndex]->unk24B = 1;
 }
 
 namespace {
@@ -786,40 +789,47 @@ void TBathtub::removeCollisions_()
 
 bool TBathtub::allowsTumble() const
 {
-	JGeometry::TVec3<f32> marioPos(SMS_GetMarioPos());
 	f32 grip;
-	if (!getNearGrip(marioPos, 18.0f, &grip))
-		return false;
-
-	JGeometry::TVec3<f32> delta = marioPos;
-	delta -= mBathtubData.mPos;
-	JGeometry::TVec3<f32> local;
-	mBathtubData.unk18.mult(delta, local);
-	local.y      = 0.0f;
-	f32 distance = local.length();
-	if (distance < 4200.0f)
-		return false;
-	if (!(4700.0f < distance))
-		return true;
-	if (!(mBathtubData.unk18.at(1, 1) > 0.99f))
-		return false;
-
-	TBathtubKillerManager* manager = static_cast<TBathtubKillerManager*>(
-	    JDrama::TNameRefGen::search("バスタブキラーマネージャー"));
-	u32 status = SMS_GetMarioStatus();
-	if (status == MARIO_STATUS_HIP_DROP || status == MARIO_STATUS_ROCKET
-	    || status == MARIO_STATUS_ROCKET_LANDING)
-		return false;
-
-	const TWaterGun* fludd = gpMarioOriginal->mWaterGun;
-	if (fludd != nullptr) {
-		TNozzleTrigger* nozzle
-		    = static_cast<TNozzleTrigger*>(fludd->getCurrentNozzle());
-		if (nozzle != nullptr && nozzle->getNozzleKind() == TWaterGun::Rocket
-		    && nozzle->getInsidePressure() > 0.0f)
+	JGeometry::TVec3<f32> marioPos(SMS_GetMarioPos());
+	if (getNearGrip(marioPos, 18.0f, &grip)) {
+		JGeometry::TVec3<f32> local;
+		local        = mBathtubData.getLocalPos(marioPos);
+		local.y      = 0.0f;
+		f32 distance = local.length();
+		if (distance < 4200.0f)
 			return false;
+
+		if (4700.0f < distance) {
+			if (mBathtubData.unk18.mYDir.y > 0.99f) {
+				TBathtubKillerManager* manager
+				    = static_cast<TBathtubKillerManager*>(
+				        JDrama::TNameRefGen::search(
+				            "バスタブキラーマネージャー"));
+
+				u32 status = SMS_GetMarioStatus();
+				if (status == MARIO_STATUS_HIP_DROP)
+					return false;
+				if (status == MARIO_STATUS_ROCKET)
+					return false;
+				if (status == MARIO_STATUS_ROCKET_LANDING)
+					return false;
+
+				const TWaterGun* fludd = gpMarioOriginal->getWaterGun();
+				if (fludd != nullptr) {
+					TNozzleTrigger* nozzle = static_cast<TNozzleTrigger*>(
+					    fludd->getCurrentNozzle());
+					if (nozzle != nullptr
+					    && nozzle->getNozzleKind() == TWaterGun::Rocket
+					    && nozzle->getInsidePressure() > 0.0f)
+						return false;
+				}
+				return manager->countActiveKillers() == 0;
+			}
+			return false;
+		}
+		return true;
 	}
-	return manager->countActiveKillers() == 0;
+	return false;
 }
 
 void TBathtub::calcRootMatrix()
@@ -854,33 +864,37 @@ namespace {
 // Unused
 f32 getDir(MtxPtr mtx, const JGeometry::TVec3<f32>& pos)
 {
-	JGeometry::TVec3<f32> xDir(mtx[0][0], mtx[1][0], mtx[2][0]);
-	JGeometry::TVec3<f32> zDir(mtx[0][2], mtx[1][2], mtx[2][2]);
-	JGeometry::TVec3<f32> trans(mtx[0][3], mtx[1][3], mtx[2][3]);
+	TPosition3f* rootMtx = (TPosition3f*)mtx;
+	JGeometry::TVec3<f32> xDir;
+	rootMtx->getXDir(xDir);
+	JGeometry::TVec3<f32> zDir;
+	rootMtx->getZDir(zDir);
+	JGeometry::TVec3<f32> trans;
+	rootMtx->getTrans(trans);
 	JGeometry::TVec3<f32> delta;
 	delta.sub(pos, trans);
-	f32 localZ = zDir.dot(delta);
-	f32 localX = xDir.dot(delta);
-	return MsAtan2(localZ, localX);
+	return MsAtan2(xDir.dot(delta), zDir.dot(delta));
 }
 
 // Unused
 f32 getDir(MtxPtr mtx, const JGeometry::TVec3<f32>& pos,
            const JGeometry::TVec3<f32>& direction)
 {
-	JGeometry::TVec3<f32> xDir(mtx[0][0], mtx[1][0], mtx[2][0]);
-	JGeometry::TVec3<f32> zDir(mtx[0][2], mtx[1][2], mtx[2][2]);
-	JGeometry::TVec3<f32> trans(mtx[0][3], mtx[1][3], mtx[2][3]);
+	TPosition3f* rootMtx = (TPosition3f*)mtx;
+	JGeometry::TVec3<f32> xDir;
+	rootMtx->getXDir(xDir);
+	JGeometry::TVec3<f32> zDir;
+	rootMtx->getZDir(zDir);
+	JGeometry::TVec3<f32> trans;
+	rootMtx->getTrans(trans);
 	JGeometry::TVec3<f32> delta;
 	delta.sub(pos, trans);
 	JGeometry::TVec3<f32> normal;
 	normal.normalize(delta);
 	JGeometry::TVec3<f32> tangent;
 	tangent.scaleAdd(-normal.dot(direction), normal, direction);
-	delta += tangent;
-	f32 localZ = zDir.dot(delta);
-	f32 localX = xDir.dot(delta);
-	return MsAtan2(localZ, localX);
+	delta.add(tangent);
+	return MsAtan2(xDir.dot(delta), zDir.dot(delta));
 }
 
 } // namespace
@@ -896,7 +910,8 @@ bool TBathtub::getNearGrip(const JGeometry::TVec3<f32>& pos, f32 maxDiff,
 	f32 best  = 360.0f;
 	int index = 0;
 	for (int i = 0; i < ARRAY_COUNT(unk150); i++) {
-		f32 diff = fabsf(MsRepeat(unk150[i] - angle, -180.0f, 180.0f));
+		f32 diff = MsRepeat(unk150[i] - angle, -180.0f, 180.0f);
+		diff     = fabsf(diff);
 		if (diff < best) {
 			index = i;
 			best  = diff;
@@ -917,7 +932,8 @@ f32 TBathtub::getNextJuncture(const JGeometry::TVec3<f32>& pos,
 	f32 best  = 360.0f;
 	int index = 0;
 	for (int i = 0; i < ARRAY_COUNT(unk13C); ++i) {
-		f32 diff = fabsf(MsRepeat(unk13C[i] - angle, -180.0f, 180.0f));
+		f32 diff = MsRepeat(unk13C[i] - angle, -180.0f, 180.0f);
+		diff     = fabsf(diff);
 		if (diff < best) {
 			index = i;
 			best  = diff;
@@ -934,7 +950,8 @@ bool TBathtub::getNextGrip(const JGeometry::TVec3<f32>& pos,
 	f32 best  = 360.0f;
 	int index = 0;
 	for (int i = 0; i < ARRAY_COUNT(unk150); ++i) {
-		f32 diff = fabsf(MsRepeat(unk150[i] - angle, -180.0f, 180.0f));
+		f32 diff = MsRepeat(unk150[i] - angle, -180.0f, 180.0f);
+		diff     = fabsf(diff);
 		if (diff < best) {
 			index = i;
 			best  = diff;
@@ -974,7 +991,8 @@ void TBathtub::updatePosture_()
 		axis.cross(y, up);
 		axis.normalize();
 		f32 rebound = unk16C->rebound.get();
-		axis.scale(rebound * (rate * -acosf(y.dot(up))));
+		rebound *= rate * -acosf(y.dot(up));
+		axis.scale(rebound);
 		unk1E8.scaleAdd(unk16C->angleVelDamp.get(), unk1E8, axis);
 	} else {
 		unk250--;
@@ -985,8 +1003,9 @@ void TBathtub::updatePosture_()
 	JGeometry::TVec3<f32> up;
 	unk1D8.getYDir(up);
 	f32 angle    = acosf(y.dot(up));
-	f32 maxAngle = DEG_TO_RAD(unk16C->maxAngle.get());
-	f32 excess   = angle - maxAngle;
+	f32 maxAngle = unk16C->maxAngle.get();
+	maxAngle *= M_PI / 180.0f;
+	f32 excess = angle - maxAngle;
 	if (excess > 0.0f) {
 		JGeometry::TQuat4<f32> limit;
 		limit.setRotate(up, y, excess / angle);
@@ -1036,7 +1055,8 @@ void TBathtub::load(JSUMemoryInputStream& stream)
 	mBathtubData.unk58.zero();
 	mBathtubData.unk48 = 100.0f;
 	mBathtubData.unk64 = 0;
-	mBathtubData.unk0C.set(0.0f, 1.0f, 0.0f);
+	JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
+	mBathtubData.unk0C.set(up);
 	unk168 = new TBathtubGrip*[5];
 	unk138 = new MActorAnmData;
 	unk138->init("scene/map/map/stand_effect", nullptr);
@@ -1047,7 +1067,8 @@ void TBathtub::load(JSUMemoryInputStream& stream)
 		unk13C[i] = -180.0f + 360.0f * (0.5f + i) / 5.0f;
 		unk150[i] = -180.0f + 360.0f * i / 5.0f;
 	}
-	JUTNameTab* names        = getModel()->getModelData()->getJointName();
+	J3DModelData* bathData   = getModel()->getModelData();
+	JUTNameTab* names        = bathData->getJointName();
 	mMarioJntIdx             = names->getIndex("mario");
 	mStarJntIdx              = names->getIndex("star");
 	mWaterJntIdx[0]          = names->getIndex("water4");
@@ -1066,9 +1087,9 @@ void TBathtub::load(JSUMemoryInputStream& stream)
 	unk29C->setModel(
 	    new J3DModel(J3DModelLoaderDataBase::load(res, 0x10000000), 0, 1),
 	    0x10000000);
-	mShineBodyJntIdx
-	    = unk29C->getModel()->getModelData()->getJointName()->getIndex("body");
-	unk298 = true;
+	J3DModelData* shineModelData = unk29C->getModel()->getModelData();
+	mShineBodyJntIdx = shineModelData->getJointName()->getIndex("body");
+	unk298           = true;
 }
 
 TBathtub::TBathtub(const char* name)
@@ -1076,7 +1097,8 @@ TBathtub::TBathtub(const char* name)
     , unk164(nullptr)
     , unk290(0)
 {
-	unk16C = new TBathtubParams;
+	TBathtubParams* params = new TBathtubParams;
+	unk16C                 = params;
 	unk1D8.set(0.0f, 0.0f, 0.0f, 1.0f);
 	mPosition.zero();
 	unk1E8.zero();

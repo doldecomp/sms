@@ -80,6 +80,39 @@ public:
 	                       f32 param_4, u32 param_5, u32 param_6, u8 param_7,
 	                       MSSetSoundGrp* param_8);
 
+	JAISound* startSound(u32 id, const Vec* pos, f32 dist, f32 param_4,
+	                     u32 param_5, u32 fade, u8 camera_idx);
+	// fabricated
+	void modulateSound(f32 dist);
+
+	// fabricated
+	bool checkMemberInterval(MSSetSoundGrp* grp, JAISound* sound, u32 counter)
+	{
+		if (grp != nullptr) {
+			MSSetSoundMember* member = grp->searchD(sound->getID());
+			if (member == nullptr)
+				return false;
+			if (counter < member->unk18)
+				return false;
+		}
+		return true;
+	}
+
+	// fabricated
+	bool checkInterval(f32 dist, MSSetSoundGrp* grp)
+	{
+		u32 interval = unk1D.data;
+		interval += (u32)(unk1E.data * JALCalc::getRandom_0_1());
+		u32 counter = unk5C[unk5A]->getPlayGameFrameCounter();
+		if (counter < interval)
+			return false;
+
+		if (unk24.data == 1 && counter < unk1F.data && dist < unk20.data)
+			return false;
+
+		return checkMemberInterval(grp, unk5C[unk5A], counter);
+	}
+
 public:
 	/* 0x1C */ JADPrm<u8> unk1C;
 	/* 0x1D */ JADPrm<u8> unk1D;

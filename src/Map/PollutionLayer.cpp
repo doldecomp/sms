@@ -160,7 +160,7 @@ void TPollutionLayer::stampModel(J3DModel* model)
 	f32 z      = mtx[2][3];
 	if (x < mMinX || z < mMinZ || x >= mMaxX || z >= mMaxZ)
 		return;
-	gpPollution->unk70.pushModelStampTask(mIndexInParent & 0xff, model);
+	gpPollution->pushModelStampTask(mIndexInParent, model);
 }
 
 #pragma dont_inline on
@@ -198,9 +198,10 @@ void TPollutionLayer::cleaned(f32 x, f32 y, f32 z, f32 s)
 
 		if (isPolluted(pos[now_pos_no].x, pos[now_pos_no].y,
 		               pos[now_pos_no].z)) {
-			int texT = getTexPosT(pos[now_pos_no].z);
-			int texS = getTexPosS(pos[now_pos_no].x);
-			if (mPollutionMap[mPos.index(texS, texT)] > 100) {
+			u32 index = mPos.index(getTexPosS(pos[now_pos_no].x),
+			                       getTexPosT(pos[now_pos_no].z));
+			u8 degree = mPollutionMap[index];
+			if (degree > 100) {
 				if (unkA8 <= 0)
 					unkA8 = TPollutionManager::mFlushTime;
 
@@ -277,7 +278,9 @@ void TPollutionLayer::perform(u32 cue, JDrama::TGraphics* graphics)
 
 static inline u8 readBmpPixel(const u8* bmp, int x, int y, int w, int h)
 {
-	return bmp[0x436 + x + w * (h - 1 - y)];
+	// Rows are stored bottom to top
+	int rowOffset = w * (h - 1 - y);
+	return bmp[rowOffset + x + 0x436];
 }
 
 void TPollutionLayer::initTexImage(const char* name)
@@ -355,8 +358,8 @@ void TPollutionLayer::initLayerInfo(const TPollutionLayerInfo* param_1)
 
 void TPollutionLayer::initPollutionTex(const char* depth_tex_name)
 {
-	const TPollutionLayerInfo* info
-	    = ((TPollutionManager*)mManager)->getLayerInfo(mIndexInParent);
+	TPollutionManager* manager      = (TPollutionManager*)mManager;
+	const TPollutionLayerInfo* info = manager->getLayerInfo(mIndexInParent);
 	initLayerInfo(info);
 	mPos.init(this, info->mVerticalOffset, info->mTexelSize, info->mHeightMap,
 	          info->mLog2Width, info->mLog2Height);
@@ -387,8 +390,8 @@ void TPollutionLayer::initJointModel(TJointModelManager* param_1,
 	if (mActor->checkAnmFileExist(param_2, ANM_TYPE_BRK))
 		mActor->setBrk(param_2);
 
-	for (int i = 0; i < mChildrenNum; ++i)
-		((TPollutionObj*)mChildren[i])->initAreaInfo(this);
+	for (int i = 0; i < getChildrenNum(); ++i)
+		getObj(i)->initAreaInfo(this);
 }
 
 TPollutionLayer::TPollutionLayer()

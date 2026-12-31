@@ -30,8 +30,9 @@ void TPolarCamera::perform(u32 cue, TGraphics* graphics)
 	graphics->setFarPlane(mFar);
 
 	TPosition3f tmp;
-	tmp.identity33();
-	tmp.setTrans(0.0f, 0.0f, -unk44);
+	tmp.identity();
+	f32 distance = unk44;
+	tmp.setTrans(0.0f, 0.0f, -distance);
 
 	TPosition3f local_D4;
 	local_D4.setEularZ(DEG_TO_RAD(-unk40));

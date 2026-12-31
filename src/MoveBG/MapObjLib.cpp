@@ -83,9 +83,11 @@ void TMapObjBase::checkOnManhole()
 {
 	mGroundHeight = gpMap->checkGround(mPosition.x, mPosition.y + 20.0f,
 	                                   mPosition.z, &mGroundPlane);
-	if (mGroundPlane->mActor
-	    && mGroundPlane->mActor->isActorType(ACTOR_TYPE_MANHOLE)) {
-		((TManhole*)mGroundPlane->mActor)->makeManholeUnuseful(this);
+	if (mGroundPlane->getActor() == nullptr)
+		return;
+
+	if (mGroundPlane->getActor()->isActorType(ACTOR_TYPE_MANHOLE)) {
+		((TManhole*)mGroundPlane->getActor())->makeManholeUnuseful(this);
 	}
 }
 
@@ -199,9 +201,10 @@ void TMapObjBase::startAllAnim(MActor* param_1, const char* param_2)
 void TMapObjBase::joinToGroup(const char* param_1, THitActor* param_2)
 {
 	// TODO: The group type here is a wild guess
-	static_cast<JDrama::TViewObjPtrListT<THitActor>*>(
-	    JDrama::TNameRefGen::search(param_1))
-	    ->push_back(param_2);
+	JDrama::TViewObjPtrListT<THitActor>* group
+	    = static_cast<JDrama::TViewObjPtrListT<THitActor>*>(
+	        JDrama::TNameRefGen::search(param_1));
+	group->getChildren().push_back(param_2);
 }
 
 TMapCollisionWarp*
@@ -421,8 +424,8 @@ void TMapObjBase::makeLowerStr(const char* in, char* out)
 
 void TMapObjBase::makeRootMtxRotZ(MtxPtr ptr)
 {
-	f32 fVar1 = sinf(mRotation.z * 0.017453294f);
-	f32 fVar2 = cosf(mRotation.z * 0.017453294f);
+	f32 fVar1 = sinf(MsDegToRad(mRotation.z));
+	f32 fVar2 = cosf(MsDegToRad(mRotation.z));
 
 	ptr[0][0] = fVar2;
 	ptr[0][1] = -fVar1;
@@ -432,7 +435,7 @@ void TMapObjBase::makeRootMtxRotZ(MtxPtr ptr)
 	ptr[1][0] = fVar1;
 	ptr[1][1] = fVar2;
 	ptr[1][2] = 0.0f;
-	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
+	ptr[1][3] = mPosition.y - getObjCollisionHeightOffset();
 
 	ptr[2][0] = 0.0f;
 	ptr[2][1] = 0.0f;
@@ -447,8 +450,8 @@ void TMapObjBase::setRootMtxRotZ()
 
 void TMapObjBase::makeRootMtxRotY(MtxPtr ptr)
 {
-	f32 fVar1 = sinf(mRotation.y * 0.017453294f);
-	f32 fVar2 = cosf(mRotation.y * 0.017453294f);
+	f32 fVar1 = sinf(MsDegToRad(mRotation.y));
+	f32 fVar2 = cosf(MsDegToRad(mRotation.y));
 
 	ptr[0][0] = fVar2;
 	ptr[0][1] = 0.0f;
@@ -458,7 +461,7 @@ void TMapObjBase::makeRootMtxRotY(MtxPtr ptr)
 	ptr[1][0] = 0.0f;
 	ptr[1][1] = 1.0f;
 	ptr[1][2] = 0.0f;
-	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
+	ptr[1][3] = mPosition.y - getObjCollisionHeightOffset();
 
 	ptr[2][0] = -fVar1;
 	ptr[2][1] = 0.0f;
@@ -473,8 +476,8 @@ void TMapObjBase::setRootMtxRotY()
 
 void TMapObjBase::makeRootMtxRotX(MtxPtr ptr)
 {
-	f32 fVar1 = sinf(mRotation.x * 0.017453294f);
-	f32 fVar2 = cosf(mRotation.x * 0.017453294f);
+	f32 fVar1 = sinf(MsDegToRad(mRotation.x));
+	f32 fVar2 = cosf(MsDegToRad(mRotation.x));
 
 	ptr[0][0] = 1.0f;
 	ptr[0][1] = 0.0f;
@@ -484,7 +487,7 @@ void TMapObjBase::makeRootMtxRotX(MtxPtr ptr)
 	ptr[1][0] = 0.0f;
 	ptr[1][1] = fVar2;
 	ptr[1][2] = -fVar1;
-	ptr[1][3] = mPosition.y - mCollisionHeightOffset;
+	ptr[1][3] = mPosition.y - getObjCollisionHeightOffset();
 
 	ptr[2][0] = 0.0f;
 	ptr[2][1] = fVar1;
@@ -512,9 +515,9 @@ void TMapObjBase::setRootMtxTrans() { }
 
 void TMapObjBase::updateObjMtx()
 {
-	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
-	               mRotation.x, mRotation.y, mRotation.z);
+	const f32 offset = getObjCollisionHeightOffset();
+	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), mPosition.x, mPosition.y - offset,
+	               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
 }
 
 void TMapObjBase::concatOnlyRotFromLeft(MtxPtr param_1, MtxPtr param_2,
@@ -560,17 +563,17 @@ void TMapObjBase::makeMtxRotByAxis(const JGeometry::TVec3<f32>& param_1,
 	rotation.identity();
 	rotation.setRotate(param_1, param_2);
 
-	param_3[0][0] = rotation.at(0, 0);
-	param_3[0][1] = rotation.at(0, 1);
-	param_3[0][2] = rotation.at(0, 2);
+	param_3[0][0] = rotation[0][0];
+	param_3[0][1] = rotation[0][1];
+	param_3[0][2] = rotation[0][2];
 
-	param_3[1][0] = rotation.at(1, 0);
-	param_3[1][1] = rotation.at(1, 1);
-	param_3[1][2] = rotation.at(1, 2);
+	param_3[1][0] = rotation[1][0];
+	param_3[1][1] = rotation[1][1];
+	param_3[1][2] = rotation[1][2];
 
-	param_3[2][0] = rotation.at(2, 0);
-	param_3[2][1] = rotation.at(2, 1);
-	param_3[2][2] = rotation.at(2, 2);
+	param_3[2][0] = rotation[2][0];
+	param_3[2][1] = rotation[2][1];
+	param_3[2][2] = rotation[2][2];
 }
 
 void TMapObjBase::makeObjMtxRotByAxis(const JGeometry::TVec3<f32>& param_1,
@@ -585,7 +588,7 @@ void TMapObjBase::makeObjMtxRotByAxis(const JGeometry::TVec3<f32>& param_1,
 	param_3[1][0] *= mScaling.x;
 	param_3[1][1] *= mScaling.y;
 	param_3[1][2] *= mScaling.z;
-	param_3[1][3] = mPosition.y - mCollisionHeightOffset;
+	param_3[1][3] = mPosition.y - getObjCollisionHeightOffset();
 
 	param_3[2][0] *= mScaling.x;
 	param_3[2][1] *= mScaling.y;
@@ -694,7 +697,7 @@ f32 TMapObjBase::getDistanceXZ(const JGeometry::TVec3<f32>& param_1) const
 f32 TMapObjBase::getDistance(const JGeometry::TVec3<f32>& param_1) const
 {
 	f32 dx = param_1.x - mPosition.x;
-	f32 dy = param_1.y - (mPosition.y - mCollisionHeightOffset);
+	f32 dy = param_1.y - (mPosition.y - getObjCollisionHeightOffset());
 	f32 dz = param_1.z - mPosition.z;
 	return MsSqrtf(dx * dx + dy * dy + dz * dz);
 }
@@ -719,17 +722,17 @@ const JGeometry::TVec3<f32>& TMapObjBase::getWaterPos(THitActor* actor)
 	return gpModelWaterManager->mParticlePositionSOA[getWaterID(actor)];
 }
 
-BOOL TMapObjBase::waterHitPlane(THitActor* actor)
+bool TMapObjBase::waterHitPlane(THitActor* actor)
 {
 	int idx                   = getWaterID(actor);
 	const TBGCheckData* plane = gpModelWaterManager->unk2914[idx];
 	if (plane == nullptr)
-		return FALSE;
+		return false;
 	{
 		const JGeometry::TVec3<f32>& v
 		    = gpModelWaterManager->mParticleVelocitySOA[idx];
 		if (v.x == 0.0f && v.z == 0.0f)
-			return FALSE;
+			return false;
 	}
 
 	{
@@ -737,10 +740,10 @@ BOOL TMapObjBase::waterHitPlane(THitActor* actor)
 		    = gpModelWaterManager->mParticleVelocitySOA[idx];
 		if (v.x * plane->getNormal().x > 0.0f
 		    || v.z * plane->getNormal().z > 0.0f)
-			return FALSE;
+			return false;
 	}
 
-	return TRUE;
+	return true;
 }
 
 void TMapObjBase::sendMsg(u32 param_1, u32 param_2)
@@ -808,7 +811,7 @@ void TMapObjBase::emitAndSRT(s32 id, u8 effect_type,
 	    = gpMarioParticleManager->emit(id, pos, effect_type, pos);
 
 	if (emitter) {
-		emitter->setRotation(rot.x, rot.y, rot.z);
+		emitter->setRotation(rot);
 		emitter->setGlobalScale(scale);
 	}
 }
@@ -820,9 +823,9 @@ void TMapObjBase::emitAndRotateScale(s32 id, u8 effect_type,
 	    = gpMarioParticleManager->emit(id, pos, effect_type, this);
 
 	if (emitter) {
-		emitter->setRotation(mRotation.x / 180.0f * 32768.0f,
-		                     mRotation.y / 180.0f * 32768.0f,
-		                     mRotation.z / 180.0f * 32768.0f);
+		emitter->setRotation(JGeometry::TVec3<s16>(
+		    mRotation.x / 180.0f * 32768.0f, mRotation.y / 180.0f * 32768.0f,
+		    mRotation.z / 180.0f * 32768.0f));
 		emitter->setGlobalScale(mScaling);
 	}
 }
@@ -976,14 +979,14 @@ void TMapObjTurn::control()
 		return;
 
 	turn();
-	Mtx yRot;
-	Mtx mtx;
+	TPosition3f mtx;
 	switch (unk150) {
 	case 0:
 		mRotation.x = MsWrap(unk154 + mInitialRotation.x, 0.0f, 360.0f);
 		MsMtxSetRotX(mtx, mRotation.x);
 		if (mRotation.y != 0.0f) {
 			MsMtxSetRotX(mtx, mRotation.x);
+			Mtx yRot;
 			MsMtxSetRotY(yRot, mRotation.y);
 			MTXConcat(yRot, mtx, mtx);
 		} else {
@@ -1001,6 +1004,7 @@ void TMapObjTurn::control()
 		MsMtxSetRotZ(mtx, mRotation.z);
 		if (mRotation.y != 0.0f) {
 			MsMtxSetRotZ(mtx, mRotation.z);
+			Mtx yRot;
 			MsMtxSetRotY(yRot, mRotation.y);
 			MTXConcat(yRot, mtx, mtx);
 		} else {

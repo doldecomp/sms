@@ -5,6 +5,7 @@
 #include <System/Application.hpp>
 #include <System/MarDirector.hpp>
 #include <System/StageUtil.hpp>
+#include <GC2D/ShineTable.hpp>
 #include <System/FlagManager.hpp>
 #include <System/Particles.hpp>
 #include <JSystem/J2D/J2DPicture.hpp>
@@ -129,7 +130,7 @@ void TConsoleStr::load(JSUMemoryInputStream& stream)
 		    VERSION_SELECT(('go00' + i),
 		                   GMSP01(((i / 10) << 8) + 'go00' + (i % 10)),
 		                   GMSP01_NX(((i / 10) << 8) + 'go00' + (i % 10))));
-		mGoLetters[i]->unk0->hide();
+		mGoLetters[i]->getPane()->hide();
 	}
 
 	for (int i = 0; i < SHINE_GET_LETTERS_LENGTH; ++i) {
@@ -190,7 +191,8 @@ void TConsoleStr::load(JSUMemoryInputStream& stream)
 		if (pvVar10 == nullptr || uVar2 == -1)
 			puVar15 = "";
 		else
-			puVar15 = SMSGetMessageData(pvVar10, SMS_getNormalStage(uVar2));
+			puVar15 = SMSGetMessageData(pvVar10,
+			                            scScenarioNameTable[uVar2] & 0xFFFF);
 
 		snprintf(mMapStoryTitles[1]->getStringPtr(), 0x80, "%s", puVar15);
 	}
@@ -203,109 +205,164 @@ void TConsoleStr::loadAfter()
 		mGoSplashEmitters[i] = nullptr;
 }
 
+inline void TConsoleStr::move()
+{
+	bool finished = false;
+
+	switch (mDisplayState) {
+	case DISPLAY_GO:
+		finished = processGo(mAnimationTimer);
+		break;
+
+	case DISPLAY_SHINE_GET:
+		if (mAnimationTimer == mShineGetDelay) {
+			mShineGetLetters[0]->setPanePosition(
+			    0x28, cShineGetRight1, cShineGetLeft1, cShineGetLeft1);
+			mShineGetLetters[0]->getPane()->show();
+		} else if (mAnimationTimer > mShineGetDelay) {
+			finished
+			    = processShineGet((mAnimationTimer - mShineGetDelay) * 2.0f);
+		}
+		break;
+
+	case DISPLAY_MISS:
+		finished = processMiss(mAnimationTimer * 2.0f);
+		break;
+
+	case DISPLAY_SCENARIO_DEMO:
+		finished = processScenario(mAnimationTimer);
+		break;
+
+	case DISPLAY_READY_GO:
+		finished = processReady(mAnimationTimer * 2.0f);
+		if (mAnimationTimer >= 60.0f) {
+			if (mAnimationTimer == 60.0f) {
+#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
+				for (int i = 0; i < GO_LETTERS_LENGTH; ++i) {
+					mGoLetters[i]->getPane()->hide();
+					mGoLetters[i]->getPane()->setAlpha(0xff);
+				}
+#else
+				mGoLetters[0]->getPane()->hide();
+				mGoLetters[1]->getPane()->hide();
+				mGoLetters[2]->getPane()->hide();
+				mGoLetters[0]->getPane()->setAlpha(0xff);
+				mGoLetters[1]->getPane()->setAlpha(0xff);
+				mGoLetters[2]->getPane()->setAlpha(0xff);
+#endif
+			}
+			finished &= processGo(mAnimationTimer - 60.0f);
+		}
+		break;
+	}
+
+	if (mScenarioDemoState == SCENARIO_DEMO_TITLE_CLOSING) {
+		bool done = true;
+
+		for (int i = 0; i < 2; ++i) {
+			done &= mHeaderFooterMasks[i]->update();
+			mMapStoryTitles[i]->setAlpha(
+			    0xff - mHeaderFooterMasks[i]->getPane()->getAlpha());
+		}
+
+		if (done) {
+			mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED_WAIT;
+			mAnimationTimer    = 0.0f;
+		}
+	} else if (mScenarioDemoState == SCENARIO_DEMO_TITLE_CLOSING_WITHOUT_TEXT) {
+		bool done = true;
+
+		for (int i = 0; i < 2; ++i)
+			done &= mHeaderFooterMasks[i]->update();
+
+		if (done) {
+			mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED_WAIT;
+			mAnimationTimer    = 0.0f;
+		}
+	} else if (mScenarioDemoState == SCENARIO_DEMO_WIPER_OPENING) {
+		bool done = true;
+		for (int i = 0; i < 2; ++i)
+			done &= mLeftRightWipers[i]->update();
+		if (done) {
+			mScenarioDemoState = SCENARIO_DEMO_WIPER_OPENED;
+			finished           = true;
+			for (int i = 0; i < 2; ++i)
+				mLeftRightWipers[i]->getPane()->hide();
+		}
+	} else if (mScenarioDemoState == SCENARIO_DEMO_TITLE_CLOSED_WAIT) {
+		mAnimationTimer += 1.0f;
+		if (mAnimationTimer > 60.0f) {
+			mAnimationTimer    = 0.0f;
+			mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED;
+		}
+	} else if (mScenarioDemoState == SCENARIO_DEMO_TITLE_VISIBLE) {
+		if (mCloseWipeRequested)
+			startCloseWipe(false);
+	}
+
+	if (finished)
+		mDisplayState = DISPLAY_NONE;
+
+	mAnimationTimer += 0.5f;
+}
+
+inline void TConsoleStr::draw(JDrama::TGraphics* graphics)
+{
+	const JDrama::TRect& rect = graphics->getScissor();
+
+	J2DOrthoGraph graph(graphics->getViewport());
+	graph.setup2D();
+
+	if (mDisplayState == DISPLAY_GO && mAnimationTimer > 60.0f) {
+		for (int i = 0; i < GO_LETTERS_LENGTH; ++i) {
+			int trailFrames[3] = { 4, 10, 20 };
+
+			u8 alpha       = mGoLetters[i]->getPane()->getAlpha();
+			u8 trailAlpha  = alpha;
+			JUTRect bounds = mGoLetters[i]->getPane()->getBounds();
+
+			for (int j = 0; j < 3; ++j) {
+				// NOTE: x is tested twice in the original, the second test was
+				// probably meant to be y
+				if (mGoLetterPositionHistory[i][trailFrames[j]].x != 0
+				    || mGoLetterPositionHistory[i][trailFrames[j]].x != 0) {
+					trailAlpha = 0.7f * trailAlpha;
+					mGoLetters[i]->getPane()->setAlpha(trailAlpha);
+					mGoLetters[i]->getPane()->resize(
+					    bounds.getWidth() - trailFrames[j] * 3,
+					    bounds.getHeight() - trailFrames[j] * 3);
+
+					JUTRect trailBounds = mGoLetters[i]->getPane()->getBounds();
+					((J2DPicture*)mGoLetters[i]->getPane())
+					    ->draw(mGoLetterPositionHistory[i][trailFrames[j]].x,
+					           mGoLetterPositionHistory[i][trailFrames[j]].y,
+					           trailBounds.getWidth(), trailBounds.getHeight(),
+					           false, false, false);
+				}
+			}
+
+			mGoLetters[i]->getPane()->setAlpha(alpha);
+			mGoLetters[i]->getPane()->resize(bounds.getWidth(),
+			                                 bounds.getHeight());
+		}
+	}
+
+	graph.setup2D();
+	if (mDisplayState == DISPLAY_SCENARIO_DEMO) {
+		mScenarioDemoScreen->draw(0, 0, &graph);
+	} else {
+		mSplashTextScreen->draw(0, 0, &graph);
+	}
+
+	graph.setup2D();
+	graphics->setScissor(rect);
+}
+
 void TConsoleStr::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_MOVE) {
-		if (SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU) {
-			bool bVar6 = false;
-
-			switch (mDisplayState) {
-			case DISPLAY_GO:
-				bVar6 = processGo(mAnimationTimer);
-				break;
-
-			case DISPLAY_SHINE_GET:
-				if (mAnimationTimer == mShineGetDelay) {
-					mShineGetLetters[0]->setPanePosition(
-					    0x28, cShineGetRight1, cShineGetLeft1, cShineGetLeft1);
-					mShineGetLetters[0]->getPane()->show();
-				} else if (mAnimationTimer > mShineGetDelay) {
-					bVar6 = processShineGet((mAnimationTimer - mShineGetDelay)
-					                        * 2.0f);
-				}
-				break;
-
-			case DISPLAY_MISS:
-				bVar6 = processMiss(mAnimationTimer * 2.0f);
-				break;
-
-			case DISPLAY_SCENARIO_DEMO:
-				bVar6 = processScenario(mAnimationTimer);
-				break;
-
-			case DISPLAY_READY_GO:
-				bVar6 = processReady(mAnimationTimer * 2.0f);
-				if (mAnimationTimer >= 60.0f) {
-					if (mAnimationTimer == 60.0f) {
-#if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
-						for (int i = 0; i < GO_LETTERS_LENGTH; ++i) {
-							mGoLetters[i]->getPane()->hide();
-							mGoLetters[i]->getPane()->setAlpha(0xff);
-						}
-#else
-						mGoLetters[0]->getPane()->hide();
-						mGoLetters[1]->getPane()->hide();
-						mGoLetters[2]->getPane()->hide();
-						mGoLetters[0]->getPane()->setAlpha(0xff);
-						mGoLetters[1]->getPane()->setAlpha(0xff);
-						mGoLetters[2]->getPane()->setAlpha(0xff);
-#endif
-					}
-					bVar6 &= processGo(mAnimationTimer - 60.0f);
-				}
-				break;
-			}
-
-			if (mScenarioDemoState == SCENARIO_DEMO_TITLE_CLOSING) {
-				bool uVar13 = true;
-
-				for (int i = 0; i < 2; ++i) {
-					uVar13 &= mHeaderFooterMasks[i]->update();
-					mMapStoryTitles[i]->setAlpha(
-					    0xff - mHeaderFooterMasks[i]->getPane()->getAlpha());
-				}
-
-				if (uVar13) {
-					mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED_WAIT;
-					mAnimationTimer    = 0.0f;
-				}
-			} else if (mScenarioDemoState
-			           == SCENARIO_DEMO_TITLE_CLOSING_WITHOUT_TEXT) {
-				bool uVar13 = true;
-
-				for (int i = 0; i < 2; ++i)
-					uVar13 &= mHeaderFooterMasks[i]->update();
-
-				if (uVar13) {
-					mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED_WAIT;
-					mAnimationTimer    = 0.0f;
-				}
-			} else if (mScenarioDemoState == SCENARIO_DEMO_WIPER_OPENING) {
-				bool uVar13 = true;
-				for (int i = 0; i < 2; ++i)
-					uVar13 &= mLeftRightWipers[i]->update();
-				if (uVar13) {
-					mScenarioDemoState = SCENARIO_DEMO_WIPER_OPENED;
-					bVar6              = true;
-					mLeftRightWipers[0]->getPane()->hide();
-					mLeftRightWipers[1]->getPane()->hide();
-				}
-			} else if (mScenarioDemoState == SCENARIO_DEMO_TITLE_CLOSED_WAIT) {
-				mAnimationTimer += 1.0f;
-				if (mAnimationTimer > 60.0f) {
-					mAnimationTimer    = 0.0f;
-					mScenarioDemoState = SCENARIO_DEMO_TITLE_CLOSED;
-				}
-			} else if (mScenarioDemoState == SCENARIO_DEMO_TITLE_VISIBLE) {
-				if (mCloseWipeRequested)
-					startCloseWipe(false);
-			}
-
-			if (bVar6)
-				mDisplayState = DISPLAY_NONE;
-
-			mAnimationTimer += 0.5f;
-		}
+		if (SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU)
+			move();
 
 		if (!mParticlesStopped
 		    && SMSGetMarDirector()->getState() != TMarDirector::STATE_UNK4) {
@@ -324,54 +381,8 @@ void TConsoleStr::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 	}
 
-	if ((cue & CUE_DRAW) && mDisplayState != DISPLAY_NONE) {
-		const JDrama::TRect& rect = graphics->getScissor();
-
-		J2DOrthoGraph local_1a0(graphics->getViewport());
-		local_1a0.setup2D();
-
-		if (mDisplayState == DISPLAY_GO && mAnimationTimer > 60.0f) {
-			for (int i = 0; i < GO_LETTERS_LENGTH; ++i) {
-				int local_b0[3] = { 4, 10, 20 };
-
-				u8 alpha         = mGoLetters[i]->getPane()->getAlpha();
-				u8 trailAlpha    = alpha;
-				JUTRect local_a0 = mGoLetters[i]->getPane()->getBounds();
-
-				for (int j = 0; j < 3; ++j) {
-					int iVar9       = local_b0[j];
-					JUTPoint& point = mGoLetterPositionHistory[i][iVar9];
-					if (point.x != 0) {
-						trailAlpha = 0.7f * trailAlpha;
-						mGoLetters[i]->getPane()->setAlpha(trailAlpha);
-						mGoLetters[i]->getPane()->resize(
-						    local_a0.getWidth() - iVar9 * 3,
-						    local_a0.getHeight() - iVar9 * 3);
-
-						JUTRect local_90
-						    = mGoLetters[i]->getPane()->getBounds();
-						((J2DPicture*)mGoLetters[i]->getPane())
-						    ->draw(point.x, point.y, local_90.getWidth(),
-						           local_90.getHeight(), false, false, false);
-					}
-				}
-
-				mGoLetters[i]->getPane()->setAlpha(alpha);
-				mGoLetters[i]->getPane()->resize(local_a0.getWidth(),
-				                                 local_a0.getHeight());
-			}
-		}
-
-		local_1a0.setup2D();
-		if (mDisplayState == DISPLAY_SCENARIO_DEMO) {
-			mScenarioDemoScreen->draw(0, 0, &local_1a0);
-		} else {
-			mSplashTextScreen->draw(0, 0, &local_1a0);
-		}
-
-		local_1a0.setup2D();
-		graphics->setScissor(rect);
-	}
+	if ((cue & CUE_DRAW) && mDisplayState != DISPLAY_NONE)
+		draw(graphics);
 }
 
 void TConsoleStr::startAppearReady()
@@ -600,9 +611,8 @@ bool TConsoleStr::processGo(f32 param_1)
 				JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 				                          bounds.y1 + bounds.getHeight() * 0.5f,
 				                          0.0f);
-				gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_GO,
-				                                   nullptr, nullptr);
-				mGoSplashEmitters[i] = gpEmitterManager4D2->unkC8[0][0];
+				gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_GO);
+				mGoSplashEmitters[i] = gpEmitterManager4D2->unkC8[0];
 			}
 		} else if (param_1 < 175.0f) {
 			for (int i = 0; i < VERSION_SELECT(ARRAY_COUNT(mGoLetters),
@@ -677,12 +687,11 @@ bool TConsoleStr::processShineGet(int param_1)
 			mShineGetLetters[i]->getPane()->show();
 			mShineGetLetters[i]->setPanePosition(
 			    0x28, cShineGetRight1, cShineGetLeft1, cShineGetLeft1);
-			JUTRect local_74 = mShineGetLetters[i]->getPane()->getBounds();
+			JUTRect bounds = mShineGetLetters[i]->getPane()->getBounds();
 			JGeometry::TVec3<f32> local_80(
-			    local_74.x1 + local_74.getWidth() * 0.5f,
-			    local_74.y1 + local_74.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_A,
-			                                   nullptr, nullptr);
+			    bounds.x1 + bounds.getWidth() * 0.5f,
+			    bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_A);
 		}
 
 		if (param_1 == i * 6 + 40) {
@@ -691,12 +700,11 @@ bool TConsoleStr::processShineGet(int param_1)
 		}
 
 		if (param_1 == i * 6 + 60) {
-			JUTRect local_94 = mShineGetLetters[i]->getPane()->getBounds();
+			JUTRect bounds = mShineGetLetters[i]->getPane()->getBounds();
 			JGeometry::TVec3<f32> local_80(
-			    local_94.x1 + local_94.getWidth() * 0.5f,
-			    local_94.y1 + local_94.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_B,
-			                                   nullptr, nullptr);
+			    bounds.x1 + bounds.getWidth() * 0.5f,
+			    bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+			gpEmitterManager4D2->createEmitter(local_80, PARTICLE_MS_2D_GET_B);
 		}
 
 		if (param_1 == i * 6 + 200) {
@@ -754,8 +762,8 @@ bool TConsoleStr::processMiss(int param_1)
 			JGeometry::TVec3<f32> local_a8(
 			    local_9c.x1 + local_9c.getWidth() * 0.5f,
 			    local_9c.y1 + local_9c.getHeight() * 0.5f, 0.0f);
-			gpEmitterManager4D2->createEmitter(
-			    local_a8, PARTICLE_MS_2D_PAUSE_SMO, nullptr, nullptr);
+			gpEmitterManager4D2->createEmitter(local_a8,
+			                                   PARTICLE_MS_2D_PAUSE_SMO);
 		}
 
 		if (param_1 == i * 10 + 60) {
@@ -852,10 +860,10 @@ void TConsoleStr::startCloseWipe(bool param_1)
 		local_74 = mHeaderFooterMasks[1]->getPane()->getBounds();
 		mHeaderFooterMasks[1]->setPaneOffset(
 		    0x2D, 0, h - local_74.y1, 0,
-		    465 - mHeaderFooterMasks[1]->getInitialBounds().y1);
+		    getBelowScreenOffsetY(mHeaderFooterMasks[1]->mInitialBounds));
 		mHeaderFooterMasks[1]->setPaneSize(
 		    0x2D, local_74.getWidth(),
-		    465 - mHeaderFooterMasks[1]->getInitialBounds().y1 + h,
+		    getBelowScreenOffsetY(mHeaderFooterMasks[1]->mInitialBounds) + h,
 		    local_74.getWidth(), 0);
 		mHeaderFooterMasks[1]->setPaneAlpha(0x2D, 255, 0);
 
@@ -888,10 +896,11 @@ void TConsoleStr::startOpenWipe()
 {
 	mCloseWipeRequested = false;
 	mScenarioDemoState  = SCENARIO_DEMO_WIPER_OPENING;
-	mHeaderFooterMasks[0]->getPane()->hide();
-	mLeftRightWipers[0]->getPane()->show();
-	mHeaderFooterMasks[1]->getPane()->hide();
-	mLeftRightWipers[1]->getPane()->show();
+
+	for (int i = 0; i < 2; ++i) {
+		mHeaderFooterMasks[i]->getPane()->hide();
+		mLeftRightWipers[i]->getPane()->show();
+	}
 
 	// TODO: TExPane::setPaneAlpha is wrong
 

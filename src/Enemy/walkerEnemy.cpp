@@ -155,7 +155,7 @@ void TWalkerEnemy::initAttacker(THitActor* param_1)
 
 bool TWalkerEnemy::isResignationAttack()
 {
-	f32 fVar1 = getSaveParam2()->getSLGiveUpLength();
+	f32 fVar1 = getSaveParam2()->mSLGiveUpLength.get();
 
 	if (getGoalDistance() > fVar1)
 		return true;
@@ -228,15 +228,15 @@ DEFINE_NERVE(TNerveWalkerAttack, TLiveActor)
 	if (spine->getTime() == 0)
 		self->setRunAnm();
 
-	// TODO: what is the inlines play here?
-	if (self->mCurrentTarget.unk0 == (THitActor*)gpMarioAddress) {
+	THitActor* target = self->getCurrentTarget().unk0;
+	if (target == (THitActor*)gpMarioAddress) {
 		if (SMS_CheckMarioFlag(MARIO_FLAG_VISIBLE)
 		    || SMS_CheckMarioFlag(MARIO_FLAG_IN_SHALLOW_WATER)
 		    || SMS_GetMarioGroundPlane()->isWaterSurface()
 		    || SMS_CheckMarioFlag(MARIO_FLAG_IN_WATER))
 			return true;
 
-		f32 giveUpHeight = self->getSaveParam2()->mSLGiveUpHeight.get();
+		f32 giveUpHeight = self->getSaveParam2()->getSLGiveUpHeight();
 		if (abs(SMS_GetMarioPos().y - self->getPosition().y) > giveUpHeight)
 			return true;
 	}

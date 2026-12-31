@@ -37,28 +37,30 @@ void CPolarSubCamera::calcInHouseNo_(bool param_1)
 			return;
 		}
 
-		JGeometry::TVec3<f32> local_120[18];
-		S16Vec SStack_134[9];
+		JGeometry::TVec3<f32> grid[2][9];
+		JGeometry::TVec3<f32> checkPos;
+		S16Vec euler;
 
-		CLBCalcNearNinePos(local_120, SStack_134, unk124, unk148,
-		                   getFinalAngleZ(), mNear, mFovy, mAspect);
+		CLBCalcNearNinePos(grid[0], &euler, unk124, unk148, getFinalAngleZ(),
+		                   mNear, mFovy, mAspect);
 
 		f32 fVar1 = unk2C4;
 		for (int i = 0; i < 9; ++i) {
-			local_120[9 + i].scaleAdd(fVar1, unk25C, local_120[i]);
+			for (int j = 1; j < 2; ++j)
+				grid[j][i].scaleAdd(fVar1, unk25C, grid[0][i]);
 		}
 
+		f32 fVar2;
 		f32 tmp = unk2C0;
 		for (int i = 0; i < 9; ++i) {
 			for (int j = 0; j < 2; ++j) {
-				f32 fVar2 = 0.0f;
+				fVar2 = 0.0f;
 				for (int k = 0; k < 2; ++k) {
-					JGeometry::TVec3<f32> local_12C(local_120[j * 9 + i].x,
-					                                local_120[j * 9 + i].y
-					                                    - fVar2 + -78.0f,
-					                                local_120[j * 9 + i].z);
+					checkPos.x = grid[j][i].x;
+					checkPos.y = grid[j][i].y - fVar2 + -78.0f;
+					checkPos.z = grid[j][i].z;
 					const TBGCheckData* local_138;
-					gpMap->checkGroundIgnoreWaterSurface(local_12C, &local_138);
+					gpMap->checkGroundIgnoreWaterSurface(checkPos, &local_138);
 					if (local_138 && local_138->isOob()) {
 						unk2CA = local_138->getData();
 						calcInHouseNoSub_();
@@ -78,21 +80,19 @@ void CPolarSubCamera::calcInHouseNo_(bool param_1)
 bool CPolarSubCamera::isNeedGroundCheck_()
 {
 	bool result = true;
-	if (mMode == CAMERA_MODE_REPRODUCE_DEMO
-	    || (isLButtonCameraSpecifyMode(mMode) && !isNowInbetween() ? true
-	                                                               : false)
+	if (mMode == CAMERA_MODE_REPRODUCE_DEMO || isThing2()
 	    || isRailCameraSpecifyMode(mMode) || mMode == CAMERA_MODE_MULTI_PLAYER
 	    || unk278 != 0) {
 		result = false;
 	} else if (mMode != CAMERA_MODE_SLIDER
 	           && (isNormalCameraSpecifyMode(mMode)
 	               || isTowerCameraSpecifyMode(mMode))) {
-		f32 a = mCurrentParams->mDistMin * JMASSin(mCurrentParams->mXAngleMin);
-		f32 b = mCurrentParams->mDistMax * JMASSin(mCurrentParams->mXAngleMax);
 		f32 distY = mPosition.y - mTarget.y;
-		if (a > b)
-			b = a;
-		if (distY > 1.25f * b) {
+		if (distY > 1.25f
+		                * CLBMax(mCurrentParams->mDistMax
+		                             * JMASSin(mCurrentParams->mXAngleMax),
+		                         mCurrentParams->mDistMin
+		                             * JMASSin(mCurrentParams->mXAngleMin))) {
 			result = false;
 			if (unk278 < 120)
 				unk278 = 120;
@@ -138,7 +138,7 @@ static bool should_clip_fabricated(const TBGCheckData* data)
 	return result;
 }
 
-bool CPolarSubCamera::execWallCheck_(Vec* param_1)
+bool CPolarSubCamera::execWallCheck_(Vec* checkPos)
 {
 	bool moved = false;
 	f32 radius = mSaveEx->mSLWallCheckRadius.get();
@@ -148,29 +148,33 @@ bool CPolarSubCamera::execWallCheck_(Vec* param_1)
 		                          mCurrentTarget.mPosition.z, radius, 4, 0);
 
 		if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
+			// one for the camera, one for the checks that follow
+			Vec pos[2];
 			int n = record.getResultWallsNum();
 			for (int i = 0; i < n; ++i) {
 				TBGCheckData* wall = record.getResultWall(i);
 				if (should_clip_fabricated(wall)) {
-					JGeometry::TVec3<f32> posArg = mCurrentTarget.mPosition;
-					JGeometry::TVec3<f32> posCam = posArg;
+					pos[0] = pos[1] = mCurrentTarget.mPosition;
 
-					f32 sd = posCam.dot(wall->getNormal())
-					         + wall->getPlaneDistance();
-					f32 absSd = sd >= 0.0f ? sd : -sd;
-					if (absSd < radius) {
-						moved      = true;
-						f32 pushSd = (radius - sd)
-						             * mSaveEx->mSLWallRevisionRatio.get();
-						posCam.x += pushSd * wall->getNormal().x;
-						posCam.z += pushSd * wall->getNormal().z;
-						mCurrentTarget.mPosition.x = posCam.x;
-						mCurrentTarget.mPosition.z = posCam.z;
-						f32 pushArg                = radius - sd;
-						posArg.x += pushArg * wall->getNormal().x;
-						posArg.z += pushArg * wall->getNormal().z;
-						param_1->x = posArg.x;
-						param_1->z = posArg.z;
+					f32 sd = wall->getPlaneDistance()
+					         + (pos[0].x * wall->getNormal().x
+					            + pos[0].y * wall->getNormal().y
+					            + pos[0].z * wall->getNormal().z);
+					if ((sd >= 0.0f ? sd : -sd) < radius) {
+						moved       = true;
+						f32 pushArg = radius - sd;
+						f32 pushCam
+						    = pushArg * mSaveEx->mSLWallRevisionRatio.get();
+						pos[0].x += pushCam * wall->getNormal().x;
+						pos[0].z += pushCam * wall->getNormal().z;
+						mCurrentTarget.mPosition.x = pos[0].x;
+						mCurrentTarget.mPosition.z = pos[0].z;
+
+						// Roof and ground checks use the full correction.
+						pos[1].x += pushArg * wall->getNormal().x;
+						pos[1].z += pushArg * wall->getNormal().z;
+						checkPos->x = pos[1].x;
+						checkPos->z = pos[1].z;
 					}
 				}
 			}

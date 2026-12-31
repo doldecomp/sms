@@ -274,7 +274,7 @@ void TSmallEnemy::reset()
 	else
 		onLiveFlag(LIVE_FLAG_RECYCLABLE);
 
-	unk124->mPrevIdx = -1;
+	unk124->reset();
 	goToShortestNextGraphNode();
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	mSpine->reset();
@@ -285,10 +285,10 @@ void TSmallEnemy::reset()
 	unk165                  = 0;
 	mIsAttacker             = false;
 
-	f32 attackRadius = getSaveParams()->getSLAttackRadius();
-	f32 attackHeight = getSaveParams()->getSLAttackHeight();
-	f32 damageRadius = getSaveParams()->getSLDamageRadius();
-	f32 damageHeight = getSaveParams()->getSLDamageHeight();
+	f32 attackRadius = getSaveParams()->mSLAttackRadius.get();
+	f32 attackHeight = getSaveParams()->mSLAttackHeight.get();
+	f32 damageRadius = getSaveParams()->mSLDamageRadius.get();
+	f32 damageHeight = getSaveParams()->mSLDamageHeight.get();
 
 	setHitParams(attackRadius * mBodyScale, attackHeight * mBodyScale,
 	             damageRadius * mBodyScale, damageHeight * mBodyScale);
@@ -354,9 +354,9 @@ void TSmallEnemy::genEventCoin()
 
 	if (mDroppedCoinCount > 0) {
 		for (int i = 0; i < mDroppedCoinCount; ++i) {
-			Mtx rotMtx;
-
-			MsMtxSetRotY(rotMtx, 360.0f / mDroppedCoinCount * i + mRotation.y);
+			TRotation3f rotMtx;
+			f32 angleStep = 360.0f / mDroppedCoinCount;
+			MsMtxSetRotY(rotMtx, angleStep * i + mRotation.y);
 
 			Vec offset;
 			offset.x = 0.0f;
@@ -398,7 +398,8 @@ void TSmallEnemy::setAfterDeadEffect()
 
 void TSmallEnemy::generateItem()
 {
-	f32 rand     = TMsRange<f32>(0.0f, 100.0f).rand();
+	TMsRange<f32> dropRateRange(0.0f, 100.0f);
+	f32 rand     = dropRateRange.rand();
 	f32 eggRate  = getSaveParams()->mSLGenEggRate.get();
 	f32 itemRate = getSaveParams()->mSLGenItemRate.get();
 	if (rand < eggRate + itemRate && !mGroundPlane->isIllegalData())
@@ -422,10 +423,10 @@ void TSmallEnemy::moveObject()
 	if (checkLiveFlag(LIVE_FLAG_DEAD))
 		return;
 
-	f32 attackRadius = getSaveParams()->getSLAttackRadius();
-	f32 attackHeight = getSaveParams()->getSLAttackHeight();
-	f32 damageRadius = getSaveParams()->getSLDamageRadius();
-	f32 damageHeight = getSaveParams()->getSLDamageHeight();
+	f32 attackRadius = getSaveParams()->mSLAttackRadius.get();
+	f32 attackHeight = getSaveParams()->mSLAttackHeight.get();
+	f32 damageRadius = getSaveParams()->mSLDamageRadius.get();
+	f32 damageHeight = getSaveParams()->mSLDamageHeight.get();
 
 	setHitParams(attackRadius * mBodyScale, attackHeight * mBodyScale,
 	             damageRadius * mBodyScale, damageHeight * mBodyScale);
@@ -606,13 +607,15 @@ bool TSmallEnemy::changeMove()
 	} else {
 		if (mSpine->getTime() > TSmallEnemyManager::mBlockWaitTime) {
 			if (mSpine->getTime() > getChangeBlockTime() - 200) {
-				if (mSpine->getTime() % 20 < 10) {
+				int blinkPhase = mSpine->getTime() % 20;
+				if (blinkPhase < 10) {
 					mJuiceBlock->onLiveFlag(LIVE_FLAG_HIDDEN);
 				} else {
 					mJuiceBlock->offLiveFlag(LIVE_FLAG_HIDDEN);
 				}
 			}
 
+			const TBGCheckData* local_2C;
 			switch (unk185) {
 			case TModelWaterManager::WATER_TYPE_ORANGE_JUICE:
 				return false;
@@ -635,7 +638,6 @@ bool TSmallEnemy::changeMove()
 				local_74.x += local_38.x * 300.0f;
 				local_74.z += local_38.z * 300.0f;
 
-				const TBGCheckData* local_2C;
 				f32 d = gpMap->checkGround(local_74.x, local_74.y + mHeadHeight,
 				                           local_74.z, &local_2C);
 				if (d > mJuiceBlock->mPosition.y)
@@ -645,7 +647,6 @@ bool TSmallEnemy::changeMove()
 
 			case TModelWaterManager::WATER_TYPE_PINK_JUICE: {
 				mJuiceBlock->mPosition.y += TSmallEnemyManager::mBlockMoveSpeed;
-				const TBGCheckData* local_2C;
 				f32 d = gpMap->checkRoof(mJuiceBlock->mPosition.x,
 				                         mJuiceBlock->mPosition.y + mHeadHeight,
 				                         mJuiceBlock->mPosition.z, &local_2C);
@@ -666,7 +667,10 @@ bool TSmallEnemy::changeMove()
 			Mtx rotMtx;
 			MsMtxSetRotRPH(rotMtx, 0.0f, mRotation.y, 0.0f);
 			MTXMultVec(rotMtx, &local_80, &local_80);
-			if (mSpine->getTime() % 30 > 15) {
+
+			int swayPhase = mSpine->getTime() % 30;
+			bool rising   = swayPhase > 15;
+			if (rising) {
 				mJuiceBlock->mPosition.y += 0.5f;
 				mJuiceBlock->mPosition.x += local_80.x;
 				mJuiceBlock->mPosition.z += local_80.z;
@@ -707,9 +711,11 @@ void TSmallEnemy::changeOut()
 	kill();
 	mPosition = mJuiceBlock->mPosition;
 
-	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_TLS_CHANGE,
-	                                            &mPosition, 0, nullptr);
-	getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+	gpMarioParticleManager->emitAndBindToPosPtr(
+	    PARTICLE_MS_TLS_CHANGE, &mPosition,
+	    TMarioParticleManager::EFFECT_ONETIME_NORMAL, nullptr);
+	MActor* actor = getMActor();
+	actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 	mJuiceBlock->kill();
 	mJuiceBlock = nullptr;
 }
@@ -820,10 +826,10 @@ void TSmallEnemy::setBckAnm(int index)
 
 void TSmallEnemy::expandCollision()
 {
-	f32 attackRadius = getSaveParams()->getSLAttackRadius();
-	f32 attackHeight = getSaveParams()->getSLAttackHeight();
-	f32 damageRadius = getSaveParams()->getSLDamageRadius();
-	f32 damageHeight = getSaveParams()->getSLDamageHeight();
+	f32 attackRadius = getSaveParams()->mSLAttackRadius.get();
+	f32 attackHeight = getSaveParams()->mSLAttackHeight.get();
+	f32 damageRadius = getSaveParams()->mSLDamageRadius.get();
+	f32 damageHeight = getSaveParams()->mSLDamageHeight.get();
 
 	f32 scale = unk190 / unk154;
 	setHitParams(attackRadius * scale, attackHeight * scale,
@@ -852,9 +858,8 @@ bool TSmallEnemy::isHitWallInBound()
 	                            0);
 
 	if (gpMap->isTouchedWallsAndMoveXZ(&local_3C)) {
-		f32 wallYaw = matan(local_3C.getResultWall(0)->getNormal().z,
-		                    local_3C.getResultWall(0)->getNormal().x)
-		              * (360.0f / 65536.0f);
+		f32 wallYaw = MsAtan2(local_3C.getResultWall(0)->getNormal().x,
+		                      local_3C.getResultWall(0)->getNormal().z);
 
 		JGeometry::TVec3<f32> v(mVelocity.x, 0.0f, mVelocity.z);
 		if (v.dot(local_3C.getResultWall(0)->getNormal()) > 0.0f)
@@ -973,7 +978,7 @@ DEFINE_NERVE(TNerveSmallEnemyFreeze, TLiveActor)
 {
 	TSmallEnemy* self = (TSmallEnemy*)spine->getBody();
 
-	int freezeTime = self->getSaveParams()->getSLFreezeWait();
+	int freezeTime = self->getSaveParams()->mSLFreezeWait.get();
 
 	if (spine->getTime() == 0)
 		self->setFreezeAnm();
@@ -1020,17 +1025,20 @@ DEFINE_NERVE(TNerveSmallEnemyHitWaterJump, TLiveActor)
 		self->setWaitAnm();
 		self->jumpBehavior();
 
-		JGeometry::TVec3<f32> v = self->mVelocity;
-		v.y                     = self->getSaveParams()->mSLJumpForce.get();
-		self->mVelocity         = v;
+		JGeometry::TVec3<f32> v = self->getVelocity();
+		f32 jumpForce           = self->getSaveParams()->mSLJumpForce.get();
+		v.y                     = jumpForce;
+		self->setVelocity(v);
 
 		self->onLiveFlag(TSpineEnemy::LIVE_FLAG_JUMPING);
 		self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 
-		self->mRotation.y += TMsRange<f32>(30.0f, 100.0f).rand();
+		TMsRange<f32> initialTurnRange(30.0f, 100.0f);
+		self->mRotation.y += initialTurnRange.rand();
 	}
 
-	self->mRotation.y += TMsRange<f32>(4.0f, 10.0f).rand();
+	TMsRange<f32> turnRange(4.0f, 10.0f);
+	self->mRotation.y += turnRange.rand();
 
 	if (!self->isAirborne() || spine->getTime() > 360) {
 		self->endHitWaterJump();

@@ -181,8 +181,9 @@ void TWalker::bind(TLiveActor* param_1)
 			unk4.push(pTVar14);
 
 			JGeometry::TVec3<f32> normal = pTVar14->getNormal();
+			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 			JGeometry::TVec3<f32> local_94;
-			local_94.cross(normal, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
+			local_94.cross3(normal, up);
 			local_94.y = 0.0f;
 			local_94.normalize();
 			if (unk14 == 0) {
@@ -228,17 +229,14 @@ void TWalker::bind(TLiveActor* param_1)
 			    = calcFarthestVertex(pTVar14, enemy->mPosition, local_94);
 			f32 fVar4 = (enemy->getWallRadius()) * 2.0f + dVar18;
 
-			// TODO: the vector arithmetic is still wrong here!
-			if (enemy->mGoalPath.empty()) {
-				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				JGeometry::TVec3<f32> wallPoint;
-				wallPoint = enemy->mPosition - normal * enemy->getWallRadius();
-				enemy->pushGoalPathNode(wallPoint + tangentOffset);
+			if (enemy->mGoalPath.size() == 0) {
+				enemy->pushGoalPathNode(enemy->mPosition
+				                        - normal * enemy->getWallRadius()
+				                        + local_94 * fVar4);
 			} else {
-				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				JGeometry::TVec3<f32> wallPoint;
-				wallPoint = enemy->mPosition - normal * enemy->getWallRadius();
-				enemy->mCurrentTarget = TPathNode(wallPoint + tangentOffset);
+				enemy->mCurrentTarget = TPathNode(
+				    enemy->mPosition - normal * enemy->getWallRadius()
+				    + local_94 * fVar4);
 			}
 		}
 	}

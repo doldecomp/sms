@@ -30,6 +30,10 @@ public:
 	void startCloseWipe(bool);
 	void startOpenWipe();
 
+	// fabricated, both are always inlined into perform
+	inline void move();
+	inline void draw(JDrama::TGraphics* graphics);
+
 	// TODO: wrong types
 	static JUTPoint cShineGetRight1;
 	static JUTPoint cShineGetLeft1;

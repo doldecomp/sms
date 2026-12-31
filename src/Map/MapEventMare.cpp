@@ -41,26 +41,24 @@ void TMareWallRock::depress() { }
 
 void TMareWallRock::appear()
 {
-	// TODO: hack, remove me
-	(void)0;
-	(void)0;
-	(void)0;
-	(void)0;
-
 	unk10C[0]->setUp();
 	unk104->awake();
-	unk10C[0]->moveTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, unkFC));
-	f32 rotY = unk128;
+	JGeometry::TVec3<f32> trans(0.0f, 0.0f, unkFC);
+	unk10C[0]->moveTrans(trans);
 
-	if (JPABaseEmitter* em = gpMarioParticleManager->emit(
-	        MAP_MAP_MS_MARE_OBJUP_A, &unk11C, 0, &unk11C)) {
-		em->setRotation(JGeometry::TVec3<f32>(0.0f, rotY, 0.0f));
+	f32 rotY = unk128;
+	JGeometry::TVec3<f32> particleRot(0.0f, rotY, 0.0f);
+	JPABaseEmitter* em = gpMarioParticleManager->emit(MAP_MAP_MS_MARE_OBJUP_A,
+	                                                  &unk11C, 0, &unk11C);
+	if (em) {
+		em->setRotation(particleRot);
 		em->setGlobalDynamicsScale(unk110);
 	}
 
-	if (JPABaseEmitter* em = gpMarioParticleManager->emit(
-	        MAP_MAP_MS_MARE_OBJUP_B, &unk11C, 2, &unk11C)) {
-		em->setRotation(JGeometry::TVec3<f32>(0.0f, rotY, 0.0f));
+	em = gpMarioParticleManager->emit(MAP_MAP_MS_MARE_OBJUP_B, &unk11C, 2,
+	                                  &unk11C);
+	if (em) {
+		em->setRotation(particleRot);
 		em->setGlobalDynamicsScale(unk110);
 	}
 
@@ -447,14 +445,15 @@ void TMareEventDepressWall::initCommon()
 	unk3C = new f32[unk10];
 	unk40 = new f32[unk10];
 
-	J3DNode* joint = gpMap->getModelManager()
-	                     ->getJointModel(0)
+	J3DNode* joint = gpMap->getRootJointModel()
 	                     ->getModelData()
 	                     ->getJointNodePointer(0)
 	                     ->getChild()
 	                     ->getYounger()
 	                     ->getChild();
 
+	// Building joints are linked from the highest number (0x43) down, so skip
+	// to the last building of this event.
 	for (int i = 0; i < 0x43 - (unk14 + unk10 - 1); ++i)
 		joint = joint->getYounger();
 

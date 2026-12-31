@@ -438,7 +438,7 @@ BOOL MActor::checkCurAnm(const char* name, int type)
 	return false;
 }
 
-bool MActor::checkCurAnmFromIndex(int index, int type)
+BOOL MActor::checkCurAnmFromIndex(int index, int type)
 {
 	if (!mAnmByType[type])
 		return false;
@@ -459,9 +459,10 @@ bool MActor::checkAnmFileExist(const char* name, int type)
 
 J3DFrameCtrl* MActor::getFrameCtrl(int type)
 {
-	if (!mAnmByType[type])
+	MActorAnmBase* anm = getAnmByType(type);
+	if (!anm)
 		return nullptr;
-	return mAnmByType[type]->getFrameCtrl();
+	return anm->getFrameCtrl();
 }
 
 BOOL MActor::checkBckPass(f32 pass_frame)
@@ -659,9 +660,11 @@ void MActor::entryOut()
 void MActor::updateMatAnm()
 {
 	j3dSys.setTexture(mModel->getModelData()->getTexture());
-	for (u16 i = 0; i < mMaterialNum; ++i)
-		if (unk30[i] != 0x32 || unk2C[i] != 0x32)
+	for (u16 i = 0; i < mMaterialNum; ++i) {
+		u16 texMtxMaterial = unk30[i];
+		if (texMtxMaterial != 0x32 || unk2C[i] != 0x32)
 			SMS_CalcMatAnmAndMakeDL(mModel, i);
+	}
 }
 
 void MActor::dumpReport() { }

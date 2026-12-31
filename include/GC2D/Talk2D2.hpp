@@ -18,6 +18,9 @@ class TMarioGamePad;
 
 extern TTalk2D2* gpTalk2D;
 
+// Fabricated name, modeled on SMSGetMarDirector
+inline TTalk2D2* SMSGetTalk2D() { return gpTalk2D; }
+
 class TTalk2D2 : public JDrama::TViewObj {
 public:
 	TTalk2D2(const char* name = "<TTalk2D2>");
@@ -51,7 +54,7 @@ public:
 	static u32 cColorTable[6];
 
 	int getTalkMode() const { return unk248; }
-	s8 getSelectedValue() const { return unk214; }
+	int getSelectedValue() const { return unk214; }
 
 	enum {
 		STATE_UNK0 = 0x0,

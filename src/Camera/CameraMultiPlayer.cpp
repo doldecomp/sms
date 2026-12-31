@@ -95,7 +95,9 @@ void CPolarSubCamera::ctrlMultiPlayerCamera_()
 
 		center.y += mCurrentParams->mAtOffsetY;
 
-		f32 maxSqDist = 0.0f;
+		// Holds the largest squared distance between two players first, then
+		// the camera distance derived from it
+		f32 distance = 0.0f;
 		{
 			int i;
 			int j;
@@ -105,31 +107,25 @@ void CPolarSubCamera::ctrlMultiPlayerCamera_()
 			for (i = 0; i < count - 1; ++i, ++it) {
 				jt = it + 1;
 				for (j = i + 1; j < count; ++j, ++jt) {
-					JGeometry::TVec3<f32> diff;
-					diff.sub(*it->unk0, *jt->unk0);
-					f32 x2 = diff.x * diff.x;
-					f32 y2 = diff.y * diff.y;
-					f32 z2 = diff.z * diff.z;
-					f32 sq = x2 + y2 + z2;
-					if (sq > maxSqDist)
-						maxSqDist = sq;
+					f32 sq = it->unk0->squared(*jt->unk0);
+					if (sq > distance)
+						distance = sq;
 				}
 			}
 		}
 
-		f32 camDistance = 1.5f * MsSqrtf(maxSqDist) + 300.0f;
-		camDistance     = MsClamp(camDistance, mCurrentParams->mDistMin,
-		                          mCurrentParams->mDistMax);
+		distance = 1.5f * MsSqrtf(distance) + 300.0f;
+		distance = MsClamp(distance, mCurrentParams->mDistMin,
+		                   mCurrentParams->mDistMax);
 
 		f32 ratio = CLBCalcRatio<f32>(mCurrentParams->mDistMin,
-		                              mCurrentParams->mDistMax, camDistance);
+		                              mCurrentParams->mDistMax, distance);
 
 		s16 camPitch = CLBLinearInbetween<s16>(
 		    mCurrentParams->mXAngleMin, mCurrentParams->mXAngleMax, ratio);
 
 		mCurrentTarget.mTarget.set(center);
-		CLBPolarToCross(center, &mCurrentTarget.unk18, camDistance, camPitch,
-		                0);
+		CLBPolarToCross(center, &mCurrentTarget.unk18, distance, camPitch, 0);
 	}
 
 	calcPosAndAt_();

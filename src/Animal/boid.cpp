@@ -62,10 +62,9 @@ void TBoidLeader::calcBoids()
 				if (d2 < 0.001f)
 					continue;
 
-				f32 radius = mNeighborRadius;
-				if (d2 < radius * radius) {
-					i->mSeparationForce += d / d2 * radius;
-					j->mSeparationForce -= d / d2 * radius;
+				if (d2 < mNeighborRadius * mNeighborRadius) {
+					i->mSeparationForce += d / d2 * mNeighborRadius;
+					j->mSeparationForce -= d / d2 * mNeighborRadius;
 
 					i->mAlignmentForce += j->mHeading;
 					j->mAlignmentForce += i->mHeading;
@@ -107,8 +106,8 @@ void TBoidLeader::calcBoids()
 					b->mRotation.x *= 0.98f;
 				}
 
-				f32 targetYaw = MsGetRotFromZaxisY(force);
-				f32 diff      = MsAngleDiff(targetYaw, b->mRotation.y);
+				f32 diff = MsGetRotFromZaxisY(force);
+				diff     = MsAngleDiff(diff, b->mRotation.y);
 				if (diff < -0.01f)
 					diff = -mYawSpeed;
 				else if (diff > 0.01f)
@@ -176,7 +175,8 @@ JGeometry::TVec3<f32>
 TBoidLeader::calcGoalForce(const JGeometry::TVec3<f32>& pos) const
 {
 	JGeometry::TVec3<f32> force;
-	if (mFlags & FLAG_USE_GRAPH_GOAL) {
+	bool useGraphGoal = (mFlags & FLAG_USE_GRAPH_GOAL) != 0;
+	if (useGraphGoal) {
 		force.set(mGraphGoal);
 		force -= pos;
 		force.normalize();
@@ -184,8 +184,9 @@ TBoidLeader::calcGoalForce(const JGeometry::TVec3<f32>& pos) const
 		force.set(mGoal.getPoint());
 		force += mGoalOffset;
 		force -= pos;
-		f32 len = force.length();
-		if (0.0f < len) {
+		f32 len           = force.length();
+		bool hasDirection = 0.0f < len;
+		if (hasDirection) {
 			force /= len;
 			force *= mGoalStrength;
 		} else {
@@ -211,8 +212,9 @@ JGeometry::TVec3<f32> TBoidLeader::calcForces(const TBoid* boid) const
 	if (0.0f < mFleeRadius) {
 		JGeometry::TVec3<f32> away = boid->mPosition;
 		away -= mFleeTarget.getPoint();
-		f32 d2 = away.squared();
-		if (0.0f < d2 && d2 < mFleeRadius * mFleeRadius) {
+		f32 d2     = away.squared();
+		f32 radius = mFleeRadius;
+		if (0.0f < d2 && d2 < radius * radius) {
 			away.setLength(mFleeStrength);
 			force = away;
 		}

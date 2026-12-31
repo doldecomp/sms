@@ -57,9 +57,10 @@ void TKukkuBall::init()
 	const ResTIMG* res = static_cast<const ResTIMG*>(
 	    JKRFileLoader::getGlbResource("/scene/map/pollution/H_ma_rak.bti"));
 
-	if (res)
-		SMS_ChangeTextureAll(mMActor->getModel()->getModelData(),
-		                     "K_name_dummy", *res);
+	if (res) {
+		J3DModelData* modelData = mMActor->getModel()->getModelData();
+		SMS_ChangeTextureAll(modelData, "K_name_dummy", *res);
+	}
 }
 
 void TKukkuBall::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -111,7 +112,7 @@ void TKukkuBall::bind()
 
 void TKukkuBall::checkHitActors()
 {
-	THitActor** end = mCollisions + mColCount;
+	THitActor** end = mCollisions + getColNum();
 	for (THitActor** it = mCollisions; it != end; ++it) {
 		switch ((*it)->getActorType()) {
 		case ACTOR_TYPE_MARIO:
@@ -135,15 +136,13 @@ void TKukkuBall::kill()
 {
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	onDeadFlag(FLAG_DEAD);
-	gpPollution->pollute(mPosition.x, mPosition.y, mPosition.z, 500.0f);
+	gpPollution->pollute(getPosition().x, getPosition().y, getPosition().z,
+	                     500.0f);
 }
 
 bool TKukkuBall::isDead() const
 {
-	bool result = false;
-	if (checkDeadFlag(FLAG_DEAD) && mHitpoints == 0)
-		result = true;
-	return result;
+	return checkDeadFlag(FLAG_DEAD) && mHitpoints == 0;
 }
 
 TEnemyCoinUnit::TEnemyCoinUnit(int) { }
@@ -239,17 +238,17 @@ void TKukku::calcRootMatrix()
 	if (isDying()) {
 		JGeometry::TVec3<f32> normal;
 		if (mGroundPlane) {
-			normal.set(getGroundPlane()->getNormal());
-			normal.normalize();
+			JGeometry::TVec3<f32> groundNormal;
+			groundNormal.set(getGroundPlane()->getNormal());
+			normal.normalize(groundNormal);
 		} else {
 			normal.set(0.0f, 1.0f, 0.0f);
 		}
 
 		JGeometry::TQuat4<f32> yaw;
 		yaw.setEulerY(mRotation.y * 0.017453294f);
-		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		JGeometry::TQuat4<f32> tilt;
-		tilt.setRotate(up, normal, 1.0f);
+		tilt.setRotate(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), normal, 1.0f);
 		tilt.mul(tilt, yaw);
 
 		TPosition3f mtx;
@@ -304,7 +303,7 @@ void TKukku::behaveHitTrample()
 void TKukku::doFlyToCurPathNode()
 {
 	updateRotation();
-	mPositionDelta = calcMomentum(getKukkuParams()->mMarchSpeed.get());
+	setPositionDelta(calcMomentum(getKukkuParams()->mMarchSpeed.get()));
 }
 
 void TKukku::updateRotation()
@@ -374,8 +373,9 @@ void TKukku::shotBall()
 	if (ball) {
 		JGeometry::TVec3<f32> velocity(0.0f, 1.0f, 0.0f);
 		velocity.setLength(getKukkuParams()->mShootSpeed.get());
-		s32 idx
-		    = getModel()->getModelData()->getJointName()->getIndex("null_osen");
+		J3DModel* model           = getModel();
+		JUTNameTab* names         = model->getModelData()->getJointName();
+		s32 idx                   = names->getIndex("null_osen");
 		JGeometry::TVec3<f32> pos = mPosition;
 		ball->startToMove(pos, velocity);
 		mShootTimer = getKukkuParams()->mShootInterval.get();
@@ -406,9 +406,10 @@ void TKukku::dropCoins()
 			JGeometry::TQuat4<f32> tilt;
 			tilt.setEulerX(M_PI * getKukkuParams()->mDropAngleX.get());
 
-			f32 rot = mRotation.y;
+			f32 rot                    = mRotation.y;
+			const TKukkuParams* params = getKukkuParams();
 			JGeometry::TVec3<f32> velocity
-			    = polarXZ(rot, getKukkuParams()->mDropSpeed.get());
+			    = polarXZ(rot, params->mDropSpeed.get());
 			tilt.rotate(velocity);
 			step.rotate(velocity);
 
@@ -546,8 +547,8 @@ DEFINE_NERVE(TNerveKukkuGraphWander, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
-		kukku->mVelocity        = zero;
-		kukku->unk124->mPrevIdx = -1;
+		kukku->mVelocity             = zero;
+		kukku->getTracer()->mPrevIdx = -1;
 		kukku->goToShortestNextGraphNode();
 		kukku->decideFlyingAnm();
 	}
@@ -567,9 +568,23 @@ DEFINE_NERVE(TNerveKukkuGraphWander, TLiveActor)
 	return false;
 }
 
+// UNUSED - 0xfc size from map
+// The stripped body left the "tori_hit" string behind in .rodata.
+// TODO: this body is 0xc bytes smaller than the map, and the next nerve is a
+// guess based on the other nerves here.
 DEFINE_NERVE(TNerveKukkuHit, TLiveActor)
 {
-	// UNUSED
+	TKukku* kukku = static_cast<TKukku*>(spine->getBody());
+
+	if (spine->getTime() == 0) {
+		kukku->changeBck("tori_hit");
+	}
+
+	if (kukku->checkCurAnmEnd(ANM_TYPE_BCK)) {
+		spine->pushAfterCurrent(&TNerveKukkuGraphWander::theNerve());
+		return true;
+	}
+
 	return false;
 }
 

@@ -17,6 +17,9 @@ public:
 #endif
 
 	// fabricated
+	void setGamePad(TMarioGamePad* pad) { mGamePad = pad; }
+
+	// fabricated
 	bool thing()
 	{
 		unk128 += 1;

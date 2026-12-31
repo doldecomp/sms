@@ -15,6 +15,9 @@ public:
 	f32 gridToWorld(f32 v) { return v * mScale - mExtent; }
 	f32 worldToGrid(f32 v) { return mOneOverScale * (v + mExtent); }
 
+	// fabricated
+	int worldToTile(f32 v) { return worldToGrid(v); }
+
 public:
 	/* 0x0 */ int mGridWidth;
 	/* 0x4 */ int mGridHeight;

@@ -354,7 +354,8 @@ void TFlagManager::setBlueCoinFlag(u8 area, u8 blueCoin)
 	if (blueCoin >= 50)
 		blueCoin = 0;
 
-	u32 flag = MSF_BLUE_COIN_BASE + (stage - 1) * 50 + blueCoin;
+	int stageIndex = stage - 1;
+	u32 flag       = MSF_BLUE_COIN_BASE + stageIndex * 50 + blueCoin;
 	if (getFlag(flag) == 0) {
 		incFlag(MSF_BLUE_COIN_COUNT, 1);
 		setFlag(flag, 1);
@@ -383,7 +384,8 @@ void TFlagManager::setNozzleRight(u8 area, u8 nozzle)
 	if (nozzle >= 2)
 		nozzle = 0;
 
-	u32 flag = MSF_NOZZLE_BASE + (stage - 1) * 2 + nozzle;
+	int stageIndex = stage - 1;
+	u32 flag       = MSF_NOZZLE_BASE + stageIndex * 2 + nozzle;
 	if (getFlag(flag) == 0)
 		setFlag(flag, 1);
 }

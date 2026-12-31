@@ -270,6 +270,100 @@ void CPolarSubCamera::setUpFromLButtonCamera_()
 	mPreviousTarget.unk28 = mCurrentTarget.unk28 = mCurrentTarget.unk30;
 }
 
+// Fabricated
+inline void CPolarSubCamera::setUpLButtonCamera_(int mode)
+{
+	if (!isLButtonCameraSpecifyMode(mMode)) {
+		if (isLButtonCameraSpecifyMode(mode)) {
+			setUpToLButtonCamera_(mode);
+			unk120->onNeutralMarioKey();
+		}
+	} else {
+		if (!isLButtonCameraSpecifyMode(mode)) {
+			setUpFromLButtonCamera_();
+			unk120->onNeutralMarioKey();
+		}
+	}
+}
+
+inline void CPolarSubCamera::setUpFixOrDefiniteCamera_()
+{
+	bool willBeFixedMode
+	    = isFixOrDefiniteCameraSpecifyMode(mMode) && unk70 != nullptr;
+	bool wasFixedMode = isFixOrDefiniteCameraSpecifyMode(mPrevMode);
+	if (wasFixedMode == false && willBeFixedMode == true) {
+		mTargetBeforeFixedMode = mCurrentTarget;
+		unk11C                 = unk70->unk28;
+	}
+
+	if (wasFixedMode) {
+		if (unk11C & 1) {
+			mPreviousTarget = mCurrentTarget = mTargetBeforeFixedMode;
+			killHeightPan_();
+		} else {
+			calcNowTargetFromPosAndAt_(mPosition, mTarget);
+		}
+
+		switch (mPrevMode) {
+		case CAMERA_MODE_DEFINITE_D2:
+		case CAMERA_MODE_FIX_B:
+		case CAMERA_MODE_FIX_D:
+		case CAMERA_MODE_DEFINITE_B:
+		case CAMERA_MODE_DEFINITE_D:
+			warpPosAndAt(mCurrentTarget.unk28, mCurrentTarget.mYaw);
+			break;
+		case CAMERA_MODE_FIX_H:
+		case CAMERA_MODE_DEFINITE_H:
+			mCurrentTarget.mYaw = SMS_GetMarioAngleY() - 0x8000;
+			break;
+		case CAMERA_MODE_FIX_I:
+		case CAMERA_MODE_DEFINITE_I:
+			mCurrentTarget.mYaw = SMS_GetMarioAngleY() - 0x8000;
+			warpPosAndAt(mCurrentTarget.unk28, mCurrentTarget.mYaw);
+		}
+	}
+
+	if (willBeFixedMode) {
+		const TCameraMapTool* tool = unk70;
+		bool keepPosition          = (tool->unk28 & 0x2) != 0;
+		JGeometry::TVec3<f32> save;
+		switch (mMode) {
+		case CAMERA_MODE_FIX_A:
+		case CAMERA_MODE_FIX_B:
+		case CAMERA_MODE_DEFINITE_A:
+		case CAMERA_MODE_DEFINITE_B:
+			if (keepPosition)
+				save = mCurrentTarget.mPosition;
+			tool->calcPosAndAt(&mCurrentTarget.mPosition,
+			                   &mCurrentTarget.mTarget);
+			if (keepPosition)
+				mCurrentTarget.mPosition.set(save);
+			break;
+
+		default:
+			if (keepPosition)
+				save = mPosition;
+			tool->calcPosAndAt(&mPosition, &mTarget);
+			if (keepPosition)
+				mPosition.set(save);
+			warpPosAndAt(mPosition, mTarget);
+			break;
+		}
+	}
+
+	mPosFreezeFrames    = 0;
+	mTargetFreezeFrames = 0;
+	switch (mPrevMode) {
+	case CAMERA_MODE_DEFINITE_G:
+	case CAMERA_MODE_FIX_G:
+		onMoveApproach_();
+		break;
+	default:
+		offMoveApproach_();
+		break;
+	}
+}
+
 void CPolarSubCamera::changeCamModeSub_(int mode, int tween_frames, bool force)
 {
 	bool bVar11 = false;
@@ -278,10 +372,7 @@ void CPolarSubCamera::changeCamModeSub_(int mode, int tween_frames, bool force)
 		bVar11 = true;
 	}
 
-	if (!force && mMode == mode)
-		return;
-
-	if (tween_frames < 0)
+	if ((!force && mMode == mode) || tween_frames < 0)
 		return;
 
 	if (tween_frames == 0)
@@ -304,17 +395,7 @@ void CPolarSubCamera::changeCamModeSub_(int mode, int tween_frames, bool force)
 			mCurrentTarget.unk28  = 1.0f;
 			mPreviousTarget.unk28 = 1.0f;
 		} else {
-			if (!isLButtonCameraSpecifyMode(mMode)) {
-				if (isLButtonCameraSpecifyMode(mode)) {
-					setUpToLButtonCamera_(mode);
-					unk120->onNeutralMarioKey();
-				}
-			} else {
-				if (!isLButtonCameraSpecifyMode(mode)) {
-					setUpFromLButtonCamera_();
-					unk120->onNeutralMarioKey();
-				}
-			}
+			setUpLButtonCamera_(mode);
 		}
 		mInbetween->startCameraInbetween(tween_frames);
 	}
@@ -322,83 +403,8 @@ void CPolarSubCamera::changeCamModeSub_(int mode, int tween_frames, bool force)
 	mMode = mode;
 
 	if (mMode < CAMERA_MODE_REPRODUCE_DEMO
-	    && mPrevMode < CAMERA_MODE_REPRODUCE_DEMO) {
-		bool willBeFixedMode
-		    = isFixOrDefiniteCameraSpecifyMode(mMode) && unk70 != nullptr;
-		bool wasFixedMode = isFixOrDefiniteCameraSpecifyMode(mPrevMode);
-		if (wasFixedMode == false && willBeFixedMode == true) {
-			mTargetBeforeFixedMode = mCurrentTarget;
-			unk11C                 = unk70->unk28;
-		}
-
-		if (wasFixedMode) {
-			if (unk11C & 1) {
-				mPreviousTarget = mCurrentTarget = mTargetBeforeFixedMode;
-				killHeightPan_();
-			} else {
-				calcNowTargetFromPosAndAt_(mPosition, mTarget);
-			}
-
-			switch (mPrevMode) {
-			case CAMERA_MODE_DEFINITE_D2:
-			case CAMERA_MODE_FIX_B:
-			case CAMERA_MODE_FIX_D:
-			case CAMERA_MODE_DEFINITE_B:
-			case CAMERA_MODE_DEFINITE_D:
-				warpPosAndAt(mCurrentTarget.unk28, mCurrentTarget.mYaw);
-				break;
-			case CAMERA_MODE_FIX_H:
-			case CAMERA_MODE_DEFINITE_H:
-				mCurrentTarget.mYaw = SMS_GetMarioAngleY() - 0x8000;
-				break;
-			case CAMERA_MODE_FIX_I:
-			case CAMERA_MODE_DEFINITE_I:
-				mCurrentTarget.mYaw = SMS_GetMarioAngleY() - 0x8000;
-				warpPosAndAt(mCurrentTarget.unk28, mCurrentTarget.mYaw);
-			}
-		}
-
-		if (willBeFixedMode) {
-			const TCameraMapTool* tool = unk70;
-			bool bVar11                = (tool->unk28 & 0x2) != 0;
-			switch (mMode) {
-			case CAMERA_MODE_FIX_A:
-			case CAMERA_MODE_FIX_B:
-			case CAMERA_MODE_DEFINITE_A:
-			case CAMERA_MODE_DEFINITE_B: {
-				JGeometry::TVec3<f32> save;
-				if (bVar11)
-					save = mCurrentTarget.mPosition;
-				tool->calcPosAndAt(&mCurrentTarget.mPosition,
-				                   &mCurrentTarget.mTarget);
-				if (bVar11)
-					mCurrentTarget.mPosition.set(save);
-			} break;
-
-			default: {
-				JGeometry::TVec3<f32> save;
-				if (bVar11)
-					save = mPosition;
-				tool->calcPosAndAt(&mPosition, &mTarget);
-				if (bVar11)
-					mPosition.set(save);
-				warpPosAndAt(mPosition, mTarget);
-			} break;
-			}
-		}
-
-		mPosFreezeFrames    = 0;
-		mTargetFreezeFrames = 0;
-		switch (mPrevMode) {
-		case CAMERA_MODE_DEFINITE_G:
-		case CAMERA_MODE_FIX_G:
-			onMoveApproach_();
-			break;
-		default:
-			offMoveApproach_();
-			break;
-		}
-	}
+	    && mPrevMode < CAMERA_MODE_REPRODUCE_DEMO)
+		setUpFixOrDefiniteCamera_();
 
 	if (!isNormalCameraSpecifyMode(mMode) && !isTowerCameraSpecifyMode(mMode))
 		unk64 &= ~(CAMERA_FLAG_UNK10 | CAMERA_FLAG_UNK8 | CAMERA_FLAG_UNK4);
@@ -567,9 +573,219 @@ bool CPolarSubCamera::isChangeToParallelCameraCByMoveBG_() const
 	return result;
 }
 
-// TODO: inlining is NOT working out in a bunch of places in this function,
-// hence the hacks above...
-void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
+// fabricated
+static inline bool isMarioOnSandBird()
+{
+	bool result = false;
+	if (SMS_GetGroundActor(SMS_GetMarioGrPlane(), ACTOR_TYPE_SAND_BIRD_BLOCK)
+	    != nullptr)
+		result = true;
+
+	return result;
+}
+
+// fabricated
+static inline bool isExMapCameraStage()
+{
+	bool result = false;
+	if (SMS_isExMap()) {
+		switch (SMSGetMarDirector()->getCurrentStage()) {
+		case 0x1D:
+		case 0x1E:
+			break;
+		default:
+			result = true;
+			break;
+		}
+	}
+	return result;
+}
+
+// fabricated
+static inline bool isMarioOnFence()
+{
+	bool result = false;
+	switch (SMS_GetMarioStatus()) {
+	case MARIO_STATUS_FENCE_MOVE:
+	case MARIO_STATUS_FENCE_WAIT:
+	case MARIO_STATUS_FENCE_PUNCH:
+	case MARIO_STATUS_FENCE_CATCH:
+	case MARIO_STATUS_FENCE_JUMP_CATCH:
+		result = true;
+		break;
+	}
+	return result;
+}
+
+// fabricated
+inline void CPolarSubCamera::execCameraButtons_()
+{
+	if (gpMarioOriginal->isSleeping() || SMS_CheckMarioFlag(MARIO_FLAG_VISIBLE)
+	    || (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_SURFING)
+	    || gpCameraMario->isMarioRocketing()
+	    || gpMarioOriginal->checkFlag(MARIO_FLAG_FLUDD_EMITTING)
+	    || gpCameraMario->isMarioClimb(SMS_GetMarioStatus())) {
+		if (isLButtonCamera())
+			doLButtonCameraOff_(true);
+		if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_CAM_L))
+			execFrontRotate_();
+		return;
+	}
+
+	if (isLButtonCamera()) {
+		if (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_UNK20000) {
+			doLButtonCameraOff_(true);
+		} else if (!isLButtonCameraInbetween()
+		           && unk120->checkFrameMeaning(TMarioGamePad::MEANING_Y
+		                                        | TMarioGamePad::MEANING_CAM_AB)
+		           && unk282 == 0) {
+			doLButtonCameraOff_(false);
+		}
+		return;
+	}
+
+	if (!isNormalCamera() && !isTowerCameraSpecifyMode(mMode))
+		return;
+
+	if (unk64 & CAMERA_FLAG_UNK10) {
+		unk64 &= ~CAMERA_FLAG_UNK10;
+		doLButtonCameraOn_();
+	} else if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_Y
+	                                     | TMarioGamePad::MEANING_CAM_L)) {
+		if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_Y)) {
+			if (unk282 != 0)
+				return;
+			execNoticeOnOffProc_(NOTICE_MODE_UNK2);
+		}
+		if (unk64 & CAMERA_FLAG_NOTICE_ACTIVE) {
+			doLButtonCameraOn_();
+		} else if (!isLButtonCameraInbetween()) {
+			execFrontRotate_();
+		}
+	}
+}
+
+// fabricated
+inline void CPolarSubCamera::execAutoCameraMode_(int cameraCode, u32 prevStatus,
+                                                 u32 status)
+{
+	int currentMap = SMSGetMarDirector()->getCurrentStage();
+
+	int newMode;
+	if (gpMarioOriginal->checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
+		newMode = CAMERA_MODE_DIVING;
+	} else if (SMS_CheckMarioFlag(MARIO_FLAG_VISIBLE)) {
+		if (currentMap == 9)
+			newMode = CAMERA_MODE_MARE_UNDER_GROUND;
+		else
+			newMode = CAMERA_MODE_UNDER_GROUND;
+	} else if (gpMarioOriginal->checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
+		if (currentMap != 7
+		    && ((status & MARIO_STATUS_FLAG_SWIMMING)
+		        || ((prevStatus & MARIO_STATUS_FLAG_SWIMMING)
+		            && (status & MARIO_STATUS_FLAG_JUMPING))))
+			newMode = CAMERA_MODE_AQUATIC_TURBO;
+		else
+			newMode = CAMERA_MODE_TURBO;
+	} else if (currentMap != 7 && (status & MARIO_STATUS_FLAG_SWIMMING)) {
+		newMode = CAMERA_MODE_SWIMMING;
+	} else if (SMS_IsMarioOnWire()
+	           && (status == MARIO_STATUS_WIRE_WAIT_TO_HANG
+	               || status == MARIO_STATUS_WIRE_HANGING
+	               || status == MARIO_STATUS_WIRE_ROLLING)) {
+		newMode = CAMERA_MODE_WIRE_HANG;
+	} else if (SMS_IsMarioOnWire() || status == MARIO_STATUS_WIRE_JUMP
+	           || (prevStatus == MARIO_STATUS_WIRE_JUMP
+	               && status == MARIO_STATUS_HIP_DROP)) {
+		newMode = CAMERA_MODE_WIRE;
+	} else if (status & MARIO_STATUS_FLAG_SURFING) {
+		newMode = CAMERA_MODE_SURFING;
+	} else if ((status & MARIO_STATUS_FLAG_UNK20000000)
+	           && gpMarioOriginal->unk2C0 != nullptr
+	           && gpMarioOriginal->unk2C0->getActorType()
+	                  == ACTOR_TYPE_RAIL_FENCE) {
+		newMode = CAMERA_MODE_RAIL_FENCE;
+	} else if (isMarioOnFence()) {
+		if (currentMap == 8)
+			newMode = CAMERA_MODE_MONTE_FENCE;
+		else
+			newMode = CAMERA_MODE_FENCE;
+	} else if (gpCameraMario->isMarioSlider()) {
+		newMode = CAMERA_MODE_SLIDER;
+	} else if (gpCameraMario->isMarioLeanMirror()) {
+		newMode = CAMERA_MODE_LEAN_MIRROR;
+	} else if (gpCameraMario->isMarioIndoor()) {
+		if (cameraCode >= 0 && cameraCode < CAMERA_MODE_REPRODUCE_DEMO)
+			newMode = cameraCode;
+		else if (currentMap == 7)
+			newMode = CAMERA_MODE_DELFINO;
+		else
+			newMode = CAMERA_MODE_INDOOR;
+	} else if (gpCameraMario->isMarioRocketing()
+	           && cameraCode != CAMERA_MODE_TOWER_E) {
+		if (SMS_GetMarioWaterGun()->getCurrentNozzleType() == TWaterGun::Hover)
+			newMode = CAMERA_MODE_HOVERING;
+		else
+			newMode = CAMERA_MODE_ROCKET_JUMP;
+	} else if ((status & MARIO_STATUS_FLAG_CEILING_HANGING)
+	           && status != MARIO_STATUS_KICK_ROOF_ROLL_UP) {
+		if (currentMap == 8)
+			newMode = CAMERA_MODE_MONTE_HANG;
+		else
+			newMode = CAMERA_MODE_HANG;
+	} else if (isChangeToBossGesoCamera_()) {
+		newMode = CAMERA_MODE_BOSS_GESO;
+	} else if (isChangeToCancanCamera_()) {
+		newMode = CAMERA_MODE_CANCAN;
+	} else if (isMarioOnSandBird()) {
+		newMode = CAMERA_MODE_SAND_BIRD;
+	} else if (currentMap != 7 && status == MARIO_STATUS_FORCE_JUMP) {
+		newMode = CAMERA_MODE_JUMP_CODE;
+	} else if (isChangeToParallelCameraByMoveBG_()) {
+		newMode = CAMERA_MODE_PARALLEL;
+	} else if (isChangeToParallelCameraCByMoveBG_()) {
+		newMode = CAMERA_MODE_PARALLEL_C;
+	} else if (status == MARIO_STATUS_HIP_DROP) {
+		if (isOverHipAttackSpecifyMode(cameraCode))
+			newMode = cameraCode;
+		else if (isExMapCameraStage())
+			newMode = CAMERA_MODE_EX_MAP_0;
+		else
+			newMode = CAMERA_MODE_HIP_ATTACK;
+	} else if (cameraCode >= 0 && cameraCode < CAMERA_MODE_REPRODUCE_DEMO
+	           && !isFollowCameraSpecifyMode(cameraCode)) {
+		newMode = cameraCode;
+	} else if (gpCameraMario->isMarioClimb(status)) {
+		newMode = CAMERA_MODE_CLIMB;
+	} else {
+		switch (status) {
+		case MARIO_STATUS_WALL_JUMP:
+		case MARIO_STATUS_WALL_SLIDE:
+			if (gpCameraMario->isMarioClimb(prevStatus)
+			    && (mMode == CAMERA_MODE_CLIMB
+			        || mPrevMode == CAMERA_MODE_CLIMB))
+				newMode = CAMERA_MODE_CLIMB_JUMP;
+			else if (isExMapCameraStage())
+				newMode = CAMERA_MODE_EX_MAP_0;
+			else
+				newMode = CAMERA_MODE_WALL_JUMP;
+			break;
+
+		default:
+			if (isExMapCameraStage())
+				newMode = CAMERA_MODE_EX_MAP_0;
+			else if (isFollowCameraSpecifyMode(cameraCode))
+				newMode = cameraCode;
+			else
+				newMode = CAMERA_MODE_FOLLOW;
+			break;
+		}
+	}
+
+	changeCamMode_(newMode);
+}
+
+void CPolarSubCamera::execCameraModeChangeProc_(int cameraCode)
 {
 	if (SMS_isMultiPlayerMap()) {
 		changeCamMode_(CAMERA_MODE_MULTI_PLAYER);
@@ -581,255 +797,19 @@ void CPolarSubCamera::execCameraModeChangeProc_(int param_1)
 		return;
 	}
 
-	if (isFixOrDefiniteCameraSpecifyMode(param_1))
+	if (isFixOrDefiniteCameraSpecifyMode(cameraCode))
 		return;
 
 	if (unk64 & CAMERA_FLAG_NOTICE_ACTIVE)
 		execNoticeOnOffProc_(NOTICE_MODE_UNK1);
 
 	int prevMode = mMode;
-
-	if (gpMarioOriginal->isSleeping() || SMS_CheckMarioFlag(2)
-	    || (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_SURFING)
-	    || gpCameraMario->isMarioRocketing()
-	    || gpMarioOriginal->checkFlag(MARIO_FLAG_FLUDD_EMITTING)
-	    || gpCameraMario->isMarioClimb(SMS_GetMarioStatus())) {
-		if (isLButtonCameraSpecifyMode(mMode))
-			doLButtonCameraOff_(true);
-		if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_CAM_L))
-			execFrontRotate_();
-	} else {
-		if (isLButtonCameraSpecifyMode(mMode)) {
-			if (SMS_GetMarioStatus() & MARIO_STATUS_FLAG_UNK20000) {
-				doLButtonCameraOff_(true);
-			} else if (!isLButtonCameraInbetween()
-			           && unk120->checkFrameMeaning(
-			               TMarioGamePad::MEANING_Y
-			               | TMarioGamePad::MEANING_CAM_AB)
-			           && unk282 == 0) {
-				doLButtonCameraOff_(false);
-			}
-		} else if (isNormalCameraSpecifyMode(mMode)
-		           || isTowerCameraSpecifyMode(mMode)) {
-			if (unk64 & CAMERA_FLAG_UNK10) {
-				unk64 &= ~CAMERA_FLAG_UNK10;
-				doLButtonCameraOn_();
-			} else if (unk120->checkFrameMeaning(
-			               TMarioGamePad::MEANING_Y
-			               | TMarioGamePad::MEANING_CAM_L)) {
-				bool doCheck = true;
-				if (unk120->checkFrameMeaning(TMarioGamePad::MEANING_Y)) {
-					if (unk282 != 0)
-						doCheck = false;
-					else
-						execNoticeOnOffProc_((EnumNoticeOnOffMode)2);
-				}
-				if (doCheck) {
-					if (unk64 & CAMERA_FLAG_NOTICE_ACTIVE) {
-						doLButtonCameraOn_();
-					} else if (!isLButtonCameraInbetween()) {
-						execFrontRotate_();
-					}
-				}
-			}
-		}
-	}
-
+	execCameraButtons_();
 	if (prevMode != mMode)
 		return;
 	if (isLButtonCameraSpecifyMode(mMode))
 		return;
 
-	u32 status     = SMS_GetMarioStatus();
-	u32 prevStatus = gpMarioOriginal->getPreviousStatus();
-	int currentMap = SMSGetMarDirector()->getCurrentStage();
-
-	int newMode;
-	if (gpMarioOriginal->checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
-		newMode = CAMERA_MODE_DIVING;
-	} else if (SMS_CheckMarioFlag(2)) {
-		if (currentMap == 9)
-			newMode = CAMERA_MODE_MARE_UNDER_GROUND;
-		else
-			newMode = CAMERA_MODE_UNDER_GROUND;
-	} else {
-		if (gpMarioOriginal->checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
-			if (currentMap != 7
-			    && ((status & MARIO_STATUS_FLAG_SWIMMING)
-			        || ((prevStatus & MARIO_STATUS_FLAG_SWIMMING)
-			            && (status & MARIO_STATUS_FLAG_JUMPING))))
-				newMode = CAMERA_MODE_AQUATIC_TURBO;
-			else
-				newMode = CAMERA_MODE_TURBO;
-		} else if (currentMap != 7 && (status & MARIO_STATUS_FLAG_SWIMMING)) {
-			newMode = CAMERA_MODE_SWIMMING;
-		} else if (SMS_IsMarioOnWire()
-		           && (status == MARIO_STATUS_WIRE_WAIT_TO_HANG
-		               || status == MARIO_STATUS_WIRE_HANGING
-		               || status == MARIO_STATUS_WIRE_ROLLING)) {
-			newMode = CAMERA_MODE_WIRE_HANG;
-		} else if (SMS_IsMarioOnWire() || status == MARIO_STATUS_WIRE_JUMP
-		           || (prevStatus == MARIO_STATUS_WIRE_JUMP
-		               && status == MARIO_STATUS_HIP_DROP)) {
-			newMode = CAMERA_MODE_WIRE;
-		} else if (status & MARIO_STATUS_FLAG_SURFING) {
-			newMode = CAMERA_MODE_SURFING;
-		} else if ((status & MARIO_STATUS_FLAG_UNK20000000)
-		           && gpMarioOriginal->unk2C0 != nullptr
-		           && gpMarioOriginal->unk2C0->getActorType()
-		                  == ACTOR_TYPE_RAIL_FENCE) {
-			newMode = CAMERA_MODE_RAIL_FENCE;
-		} else {
-			bool isFenceish = false;
-			switch (SMS_GetMarioStatus()) {
-			case MARIO_STATUS_FENCE_MOVE:
-			case MARIO_STATUS_FENCE_WAIT:
-			case MARIO_STATUS_FENCE_PUNCH:
-			case MARIO_STATUS_FENCE_CATCH:
-			case MARIO_STATUS_FENCE_JUMP_CATCH:
-				isFenceish = true;
-				break;
-			}
-			if (isFenceish) {
-				if (currentMap == 8)
-					newMode = CAMERA_MODE_MONTE_FENCE;
-				else
-					newMode = CAMERA_MODE_FENCE;
-			} else if (gpCameraMario->isMarioSlider()) {
-				newMode = CAMERA_MODE_SLIDER;
-			} else if (gpCameraMario->isMarioLeanMirror()) {
-				newMode = CAMERA_MODE_LEAN_MIRROR;
-			} else if (gpCameraMario->isMarioIndoor()) {
-				if (param_1 >= 0 && param_1 < CAMERA_MODE_REPRODUCE_DEMO)
-					newMode = param_1;
-				else if (currentMap == 7)
-					newMode = CAMERA_MODE_DELFINO;
-				else
-					newMode = CAMERA_MODE_INDOOR;
-			} else if (gpCameraMario->isMarioRocketing()
-			           && param_1 != CAMERA_MODE_TOWER_E) {
-				if (SMS_GetMarioWaterGun()->getCurrentNozzleType()
-				    == TWaterGun::Hover)
-					newMode = CAMERA_MODE_HOVERING;
-				else
-					newMode = CAMERA_MODE_ROCKET_JUMP;
-			} else if ((status & MARIO_STATUS_FLAG_CEILING_HANGING)
-			           && status != MARIO_STATUS_KICK_ROOF_ROLL_UP) {
-				if (currentMap == 8)
-					newMode = CAMERA_MODE_MONTE_HANG;
-				else
-					newMode = CAMERA_MODE_HANG;
-			} else if (isChangeToBossGesoCamera_()) {
-				newMode = CAMERA_MODE_BOSS_GESO;
-			} else {
-				bool isCancan = false;
-				if (gpMarioOriginal->getHeldObject() != nullptr
-				    && gpMarioOriginal->getHeldObject()->getActorType()
-				           == ACTOR_TYPE_FIRE_WANWAN_TAIL_HIT)
-					isCancan = true;
-				if (isCancan) {
-					newMode = CAMERA_MODE_CANCAN;
-				} else {
-					bool onPlatform_2C9 = false;
-					if (SMS_GetGroundActor(SMS_GetMarioGrPlane(),
-					                       ACTOR_TYPE_SAND_BIRD_BLOCK))
-						onPlatform_2C9 = true;
-					if (onPlatform_2C9) {
-						newMode = CAMERA_MODE_SAND_BIRD;
-					} else if (currentMap != 7
-					           && status == MARIO_STATUS_FORCE_JUMP) {
-						newMode = CAMERA_MODE_JUMP_CODE;
-					} else if (isChangeToParallelCameraByMoveBG_()) {
-						newMode = CAMERA_MODE_PARALLEL;
-					} else {
-						bool onPlatform_12F = false;
-						if (SMS_GetGroundActor(SMS_GetMarioGrPlane(),
-						                       ACTOR_TYPE_VIKING))
-							onPlatform_12F = true;
-						if (onPlatform_12F) {
-							newMode = CAMERA_MODE_PARALLEL_C;
-						} else if (status == MARIO_STATUS_HIP_DROP) {
-							if (isOverHipAttackSpecifyMode(param_1)) {
-								newMode = param_1;
-							} else {
-								bool exMap = false;
-								if (SMS_isExMap()) {
-									switch (SMSGetMarDirector()
-									            ->getCurrentStage()) {
-									case 0x1D:
-									case 0x1E:
-										break;
-									default:
-										exMap = true;
-										break;
-									}
-								}
-								if (exMap)
-									newMode = CAMERA_MODE_EX_MAP_0;
-								else
-									newMode = CAMERA_MODE_HIP_ATTACK;
-							}
-						} else if (param_1 >= 0
-						           && param_1 < CAMERA_MODE_REPRODUCE_DEMO
-						           && !isFollowCameraSpecifyMode(param_1)) {
-							newMode = param_1;
-						} else if (gpCameraMario->isMarioClimb(status)) {
-							newMode = CAMERA_MODE_CLIMB;
-						} else {
-							switch (status) {
-							case MARIO_STATUS_WALL_JUMP:
-							case MARIO_STATUS_WALL_SLIDE:
-								if (gpCameraMario->isMarioClimb(prevStatus)
-								    && (mMode == CAMERA_MODE_CLIMB
-								        || mPrevMode == CAMERA_MODE_CLIMB)) {
-									newMode = CAMERA_MODE_CLIMB_JUMP;
-								} else {
-									bool exMap = false;
-									if (SMS_isExMap()) {
-										switch (SMSGetMarDirector()
-										            ->getCurrentStage()) {
-										case 0x1D:
-										case 0x1E:
-											break;
-										default:
-											exMap = true;
-											break;
-										}
-									}
-									if (exMap)
-										newMode = CAMERA_MODE_EX_MAP_0;
-									else
-										newMode = CAMERA_MODE_WALL_JUMP;
-								}
-								break;
-
-							default:
-								bool exMap = false;
-								if (SMS_isExMap()) {
-									switch (SMSGetMarDirector()
-									            ->getCurrentStage()) {
-									case 0x1D:
-									case 0x1E:
-										break;
-									default:
-										exMap = true;
-										break;
-									}
-								}
-								if (exMap)
-									newMode = CAMERA_MODE_EX_MAP_0;
-								else if (isFollowCameraSpecifyMode(param_1))
-									newMode = param_1;
-								else
-									newMode = CAMERA_MODE_FOLLOW;
-								break;
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	changeCamMode_(newMode);
+	execAutoCameraMode_(cameraCode, gpMarioOriginal->getPreviousStatus(),
+	                    SMS_GetMarioStatus());
 }

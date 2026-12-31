@@ -79,7 +79,7 @@ void TMarDirector::movement_game()
 	unk84->associateNPC(nullptr);
 	switch (mGameMode) {
 	case GAME_MODE_NORMAL:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_TALK_NPC);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_TALK_NPC);
 		if (gpMarioOriginal->isHolding() || gpCamera->isLButtonCamera())
 			break;
 
@@ -91,7 +91,8 @@ void TMarDirector::movement_game()
 				if (talkNpc != nullptr) {
 					mTalkingNPC = talkNpc;
 					unk84->associateNPC(talkNpc);
-					mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_TALK_NPC);
+					mGamePads[0]->getFlags().on(
+					    TMarioGamePad::PAD_FLAG_TALK_NPC);
 					mTalkFlags |= TALK_FLAG_NPC_NEAR_THIS_FRAME;
 					if ((mTalkFlags & TALK_FLAG_NPC_NEAR_LAST_FRAME)
 					    && (mGamePads[0]->checkFrameMeaning(
@@ -109,8 +110,8 @@ void TMarDirector::fireGetBlueCoin(TCoin* coin)
 	if (!coin)
 		return;
 
-	TFlagManager::getInstance()->setBlueCoinFlag(
-	    SMSGetApplication()->getCurrArea().getStage(), coin->getEventId());
+	u8 stage = SMSGetApplication()->getCurrArea().getStage();
+	TFlagManager::getInstance()->setBlueCoinFlag(stage, coin->getEventId());
 	onFlag(DIRECTOR_FLAG_CARD_SAVE_PENDING);
 	unk261 = TCardSave::PURPOSE_BLUE_COIN_GET;
 	SMSGetMSound()->startSoundActor(MSD_SE_SY_BLUE_COIN_GET, &coin->mPosition,

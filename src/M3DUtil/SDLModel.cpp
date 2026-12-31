@@ -50,7 +50,7 @@ void SDLModelData::entrySameMat(J3DMaterial* material, SDLDrawBufToken* token)
 
 	if (head != nullptr) {
 		j3dSys.setModel(head);
-		j3dSys.setTexture(unk0->getTexture());
+		j3dSys.setTexture(getModelData()->getTexture());
 
 		J3DMatPacket* matPacket = head->getMatPacket(material->getIndex());
 		matPacket->drawClear();
@@ -132,7 +132,7 @@ void SDLModelData::entrySDLModels()
 
 	typedef JGadget::TList<SDLDrawBufToken*>::iterator I;
 	for (I it = mDbTokenList.begin(), e = mDbTokenList.end(); it != e; it++) {
-		recursiveEntry(unk0->getRootNode(), *it);
+		recursiveEntry(getModelData()->getRootNode(), *it);
 
 		SDLModel* model = (*it)->mHead;
 		while (model != nullptr) {

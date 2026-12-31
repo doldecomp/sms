@@ -40,6 +40,14 @@ void SetMActorAnmFrame(MActor* actor, f32 frame, bool bck, bool btp)
 	}
 }
 
+// A negative one frame count selects the blend length shared by all NPCs.
+inline void TNpcParts::initPartsMotionBlend_(int part, int lod, s32 frame)
+{
+	if (frame == -1)
+		frame = TBaseNPC::mPtrSaveNormal->mMotionBlendFrame.get();
+	unk0[lod][part]->getMActor()->initBckSimpleMotionBlend(frame);
+}
+
 TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
                      TBaseNPC* param_3)
     : unk60(param_3)
@@ -55,11 +63,11 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 		if (initInfo->unk4[i] == nullptr || !(param_1 & (1 << i)))
 			continue;
 
-		u32 param3 = (&param_2->color.r)[initInfo->unk4[i]->unk28];
+		s16 colorIndex = (&param_2->color.r)[initInfo->unk4[i]->unk28];
 
-		const GXColor* param4 = nullptr;
+		const GXColor* pollutionColor = nullptr;
 		if (initInfo->unk4[i]->unk2A)
-			param4 = unk60->getPtrInitPollutionColor();
+			pollutionColor = unk60->getPtrInitPollutionColor();
 
 		for (int j = 0; j < 2; ++j) {
 			if (j >= unk60->getManager()->getModelDataNum())
@@ -69,19 +77,20 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 			if (puVar3 == nullptr)
 				continue;
 
-			int iVar6
-			    = strcmp(initInfo->unk4[i]->unk0[j], cNpcPartsNameRootJoint)
-			              == 0
-			          ? -1
-			          : unk60->mMActorKeeper->getMActor(j)
-			                ->getModel()
-			                ->getModelData()
-			                ->getJointName()
-			                ->getIndex(initInfo->unk4[i]->unk0[j]);
+			int jointIndex;
+			if (strcmp(initInfo->unk4[i]->unk0[j], cNpcPartsNameRootJoint) == 0)
+				jointIndex = -1;
+			else
+				jointIndex = unk60->getActorKeeper()
+				                 ->getMActor(j)
+				                 ->getModel()
+				                 ->getModelData()
+				                 ->getJointName()
+				                 ->getIndex(initInfo->unk4[i]->unk0[j]);
 
 			TNPCManager* manager    = (TNPCManager*)unk60->getManager();
 			SDLModelData* modelData = manager->getPartsSDLModelData(puVar3);
-			unk0[j][i] = new TSharedParts(unk60, iVar6, modelData, 3);
+			unk0[j][i] = new TSharedParts(unk60, jointIndex, modelData, 3);
 			if (initInfo->unk4[i]->unk2B)
 				SMS_UnifyMaterial(unk0[j][i]->getMActor()->getModel());
 
@@ -107,12 +116,7 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 					case 0:
 					case 3:
 					case 4:
-						int iVar6 = -1;
-						if (iVar6 == -1)
-							iVar6 = TBaseNPC::mPtrSaveNormal->mMotionBlendFrame
-							            .get();
-						unk0[j][i]->getMActor()->initBckSimpleMotionBlend(
-						    iVar6);
+						initPartsMotionBlend_(i, j);
 						break;
 					}
 				}
@@ -120,29 +124,23 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 
 			case ACTOR_TYPE_NPC_MARE_MB:
 				if (j == 0 && i == 9)
-					unk0[j][i]->getMActor()->initBckSimpleMotionBlend(20);
+					initPartsMotionBlend_(i, j, 20);
 				break;
 
 			case ACTOR_TYPE_NPC_MARE_WB:
-				if (j == 0 && i == 10) {
-					int iVar6 = -1;
-					if (iVar6 == -1)
-						iVar6
-						    = TBaseNPC::mPtrSaveNormal->mMotionBlendFrame.get();
-					unk0[j][i]->getMActor()->initBckSimpleMotionBlend(iVar6);
-				}
+				if (j == 0 && i == 10)
+					initPartsMotionBlend_(i, j);
 				break;
 			}
 
 			for (int k = 0; k < 3; ++k) {
-				const TColorChangeInfo* ccInfo
-				    = initInfo->unk4[i]->unk10[k].unk0[j];
-				if (ccInfo != nullptr)
-					SMS_InitChangeNpcColor(unk0[j][i]->getMActor(), ccInfo,
-					                       param3, param4);
+				if (initInfo->unk4[i]->unk10[k].unk0[j] != nullptr)
+					SMS_InitChangeNpcColor(unk0[j][i]->getMActor(),
+					                       initInfo->unk4[i]->unk10[k].unk0[j],
+					                       colorIndex, pollutionColor);
 			}
 
-			if (param4 != nullptr) {
+			if (pollutionColor != nullptr) {
 				J3DModel* pJVar18     = unk0[j][i]->getMActor()->getModel();
 				J3DModelData* pJVar15 = pJVar18->getModelData();
 				u16 matNum            = pJVar15->getMaterialNum();
@@ -152,7 +150,7 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 					                   ->getIndex();
 					if (!pJVar18->getShapePacket(shapeIdx)->getUserArea()) {
 						SMS_InitPacket_OneTevKColor(pJVar18, k, GX_KCOLOR0,
-						                            param4);
+						                            pollutionColor);
 					}
 				}
 			}
@@ -221,6 +219,57 @@ void TNpcParts::partsFrameUpdate()
 			(*it)->getMActor()->frameUpdate();
 }
 
+// fabricated
+static inline bool IsPeachPartsVisible(const TBaseNPC* host, int part)
+{
+	bool result = true;
+	if (host->checkUnk1D8(TBaseNPC::UNK1D8_FLAG_UNK4)) {
+		switch (part) {
+		case 1:
+		case 2:
+		case 4:
+			result = false;
+			break;
+		}
+	} else if (host->checkUnk1D8(TBaseNPC::UNK1D8_FLAG_UNK1)) {
+		switch (part) {
+		case 1:
+		case 2:
+			result = false;
+			break;
+		}
+	} else {
+		switch (part) {
+		case 4:
+		case 5:
+		case 6:
+			result = false;
+			break;
+		}
+	}
+	return result;
+}
+
+// fabricated
+static inline void CalcJellyFishEffectMtx(const TBaseNPC* host,
+                                          TSharedParts** slot, int part)
+{
+	if (host->isJellyFishMare() && part == 11) {
+		MActor* mactor = (*slot)->getMActor();
+		Mtx44 mtx;
+		SMS_GetLightPerspectiveForEffectMtx(mtx);
+		J3DModelData* data = mactor->getModel()->getModelData();
+		int starglowMatIdx = data->getMaterialName()->getIndex("_starglow1");
+		int matNum         = data->getMaterialNum();
+		for (u16 i = 0; i < matNum; ++i) {
+			if (i != starglowMatIdx) {
+				J3DMaterial* mat = data->getMaterialNodePointer(i);
+				mat->getTexGenBlock()->getTexMtx(0)->setEffectMtx(mtx);
+			}
+		}
+	}
+}
+
 void TNpcParts::partsPerform(u32 cue, JDrama::TGraphics* param_2)
 {
 	int i = 0;
@@ -232,55 +281,12 @@ void TNpcParts::partsPerform(u32 cue, JDrama::TGraphics* param_2)
 			continue;
 
 		if (unk60->getActorType() == ACTOR_TYPE_NPC_PEACH) {
-			// Peach stuff
-			bool r4 = true;
-			if (unk60->checkUnk1D8(TBaseNPC::UNK1D8_FLAG_UNK4)) {
-				switch (i) {
-				case 1:
-				case 2:
-				case 4:
-					r4 = false;
-					break;
-				}
-			} else if (unk60->checkUnk1D8(TBaseNPC::UNK1D8_FLAG_UNK1)) {
-				switch (i) {
-				case 1:
-				case 2:
-					r4 = false;
-					break;
-				}
-			} else {
-				switch (i) {
-				case 4:
-				case 5:
-				case 6:
-					r4 = false;
-					break;
-				}
-			}
-
-			if (!r4)
+			if (!IsPeachPartsVisible(unk60, i))
 				continue;
 		}
 
-		if (cue & CUE_CALC_ANIM) {
-			if (unk60->isJellyFishMare() && i == 11) {
-				MActor* mactor = (*it)->getMActor();
-				Mtx44 mtx;
-				SMS_GetLightPerspectiveForEffectMtx(mtx);
-				J3DModelData* data = mactor->getModel()->getModelData();
-				int starglowMatIdx
-				    = data->getMaterialName()->getIndex("_starglow1");
-				int matNum = data->getMaterialNum();
-				for (u16 j = 0; j < matNum; ++j) {
-					if (j != starglowMatIdx)
-						data->getMaterialNodePointer(j)
-						    ->getTexGenBlock()
-						    ->getTexMtx(0)
-						    ->setEffectMtx(mtx);
-				}
-			}
-		}
+		if (cue & CUE_CALC_ANIM)
+			CalcJellyFishEffectMtx(unk60, it, i);
 
 		(*it)->perform(cue, param_2);
 	}

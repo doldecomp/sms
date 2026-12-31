@@ -46,6 +46,8 @@ public:
 		return (const TBossMantaParams*)getSaveParam();
 	}
 	TBossMantaManager* getManager() { return (TBossMantaManager*)mManager; }
+	f32 getScaleX() const { return mScaling.x; }
+	int getMaxHitCount() const;
 
 	static int sCenterJointIndex;
 	static int sBodyJointIndex;
@@ -63,7 +65,7 @@ public:
 	/* 0x170 */ JGeometry::TVec3<f32> unk170;
 	/* 0x17C */ JGeometry::TVec3<f32> unk17C;
 	/* 0x188 */ s32 unk188;
-	/* 0x18C */ s32 mGeneration;
+	/* 0x18C */ int mGeneration;
 	/* 0x190 */ f32 unk190;
 	/* 0x194 */ f32 unk194;
 	/* 0x198 */ f32 unk198;
@@ -168,7 +170,7 @@ public:
 	void drawMantaShadow(JDrama::TGraphics*);
 
 	void initAdditionalCollision();
-	void createEnemy();
+	TSpineEnemy* createEnemy();
 	const JUtility::TColor& getMantaColor();
 	void loadEffects();
 	void adaptAdditionalCollision(TBossManta*);

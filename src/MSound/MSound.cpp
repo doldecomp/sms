@@ -97,8 +97,10 @@ static bool loadWaveBackword(JASystem::WaveArcLoader::TObject* obj)
 		return false;
 
 	JASystem::Kernel::THeap* root = JASystem::WaveArcLoader::getRootHeap();
-	if (!heap->selfAlloc(root, extent,
-	                     (uintptr_t)root->mBase + root->mSize - extent))
+	// Load backwards: place the archive at the end of the root heap
+	u8* address = (u8*)root->getBase() + root->mSize;
+	address -= extent;
+	if (!heap->selfAlloc(root, extent, (uintptr_t)address))
 		return false;
 
 	u32* ptr = obj->getLoadFlagPtr();
@@ -127,7 +129,10 @@ void MSSeCallBack::setWaterCameraFir(bool enabled)
 #endif
 }
 
-void MSSeCallBack::setWaterFilter(u16 param_1) { }
+u16 MSSeCallBack::setWaterFilter(u16 param_1)
+{
+	return param_1 > smWaterFilter ? param_1 : smWaterFilter;
+}
 
 u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 {
@@ -147,10 +152,11 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 				if (pTVar1 == nullptr)
 					break;
 
-				u16 tmp = i << 4 | j;
-				pTVar1->readPortAppDirect(9, &smTrackCategory[tmp]);
+				u16 trackIndex = i << 4 | j;
+				param_1->getChild(i)->getChild(j)->readPortAppDirect(
+				    9, &smTrackCategory[trackIndex]);
 
-				smPolifonic[smTrackCategory[tmp]] += 1;
+				smPolifonic[smTrackCategory[trackIndex]] += 1;
 			}
 		}
 
@@ -201,7 +207,7 @@ u16 MSSeCallBack::setParameterSeqSync(JASystem::TTrack* param_1, u16 param_2)
 
 	case MSSeqSync_InitWaterFilter: {
 		param_1->getParent()->readPortAppDirect(8, &local_26);
-		u16 uVar3 = local_26 > smWaterFilter ? local_26 : smWaterFilter;
+		u16 uVar3 = setWaterFilter(local_26);
 		param_1->writePortAppDirect(0xe, uVar3);
 		param_1->writePortAppDirect(0xf, uVar3);
 		return 0x7f - uVar3;
@@ -462,8 +468,9 @@ f32 MSound::getDistPowFromCamera(const Vec& pos)
 MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
                u8* param_5, u32 param_6)
 {
+	u32 heapSize       = 0x151800;
 	u32 aramSize       = param_3;
-	JKRSolidHeap* heap = JKRSolidHeap::create(0x151800, param_1, false);
+	JKRSolidHeap* heap = JKRSolidHeap::create(heapSize, param_1, false);
 	if (param_2 != nullptr) {
 		JAInter::TDebugHeap::currentHeap = param_2;
 		JADHioNode::smCurrentHeap        = param_2;
@@ -530,8 +537,8 @@ MSound::MSound(JKRHeap* param_1, JKRHeap* param_2, u32 param_3, u8* param_4,
 	for (int i = 0; i < 5; ++i)
 		unkC8[i] = 0;
 
-	unkAC[0] = JAInullCamera;
-	unkAC[1] = JAInullCamera;
+	for (int i = 0; i < 2; ++i)
+		unkAC[i] = JAInullCamera;
 
 	unk84           = 0;
 	mTimerSyncValue = 0;
@@ -622,7 +629,7 @@ void MSound::initSound()
 void MSound::pauseOn(bool param_1)
 {
 	if (param_1)
-		if (checkSeGate(MSSeGate_OneShot))
+		if (gateCheck(MSD_SE_SY_PAUSE_ON))
 			MSoundSESystem::MSoundSE::startSoundSystemSE(MSD_SE_SY_PAUSE_ON, 0,
 			                                             nullptr, 0);
 
@@ -641,7 +648,7 @@ void MSound::pauseOff(u8 param_1)
 {
 	switch (param_1) {
 	case 0:
-		if (checkSeGate(MSSeGate_OneShot))
+		if (gateCheck(MSD_SE_SY_PAUSE_OFF))
 			MSoundSESystem::MSoundSE::startSoundSystemSE(MSD_SE_SY_PAUSE_OFF, 0,
 			                                             nullptr, 0);
 		// FALLTHROUGH!!!
@@ -660,7 +667,7 @@ void MSound::pauseOff(u8 param_1)
 		break;
 
 	case 1:
-		if (checkSeGate(MSSeGate_OneShot))
+		if (gateCheck(MSD_SE_SY_DECIDE_COMMON))
 			MSoundSESystem::MSoundSE::startSoundSystemSE(
 			    MSD_SE_SY_DECIDE_COMMON, 0, nullptr, 0);
 
@@ -702,22 +709,20 @@ void MSound::demoModeOut(bool param_1)
 
 void MSound::talkModeIn(bool param_1)
 {
-	if (param_1 && checkSeGate(MSSeGate_OneShot)) {
+	if (param_1 && gateCheck(MSD_SE_SY_TALK_MODE_IN)) {
 		MSoundSESystem::MSoundSE::startSoundSystemSE(MSD_SE_SY_TALK_MODE_IN, 0,
 		                                             nullptr, 0);
 	}
 
-	for (u8 cat = 0; cat < 16; ++cat)
-		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
-		    && (0x44 >> cat) & 1)
-			getMSound()->setSeCategoryVolume(cat, 0);
+	setCategoryVOLs((1 << MSoundCategory_Enemy) | (1 << MSoundCategory_Water),
+	                0.0f);
 
 	MSBgm::setAllTracksVolume(0.6f, 30);
 }
 
 void MSound::talkModeOut()
 {
-	if (checkSeGate(MSSeGate_OneShot)) {
+	if (gateCheck(MSD_SE_SY_TALK_MODE_OUT)) {
 		MSoundSESystem::MSoundSE::startSoundSystemSE(MSD_SE_SY_TALK_MODE_OUT, 0,
 		                                             nullptr, 0);
 	}
@@ -739,19 +744,15 @@ void MSound::setCategoryVOLsDefault(u16 mask)
 	}
 }
 
-void MSound::setCategoryVOLs(u16 param_1, f32 param_2)
+void MSound::setCategoryVOLs(u16 mask, f32 volume)
 {
-	u8 tmp = param_2 * 127.0f;
-	u8 uVar2;
-	if (tmp > 127)
-		uVar2 = 127;
-	else
-		uVar2 = tmp;
+	u8 level = volume * 127.0f;
+	level    = min<u8>(127, level);
 
 	for (u8 cat = 0; cat < 16; ++cat) {
-		if (getMSound()->mData->mSeTable.mSoundMax[cat] != 0
-		    && param_1 >> cat & 1)
-			getMSound()->setSeCategoryVolume(cat, uVar2);
+		u16 soundCount = getMSound()->mData->mSeTable.mSoundMax[cat];
+		if (soundCount != 0 && (mask >> cat & 1))
+			getMSound()->setSeCategoryVolume(cat, level);
 	}
 }
 
@@ -780,12 +781,12 @@ void MSound::stopAllSeInCategory(u8 param_1, u32 param_2) { }
 void MSound::setCategoryAllVolume(u8 category, f32 volume, u32 param_3,
                                   u8 param_4)
 {
+	JAILinkBuffer* buffer = mData->getLinkBuffer(category);
+	JAISound* sound       = buffer->mUsedHead;
 #if defined(VERSION_GMSJ01)
-	for (JAISound* sound         = mData->getLinkBuffer(category)->mUsedHead;
-	     sound != nullptr; sound = sound->getNextSound())
+	for (; sound != nullptr; sound = sound->getNextSound())
 		sound->setVolume(volume, param_3, param_4);
 #else
-	JAISound* sound = mData->getLinkBuffer(category)->mUsedHead;
 	for (u32 i = 0; sound != nullptr; ++i) {
 		if (i >= 100)
 			break;
@@ -844,7 +845,7 @@ void MSound::setSeExtParameter(JAISound* sound)
 
 void MSound::playTimer(u32 time)
 {
-	if (checkSeGate(MSSeGate_Continuous)) {
+	if (gateCheck(MSD_SE_SY_TIMER)) {
 		MSoundSESystem::MSoundSE::startSoundActorInner(
 		    MSD_SE_SY_TIMER, nullptr, (JAIActor*)0xffffffff, 0, 4);
 
@@ -882,13 +883,19 @@ void MSound::playTimer(u32 time)
 	}
 }
 
+// fabricated
+static inline u8 getPlayerIndex(u8 voice_status)
+{
+	return voice_status & MSVoiceStatus_KageMario ? 1 : 0;
+}
+
 u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 {
 	if (((voice_status & MSVoiceStatus_Yoshi) ? true : false) == 1)
 		return 0;
 
 	bool voiceIndex = voice_status & 0x02 ? true : false;
-	u32 playerIndex = voice_status & 0x02 ? true : false;
+	u8 playerIndex  = getPlayerIndex(voice_status);
 
 	bool r3 = 1;
 
@@ -987,7 +994,7 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 		break;
 
 	case MSD_SE_MV10A_CRY_SHORT_01:
-		if (checkSeGate(MSSeGate_OneShot))
+		if (gateCheck(MSD_SE_MV10A_CRY_SHORT_01))
 			MSoundSESystem::MSRandPlay::startSeRandPlay(
 			    MSD_SE_MV10A_CRY_SHORT_01, 0);
 		if (unk8C[0] != nullptr)
@@ -1171,7 +1178,7 @@ void MSound::startBeeSe(Vec* param_1, u32 param_2)
 {
 	if (param_2 > 3) {
 		JAISound* sound
-		    = !checkSeGate(MSSeGate_Continuous)
+		    = !gateCheck(MSD_SE_EN_BEE_GROUP)
 		          ? nullptr
 		          : MSoundSESystem::MSoundSE::startSoundActor(
 		                MSD_SE_EN_BEE_GROUP, param_1, 0, nullptr, 0, 4);
@@ -1183,15 +1190,15 @@ void MSound::startBeeSe(Vec* param_1, u32 param_2)
 	}
 
 	if (param_2 > 2) {
-		if (checkSeGate(MSSeGate_Continuous))
+		if (gateCheck(MSD_SE_EN_BEE_3))
 			MSoundSESystem::MSoundSE::startSoundActor(MSD_SE_EN_BEE_3, param_1,
 			                                          0, nullptr, 0, 4);
 	} else if (param_2 == 2) {
-		if (checkSeGate(MSSeGate_Continuous))
+		if (gateCheck(MSD_SE_EN_BEE_2))
 			MSoundSESystem::MSoundSE::startSoundActor(MSD_SE_EN_BEE_2, param_1,
 			                                          0, nullptr, 0, 4);
 	} else if (param_2 == 1) {
-		if (checkSeGate(MSSeGate_Continuous))
+		if (gateCheck(MSD_SE_EN_BEE_1))
 			MSoundSESystem::MSoundSE::startSoundActor(MSD_SE_EN_BEE_1, param_1,
 			                                          0, nullptr, 0, 4);
 	}
@@ -1241,13 +1248,13 @@ bool MSound::cameraLooksAtMario()
 bool MSound::gateCheck(u32 id)
 {
 	if (!(mSeGateMask & MSSeGate_Continuous)) {
-		u8 tmp = (id >> 11 & 1) | (id >> 24 & 0xC0);
+		u32 tmp = (u8)((id >> 11 & 1) | (id >> 24 & 0xC0));
 		if (tmp == 0)
 			return false;
 	}
 
 	if (!(mSeGateMask & MSSeGate_OneShot)) {
-		u8 tmp = (id >> 11 & 1) | (id >> 24 & 0xC0);
+		u32 tmp = (u8)((id >> 11 & 1) | (id >> 24 & 0xC0));
 		if (tmp == 1)
 			return false;
 	}

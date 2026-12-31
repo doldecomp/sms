@@ -26,11 +26,13 @@
 
 void TMapObjBase::changeObjMtx(MtxPtr mtx)
 {
-	mPosition.x = mtx[0][3];
-	mPosition.y = mtx[1][3] + mCollisionHeightOffset;
-	mPosition.z = mtx[2][3];
+	mPosition.x      = mtx[0][3];
+	const f32 actorY = mtx[1][3] + mCollisionHeightOffset;
+	mPosition.y      = actorY;
+	mPosition.z      = mtx[2][3];
 	if (mMActor) {
-		if (checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS)) {
+		const bool useMtxDirectly = checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
+		if (useMtxDirectly) {
 			setModelMtx(mtx);
 		} else {
 			calcRootMatrix();
@@ -100,8 +102,7 @@ void TMapObjBase::removeMapCollision()
 
 void TMapObjBase::setUpCurrentMapCollision()
 {
-	TMapCollisionManager* colman = mMapCollisionManager;
-	if (!colman)
+	if (!mMapCollisionManager)
 		return;
 
 	if (checkMapObjFlag(MAP_OBJ_FLAG_UNK8)) {
@@ -110,7 +111,7 @@ void TMapObjBase::setUpCurrentMapCollision()
 	} else {
 		JGeometry::TVec3<f32> pos(
 		    mPosition.x, mPosition.y - mCollisionHeightOffset, mPosition.z);
-		colman->setUpActiveCollisionTRS(pos, mRotation, mScaling);
+		mMapCollisionManager->setUpActiveCollisionTRS(pos, mRotation, mScaling);
 	}
 }
 
@@ -196,23 +197,28 @@ bool TMapObjBase::animIsFinished() const
 
 void TMapObjBase::stopAnim()
 {
-	if (mActiveAnimIndex != 0xffff && mMapObjData->mAnim
-	    && mMapObjData->mAnim->mEntryNum != 0
-	    && mMapObjData->mAnim->mEntries[mActiveAnimIndex].mAnmName) {
-		u8 anmType = mMapObjData->mAnim->mEntries[mActiveAnimIndex].mAnmType;
-		mMActor->getFrameCtrl(anmType)->setRate(0.0f);
-		mMActor->getFrameCtrl(anmType)->setFrame(0.0f);
-		mMActor->getAnmByType(anmType)->stopAnm();
-		mActiveAnimIndex = 0xffff;
-	}
+	if (mActiveAnimIndex == 0xffff)
+		return;
+
+	if (!mMapObjData->mAnim || mMapObjData->mAnim->mEntryNum == 0
+	    || !mMapObjData->mAnim->mEntries[mActiveAnimIndex].mAnmName)
+		return;
+
+	u8 anmType = mMapObjData->mAnim->mEntries[mActiveAnimIndex].mAnmType;
+	mMActor->getFrameCtrl(anmType)->setRate(0.0f);
+	mMActor->getFrameCtrl(anmType)->setFrame(0.0f);
+	mMActor->getAnmByType(anmType)->stopAnm();
+	mActiveAnimIndex = 0xffff;
 }
 
 void TMapObjBase::startControlAnim(u16 param_1)
 {
 	startAnim(param_1);
-	if (mMapObjData->mAnim && param_1 < mMapObjData->mAnim->mEntryNum)
-		mMActor->getFrameCtrl(mMapObjData->mAnim->mEntries[param_1].mAnmType)
+	if (mMapObjData->mAnim && param_1 < mMapObjData->mAnim->mEntryNum) {
+		const TMapObjData* data = mMapObjData;
+		mMActor->getFrameCtrl(data->mAnim->mEntries[param_1].mAnmType)
 		    ->setRate(0);
+	}
 }
 
 void TMapObjBase::startBck(const char* param_1)
@@ -263,9 +269,10 @@ void TMapObjBase::startAnim(u16 index)
 
 void TMapObjBase::makeObjDefault()
 {
-	mPosition.set(mInitialPosition.x,
-	              mInitialPosition.y + mCollisionHeightOffset,
-	              mInitialPosition.z);
+	JGeometry::TVec3<f32> pos(mInitialPosition.x,
+	                          mInitialPosition.y + mCollisionHeightOffset,
+	                          mInitialPosition.z);
+	mPosition.set(pos.x, pos.y, pos.z);
 
 	mRotation = mInitialRotation;
 	mScaling  = mInitialScaling;
@@ -460,10 +467,12 @@ void TMapObjBase::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if ((cue & CUE_CALC_ANIM) && mMActor) {
 			if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT | LIVE_FLAG_OUT_OF_AREA)) {
-				if (getModel()->getShapePacket(0)->isVisible())
+				bool visible = getModel()->getShapePacket(0)->isVisible();
+				if (visible)
 					SMS_HideAllShapePacket(getModel());
 			} else {
-				if (!getModel()->getShapePacket(0)->isVisible())
+				bool visible = getModel()->getShapePacket(0)->isVisible();
+				if (!visible)
 					SMS_ShowAllShapePacket(getModel());
 			}
 		}
@@ -504,10 +513,12 @@ void TMapObjBase::perform(u32 cue, JDrama::TGraphics* graphics)
 		calc();
 		if (mMActor) {
 			if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT | LIVE_FLAG_OUT_OF_AREA)) {
-				if (getModel()->getShapePacket(0)->isVisible())
+				bool visible = getModel()->getShapePacket(0)->isVisible();
+				if (visible)
 					SMS_HideAllShapePacket(getModel());
 			} else {
-				if (!getModel()->getShapePacket(0)->isVisible())
+				bool visible = getModel()->getShapePacket(0)->isVisible();
+				if (!visible)
 					SMS_ShowAllShapePacket(getModel());
 			}
 		}
@@ -561,7 +572,7 @@ void TMapObjBase::calcRootMatrix()
 {
 	J3DModel* model = getModel();
 	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	               mPosition.y - getObjCollisionHeightOffset(), mPosition.z,
 	               mRotation.x, mRotation.y, mRotation.z);
 	model->setBaseScale(mScaling);
 }
@@ -585,9 +596,9 @@ void TMapObjBase::initAndRegister(const char* instance_name)
 	mIndividualName = instance_name;
 	initMapObj();
 	if (mMapObjData->mIdxGroupName) {
-		static_cast<TIdxGroupObj*>(
-		    JDrama::TNameRefGen::search(mMapObjData->mIdxGroupName))
-		    ->push_back(this);
+		TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+		    JDrama::TNameRefGen::search(mMapObjData->mIdxGroupName));
+		group->getChildren().push_back(this);
 	}
 }
 

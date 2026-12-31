@@ -16,7 +16,7 @@ template <> struct SMatrix44C<f32> {
 	SMatrix44C() { }
 
 	typedef f32 ArrType[4];
-	operator ArrType*() { return mMtx; }
+	operator ArrType*() { return (ArrType*)this; }
 
 	f32 mMtx[4][4];
 };

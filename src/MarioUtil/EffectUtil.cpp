@@ -64,12 +64,12 @@ void SMS_EmitSinkInPollutionEffect(const JGeometry::TVec3<float>& arg0,
 
 	const TVec3<f32> fwd(1.0f, 0.0f, 0.0f);
 	TVec3<f32> B;
-	B.cross(fwd, arg1);
+	B.cross3(fwd, arg1);
 
 	TPosition3f matrix;
 
 	TVec3<f32> C;
-	C.cross(arg1, B);
+	C.cross3(arg1, B);
 	C.normalize();
 	B.normalize();
 

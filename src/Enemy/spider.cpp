@@ -81,9 +81,9 @@ void TSpider::bind(TLiveActor* param_1)
 	JGeometry::TVec3<f32> local_bc;
 	f32 unaff_f29;
 
-	bool b   = gpMap->isTouchedWallsAndMoveXZ(&local_90);
-	local_bc = local_90.getCenter();
-	if (!b) {
+	BOOL touchedWall = gpMap->isTouchedWallsAndMoveXZ(&local_90);
+	local_bc         = local_90.getCenter();
+	if (!touchedWall) {
 		if (unk8 > 0) {
 			unk8 -= 1;
 			unaff_f29 = enemy->getMarchSpeed();

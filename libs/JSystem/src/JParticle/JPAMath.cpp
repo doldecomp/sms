@@ -123,9 +123,8 @@ void JPAVecToRotaMtx(MtxPtr dst, JGeometry::TVec3<f32> a,
 	JGeometry::TVec3<f32> axis;
 	axis.cross(a, b);
 
-	f32 sq  = axis.squared();
 	f32 cos = a.dot(b);
-	f32 sin = JGeometry::TUtil<f32>::sqrt(sq);
+	f32 sin = axis.length();
 
 	if (sin <= JGeometry::TUtil<f32>::epsilon()) {
 		axis.zero();
@@ -158,7 +157,7 @@ f32 JPAConvertFixToFloat(s16 param_1)
 
 	f32 f0 = (float)param_1 * (1.0f / 32768.0f) * 100000.0f;
 	int r5 = (int)f0;
-	int r0 = (int)f0 % 10;
+	int r0 = r5 % 10;
 	if (r0 >= 5) {
 		r5 += (10 - r0);
 	} else {
@@ -187,21 +186,26 @@ void JPABound(JGeometry::TVec3<f32>&, const JGeometry::TVec3<f32>&,
 {
 }
 
-void JPAGetSVecElement(MtxPtr, JGeometry::TVec3<f32>&) { }
+void JPAGetSVecElement(MtxPtr param_1, JGeometry::TVec3<f32>& param_2)
+{
+	f32 sum = param_1[0][0] * param_1[0][0] + param_1[1][0] * param_1[1][0]
+	          + param_1[2][0] * param_1[2][0];
+	param_2.x = std::sqrtf(sum);
+
+	sum = param_1[0][1] * param_1[0][1] + param_1[1][1] * param_1[1][1]
+	      + param_1[2][1] * param_1[2][1];
+	param_2.y = std::sqrtf(sum);
+
+	sum = param_1[0][2] * param_1[0][2] + param_1[1][2] * param_1[1][2]
+	      + param_1[2][2] * param_1[2][2];
+	param_2.z = std::sqrtf(sum);
+}
 
 void JPAGetRMtxSTVecElement(MtxPtr param_1, MtxPtr param_2,
                             JGeometry::TVec3<f32>& param_3,
                             JGeometry::TVec3<f32>& param_4)
 {
-	param_3.x = std::sqrtf(param_1[0][0] * param_1[0][0]
-	                       + param_1[1][0] * param_1[1][0]
-	                       + param_1[2][0] * param_1[2][0]);
-	param_3.y = std::sqrtf(param_1[0][1] * param_1[0][1]
-	                       + param_1[1][1] * param_1[1][1]
-	                       + param_1[2][1] * param_1[2][1]);
-	param_3.z = std::sqrtf(param_1[0][2] * param_1[0][2]
-	                       + param_1[1][2] * param_1[1][2]
-	                       + param_1[2][2] * param_1[2][2]);
+	JPAGetSVecElement(param_1, param_3);
 
 	MTXIdentity(param_2);
 	if (param_3.x != 0.0f) {
@@ -228,15 +232,7 @@ void JPAGetRMtxTVecElement(MtxPtr param_1, MtxPtr param_2,
 {
 	JGeometry::TVec3<f32> scale;
 
-	scale.x = std::sqrtf(param_1[0][0] * param_1[0][0]
-	                     + param_1[1][0] * param_1[1][0]
-	                     + param_1[2][0] * param_1[2][0]);
-	scale.y = std::sqrtf(param_1[0][1] * param_1[0][1]
-	                     + param_1[1][1] * param_1[1][1]
-	                     + param_1[2][1] * param_1[2][1]);
-	scale.z = std::sqrtf(param_1[0][2] * param_1[0][2]
-	                     + param_1[1][2] * param_1[1][2]
-	                     + param_1[2][2] * param_1[2][2]);
+	JPAGetSVecElement(param_1, scale);
 
 	MTXIdentity(param_2);
 	if (scale.x != 0.0f) {

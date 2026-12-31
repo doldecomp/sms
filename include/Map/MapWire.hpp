@@ -18,6 +18,13 @@ public:
 		mPosOnWire = mDefaultPosOnWire;
 	}
 
+	// fabricated
+	void setDefaultPosOnWire(f32 pos)
+	{
+		mDefaultPosOnWire = pos;
+		mPosOnWire        = pos;
+	}
+
 public:
 	/* 0x00 */ JGeometry::TVec3<f32> mPosition;
 	/* 0x0C */ JGeometry::TVec3<f32> mDefaultPosition;
@@ -83,6 +90,7 @@ public:
 	const JGeometry::TVec3<f32>& getEndPoint() const { return mEndPoint; }
 
 	TMapWirePoint* getPoint(int i) { return &mMapWirePoints[i]; }
+	const TMapWirePoint* getPoint(int i) const { return &mMapWirePoints[i]; }
 
 public:
 	/* 0x00 */ JGeometry::TVec3<f32> mStartPoint;

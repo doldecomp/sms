@@ -27,6 +27,17 @@ public:
 
 	f32 makeNewPosition(f32, f32, f32, f32);
 
+	// fabricated
+	void setPosition(const JGeometry::TVec3<f32>& pos) { mPos = pos; }
+	// fabricated
+	JGeometry::TVec3<f32> getPosition() const
+	{
+		const JGeometry::TVec3<f32>& pos = mPos + mOffset;
+		return pos;
+	}
+	// fabricated
+	inline void setAngleY(s16);
+
 public:
 	/* 0x4 */ J3DModel* mModel;
 	/* 0x8 */ J3DAnmColor* mAnmColor;
@@ -65,8 +76,8 @@ public:
 	void startIncrease(int);
 	void startDecrease(int);
 
-	// fabricated!!!
-	void updateShine(int);
+	// fabricated
+	void moveShines();
 
 	static JGeometry::TVec3<f32> cCenter;
 

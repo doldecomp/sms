@@ -65,36 +65,25 @@ void CPolarSubCamera::updateDemoCamera_(bool param_1)
 				if (mCameraDemo->unk0 != nullptr)
 					origin = *mCameraDemo->unk0;
 
-				{
-					JGeometry::TVec3<f32> result = origin;
-					f32 dx                       = unk124.x - origin.x;
-					f32 dy                       = unk124.y - origin.y;
-					f32 dz                       = unk124.z - origin.z;
-					f32 sn                       = JMASSin(angle);
-					f32 cs                       = JMASCos(angle);
-					result.x += dx * cs + dz * sn;
-					result.y += dy;
-					result.z += -dx * sn + dz * cs;
-					unk124 = result;
-				}
+				JGeometry::TVec3<f32> pos(unk124.x - origin.x,
+				                          unk124.y - origin.y,
+				                          unk124.z - origin.z);
+				f32 px = pos.x;
+				pos.x  = px * JMASCos(angle) + pos.z * JMASSin(angle);
+				pos.z  = -px * JMASSin(angle) + pos.z * JMASCos(angle);
+				unk124 = origin + pos;
 
-				{
-					JGeometry::TVec3<f32> result = origin;
-					f32 dx                       = unk148.x - origin.x;
-					f32 dy                       = unk148.y - origin.y;
-					f32 dz                       = unk148.z - origin.z;
-					f32 sn                       = JMASSin(angle);
-					f32 cs                       = JMASCos(angle);
-					result.x += dx * cs + dz * sn;
-					result.y += dy;
-					result.z += -dx * sn + dz * cs;
-					unk148 = result;
-				}
+				JGeometry::TVec3<f32> at(unk148.x - origin.x,
+				                         unk148.y - origin.y,
+				                         unk148.z - origin.z);
+				f32 ax = at.x;
+				at.x   = ax * JMASCos(angle) + at.z * JMASSin(angle);
+				at.z   = -ax * JMASSin(angle) + at.z * JMASCos(angle);
+				unk148 = origin + at;
 
 				f32 ux = mUp.x;
-				f32 uz = mUp.z;
-				mUp.x  = ux * JMASCos(angle) + uz * JMASSin(angle);
-				mUp.z  = -ux * JMASSin(angle) + uz * JMASCos(angle);
+				mUp.x  = ux * JMASCos(angle) + mUp.z * JMASSin(angle);
+				mUp.z  = -ux * JMASSin(angle) + mUp.z * JMASCos(angle);
 			}
 
 			calcFinalPosAndAt_();
@@ -137,7 +126,8 @@ void CPolarSubCamera::startGateDemoCamera(const JDrama::TActor* actor)
 {
 	char buf[0x80];
 
-	snprintf(buf, 0x80, "%s前カメラ", actor->getName());
+	const char* gateName = actor->getName();
+	snprintf(buf, sizeof(buf), "%s前カメラ", gateName);
 	TCameraMapTool* tool = (TCameraMapTool*)gpCamMapToolTable->searchF(
 	    JDrama::TNameRef::calcKeyCode(buf), buf);
 	if (tool) {
@@ -148,7 +138,7 @@ void CPolarSubCamera::startGateDemoCamera(const JDrama::TActor* actor)
 		mCameraDemo->setLengthFrames(unk2B0->getTotalDemoFrames());
 	}
 
-	snprintf(buf, 0x80, "%sカメラ", actor->getName());
+	snprintf(buf, sizeof(buf), "%sカメラ", actor->getName());
 	TCameraMapTool* tool2 = (TCameraMapTool*)gpCamMapToolTable->searchF(
 	    JDrama::TNameRef::calcKeyCode(buf), buf);
 	if (tool2)

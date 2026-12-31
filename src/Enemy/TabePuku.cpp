@@ -85,10 +85,10 @@ BOOL TTPHitActor::receiveMessage(THitActor* sender, u32 message)
 
 void TTPHitActor::updateObjCollision()
 {
-	setHitParams(mOwner->getSaveParams()->getSLAttackRadius(),
-	             mOwner->getSaveParams()->getSLAttackHeight(),
-	             mOwner->getSaveParams()->getSLDamageRadius(),
-	             mOwner->getSaveParams()->getSLDamageHeight());
+	setHitParams(mOwner->getSaveParams()->mSLAttackRadius.get(),
+	             mOwner->getSaveParams()->mSLAttackHeight.get(),
+	             mOwner->getSaveParams()->mSLDamageRadius.get(),
+	             mOwner->getSaveParams()->mSLDamageHeight.get());
 }
 
 void TTPHitActor::updateTerrainCollsion()
@@ -97,25 +97,22 @@ void TTPHitActor::updateTerrainCollsion()
 	JGeometry::TVec3<f32> up;
 	quat.getYDir(up);
 
-	f32 height   = getAttackHeight();
-	mCheckHeight = height;
+	f32 sink     = (2.0f / 3.0f) * getAttackHeight();
+	mCheckHeight = getAttackHeight();
 	mCheckRadius = getAttackRadius();
 
-	f32 sink = (2.0f / 3.0f) * height;
-	if (mOwner->isHolding()) {
+	if (mOwner->isHoldingActor()) {
 		sink += mOwner->getHeldObject()->getDamageHeight();
 		mCheckHeight += mOwner->getHeldObject()->getDamageHeight();
 		mCheckRadius += mOwner->getHeldObject()->getDamageRadius();
 	}
 
-	f32 lift = 0.5f * getAttackHeight();
 	JGeometry::TVec3<f32> down(0.0f, -1.0f, 0.0f);
 
 	JGeometry::TVec3<f32> pos;
-	JGeometry::TVec3<f32>& ownerPos = mOwner->mPosition;
-	pos.x                           = up.x * lift + ownerPos.x + down.x * sink;
-	pos.y                           = up.y * lift + ownerPos.y + down.y * sink;
-	pos.z                           = up.z * lift + ownerPos.z + down.z * sink;
+	JGeometry::TVec3<f32> base;
+	base.scaleAdd(0.5f * getAttackHeight(), up, mOwner->mPosition);
+	pos.scaleAdd(sink, down, base);
 
 	JGeometry::TVec3<f32> moved(pos);
 	moved -= mPosition;
@@ -127,29 +124,24 @@ void TTPHitActor::bind()
 {
 	JGeometry::TVec3<f32> pos(mPosition);
 	pos.add(mVelocity);
-
-	TTabePuku* owner = mOwner;
-	pos.add(owner->getVelocity());
-	pos.add(owner->mPositionDelta);
-
-	f32 y = pos.y;
-	f32 z = pos.z;
+	pos.add(mOwner->getVelocity());
+	pos.add(mOwner->mPositionDelta);
 
 	mGroundHeight = gpMap->checkGroundIgnoreWaterSurface(
-	    pos.x, y + mCheckHeight, z, &mGroundPlane);
+	    pos.x, pos.y + mCheckHeight, pos.z, &mGroundPlane);
 	mGroundHeight += 1.0f;
 
-	if (y <= 0.05f + mGroundHeight) {
+	if (pos.y <= 0.05f + mGroundHeight) {
 		mAirborne = false;
 
-		JGeometry::TVec3<f32> ground(pos.x, mGroundHeight, z);
-		f32 push = 1.0f
-		           - (mGroundPlane->getNormal().dot(
-		                  JGeometry::TVec3<f32>(pos.x, y, z))
-		              - mGroundPlane->getNormal().dot(ground));
+		TPartition3f plane;
+		plane.mNormal.set(mGroundPlane->getNormal());
+		plane.mDist = mGroundPlane->getNormal().dot(
+		    JGeometry::TVec3<f32>(pos.x, mGroundHeight, pos.z));
+		f32 push = 1.0f - plane.getDistance(pos);
 		if (push > 0.0f)
-			pos.scaleAdd(push, mGroundPlane->getNormal(), pos);
-		pos.y = ground.y;
+			pos.scaleAdd(push, plane.mNormal, pos);
+		pos.y = mGroundHeight;
 	} else {
 		mAirborne = true;
 	}
@@ -243,7 +235,7 @@ void TTabePuku::bind()
 	unk194->bind();
 	mPositionDelta = unk194->mVelocity;
 	mTouchedWall   = unk194->mTouchedWall;
-	if (unk194->mAirborne)
+	if (unk194->isAirborne())
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 	else
 		offLiveFlag(LIVE_FLAG_AIRBORNE);
@@ -301,10 +293,8 @@ MtxPtr TTabePuku::getTakingMtx()
 	JGeometry::TVec3<f32> up;
 	mTakeMtx.getZDir(forward);
 	mTakeMtx.getYDir(up);
-	forward.scaleAdd(((TTabePukuParams*)getSaveParam())->mCorrectZ.value,
-	                 forward, mPosition);
-	up.scaleAdd(((TTabePukuParams*)getSaveParam())->mCorrectY.value, up,
-	            forward);
+	forward.scaleAdd(getSaveParam2()->mCorrectZ.value, forward, mPosition);
+	up.scaleAdd(getSaveParam2()->mCorrectY.value, up, forward);
 	mTakeMtx.setTrans(up);
 	return mTakeMtx;
 }
@@ -356,7 +346,7 @@ bool TTabePuku::isMissMario() const
 	JGeometry::TVec3<f32> nearest
 	    = unk124->getGraph()->getNearestPosOnGraphLink(mPosition);
 	nearest.sub(mPosition);
-	f32 radius = ((TTabePukuParams*)getSaveParam())->mTerritoryRange.get();
+	f32 radius = getSaveParam2()->mTerritoryRange.get();
 	if (radius * radius <= nearest.squared())
 		return true;
 
@@ -406,8 +396,7 @@ bool TTabePuku::doDive()
 {
 	swimTo(JGeometry::TVec3<f32>(0.0f, mGroundHeight - mPosition.y, 0.0f));
 
-	if (mPosition.y - mDiveStartY
-	        < -((TTabePukuParams*)getSaveParam())->mApartHeight.get()
+	if (mPosition.y - mDiveStartY < -getSaveParam2()->mApartHeight.get()
 	    || mPosition.y - mGroundHeight < 200.0f || !isAirborne())
 		return true;
 
@@ -427,8 +416,7 @@ bool TTabePuku::doDrag()
 {
 	swimTo(mDragDir);
 	if (mTouchedWall || !isAirborne()
-	    || ((TTabePukuParams*)getSaveParam())->mDragLength.get()
-	           < getGoalDistance()) {
+	    || getSaveParam2()->mDragLength.get() < getGoalDistance()) {
 		detach();
 		return true;
 	}
@@ -446,7 +434,7 @@ void TTabePuku::swimTo(const JGeometry::TVec3<f32>& dir)
 		forward.scale(mMarchSpeed);
 
 		JGeometry::TVec3<f32> velocity = mVelocity;
-		velocity.scale(((TTabePukuParams*)getSaveParam())->mWaterFric.get());
+		velocity.scale(getSaveParam2()->mWaterFric.get());
 		velocity.add(forward);
 		mVelocity = velocity;
 
@@ -464,8 +452,7 @@ void TTabePuku::swimTo(const JGeometry::TVec3<f32>& dir)
 	else
 		target.setRotate(zaxis, d, 1.0f);
 
-	mQuat.slerp(target,
-	            ((TTabePukuParams*)getSaveParam())->mTurnSlerpRate.value);
+	mQuat.slerp(target, getSaveParam2()->mTurnSlerpRate.value);
 	mQuat.normalize();
 
 	JGeometry::TVec3<f32> forward;
@@ -473,14 +460,26 @@ void TTabePuku::swimTo(const JGeometry::TVec3<f32>& dir)
 	forward.scale(mMarchSpeed);
 
 	JGeometry::TVec3<f32> velocity = mVelocity;
-	velocity.scale(((TTabePukuParams*)getSaveParam())->mWaterFric.get());
+	velocity.scale(getSaveParam2()->mWaterFric.get());
 	velocity.add(forward);
 	mVelocity = velocity;
 
 	mRotation.y = MsGetRotFromZaxisY(velocity);
 }
 
-void TTabePuku::setMomentumFromQuat() { }
+void TTabePuku::setMomentumFromQuat()
+{
+	JGeometry::TVec3<f32> forward;
+	mQuat.getZDir(forward);
+	forward.scale(mMarchSpeed);
+
+	JGeometry::TVec3<f32> velocity = mVelocity;
+	velocity.scale(getSaveParam2()->mWaterFric.get());
+	velocity.add(forward);
+	mVelocity = velocity;
+
+	mRotation.y = MsGetRotFromZaxisY(velocity);
+}
 
 void TTabePuku::detach()
 {
@@ -515,8 +514,7 @@ DEFINE_NERVE(TNerveTabePukuGraphWander, TLiveActor)
 		self->getTracer()->mPrevIdx = -1;
 		self->goToShortestNextGraphNode();
 		self->setBckAnm(2);
-		self->mMarchSpeed
-		    = ((TTabePukuParams*)self->getSaveParam())->mMarchSpeed.get();
+		self->mMarchSpeed = self->getSaveParam2()->mMarchSpeed.get();
 	}
 	if (self->isReachedToGoal())
 		self->goToRandomNextGraphNode();
@@ -536,14 +534,7 @@ DEFINE_NERVE(TNerveTabePukuFound, TLiveActor)
 		self->mMarchSpeed = 0.0f;
 	}
 
-	JGeometry::TVec3<f32> forward;
-	self->mQuat.getZDir(forward);
-	forward.scale(self->mMarchSpeed);
-	JGeometry::TVec3<f32> velocity = self->mVelocity;
-	velocity.scale(((TTabePukuParams*)self->getSaveParam())->mWaterFric.get());
-	velocity.add(forward);
-	self->mVelocity   = velocity;
-	self->mRotation.y = MsGetRotFromZaxisY(velocity);
+	self->setMomentumFromQuat();
 
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		spine->pushAfterCurrent(&TNerveTabePukuAttack::theNerve());
@@ -559,8 +550,7 @@ DEFINE_NERVE(TNerveTabePukuRecoverGraph, TLiveActor)
 		self->getTracer()->mPrevIdx = -1;
 		self->getTracer()->mCurrIdx = -1;
 		self->goToShortestNextGraphNode();
-		self->mMarchSpeed
-		    = ((TTabePukuParams*)self->getSaveParam())->mMarchSpeed.get();
+		self->mMarchSpeed = self->getSaveParam2()->mMarchSpeed.get();
 	}
 	if (self->isReachedToGoal()) {
 		spine->pushAfterCurrent(&TNerveTabePukuGraphWander::theNerve());
@@ -582,8 +572,7 @@ DEFINE_NERVE(TNerveTabePukuAttack, TLiveActor)
 	if (spine->getTime() == 0) {
 		self->setBckAnm(0);
 		self->setGoal((THitActor*)gpMarioAddress);
-		self->mMarchSpeed
-		    = ((TTabePukuParams*)self->getSaveParam())->mAttackSpeed.get();
+		self->mMarchSpeed = self->getSaveParam2()->mAttackSpeed.get();
 	}
 	if (self->isMissMario() || self->mTouchedWall) {
 		spine->pushAfterCurrent(&TNerveTabePukuRecoverGraph::theNerve());
@@ -610,8 +599,7 @@ DEFINE_NERVE(TNerveTabePukuDive, TLiveActor)
 	TTabePuku* self = (TTabePuku*)spine->getBody();
 	if (spine->getTime() == 0) {
 		self->prepareDive();
-		self->mMarchSpeed
-		    = ((TTabePukuParams*)self->getSaveParam())->mDiveSpeed.get();
+		self->mMarchSpeed = self->getSaveParam2()->mDiveSpeed.get();
 	}
 	if (self->doDive()) {
 		spine->pushAfterCurrent(&TNerveTabePukuDrag::theNerve());
@@ -625,8 +613,7 @@ DEFINE_NERVE(TNerveTabePukuDrag, TLiveActor)
 	TTabePuku* self = (TTabePuku*)spine->getBody();
 	if (spine->getTime() == 0) {
 		self->prepareDrag();
-		self->mMarchSpeed
-		    = ((TTabePukuParams*)self->getSaveParam())->mDiveSpeed.get();
+		self->mMarchSpeed = self->getSaveParam2()->mDiveSpeed.get();
 	}
 
 	if (self->doDrag()) {

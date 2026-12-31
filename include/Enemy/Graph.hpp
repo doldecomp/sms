@@ -78,6 +78,9 @@ public:
 	void getPosAndRot(f32, JGeometry::TVec3<f32>*, JGeometry::TVec3<f32>*);
 	BOOL isUnk4() const { return unk4; }
 
+	// fabricated
+	TSplinePath* getPath() const { return unk0; }
+
 public:
 	/* 0x0 */ TSplinePath* unk0;
 	/* 0x4 */ BOOL unk4;
@@ -180,9 +183,9 @@ public:
 	void setTo(int node_idx);
 	int moveTo(int node_idx);
 	f32 calcSplineSpeed(float);
-	bool traceSpline(float);
+	BOOL traceSpline(float);
 	int getCurGraphIndex() const { return mCurrIdx; }
-	const TGraphWeb* getGraph() const { return unk0; }
+	TGraphWeb* getGraph() const { return unk0; }
 
 	// fabricated
 	TGraphNode& getCurrent() { return getGraph()->getGraphNode(mCurrIdx); }
@@ -195,7 +198,7 @@ public:
 	void init(TGraphWeb* web) { unk0 = web; }
 	void reset() { mPrevIdx = -1; }
 	void reset2() { mCurrIdx = -1; }
-	JGeometry::TVec3<f32> getCurrentPos()
+	JGeometry::TVec3<f32> getCurrentPos() const
 	{
 		return unk0->indexToPoint(mCurrIdx);
 	}
@@ -208,26 +211,10 @@ public:
 	{
 		setTo(unk0->findNearestNodeIndex(pos, TRailNode::FLAG_ALL));
 	}
-	TGraphWeb* getGraph() { return unk0; }
 	void setGraph(TGraphWeb* web) { unk0 = web; }
-	u32 popCurr() // very wrong
-	{
-		int result = mPrevIdx;
-		int curr   = mCurrIdx;
-		if (mPrevIdx == -1)
-			result = curr;
-		mPrevIdx = curr;
-		return result;
-	}
 	bool currUnkCIsZero() const
 	{
 		if (getCurrent().getRailNode()->unkC == 0)
-			return true;
-		return false;
-	}
-	bool hasOnlyOneNext() const
-	{
-		if (getCurrent().getRailNode()->mConnectionNum == 1)
 			return true;
 		return false;
 	}

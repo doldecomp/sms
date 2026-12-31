@@ -9,6 +9,7 @@
 #include <MarioUtil/MathUtil.hpp>
 #include <MarioUtil/RandomUtil.hpp>
 #include <MoveBG/ItemManager.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/MapObjBall.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <System/MarDirector.hpp>
@@ -324,7 +325,7 @@ void TSurfGesoObj::initMapObj()
 
 void TFruitSwitch::pullUp()
 {
-	getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setFrame(0.0f);
+	setAnmFrame(this, ANM_TYPE_BCK, 0.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	getModel()->calc();
 	mMapCollisionManager->getActiveCollision()->setUpMtx(

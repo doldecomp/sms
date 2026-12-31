@@ -93,51 +93,47 @@ void TSpineEnemy::calcEnemyRootMatrix()
 	} else {
 		if (mSurfaceAlignmentMode >= SURFACE_ALIGNMENT_GROUND_AND_WALL
 		    && !isAirborne() && unk138 != nullptr) {
-			JGeometry::TVec3<f32> v2 = unk138->getNormal();
+			JGeometry::TVec3<f32> xAxis(0.0f, 1.0f, 0.0f);
+			JGeometry::TVec3<f32> normal = unk138->getNormal();
+			JGeometry::TVec3<f32> zAxis;
+			xAxis.cross3(normal, xAxis);
+			xAxis.normalize();
+			zAxis.cross3(xAxis, normal);
+			zAxis.normalize();
 
-			JGeometry::TVec3<f32> v1;
-			v1.cross(v2, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
-			v1.normalize();
-
-			JGeometry::TVec3<f32> v3;
-			v3.cross(v1, v2);
-			v3.normalize();
-
-			mtx[0][0] = v1.x;
-			mtx[1][0] = v1.y;
-			mtx[2][0] = v1.z;
-			mtx[0][1] = v2.x;
-			mtx[1][1] = v2.y;
-			mtx[2][1] = v2.z;
-			mtx[0][2] = v3.x;
-			mtx[1][2] = v3.y;
-			mtx[2][2] = v3.z;
+			mtx[0][0] = xAxis.x;
+			mtx[1][0] = xAxis.y;
+			mtx[2][0] = xAxis.z;
+			mtx[0][1] = normal.x;
+			mtx[1][1] = normal.y;
+			mtx[2][1] = normal.z;
+			mtx[0][2] = zAxis.x;
+			mtx[1][2] = zAxis.y;
+			mtx[2][2] = zAxis.z;
 			mtx[0][3] = 0.0f;
 			mtx[1][3] = 0.0f;
 			mtx[2][3] = 0.0f;
 		} else {
 			if (mSurfaceAlignmentMode >= SURFACE_ALIGNMENT_GROUND
 			    && !mGroundPlane->isIllegalData()) {
-				JGeometry::TVec3<f32> v1(MsSin(mRotation.y), 0.0f,
-				                         MsCos(mRotation.y));
+				JGeometry::TVec3<f32> zAxis(MsSin(mRotation.y), 0.0f,
+				                            MsCos(mRotation.y));
+				JGeometry::TVec3<f32> normal = mGroundPlane->getNormal();
+				JGeometry::TVec3<f32> xAxis;
+				xAxis.cross3(normal, zAxis);
+				xAxis.normalize();
+				zAxis.cross3(xAxis, normal);
+				zAxis.normalize();
 
-				JGeometry::TVec3<f32> v2 = mGroundPlane->getNormal();
-				v1.cross(v2, v1);
-				v1.normalize();
-
-				JGeometry::TVec3<f32> v3;
-				v3.cross(v1, v2);
-				v3.normalize();
-
-				mtx[0][0] = v1.x;
-				mtx[1][0] = v1.y;
-				mtx[2][0] = v1.z;
-				mtx[0][1] = v2.x;
-				mtx[1][1] = v2.y;
-				mtx[2][1] = v2.z;
-				mtx[0][2] = v3.x;
-				mtx[1][2] = v3.y;
-				mtx[2][2] = v3.z;
+				mtx[0][0] = xAxis.x;
+				mtx[1][0] = xAxis.y;
+				mtx[2][0] = xAxis.z;
+				mtx[0][1] = normal.x;
+				mtx[1][1] = normal.y;
+				mtx[2][1] = normal.z;
+				mtx[0][2] = zAxis.x;
+				mtx[1][2] = zAxis.y;
+				mtx[2][2] = zAxis.z;
 				mtx[0][3] = 0.0f;
 				mtx[1][3] = 0.0f;
 				mtx[2][3] = 0.0f;
@@ -392,8 +388,7 @@ static inline JGeometry::TVec3<f32> polarXZ(f32 theta, f32 radius)
 
 void TSpineEnemy::goToDirLimitedNextGraphNode(f32 param_1)
 {
-	int currIdx = unk124->mCurrIdx;
-	int prevIdx = unk124->mPrevIdx;
+	int prevIdx = unk124->mPrevIdx, currIdx = unk124->mCurrIdx;
 	if (currIdx < 0) {
 		unk124->setTo(
 		    unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
@@ -450,7 +445,7 @@ BOOL TSpineEnemy::turnToCurPathNode(f32 param_1)
 void TSpineEnemy::walkToCurPathNode(f32 march_speed, f32 turn_speed,
                                     f32 yaw_offset)
 {
-	JGeometry::TVec3<f32> toTarget = getCurrentTarget().getPoint();
+	JGeometry::TVec3<f32> toTarget = mCurrentTarget.getPoint();
 	toTarget -= mPosition;
 
 	f32 distToTarget = toTarget.length();
@@ -541,13 +536,13 @@ void TSpineEnemy::doShortCut()
 	}
 
 	TPathNode node;
-	node = mGoalPath.peek();
+	node = mGoalPath.top();
 
 	JGeometry::TVec3<f32> local_28 = node.getPoint() - mPosition;
 	if (local_28.x == 0.0f && local_28.y == 0.0f && local_28.z == 0.0f)
 		local_28.x = 1.0f;
 	local_28.normalize();
-	local_28 *= mMarchSpeed;
+	local_28.scale(getMarchSpeed());
 	local_28 += mPosition;
 	if (!gpMap->isTouchedOneWallAndMoveXZ(
 	        &local_28.x, local_28.y + getHeadHeight(), &local_28.z,

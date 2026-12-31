@@ -91,6 +91,9 @@ public:
 	/* 0x164 */ JGeometry::TVec3<f32> unk164;
 	/* 0x170 */ f32 unk170;
 	/* 0x174 */ f32 unk174;
+	// fabricated
+	s32 getUnk178() const { return unk178; }
+
 	/* 0x178 */ s32 unk178;
 	/* 0x17C */ s32 unk17C;
 	/* 0x180 */ s32 unk180;

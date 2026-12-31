@@ -13,31 +13,26 @@ BOOL NPCNeckCallBack(J3DNode* param_1, int param_2)
 		if (gpCurrentNpc == nullptr)
 			return FALSE;
 
-		bool shouldRun = false;
-		if (gpCurrentNpc->mNeckJointIndex != -1
-		    && !gpCurrentNpc->checkLiveFlag(LIVE_FLAG_HIDDEN
-		                                    | LIVE_FLAG_CLIPPED_OUT))
-			shouldRun = true;
-
-		if (shouldRun) {
+		if (gpCurrentNpc->isNeckMovable()) {
 			J3DJoint* joint = (J3DJoint*)param_1;
 			MtxPtr currMtx  = j3dSys.getModel()->getAnmMtx(joint->getJntNo());
 
-			s16 r30 = 0;
-			s16 r28 = 0;
+			s16 angle;
+			s16 targetX = 0;
+			s16 targetY = 0;
 
-			s16 neckX = gpCurrentNpc->unk230->unk0;
+			s16 neckX = gpCurrentNpc->unk230->getUnk0();
 			s16 neckY = gpCurrentNpc->unk230->unk2;
 
 			bool useTracking = false;
 			if (gpCurrentNpc->isNeedNeckStraight()) {
-				r28 = 0;
-				r30 = 0;
+				targetY = 0;
+				targetX = 0;
 			} else {
 				useTracking = true;
 			}
 
-			JGeometry::TVec3<f32> local_148;
+			JGeometry::TVec3<f32> neckRot;
 
 			if (useTracking) {
 				JGeometry::TVec3<f32> marioPos = SMS_GetMarioPos();
@@ -59,41 +54,40 @@ BOOL NPCNeckCallBack(J3DNode* param_1, int param_2)
 					    currMtx[0][1], currMtx[1][1], currMtx[2][1]);
 					MsVECNormalize(&toMario, &toMario);
 
-					local_148 = MsGetRotFromZaxis(neckForward)
-					            - MsGetRotFromZaxis(toMario);
+					neckRot = MsGetRotFromZaxis(toMario)
+					          - MsGetRotFromZaxis(neckForward);
 				} else {
-					local_148.zero();
+					neckRot.zero();
 				}
 
-				s16 tmp = CLBDegToShortAngle(local_148.y);
+				s16 tmp = CLBDegToShortAngle(neckRot.y);
+
 				s16 maxNeckY
 				    = gpCurrentNpc->mIndividualParams->mNeckMaxAngleY.get();
 				s16 minNeckY = -maxNeckY;
-
-				r28 = MsClamp<s16>(tmp, minNeckY, maxNeckY);
+				targetY      = MsClamp<s16>(tmp, minNeckY, maxNeckY);
 			}
 
 			CLBChaseGeneralConstantSpecifySpeed<s16>(
-			    &neckY, r28,
+			    &neckY, targetY,
 			    CLBPalIntSpeed<s16>(
 			        gpCurrentNpc->mIndividualParams->mNeckAngleYSpeed.get()));
 
 			if (useTracking) {
 
-				s16 tmp2 = CLBDegToShortAngle(local_148.x);
-				s16 tmp  = MsClamp<s16>(
+				s16 tmp2 = CLBDegToShortAngle(neckRot.x);
+				angle    = MsClamp<s16>(
                     tmp2, gpCurrentNpc->mIndividualParams->mNeckMinAngleX.get(),
                     gpCurrentNpc->mIndividualParams->mNeckMaxAngleX.get());
-
-				r30 = CLBEaseOutInbetween<s16>(
-				    0.5f * tmp, tmp,
+				targetX = CLBEaseOutInbetween<s16>(
+				    0.5f * angle, angle,
 				    CLBCalcRatio<int>(
 				        gpCurrentNpc->mIndividualParams->mNeckMaxAngleY.get(),
 				        0, neckY >= 0 ? neckY : -neckY));
 			}
 
 			CLBChaseGeneralConstantSpecifySpeed<s16>(
-			    &neckX, r30,
+			    &neckX, targetX,
 			    CLBPalIntSpeed<s16>(
 			        gpCurrentNpc->mIndividualParams->mNeckAngleXSpeed.get()));
 

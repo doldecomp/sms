@@ -15,6 +15,24 @@ class J3DAnmTevRegKey;
 class J3DAnmClusterKey;
 class SampleCtrlModelData;
 
+enum {
+	/// "Chain Keyframes" -- skeletal animation (softimage|3d terminology)
+	ANM_TYPE_BCK = 0,
+	/// "cLuster Keyframes" -- morph targets
+	ANM_TYPE_BLK = 1,
+	/// "Palette Keyframes" -- material color animation
+	ANM_TYPE_BPK = 2,
+	/// "Texture Pattern" -- simply switches textures
+	ANM_TYPE_BTP = 3,
+	/// "Texture Keyframes" -- texture SRT animation
+	ANM_TYPE_BTK = 4,
+	/// "Register Keyframes" -- TEV C/K register animation
+	ANM_TYPE_BRK = 5,
+
+	ANM_TYPE_COUNT,
+	ANM_TYPE_FIRST = ANM_TYPE_BCK,
+};
+
 class MActorAnmDataBase {
 public:
 	MActorAnmDataBase(int anm_num);
@@ -25,13 +43,13 @@ public:
 	// fabricated
 	int getAnmNum() const { return mAnmNum; }
 	u16 getKeyCode(int i) { return mAnmKeyCodes[i]; }
+	void setKeyCode(int i, u16 key) { mAnmKeyCodes[i] = key; }
 	const char* getName(int i) { return mAnmNames[i]; }
 
 public:
 	/* 0x0 */ int mAnmNum;
 	/* 0x4 */ u16* mAnmKeyCodes;
 	/* 0x8 */ const char** mAnmNames;
-	/* 0xC */ J3DAnmBase** mAnimations;
 };
 
 template <class T> class MActorAnmDataEach : public MActorAnmDataBase {
@@ -39,6 +57,7 @@ public:
 	MActorAnmDataEach(int param_1)
 	    : MActorAnmDataBase(param_1)
 	{
+		mAnimations = nullptr;
 	}
 
 	// TODO: fake, get rid of it
@@ -47,25 +66,7 @@ public:
 		loadAnmPtrArray(param_1, param_2);
 	}
 
-	void loadAnmPtrArray(const char* directory, const char* extension)
-	{
-		mAnimations = new J3DAnmBase*[mAnmNum];
-		for (int i = 0; i < mAnmNum; ++i) {
-			char buf[256];
-			if (*mAnmNames[i] != '/') {
-				char tmp[256];
-				snprintf(tmp, 0xff, "%s%s", directory, mAnmNames[i]);
-				snprintf(buf, 0xff, "%s%s", tmp, extension);
-			} else {
-				snprintf(buf, 0xff, "%s%s", mAnmNames[i], extension);
-			}
-			void* res = JKRGetResource(buf);
-			if (res)
-				mAnimations[i] = J3DAnmLoaderDataBase::load(res);
-		}
-
-		sortByFileNameRaw((void**)mAnimations);
-	}
+	void loadAnmPtrArray(const char* directory, const char* extension);
 
 	T* getAnmPtr(int idx) const
 	{
@@ -73,7 +74,32 @@ public:
 			return static_cast<T*>(mAnimations[idx]);
 		return nullptr;
 	}
+
+public:
+	/* 0xC */ T** mAnimations;
 };
+
+template <class T>
+void MActorAnmDataEach<T>::loadAnmPtrArray(const char* directory,
+                                           const char* extension)
+{
+	mAnimations = new T*[getAnmNum()];
+	for (int i = 0; i < getAnmNum(); ++i) {
+		char buf[256];
+		if (*getName(i) != '/') {
+			char tmp[256];
+			snprintf(tmp, 0xff, "%s%s", directory, mAnmNames[i]);
+			snprintf(buf, 0xff, "%s%s", tmp, extension);
+		} else {
+			snprintf(buf, 0xff, "%s%s", mAnmNames[i], extension);
+		}
+		void* res = JKRGetResource(buf);
+		if (res)
+			mAnimations[i] = (T*)J3DAnmLoaderDataBase::load(res);
+	}
+
+	sortByFileNameRaw((void**)mAnimations);
+}
 
 struct MActorSubAnmInfo {
 	/* 0x0 */ u16 mJointIdx;
@@ -108,12 +134,7 @@ public:
 
 public:
 	/* 0x0 */ int mIncidentalAnmNum;
-	/* 0x4 */ int mBckNum;
-	/* 0x8 */ int mBlkNum;
-	/* 0xC */ int mBpkNum;
-	/* 0x10 */ int mBtpNum;
-	/* 0x14 */ int mBtkNum;
-	/* 0x18 */ int mBrkNum;
+	/* 0x4 */ int mAnmNums[ANM_TYPE_COUNT];
 	/* 0x1C */ JGadget::TList<MActorSubAnmInfo> mIncidentalAnms;
 	/* 0x2C */ MActorAnmDataEach<J3DAnmTransformKey>* mBckAnms;
 	/* 0x30 */ MActorAnmDataEach<J3DAnmColorKey>* mBpkAnms;

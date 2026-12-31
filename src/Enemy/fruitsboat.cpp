@@ -58,7 +58,7 @@ int TFruitsBoat::setBckTrack(const char* name)
 	MActorAnmDataEach<J3DAnmTransformKey>* bcks
 	    = mManager->getMActorAnmData()->mBckAnms;
 
-	for (int i = 0; i < bcks->mAnmNum; ++i) {
+	for (int i = 0; i < bcks->getAnmNum(); ++i) {
 		if (strcmp(name, bcks->mAnmNames[i]) == 0) {
 			unk15C = bcks->getAnmPtr(i);
 			unk160 = new J3DFrameCtrl;
@@ -99,7 +99,8 @@ void TFruitsBoat::setJumpReaction()
 void TFruitsBoat::traceBckTrack()
 {
 	unk160->update();
-	unk15C->setFrame(unk160->getFrame());
+	f32 trackFrame = unk160->getFrame();
+	unk15C->setFrame(trackFrame);
 
 	J3DTransformInfo info0;
 	J3DTransformInfo info1;
@@ -189,7 +190,7 @@ void TFruitsBoat::init(TLiveManager* manager)
 
 	unk124->reset();
 	goToShortestNextGraphNode();
-	if (unk124->unk0->unk14) {
+	if (unk124->getGraph()->unk14) {
 		mPosition = unk124->getCurrentPos();
 		unk124->moveToShortestNext();
 	}
@@ -234,7 +235,7 @@ void TFruitsBoat::init(TLiveManager* manager)
 	                                              mScaling);
 	mSpine->initWith(&TNerveFruitsBoatGraphWander::theNerve());
 
-	if (!unk124->unk0)
+	if (!unk124->getGraph())
 		onLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
 	else if (unk124->getCurrent().checkFlag(TRailNode::FLAG_START_PAUSED))
 		onLiveFlag(TFruitsBoat::LIVE_FLAG_ROUTE_PAUSED);
@@ -260,7 +261,7 @@ BOOL TFruitsBoat::receiveMessage(THitActor* sender, u32 message)
 void TFruitsBoat::setGroundCollision()
 {
 	JGeometry::TVec3<f32> diff = mPosition;
-	diff.sub(*gpMarioPos);
+	diff -= SMS_GetMarioPos();
 
 	if (mColCount != 0 || diff.length() < 1000.0f
 	    || (SMS_GetYoshi()->isHatched()

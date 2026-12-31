@@ -50,7 +50,7 @@ void TFence::initMapCollisionData()
 
 void TFence::initMapObj()
 {
-	if (strstr(mIndividualName, "bamboo") != nullptr)
+	if (strstr(getUnkF4(), "bamboo") != nullptr)
 		unk138 = 1;
 
 	TMapObjBase::initMapObj();
@@ -317,7 +317,9 @@ void TFenceWater::control()
 {
 	TMapObjBase::control();
 	controlRotation();
-	mRotation.y         = MsWrap(unk140 + mInitialRotation.y, 0.0f, 360.0f);
+	f32 angle           = unk140 + mInitialRotation.y;
+	angle               = MsWrap(angle, 0.0f, 360.0f);
+	mRotation.y         = angle;
 	unk144->mPosition.x = mPosition.x + 500.0f * MsCos(mRotation.y);
 	unk144->mPosition.z = mPosition.z - 500.0f * MsSin(mRotation.y);
 }
@@ -335,10 +337,9 @@ void TFenceWater::initMapObj()
 	unk144->initHitActor(getActorType(), 1, 0, 0.0f, 0.0f, 100.0f, 300.0f);
 	unk144->offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk144->mPosition.set(mPosition.x, mPosition.y - 150.0f, mPosition.z);
-	static_cast<TIdxGroupObj*>(
-	    JDrama::TNameRefGen::search("オブジェクトグループ"))
-	    ->getChildren()
-	    .push_back(unk144);
+	TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+	    JDrama::TNameRefGen::search("オブジェクトグループ"));
+	group->getChildren().push_back(unk144);
 }
 
 void TFenceWaterH::control()
@@ -410,10 +411,9 @@ void TRailFence::goOnRail()
 	JGeometry::TVec3<f32> direction = unk13C->getCurrentPos();
 	direction -= mPosition;
 	if (direction.squared() < 50.0f) {
-		TGraphTracer* tracer  = unk13C;
-		const TRailNode* node = tracer->getGraph()
-		                            ->getGraphNode(tracer->getCurGraphIndex())
-		                            .getRailNode();
+		TGraphWeb* graph = unk13C->getGraph();
+		const TRailNode* node
+		    = graph->getGraphNode(unk13C->getCurGraphIndex()).getRailNode();
 		if (node->mConnectionNum == 0
 		    && (node->mFlags & TRailNode::FLAG_ONE_WAY_END)) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCT_SET,
@@ -423,7 +423,7 @@ void TRailFence::goOnRail()
 			mState = STATE_UNK3;
 			return;
 		}
-		tracer->moveToShortestNext();
+		unk13C->moveToShortestNext();
 		direction.set(unk13C->getCurrentPos());
 	}
 	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCE_MOVE, &mPosition, 0,

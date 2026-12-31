@@ -6,6 +6,7 @@
 #include <GC2D/BoundPane.hpp>
 #include <GC2D/ExPane.hpp>
 #include <GC2D/MessageUtil.hpp>
+#include <GC2D/ResourceTexture.hpp>
 #include <GC2D/SelectMenu.hpp>
 #include <GC2D/SelectShine2.hpp>
 #include <JSystem/J2D/J2DOrthoGraph.hpp>
@@ -28,6 +29,7 @@
 #include <System/MarioGamePad.hpp>
 #include <System/SelectDir.hpp>
 #include <System/StageUtil.hpp>
+#include <GC2D/ShineTable.hpp>
 #include <System/Particles.hpp>
 #include <stdio.h>
 
@@ -79,114 +81,128 @@ void TSelectGrad::setStageColor(u8 stage)
 	}
 }
 
+inline void TSelectGrad::calcAnim()
+{
+	s16 colorStep  = 2;
+	bool nextCycle = false;
+	for (s32 i = 0; i < 3; i++) {
+		u8* value;
+		if (i == 0)
+			value = &mBottomRightCol.r;
+		else if (i == 1)
+			value = &mBottomRightCol.g;
+		else
+			value = &mBottomRightCol.b;
+
+		switch (mRgbAnimCycle[i]) {
+		case 0: {
+			s16 newValue = *value + colorStep;
+			if (newValue > 255) {
+				newValue  = 255;
+				nextCycle = true;
+			}
+			*value = newValue;
+		} break;
+		case 3: {
+			s16 newValue = *value - colorStep;
+			if (newValue < 0) {
+				newValue  = 0;
+				nextCycle = true;
+			}
+			*value = newValue;
+		} break;
+		}
+
+		int topLeftAnimCycle = mRgbAnimCycle[i] - 1;
+		if (topLeftAnimCycle < 0) {
+			topLeftAnimCycle = 5;
+		}
+
+		if (i == 0)
+			value = &mTopLeftCol.r;
+		else if (i == 1)
+			value = &mTopLeftCol.g;
+		else
+			value = &mTopLeftCol.b;
+
+		switch (topLeftAnimCycle) {
+		case 0: {
+			s16 newValue = *value + colorStep;
+			if (newValue > 255) {
+				newValue = 255;
+			}
+			*value = newValue;
+		} break;
+		case 3: {
+			s16 newValue = *value - colorStep;
+			if (newValue < 0) {
+				newValue = 0;
+			}
+			*value = newValue;
+		} break;
+		}
+	}
+
+	if (nextCycle) {
+		for (int i = 0; i < 3; ++i) {
+			mRgbAnimCycle[i]++;
+			if (mRgbAnimCycle[i] >= 6)
+				mRgbAnimCycle[i] = 0;
+		}
+	}
+}
+
+inline void TSelectGrad::draw()
+{
+	GXSetDither(GX_TRUE);
+
+	Mtx mtx;
+	PSMTXIdentity(mtx);
+	GXLoadPosMtxImm(mtx, GX_PNMTX0);
+
+	GXSetCullMode(GX_CULL_BACK);
+	GXSetNumTexGens(0);
+	GXSetNumTevStages(1);
+	GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+	GXSetNumChans(1);
+	GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, 0, GX_DF_NONE,
+	              GX_AF_NONE);
+
+	GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_NONE,
+	              GX_AF_NONE);
+
+	GXSetChanAmbColor(GX_COLOR0A0, (GXColor) { 0xff, 0xff, 0xff, 0xff });
+
+	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_NRM_XYZ, GX_S8, 0);
+
+	GXClearVtxDesc();
+	GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+	GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+
+	u8 midR = (mBottomRightCol.r + mTopLeftCol.r) >> 1;
+	u8 midG = (mBottomRightCol.g + mTopLeftCol.g) >> 1;
+	u8 midB = (mBottomRightCol.b + mTopLeftCol.b) >> 1;
+
+	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+	GXPosition3f32(0.0f, 16.0f, -100.0f);
+	GXColor3u8(mTopLeftCol.r, mTopLeftCol.g, mTopLeftCol.b);
+	GXPosition3f32(600.0f, 16.0f, -100.0f);
+	GXColor3u8(midR, midG, midB);
+	GXPosition3f32(600.0f, 464.0f, -100.0f);
+	GXColor3u8(mBottomRightCol.r, mBottomRightCol.g, mBottomRightCol.b);
+	GXPosition3f32(0.0f, 464.0f, -100.0f);
+	GXColor3u8(midR, midG, midB);
+	GXEnd();
+}
+
 void TSelectGrad::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if (cue & CUE_CALC_ANIM) {
-		bool nextCycle = false;
-		for (s32 i = 0; i < 3; i++) {
-			u8* value = (i == 0) ? &mBottomRightCol.r
-			                     : ((i == 1) ? &mBottomRightCol.g
-			                                 : &mBottomRightCol.b);
+	if (cue & CUE_CALC_ANIM)
+		calcAnim();
 
-			switch (mRgbAnimCycle[i]) {
-			case 0: {
-				s16 newValue = *value + 2;
-				if (newValue > 255) {
-					newValue  = 255;
-					nextCycle = true;
-				}
-				*value = newValue;
-			} break;
-			case 3: {
-				s16 newValue = *value - 2;
-				if (newValue < 0) {
-					newValue  = 0;
-					nextCycle = true;
-				}
-				*value = newValue;
-			} break;
-			}
-
-			int topLeftAnimCycle = mRgbAnimCycle[i] - 1;
-			if (topLeftAnimCycle < 0) {
-				topLeftAnimCycle = 5;
-			}
-
-			value = (i == 0) ? &mTopLeftCol.r
-			                 : ((i == 1) ? &mTopLeftCol.g : &mTopLeftCol.b);
-
-			switch (topLeftAnimCycle) {
-			case 0: {
-				s16 newValue = *value + 2;
-				if (newValue > 255) {
-					newValue = 255;
-				}
-				*value = newValue;
-			} break;
-			case 3: {
-				s16 newValue = *value - 2;
-				if (newValue < 0) {
-					newValue = 0;
-				}
-				*value = newValue;
-			} break;
-			}
-		}
-
-		if (nextCycle) {
-			for (int i = 0; i < 3; ++i) {
-				mRgbAnimCycle[i]++;
-				if (mRgbAnimCycle[i] >= 6)
-					mRgbAnimCycle[i] = 0;
-			}
-		}
-	}
-
-	if (cue & CUE_DRAW) {
-		GXSetDither(GX_TRUE);
-
-		Mtx mtx;
-		PSMTXIdentity(mtx);
-		GXLoadPosMtxImm(mtx, GX_PNMTX0);
-
-		GXSetCullMode(GX_CULL_BACK);
-		GXSetNumTexGens(0);
-		GXSetNumTevStages(1);
-		GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
-		GXSetNumChans(1);
-		GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, 0,
-		              GX_DF_NONE, GX_AF_NONE);
-
-		GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0,
-		              GX_DF_NONE, GX_AF_NONE);
-
-		GXSetChanAmbColor(GX_COLOR0A0, (GXColor) { 0xff, 0xff, 0xff, 0xff });
-
-		GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-		GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_NRM_XYZ, GX_S8, 0);
-
-		GXClearVtxDesc();
-		GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-		GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-
-		u8 midB;
-		u8 midG;
-		u8 midR;
-		midR = (mBottomRightCol.r + mTopLeftCol.r) >> 1;
-		midG = (mBottomRightCol.g + mTopLeftCol.g) >> 1;
-		midB = (mBottomRightCol.b + mTopLeftCol.b) >> 1;
-
-		GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-		GXPosition3f32(0.0f, 16.0f, -100.0f);
-		GXColor3u8(mTopLeftCol.r, mTopLeftCol.g, mTopLeftCol.b);
-		GXPosition3f32(600.0f, 16.0f, -100.0f);
-		GXColor3u8(midR, midG, midB);
-		GXPosition3f32(600.0f, 464.0f, -100.0f);
-		GXColor3u8(mBottomRightCol.r, mBottomRightCol.g, mBottomRightCol.b);
-		GXPosition3f32(0.0f, 464.0f, -100.0f);
-		GXColor3u8(midR, midG, midB);
-		GXEnd();
-	}
+	if (cue & CUE_DRAW)
+		draw();
 }
 
 TSelectMenu::TSelectMenu(const char* pName)
@@ -293,7 +309,7 @@ void TSelectMenu::initData(u8 stage, JKRArchive* pArch,
 	for (s32 i = 0; i < 8; i++) {
 		char buf[254];
 		snprintf(buf, sizeof(buf), "/select/timg/sc_number_%d.bti", i + 1);
-		mScenarioTex[i] = new JUTTexture((const ResTIMG*)JKRGetResource(buf));
+		mScenarioTex[i] = new TResourceTexture(buf);
 	}
 
 	mScenarioText1 = (J2DTextBox*)mMenuScreen->search('sttx');
@@ -311,7 +327,7 @@ void TSelectMenu::initData(u8 stage, JKRArchive* pArch,
 	for (s32 i = 0; i < 10; i++) {
 		char buf[256];
 		snprintf(buf, sizeof(buf), "/select/timg/coin_number_%d.bti", i);
-		mCoinNumTex[i] = new JUTTexture((const ResTIMG*)JKRGetResource(buf));
+		mCoinNumTex[i] = new TResourceTexture(buf);
 	}
 
 	J2DPicture* coinDigits[3];
@@ -385,12 +401,10 @@ void TSelectMenu::initData(u8 stage, JKRArchive* pArch,
 	}
 
 	// Mark for a gotten shine, but it's unused here.
-	mShineGotMark = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/select/timg/sc_mark_1.bti"));
+	mShineGotMark = new TResourceTexture("/select/timg/sc_mark_1.bti");
 
 	// Mark for an unlocked shine.
-	mShineUnlockedMark = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/select/timg/sc_mark_0.bti"));
+	mShineUnlockedMark = new TResourceTexture("/select/timg/sc_mark_0.bti");
 
 	unk160.r = 255;
 	unk160.g = 0;
@@ -481,10 +495,11 @@ void TSelectMenu::initData(u8 stage, JKRArchive* pArch,
 	// the screen. It handles even and odd numbers differently to centre
 	// them correctly.
 	s32 i = 0;
+	s32 lastSlot;
 	if ((mNumUnlockedShines & 1) == 1) {
 		// Odd number of shines.
-		s32 slot     = (7 - mNumUnlockedShines) / 2;
-		s32 lastSlot = slot + mNumUnlockedShines - 1;
+		s32 slot = (7 - mNumUnlockedShines) / 2;
+		lastSlot = slot + mNumUnlockedShines - 1;
 
 		for (; slot <= lastSlot; slot++) {
 			mShineMarks[i] = (J2DPicture*)mMenuScreen->search('i_o0' + slot);
@@ -502,8 +517,8 @@ void TSelectMenu::initData(u8 stage, JKRArchive* pArch,
 		}
 	} else {
 		// Even number of shines.
-		s32 slot     = (8 - mNumUnlockedShines) / 2;
-		s32 lastSlot = slot + mNumUnlockedShines - 1;
+		s32 slot = (8 - mNumUnlockedShines) / 2;
+		lastSlot = slot + mNumUnlockedShines - 1;
 
 		for (; slot <= lastSlot; slot++) {
 			mShineMarks[i] = (J2DPicture*)mMenuScreen->search('i_e0' + slot);
@@ -584,614 +599,571 @@ static inline s16 getSelectedShineID(const TSelectMenu* menu)
 	                      false);
 }
 
-void TSelectMenu::perform(u32 cue, JDrama::TGraphics* graphics)
+inline void TSelectMenu::movement()
 {
-	if (cue & CUE_MOVE) {
-		switch (mMenuState) {
-		case LETTERBOX_ANIMATION: {
-			bool updated = true;
+	switch (mMenuState) {
+	case LETTERBOX_ANIMATION: {
+		bool updated = true;
 
-			// Animate the letterbox bars.
-			updated &= mLetterBoxTop->update();
-			updated &= mLetterBoxBottom->update();
+		// Animate the letterbox bars.
+		updated &= mLetterBoxTop->update();
+		updated &= mLetterBoxBottom->update();
 
-			if (updated || mLetterboxAnimFrame > (s32)(20 * mRcpAnmFrameRate)) {
-				// Slide the stage banner from the right side of the screen to
-				// the left.
-				mStageBannerPane->getPane()->show();
-				mStageBannerPane->setPaneOffset(
-				    20 * mRcpAnmFrameRate, 0, 0,
-				    601 - mStageBannerPane->mInitialBounds.x1, 0.0f);
-				mMenuState = STAGE_BANNER_SLIDE;
+		if (updated || mLetterboxAnimFrame > (s32)(20 * mRcpAnmFrameRate)) {
+			// Slide the stage banner from the right side of the screen to
+			// the left.
+			mStageBannerPane->getPane()->show();
+			mStageBannerPane->setPaneOffset(
+			    20 * mRcpAnmFrameRate, 0, 0,
+			    601 - mStageBannerPane->mInitialBounds.x1, 0.0f);
+			mMenuState = STAGE_BANNER_SLIDE;
+		}
+
+		mLetterboxAnimFrame++;
+	} break;
+	case STAGE_BANNER_SLIDE: {
+		bool updated = true;
+
+		// Animate the letterbox bars.
+		updated &= mLetterBoxTop->update();
+		updated &= mLetterBoxBottom->update();
+
+		// Animate the stage banner.
+		updated &= mStageBannerPane->update();
+
+		if (updated) {
+			// Squash the stage banner on the left side of the screen.
+			JUTRect bounds = mStageBannerText->getPane()->getBounds();
+			s32 time       = 15.0f * mRcpAnmFrameRate;
+			mStageBannerText->setPanePosition(
+			    time, JUTPoint(0, 0), JUTPoint(0, -6), JUTPoint(0, -10));
+			mStageBannerText->setPaneSize(
+			    time, JUTPoint(0, 0), JUTPoint(-110, 12), JUTPoint(-160, 20));
+			mStageBannerShadow->setPanePosition(
+			    time, JUTPoint(0, 0), JUTPoint(0, -6), JUTPoint(0, -10));
+			mStageBannerShadow->setPaneSize(
+			    time, JUTPoint(0, 0), JUTPoint(-110, 12), JUTPoint(-160, 20));
+			mMenuState = STAGE_BANNER_SQUASH;
+		}
+	} break;
+	case STAGE_BANNER_SQUASH: {
+		bool updated = true;
+
+		// Animate the stage banner.
+		updated &= mStageBannerText->update();
+		updated &= mStageBannerShadow->update();
+
+		if (updated) {
+			// Stretch the stage banner after squash.
+			JUTRect bounds = mStageBannerText->getPane()->getBounds();
+			s32 time       = 20.0f * mRcpAnmFrameRate;
+			mStageBannerText->setPanePosition(time, JUTPoint(0, -10),
+			                                  JUTPoint(0, -6), JUTPoint(0, 4));
+			mStageBannerText->setPaneSize(time, JUTPoint(-160, 20),
+			                              JUTPoint(-110, 12), JUTPoint(40, -8));
+			mStageBannerShadow->setPanePosition(
+			    time, JUTPoint(0, -10), JUTPoint(0, -6), JUTPoint(0, 4));
+			mStageBannerShadow->setPaneSize(
+			    time, JUTPoint(-160, 20), JUTPoint(-110, 12), JUTPoint(40, -8));
+			mMenuState = STAGE_BANNER_STRETCH;
+		}
+	} break;
+	case STAGE_BANNER_STRETCH: {
+		bool updated = true;
+
+		// Animate the stage banner.
+		updated &= mStageBannerText->update();
+		updated &= mStageBannerShadow->update();
+
+		if (updated) {
+			// "Bounce" banner size back to normal.
+			JUTRect bounds = mStageBannerText->getPane()->getBounds();
+			s32 time       = 15.0f * mRcpAnmFrameRate;
+			mStageBannerText->setPanePosition(time, JUTPoint(0, 4),
+			                                  JUTPoint(0, 3), JUTPoint(0, 0));
+			mStageBannerText->setPaneSize(time, JUTPoint(40, -8),
+			                              JUTPoint(15, -6), JUTPoint(0, 0));
+			mStageBannerShadow->setPanePosition(time, JUTPoint(0, 4),
+			                                    JUTPoint(0, 3), JUTPoint(0, 0));
+			mStageBannerShadow->setPaneSize(time, JUTPoint(40, -8),
+			                                JUTPoint(15, -6), JUTPoint(0, 0));
+
+			mStageName->show();
+			mStageName->setAlpha(0);
+
+			mScenarioPane1->getPane()->show();
+			mScenarioPane1->getPane()->setAlpha(0);
+
+			mShineList->show();
+			mShineList->setAlpha(0);
+
+			mScorePane->show();
+			mScorePane->setAlpha(0);
+
+			mMenuState = APPEAR_MENU;
+		}
+	} break;
+	case APPEAR_MENU: {
+		bool updated = true;
+
+		// Animate the stage banner.
+		updated &= mStageBannerText->update();
+		updated &= mStageBannerShadow->update();
+
+		// Fade the stage name in.
+		u16 stageAlpha = mStageName->getAlpha();
+		stageAlpha += SMSGetAnmFrameRate() * 6.0f;
+		if (stageAlpha > 255u) {
+			stageAlpha = 255u;
+		}
+		mStageName->setAlpha(stageAlpha);
+
+		// Fade the shine menu icons, scenario name, and coin counter in.
+		s32 menuAlpha = 0;
+		if (stageAlpha > 128) {
+			s32 curAlpha = mScenarioPane1->getPane()->getAlpha();
+			menuAlpha    = SMSGetAnmFrameRate() * 6.0f + curAlpha > 255.0f
+			                   ? 255.0f
+			                   : SMSGetAnmFrameRate() * 6.0f + curAlpha;
+
+			mScenarioPane1->getPane()->setAlpha(menuAlpha);
+			mShineList->setAlpha(menuAlpha);
+			mScorePane->setAlpha(menuAlpha);
+		}
+
+		if (updated && (menuAlpha == 255)) {
+			mMenuState = MENU_INPUT_LOOP;
+		}
+	} break;
+	case WAIT_BEFORE_CLOSE: {
+		if (mSelectShineAnimFrame > mWaitBeforeCloseTimer) {
+			mMenuState = CLOSE_MENU;
+		}
+		mSelectShineAnimFrame++;
+	} break;
+	case MENU_INPUT_LOOP: {
+		if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A)) {
+			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_SELECT, 0,
+			                                   nullptr, 0);
+
+			JUTRect bounds = mLetterBoxTop->getPane()->getBounds();
+			int time       = 30.0f * mRcpAnmFrameRate;
+
+			s32 h = 224;
+			mLetterBoxTop->setPaneSize(time, bounds.getWidth(), h,
+			                           bounds.getWidth(), bounds.getHeight());
+
+			mLetterBoxTop->setPaneAlpha(time, 255,
+			                            mLetterBoxTop->getPane()->getAlpha());
+
+			bounds = mLetterBoxBottom->getPane()->getBounds();
+
+			mLetterBoxBottom->setPaneSize(time, bounds.getWidth(),
+			                              bounds.y2 - 224, bounds.getWidth(),
+			                              bounds.getHeight());
+
+			mLetterBoxBottom->setPaneOffset(time, 0.0f, 224 - bounds.y1, 0.0f,
+			                                0.0f);
+
+			mLetterBoxBottom->setPaneAlpha(
+			    time, 255, mLetterBoxBottom->getPane()->getAlpha());
+
+			mSelectDir->changeOrder();
+			mSelectShineMgr->startClose();
+
+			JGeometry::TVec3<f32> emitterPos(300.0f, 244.0f, 0.0f);
+			JPAEmitterManager* emitter = mSelectDir->unk34;
+			if (mShineUnlockStates[mSelectedShine] == SELECT_SHINE_COLLECTED) {
+				emitter->createEmitter(emitterPos,
+				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A2,
+				                       nullptr, nullptr);
+			} else {
+				emitter->createEmitter(emitterPos,
+				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A,
+				                       nullptr, nullptr);
 			}
+			emitter->createEmitter(emitterPos, SELECT_PARTICLE_MS_2D_SCSEL_ON_B,
+			                       nullptr, nullptr);
+			emitter->createEmitter(emitterPos, SELECT_PARTICLE_MS_2D_SCSEL_ON_C,
+			                       nullptr, nullptr);
+			emitter->createEmitter(emitterPos, SELECT_PARTICLE_MS_2D_SCSEL_ON_D,
+			                       nullptr, nullptr);
 
-			mLetterboxAnimFrame++;
-		} break;
-		case STAGE_BANNER_SLIDE: {
-			bool updated = true;
-
-			// Animate the letterbox bars.
-			updated &= mLetterBoxTop->update();
-			updated &= mLetterBoxBottom->update();
-
-			// Animate the stage banner.
-			updated &= mStageBannerPane->update();
-
-			if (updated) {
-				// Squash the stage banner on the left side of the screen.
-				JUTRect bounds = mStageBannerText->getPane()->getBounds();
-				s32 time       = 15.0f * mRcpAnmFrameRate;
-				mStageBannerText->setPanePosition(
-				    time, JUTPoint(0, 0), JUTPoint(0, -6), JUTPoint(0, -10));
-				mStageBannerText->setPaneSize(time, JUTPoint(0, 0),
-				                              JUTPoint(-110, 12),
-				                              JUTPoint(-160, 20));
-				mStageBannerShadow->setPanePosition(
-				    time, JUTPoint(0, 0), JUTPoint(0, -6), JUTPoint(0, -10));
-				mStageBannerShadow->setPaneSize(time, JUTPoint(0, 0),
-				                                JUTPoint(-110, 12),
-				                                JUTPoint(-160, 20));
-				mMenuState = STAGE_BANNER_SQUASH;
-			}
-		} break;
-		case STAGE_BANNER_SQUASH: {
-			bool updated = true;
-
-			// Animate the stage banner.
-			updated &= mStageBannerText->update();
-			updated &= mStageBannerShadow->update();
-
-			if (updated) {
-				// Stretch the stage banner after squash.
-				JUTRect bounds = mStageBannerText->getPane()->getBounds();
-				s32 time       = 20.0f * mRcpAnmFrameRate;
-				mStageBannerText->setPanePosition(
-				    time, JUTPoint(0, -10), JUTPoint(0, -6), JUTPoint(0, 4));
-				mStageBannerText->setPaneSize(time, JUTPoint(-160, 20),
-				                              JUTPoint(-110, 12),
-				                              JUTPoint(40, -8));
-				mStageBannerShadow->setPanePosition(
-				    time, JUTPoint(0, -10), JUTPoint(0, -6), JUTPoint(0, 4));
-				mStageBannerShadow->setPaneSize(time, JUTPoint(-160, 20),
-				                                JUTPoint(-110, 12),
-				                                JUTPoint(40, -8));
-				mMenuState = STAGE_BANNER_STRETCH;
-			}
-		} break;
-		case STAGE_BANNER_STRETCH: {
-			bool updated = true;
-
-			// Animate the stage banner.
-			updated &= mStageBannerText->update();
-			updated &= mStageBannerShadow->update();
-
-			if (updated) {
-				// "Bounce" banner size back to normal.
-				JUTRect bounds = mStageBannerText->getPane()->getBounds();
-				s32 time       = 15.0f * mRcpAnmFrameRate;
-				mStageBannerText->setPanePosition(
-				    time, JUTPoint(0, 4), JUTPoint(0, 3), JUTPoint(0, 0));
-				mStageBannerText->setPaneSize(time, JUTPoint(40, -8),
-				                              JUTPoint(15, -6), JUTPoint(0, 0));
-				mStageBannerShadow->setPanePosition(
-				    time, JUTPoint(0, 4), JUTPoint(0, 3), JUTPoint(0, 0));
-				mStageBannerShadow->setPaneSize(
-				    time, JUTPoint(40, -8), JUTPoint(15, -6), JUTPoint(0, 0));
-
-				mStageName->show();
-				mStageName->setAlpha(0);
-
-				mScenarioPane1->getPane()->show();
-				mScenarioPane1->getPane()->setAlpha(0);
-
-				mShineList->show();
-				mShineList->setAlpha(0);
-
-				mScorePane->show();
-				mScorePane->setAlpha(0);
-
-				mMenuState = APPEAR_MENU;
-			}
-		} break;
-		case APPEAR_MENU: {
-			bool updated = true;
-
-			// Animate the stage banner.
-			updated &= mStageBannerText->update();
-			updated &= mStageBannerShadow->update();
-
-			// Fade the stage name in.
-			u16 stageAlpha = mStageName->getAlpha();
-			stageAlpha += SMSGetAnmFrameRate() * 6.0f;
-			if (stageAlpha > 255u) {
-				stageAlpha = 255u;
-			}
-			mStageName->setAlpha(stageAlpha);
-
-			// Fade the shine menu icons, scenario name, and coin counter in.
-			s32 menuAlpha = 0;
-			if (stageAlpha > 128) {
-				s32 curAlpha = mScenarioPane1->getPane()->getAlpha();
-				menuAlpha    = SMSGetAnmFrameRate() * 6.0f + curAlpha > 255.0f
-				                   ? 255.0f
-				                   : SMSGetAnmFrameRate() * 6.0f + curAlpha;
-
-				mScenarioPane1->getPane()->setAlpha(menuAlpha);
-				mShineList->setAlpha(menuAlpha);
-				mScorePane->setAlpha(menuAlpha);
-			}
-
-			if (updated && (menuAlpha == 255)) {
-				mMenuState = MENU_INPUT_LOOP;
-			}
-		} break;
-		case WAIT_BEFORE_CLOSE: {
-			if (mSelectShineAnimFrame > mWaitBeforeCloseTimer) {
-				mMenuState = CLOSE_MENU;
-			}
-			mSelectShineAnimFrame++;
-		} break;
-		case MENU_INPUT_LOOP: {
-			if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A)) {
-				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_SELECT, 0,
+			mMenuState = DISAPPEAR_MENU;
+			break;
+		} else if (mGamePad->checkFrameMeaning(
+		               TMarioGamePad::MEANING_MENU_LEFT)) {
+			if (getPrevIndex() != -1) {
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_CURSOR, 0,
 				                                   nullptr, 0);
 
-				JUTRect bounds = mLetterBoxTop->getPane()->getBounds();
-				s32 time       = 30.0f * mRcpAnmFrameRate;
+				u8 prevIndex = getPrevIndex();
+				mSelectShineMgr->startDecrease(mSelectedShine - prevIndex);
 
-				s32 h = 224;
-				mLetterBoxTop->setPaneSize(time, bounds.getWidth(), h,
-				                           bounds.getWidth(),
-				                           bounds.getHeight());
+				mSelectNext = false;
 
-				mLetterBoxTop->setPaneAlpha(
-				    time, 255, mLetterBoxTop->getPane()->getAlpha());
+				mScenarioPane2->getPane()->show();
+				mScenarioPane2->setPaneAlpha(10, 255, 0);
+				mScenarioPane2->setPaneOffset(10, -mScenarioPaneDist, 0,
+				                              -mScenarioPaneDist * 2, 0);
 
-				bounds = mLetterBoxBottom->getPane()->getBounds();
+				mScenarioPane1->getPane()->show();
+				mScenarioPane1->setPaneAlpha(10, 0, 255);
+				mScenarioPane1->setPaneOffset(10, mScenarioPaneDist, 0, 0, 0);
 
-				mLetterBoxBottom->setPaneSize(
-				    time, bounds.getWidth(), bounds.y2 - 224, bounds.getWidth(),
-				    bounds.getHeight());
+#if defined(VERSION_GMSJ01)
+				mScenarioImg2->insert(mScenarioTex[prevIndex], 0, 1.0f);
+				mScenarioImg2->remove(1);
+#else
+				mScenarioImg2->changeTexture(
+				    mScenarioTex[prevIndex]->getTexInfo(), 0);
+#endif
 
-				mLetterBoxBottom->setPaneOffset(time, 0.0f, 224 - bounds.y1,
-				                                0.0f, 0.0f);
+#if defined(VERSION_GMSJ01)
+				mScenarioShadow2->insert(mScenarioTex[prevIndex], 0, 1.0f);
+				mScenarioShadow2->remove(1);
+#else
+				mScenarioShadow2->changeTexture(
+				    mScenarioTex[prevIndex]->getTexInfo(), 0);
+#endif
 
-				mLetterBoxBottom->setPaneAlpha(
-				    time, 255, mLetterBoxBottom->getPane()->getAlpha());
+#if defined(VERSION_GMSJ01)
+				mScenarioImg1->insert(mScenarioTex[mSelectedShine], 0, 1.0f);
+				mScenarioImg1->remove(1);
+#else
+				mScenarioImg1->changeTexture(
+				    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
+#endif
 
-				mSelectDir->changeOrder();
-				mSelectShineMgr->startClose();
+#if defined(VERSION_GMSJ01)
+				mScenarioShadow1->insert(mScenarioTex[mSelectedShine], 0, 1.0f);
+				mScenarioShadow1->remove(1);
+#else
+				mScenarioShadow1->changeTexture(
+				    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
+#endif
 
-				JGeometry::TVec3<f32> emitterPos(300.0f, 244.0f, 0.0f);
-				JPAEmitterManager* emitter = mSelectDir->unk34;
-				if (mShineUnlockStates[mSelectedShine]
-				    == SELECT_SHINE_COLLECTED) {
-					emitter->createEmitter(emitterPos,
-					                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A2,
-					                       nullptr, nullptr);
-				} else {
-					emitter->createEmitter(emitterPos,
-					                       SELECT_PARTICLE_MS_2D_SCSEL_ON_A,
-					                       nullptr, nullptr);
+				strncpy(mScenarioText1->getStringPtr(),
+				        SMSGetMessageData(
+				            mScenarioBmg2,
+				            SMS_getNormalStage(getSelectedShineID(this))),
+				        127);
+
+				mShineMarks[mSelectedShine]->setWhite(mMarkCol);
+				mShineMarks[mSelectedShine]->setAlpha(mMarkAlpha);
+
+				mSelectShineMgr->mShines[mSelectedShine]->mIsSelected = false;
+
+				mSelectedShine = prevIndex;
+
+				strncpy(mScenarioText2->getStringPtr(),
+				        SMSGetMessageData(
+				            mScenarioBmg2,
+				            SMS_getNormalStage(getSelectedShineID(this))),
+				        127);
+
+				mShineMarks[mSelectedShine]->setWhite(mSelectedMarkCol);
+				mShineMarks[mSelectedShine]->setAlpha(mSelectedMarkAlpha);
+
+				mSelectShineMgr->mShines[mSelectedShine]->mIsSelected = true;
+
+				if (mNumUnlockedShines > 1) {
+					if ((mSelectedShine != 0) && !mArrowL->isVisible()) {
+						mArrowL->show();
+					}
+					if (mSelectedShine != (mNumUnlockedShines - 1)
+					    && !mArrowR->isVisible()) {
+						mArrowR->show();
+					}
 				}
-				emitter->createEmitter(emitterPos,
-				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_B,
-				                       nullptr, nullptr);
-				emitter->createEmitter(emitterPos,
-				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_C,
-				                       nullptr, nullptr);
-				emitter->createEmitter(emitterPos,
-				                       SELECT_PARTICLE_MS_2D_SCSEL_ON_D,
-				                       nullptr, nullptr);
 
-				mMenuState = DISAPPEAR_MENU;
+				mMenuState = MENU_ANIM_LOOP;
+			} else {
 				break;
-			} else if (mGamePad->checkFrameMeaning(
-			               TMarioGamePad::MEANING_MENU_LEFT)) {
-				if (getPrevIndex() != -1) {
-					SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_CURSOR,
-					                                   0, nullptr, 0);
+			}
+		} else if (mGamePad->checkFrameMeaning(
+		               TMarioGamePad::MEANING_MENU_RIGHT)) {
+			if (getNextIndex() != -1) {
+				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_CURSOR, 0,
+				                                   nullptr, 0);
 
-					u8 prevIndex = getPrevIndex();
-					mSelectShineMgr->startDecrease(mSelectedShine - prevIndex);
+				u8 nextIndex = getNextIndex();
+				mSelectShineMgr->startIncrease(nextIndex - mSelectedShine);
 
-					mSelectNext = false;
+				mSelectNext = true;
 
-					mScenarioPane2->getPane()->show();
-					mScenarioPane2->setPaneAlpha(10, 255, 0);
-					mScenarioPane2->setPaneOffset(10, -mScenarioPaneDist, 0,
-					                              -mScenarioPaneDist * 2, 0);
+				mScenarioPane2->getPane()->show();
+				mScenarioPane2->setPaneAlpha(10, 255, 0);
+				mScenarioPane2->setPaneOffset(10, -mScenarioPaneDist, 0, 0, 0);
 
-					mScenarioPane1->getPane()->show();
-					mScenarioPane1->setPaneAlpha(10, 0, 255);
-					mScenarioPane1->setPaneOffset(10, mScenarioPaneDist, 0, 0,
-					                              0);
+				mScenarioPane1->getPane()->show();
+				mScenarioPane1->setPaneAlpha(10, 0, 255);
+				mScenarioPane1->setPaneOffset(10, -mScenarioPaneDist, 0, 0, 0);
 
 #if defined(VERSION_GMSJ01)
-					mScenarioImg2->insert(mScenarioTex[prevIndex], 0, 1.0f);
-					mScenarioImg2->remove(1);
+				mScenarioImg2->insert(mScenarioTex[nextIndex], 0, 1.0f);
+				mScenarioImg2->remove(1);
 #else
-					mScenarioImg2->changeTexture(
-					    mScenarioTex[prevIndex]->getTexInfo(), 0);
+				mScenarioImg2->changeTexture(
+				    mScenarioTex[nextIndex]->getTexInfo(), 0);
 #endif
 
 #if defined(VERSION_GMSJ01)
-					mScenarioShadow2->insert(mScenarioTex[prevIndex], 0, 1.0f);
-					mScenarioShadow2->remove(1);
+				mScenarioShadow2->insert(mScenarioTex[nextIndex], 0, 1.0f);
+				mScenarioShadow2->remove(1);
 #else
-					mScenarioShadow2->changeTexture(
-					    mScenarioTex[prevIndex]->getTexInfo(), 0);
+				mScenarioShadow2->changeTexture(
+				    mScenarioTex[nextIndex]->getTexInfo(), 0);
 #endif
 
 #if defined(VERSION_GMSJ01)
-					mScenarioImg1->insert(mScenarioTex[mSelectedShine], 0,
-					                      1.0f);
-					mScenarioImg1->remove(1);
+				mScenarioImg1->insert(mScenarioTex[mSelectedShine], 0, 1.0f);
+				mScenarioImg1->remove(1);
 #else
-					mScenarioImg1->changeTexture(
-					    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
+				mScenarioImg1->changeTexture(
+				    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
 #endif
 
 #if defined(VERSION_GMSJ01)
-					mScenarioShadow1->insert(mScenarioTex[mSelectedShine], 0,
-					                         1.0f);
-					mScenarioShadow1->remove(1);
+				mScenarioShadow1->insert(mScenarioTex[mSelectedShine], 0, 1.0f);
+				mScenarioShadow1->remove(1);
 #else
-					mScenarioShadow1->changeTexture(
-					    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
+				mScenarioShadow1->changeTexture(
+				    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
 #endif
 
-					strncpy(mScenarioText1->getStringPtr(),
-					        SMSGetMessageData(
-					            mScenarioBmg2,
-					            SMS_getNormalStage(getSelectedShineID(this))),
-					        127);
+				strncpy(mScenarioText1->getStringPtr(),
+				        SMSGetMessageData(
+				            mScenarioBmg2,
+				            SMS_getNormalStage(getSelectedShineID(this))),
+				        127);
 
-					mShineMarks[mSelectedShine]->setWhite(mMarkCol);
-					mShineMarks[mSelectedShine]->setAlpha(mMarkAlpha);
+				mSelectShineMgr->mShines[mSelectedShine]->mIsSelected = false;
+				mShineMarks[mSelectedShine]->setWhite(mMarkCol);
+				mShineMarks[mSelectedShine]->setAlpha(mMarkAlpha);
 
-					mSelectShineMgr->mShines[mSelectedShine]->mIsSelected
-					    = false;
+				mSelectedShine = nextIndex;
 
-					mSelectedShine = prevIndex;
+				strncpy(mScenarioText2->getStringPtr(),
+				        SMSGetMessageData(
+				            mScenarioBmg2,
+				            SMS_getNormalStage(getSelectedShineID(this))),
+				        127);
 
-					strncpy(mScenarioText2->getStringPtr(),
-					        SMSGetMessageData(
-					            mScenarioBmg2,
-					            SMS_getNormalStage(getSelectedShineID(this))),
-					        127);
+				mSelectShineMgr->mShines[mSelectedShine]->mIsSelected = true;
 
-					mShineMarks[mSelectedShine]->setWhite(mSelectedMarkCol);
-					mShineMarks[mSelectedShine]->setAlpha(mSelectedMarkAlpha);
+				mShineMarks[mSelectedShine]->setWhite(mSelectedMarkCol);
+				mShineMarks[mSelectedShine]->setAlpha(mSelectedMarkAlpha);
 
-					mSelectShineMgr->mShines[mSelectedShine]->mIsSelected
-					    = true;
-
-					if (mNumUnlockedShines > 1) {
-						if ((mSelectedShine != 0) && !mArrowL->isVisible()) {
-							mArrowL->show();
-						}
-						if (mSelectedShine != (mNumUnlockedShines - 1)
-						    && !mArrowR->isVisible()) {
-							mArrowR->show();
-						}
+				if (mNumUnlockedShines > 1) {
+					if ((mSelectedShine != (mNumUnlockedShines - 1))
+					    && !mArrowR->isVisible()) {
+						mArrowR->show();
 					}
-
-					mMenuState = MENU_ANIM_LOOP;
-				} else {
-					break;
+					if (mSelectedShine > 0 && !mArrowL->isVisible()) {
+						mArrowL->show();
+					}
 				}
-			} else if (mGamePad->checkFrameMeaning(
-			               TMarioGamePad::MEANING_MENU_RIGHT)) {
-				if (getNextIndex() != -1) {
-					SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SHINE_CURSOR,
-					                                   0, nullptr, 0);
 
-					u8 nextIndex = getNextIndex();
-					mSelectShineMgr->startIncrease(nextIndex - mSelectedShine);
+				mMenuState = MENU_ANIM_LOOP;
+			} else {
+				break;
+			}
+		}
+	}
+		// fall through
+	case MENU_ANIM_LOOP: {
+		if (mNumUnlockedShines > 1) {
+			if (mArrowL->isVisible()) {
+				s32 x = mArrowAnimPos * 0.5f * SMSGetAnmFrameRate();
+				mArrowL->move(mArrowLBounds.x1 - x, mArrowLBounds.y1);
+			}
 
-					mSelectNext = true;
+			if (mArrowR->isVisible()) {
+				s32 x = mArrowAnimPos * 0.5f * SMSGetAnmFrameRate();
+				mArrowR->move(mArrowRBounds.x1 + x, mArrowRBounds.y1);
+			}
 
-					mScenarioPane2->getPane()->show();
-					mScenarioPane2->setPaneAlpha(10, 255, 0);
-					mScenarioPane2->setPaneOffset(10, -mScenarioPaneDist, 0, 0,
-					                              0);
+			if (mArrowAnimDir) {
+				mArrowAnimPos++;
+				if (mArrowAnimPos > 10) {
+					mArrowAnimDir = false;
+				}
+			} else {
+				mArrowAnimPos--;
+				if (mArrowAnimPos == 0) {
+					mArrowAnimDir = true;
+				}
+			}
 
-					mScenarioPane1->getPane()->show();
-					mScenarioPane1->setPaneAlpha(10, 0, 255);
-					mScenarioPane1->setPaneOffset(10, -mScenarioPaneDist, 0, 0,
-					                              0);
-
-#if defined(VERSION_GMSJ01)
-					mScenarioImg2->insert(mScenarioTex[nextIndex], 0, 1.0f);
-					mScenarioImg2->remove(1);
-#else
-					mScenarioImg2->changeTexture(
-					    mScenarioTex[nextIndex]->getTexInfo(), 0);
-#endif
-
-#if defined(VERSION_GMSJ01)
-					mScenarioShadow2->insert(mScenarioTex[nextIndex], 0, 1.0f);
-					mScenarioShadow2->remove(1);
-#else
-					mScenarioShadow2->changeTexture(
-					    mScenarioTex[nextIndex]->getTexInfo(), 0);
-#endif
-
-#if defined(VERSION_GMSJ01)
-					mScenarioImg1->insert(mScenarioTex[mSelectedShine], 0,
-					                      1.0f);
-					mScenarioImg1->remove(1);
-#else
-					mScenarioImg1->changeTexture(
-					    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
-#endif
-
-#if defined(VERSION_GMSJ01)
-					mScenarioShadow1->insert(mScenarioTex[mSelectedShine], 0,
-					                         1.0f);
-					mScenarioShadow1->remove(1);
-#else
-					mScenarioShadow1->changeTexture(
-					    mScenarioTex[mSelectedShine]->getTexInfo(), 0);
-#endif
-
-					strncpy(mScenarioText1->getStringPtr(),
-					        SMSGetMessageData(
-					            mScenarioBmg2,
-					            SMS_getNormalStage(getSelectedShineID(this))),
-					        127);
-
-					mSelectShineMgr->mShines[mSelectedShine]->mIsSelected
-					    = false;
-					mShineMarks[mSelectedShine]->setWhite(mMarkCol);
-					mShineMarks[mSelectedShine]->setAlpha(mMarkAlpha);
-
-					mSelectedShine = nextIndex;
-
-					strncpy(mScenarioText2->getStringPtr(),
-					        SMSGetMessageData(
-					            mScenarioBmg2,
-					            SMS_getNormalStage(getSelectedShineID(this))),
-					        127);
-
-					mSelectShineMgr->mShines[mSelectedShine]->mIsSelected
-					    = true;
-
-					mShineMarks[mSelectedShine]->setWhite(mSelectedMarkCol);
-					mShineMarks[mSelectedShine]->setAlpha(mSelectedMarkAlpha);
-
-					if (mNumUnlockedShines > 1) {
-						if ((mSelectedShine != (mNumUnlockedShines - 1))
-						    && !mArrowR->isVisible()) {
-							mArrowR->show();
-						}
-						if (mSelectedShine > 0 && !mArrowL->isVisible()) {
-							mArrowL->show();
-						}
+			s32 alpha = mArrowL->getAlpha();
+			if (mSelectedShine == 0) {
+				if (alpha != 0) {
+					alpha -= 4;
+					if (alpha < 0) {
+						alpha = 0;
+						mArrowL->hide();
 					}
+					mArrowL->setAlpha(alpha);
+				}
+			} else {
+				u8 alphaRef = mMarkAlpha;
+				if (alpha < alphaRef) {
+					alpha = alpha + 4;
+					if (alpha > alphaRef) {
+						alpha = alphaRef;
+					}
+					mArrowL->setAlpha(alpha);
+				}
+			}
 
-					mMenuState = MENU_ANIM_LOOP;
-				} else {
-					break;
+			alpha = mArrowR->getAlpha();
+			if (getNextIndex() == -1) {
+				if (alpha != 0) {
+					alpha -= 4;
+					if (alpha < 0) {
+						alpha = 0;
+						mArrowR->hide();
+					}
+					mArrowR->setAlpha(alpha);
+				}
+			} else {
+				u8 alphaRef = mMarkAlpha;
+				if (alpha < alphaRef) {
+					alpha += 4;
+					if (alpha > alphaRef) {
+						alpha = alphaRef;
+					}
+					mArrowR->setAlpha(alpha);
 				}
 			}
 		}
-			// fall through
-		case MENU_ANIM_LOOP: {
-			if (mNumUnlockedShines > 1) {
-				if (mArrowL->isVisible()) {
-					s32 x = mArrowAnimPos * 0.5f * SMSGetAnmFrameRate();
-					mArrowL->move(mArrowLBounds.x1 - x, mArrowLBounds.y1);
-				}
+		if (mMenuState != MENU_INPUT_LOOP) {
 
-				if (mArrowR->isVisible()) {
-					s32 x = mArrowAnimPos * 0.5f * SMSGetAnmFrameRate();
-					mArrowR->move(mArrowRBounds.x1 + x, mArrowRBounds.y1);
-				}
-
-				if (mArrowAnimDir) {
-					mArrowAnimPos++;
-					if (mArrowAnimPos > 10) {
-						mArrowAnimDir = false;
-					}
-				} else {
-					mArrowAnimPos--;
-					if (mArrowAnimPos == 0) {
-						mArrowAnimDir = true;
-					}
-				}
-
-				s32 alpha = mArrowL->getAlpha();
-				if (mSelectedShine == 0) {
-					if (alpha != 0) {
-						alpha -= 4;
-						if (alpha < 0) {
-							alpha = 0;
-							mArrowL->hide();
-						}
-						mArrowL->setAlpha(alpha);
-					}
-				} else {
-					u8 alphaRef = mMarkAlpha;
-					if (alpha < alphaRef) {
-						alpha = alpha + 4;
-						if (alpha > alphaRef) {
-							alpha = alphaRef;
-						}
-						mArrowL->setAlpha(alpha);
-					}
-				}
-
-				alpha = mArrowR->getAlpha();
-				if (getNextIndex() == -1) {
-					if (alpha != 0) {
-						alpha -= 4;
-						if (alpha < 0) {
-							alpha = 0;
-							mArrowR->hide();
-						}
-						mArrowR->setAlpha(alpha);
-					}
-				} else {
-					u8 alphaRef = mMarkAlpha;
-					if (alpha < alphaRef) {
-						alpha += 4;
-						if (alpha > alphaRef) {
-							alpha = alphaRef;
-						}
-						mArrowR->setAlpha(alpha);
-					}
-				}
-			}
-			if (mMenuState != MENU_INPUT_LOOP) {
-
-				bool updated = true;
-				updated &= mScenarioPane1->update();
-				updated &= mScenarioPane2->update();
-
-				if (updated) {
-					mScenarioPane1->getPane()->hide();
-					mMenuState = MENU_INPUT_LOOP;
-				}
-			}
-			s32 alpha = mShineMarks[mSelectedShine]->getAlpha();
-			if (mMarkPulseDir) {
-				u8 alphaRef = mSelectedMarkAlpha;
-				alpha       = alpha + 6;
-				if (alpha > alphaRef) {
-					mMarkPulseDir = false;
-					alpha         = alphaRef;
-				}
-			} else {
-				alpha = alpha - 6;
-				if (alpha < 64) {
-					mMarkPulseDir = true;
-					alpha         = 64;
-				}
-			}
-			mShineMarks[mSelectedShine]->setAlpha(alpha);
-
-		} break;
-		case DISAPPEAR_MENU: {
 			bool updated = true;
-			s16 alpha    = mStageName->getAlpha() - 16;
-			if (alpha <= 0) {
-				alpha = 0;
+			updated &= mScenarioPane1->update();
+			updated &= mScenarioPane2->update();
+
+			if (updated) {
+				mScenarioPane1->getPane()->hide();
+				mMenuState = MENU_INPUT_LOOP;
+			}
+		}
+		s32 alpha = mShineMarks[mSelectedShine]->getAlpha();
+		if (mMarkPulseDir) {
+			u8 alphaRef = mSelectedMarkAlpha;
+			alpha       = alpha + 6;
+			if (alpha > alphaRef) {
+				mMarkPulseDir = false;
+				alpha         = alphaRef;
+			}
+		} else {
+			alpha = alpha - 6;
+			if (alpha < 64) {
+				mMarkPulseDir = true;
+				alpha         = 64;
+			}
+		}
+		mShineMarks[mSelectedShine]->setAlpha(alpha);
+
+	} break;
+	case DISAPPEAR_MENU: {
+		bool updated = true;
+		s16 alpha    = mStageName->getAlpha() - 16;
+		if (alpha <= 0) {
+			alpha = 0;
+		} else {
+			updated = false;
+		}
+		mStageName->setAlpha(alpha);
+
+		mStageBannerText->getPane()->setAlpha(alpha);
+
+		if (alpha < mStageBannerShadow->getPane()->getAlpha()) {
+			mStageBannerShadow->getPane()->setAlpha(alpha);
+		}
+
+		mScenarioPane1->getPane()->setAlpha(alpha);
+		mScenarioPane2->getPane()->setAlpha(alpha);
+		mShineList->setAlpha(alpha);
+		mScorePane->setAlpha(alpha);
+
+		updated &= mLetterBoxTop->update();
+		updated &= mLetterBoxBottom->update();
+
+		{
+			J2DPicture::TCornerColor corners;
+			((J2DPicture*)mLetterBoxTop->getPane())->getCornerColor(corners);
+			u32 topColor    = corners.mColor[0];
+			u32 bottomColor = corners.mColor[2];
+
+			int topAlpha = (topColor & 0xFF) + 16;
+			if (topAlpha > 255u) {
+				topAlpha = 255u;
 			} else {
 				updated = false;
 			}
-			mStageName->setAlpha(alpha);
 
-			mStageBannerText->getPane()->setAlpha(alpha);
-
-			if (alpha < mStageBannerShadow->getPane()->getAlpha()) {
-				mStageBannerShadow->getPane()->setAlpha(alpha);
+			int bottomAlpha = (bottomColor & 0xFF) + 16;
+			if (bottomAlpha > 255u) {
+				bottomAlpha = 255u;
+			} else {
+				updated = false;
 			}
 
-			mScenarioPane1->getPane()->setAlpha(alpha);
-			mScenarioPane2->getPane()->setAlpha(alpha);
-			mShineList->setAlpha(alpha);
-			mScorePane->setAlpha(alpha);
-
-			updated &= mLetterBoxTop->update();
-			updated &= mLetterBoxBottom->update();
-
-			// TODO: recover the original color helper and remaining stack
-			// layout.
-			{
-				u8 alpha;
-				J2DPicture::TCornerColor corners;
-				((J2DPicture*)mLetterBoxTop->getPane())
-				    ->getCornerColor(corners);
-				u32 ccol1 = corners.mColor[0];
-				u32 ccol2 = corners.mColor[2];
-
-				u32 var1 = (ccol1 & 0xFFu) + 16u;
-
-				if (var1 > 255u) {
-					var1 = 255u;
-				} else {
-					updated = false;
-				}
-
-				u32 var2 = (ccol2 & 0xFF) + 16;
-
-				if (var2 > 255u) {
-					var2 = 255u;
-				} else {
-					updated = false;
-				}
-
-				// TODO: get rid of this crap and match properly!!!
-				alpha                 = var2;
-				JUtility::TColor col1 = makeBlackCornerColor(alpha);
-
-				alpha                 = var2;
-				JUtility::TColor col2 = makeBlackCornerColor(alpha);
-
-				alpha                 = var1;
-				JUtility::TColor col3 = makeBlackCornerColor(alpha);
-
-				alpha = var1;
-				((J2DPicture*)mLetterBoxTop->getPane())
-				    ->setCornerColor(makeBlackCornerColor(alpha), col3, col2,
-				                     col1);
-			}
-
-			{
-				u8 alpha;
-				J2DPicture::TCornerColor corners;
-				((J2DPicture*)mLetterBoxBottom->getPane())
-				    ->getCornerColor(corners);
-				u32 ccol1 = corners.mColor[0];
-				u32 ccol2 = corners.mColor[2];
-
-				u32 var1 = (ccol1 & 0xFFu) + 16u;
-
-				if (var1 > 255u) {
-					var1 = 255u;
-				} else {
-					updated = false;
-				}
-				u32 var2 = (ccol2 & 0xFF) + 16;
-
-				if (var2 > 255u) {
-					var2 = 255u;
-				} else {
-					updated = false;
-				}
-
-				// TODO: get rid of this crap and match properly!!!
-				alpha                 = var2;
-				JUtility::TColor col1 = makeBlackCornerColor(alpha);
-
-				alpha                 = var2;
-				JUtility::TColor col2 = makeBlackCornerColor(alpha);
-
-				alpha                 = var1;
-				JUtility::TColor col3 = makeBlackCornerColor(alpha);
-
-				alpha = var1;
-				((J2DPicture*)mLetterBoxBottom->getPane())
-				    ->setCornerColor(makeBlackCornerColor(alpha), col3, col2,
-				                     col1);
-
-				if (updated) {
-					mMenuState            = WAIT_BEFORE_CLOSE;
-					mSelectShineAnimFrame = 0;
-				}
-			}
-		} break;
-
-		case CLOSE_MENU:
-			mCloseMenu = true;
-			break;
-
-		default:
-			break;
+			((J2DPicture*)mLetterBoxTop->getPane())
+			    ->setCornerColor(makeBlackCornerColor(topAlpha),
+			                     makeBlackCornerColor(topAlpha),
+			                     makeBlackCornerColor(bottomAlpha),
+			                     makeBlackCornerColor(bottomAlpha));
 		}
+
+		{
+			J2DPicture::TCornerColor corners;
+			((J2DPicture*)mLetterBoxBottom->getPane())->getCornerColor(corners);
+			u32 topColor    = corners.mColor[0];
+			u32 bottomColor = corners.mColor[2];
+
+			int topAlpha = (topColor & 0xFF) + 16;
+			if (topAlpha > 255u) {
+				topAlpha = 255u;
+			} else {
+				updated = false;
+			}
+
+			int bottomAlpha = (bottomColor & 0xFF) + 16;
+			if (bottomAlpha > 255u) {
+				bottomAlpha = 255u;
+			} else {
+				updated = false;
+			}
+
+			((J2DPicture*)mLetterBoxBottom->getPane())
+			    ->setCornerColor(makeBlackCornerColor(topAlpha),
+			                     makeBlackCornerColor(topAlpha),
+			                     makeBlackCornerColor(bottomAlpha),
+			                     makeBlackCornerColor(bottomAlpha));
+		}
+
+		if (updated) {
+			mMenuState            = WAIT_BEFORE_CLOSE;
+			mSelectShineAnimFrame = 0;
+		}
+	} break;
+
+	case CLOSE_MENU:
+		mCloseMenu = true;
+		break;
+
+	default:
+		break;
 	}
+}
+
+void TSelectMenu::perform(u32 cue, JDrama::TGraphics* graphics)
+{
+	if (cue & CUE_MOVE)
+		movement();
 
 	if (cue & CUE_DRAW) {
 		switch (mMenuState) {

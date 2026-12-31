@@ -73,6 +73,12 @@ public:
 	    JPACallBackBase<JPABaseEmitter*>* emitterCallback,
 	    JPACallBackBase2<JPABaseEmitter*, JPABaseParticle*>* particleCallback);
 
+	// fabricated
+	bool createEmitter(const JGeometry::TVec3<f32>& position, s32 user_index)
+	{
+		return createEmitter(position, user_index, nullptr, nullptr);
+	}
+
 	// from tp
 	JPAResourceManager* getResourceManager(u8 res_mgr_id)
 	{
@@ -98,8 +104,8 @@ public:
 	/* 0x40 */ f32 unk40;
 	/* 0x44 */ JSUList<JPABaseEmitter> mActiveEmitters[8];
 	/* 0xA4 */ JPAResourceManager* mResourceManagers[8];
-	/* 0xC4 */ u32 unkC4;                    // BOOL?
-	/* 0xC8 */ JPABaseEmitter* unkC8[2][16]; // NULL except for [0][0]
+	/* 0xC4 */ u32 unkC4;                 // BOOL?
+	/* 0xC8 */ JPABaseEmitter* unkC8[32]; // NULL except for [0]
 };
 
 #endif

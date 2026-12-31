@@ -30,7 +30,7 @@ public:
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 
 	s32 getDataNo(s32) const;
-	int getInCubeNo(const Vec&) const;
+	s32 getInCubeNo(const Vec&) const;
 	bool isInCube(const Vec&, s32) const;
 	bool isInCube(const Vec&, const char*) const;
 	void calcPointInCubeRatio(const Vec&, s32, float*, float*, float*) const;
@@ -51,6 +51,9 @@ public:
 	    , unk1C(-1)
 	{
 	}
+
+	// fabricated
+	int getMarioCubeNo() const { return unk1C; }
 
 	/* 0x1C */ int unk1C;
 };

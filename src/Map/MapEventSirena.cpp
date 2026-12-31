@@ -21,9 +21,11 @@ bool TMapEventSirenaSink::watch()
 	if (mRiseRequested) {
 		gpPollution->getLayer(0)->startDecay();
 		mRaisingBuildingIdx = 0;
-		SMSGetMarDirector()->fireStartDemoCamera(
-		    "ホテル上げカメラ", &mShineSpawnPos, -1, 0.0f, true, nullptr, 0,
-		    nullptr, JDrama::TFlagT<u16>(0));
+
+		TMarDirector* director = SMSGetMarDirector();
+		director->fireStartDemoCamera("ホテル上げカメラ", &mShineSpawnPos, -1,
+		                              0.0f, true, nullptr, 0, nullptr,
+		                              JDrama::TFlagT<u16>());
 		gpItemManager->makeShineAppearWithDemo(
 		    "シャイン（ホテル上げ用）", "ホテル上げシャインカメラ",
 		    mShineSpawnPos.x, mShineSpawnPos.y, mShineSpawnPos.z);

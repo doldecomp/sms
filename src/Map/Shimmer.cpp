@@ -55,7 +55,9 @@ void TShimmer::perform(u32 cue, JDrama::TGraphics* graphics)
 		    ->setEffectMtx(effectMtx);
 
 		MtxPtr viewMtx = graphics->mViewMtx;
-
+		Mtx baseMtx;
+		Mtx translateMtx;
+		Mtx scaleMtx;
 		J3DTransformInfo info;
 		info.mScale.x     = 1.0f;
 		info.mScale.y     = 1.0f;
@@ -66,22 +68,19 @@ void TShimmer::perform(u32 cue, JDrama::TGraphics* graphics)
 		info.mTranslate.x = mPosition.x;
 		info.mTranslate.y = mPosition.y;
 		info.mTranslate.z = mPosition.z;
-		Mtx afStack_b0;
-		J3DGetTranslateRotateMtx(info, afStack_b0);
-		Mtx afStack_e0;
-		MTXScale(afStack_e0, mScaling.x, mScaling.y, mScaling.z);
-		Mtx afStack_80;
-		MTXInverse(viewMtx, afStack_80);
-		MTXConcat(afStack_80, afStack_b0, afStack_80);
-		MTXConcat(afStack_80, afStack_e0, afStack_80);
-		unk48->setBaseTRMtx(afStack_80);
+		J3DGetTranslateRotateMtx(info, translateMtx);
+		MTXScale(scaleMtx, mScaling.x, mScaling.y, mScaling.z);
+		MTXInverse(viewMtx, baseMtx);
+		MTXConcat(baseMtx, translateMtx, baseMtx);
+		MTXConcat(baseMtx, scaleMtx, baseMtx);
+		unk48->setBaseTRMtx(baseMtx);
 		unk48->calc();
 		unk48->viewCalc();
 	}
 
 	if (cue & CUE_ENTRY) {
 		if (SMSGetMarDirector()->getCurrentStage() == 2
-		    || !(gpCamera->unk124.y < 0.0f))
+		    || !(gpCamera->getUnk124().y < 0.0f))
 			unk48->entry();
 	}
 }

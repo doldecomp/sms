@@ -152,39 +152,39 @@ void TRocket::calcRootMatrix()
 		} else {
 			MTXCopy(SMS_GetMarioWaterGun()->getEmitMtx(0), matrix);
 			JGeometry::TVec3<f32> axes[3];
-			axes[0].x   = matrix.at(0, 0);
-			axes[0].y   = matrix.at(1, 0);
-			axes[0].z   = matrix.at(2, 0);
+			axes[0].x   = matrix[0][0];
+			axes[0].y   = matrix[1][0];
+			axes[0].z   = matrix[2][0];
 			f32 xLength = axes[0].length();
-			axes[1].x   = matrix.at(0, 1);
-			axes[1].y   = matrix.at(1, 1);
-			axes[1].z   = matrix.at(2, 1);
+			axes[1].x   = matrix[0][1];
+			axes[1].y   = matrix[1][1];
+			axes[1].z   = matrix[2][1];
 			f32 yLength = axes[1].length();
-			axes[2].x   = matrix.at(0, 2);
-			axes[2].y   = matrix.at(1, 2);
-			axes[2].z   = matrix.at(2, 2);
+			axes[2].x   = matrix[0][2];
+			axes[2].y   = matrix[1][2];
+			axes[2].z   = matrix[2][2];
 			f32 zLength = axes[2].length();
 			if (zLength != 0.0f) {
-				matrix.ref(0, 0) /= xLength;
-				matrix.ref(1, 0) /= xLength;
-				matrix.ref(2, 0) /= xLength;
+				matrix[0][0] /= xLength;
+				matrix[1][0] /= xLength;
+				matrix[2][0] /= xLength;
 			}
 			if (xLength != 0.0f) {
-				matrix.ref(0, 1) /= yLength;
-				matrix.ref(1, 1) /= yLength;
-				matrix.ref(2, 1) /= yLength;
+				matrix[0][1] /= yLength;
+				matrix[1][1] /= yLength;
+				matrix[2][1] /= yLength;
 			}
 			if (yLength != 0.0f) {
-				matrix.ref(0, 2) /= zLength;
-				matrix.ref(1, 2) /= zLength;
-				matrix.ref(2, 2) /= zLength;
+				matrix[0][2] /= zLength;
+				matrix[1][2] /= zLength;
+				matrix[2][2] /= zLength;
 			}
 			TPosition3f offset;
 			offset.translation(mNozzleOffsetZ, 0.0f, 0.0f);
 			MTXConcat(matrix, offset, matrix);
-			mPosition.x = matrix.at(0, 3);
-			mPosition.y = matrix.at(1, 3) - mColOffsetY;
-			mPosition.z = matrix.at(2, 3);
+			mPosition.x = matrix[0][3];
+			mPosition.y = matrix[1][3] - mColOffsetY;
+			mPosition.z = matrix[2][3];
 		}
 		Mtx rotation;
 		MsMtxSetRotRPH(rotation, mTestAng_x, mTestAng_y, mTestAng_z);
@@ -234,19 +234,21 @@ void TRocket::bind()
 		TBGWallCheckRecord record(mPosition.x, mPosition.y, mPosition.z,
 		                          getWallRadius(), 1, 0);
 		if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-			const TLiveActor* actor = record.getResultWall(0)->getActor();
-			if (actor)
-				((TLiveActor*)actor)->receiveMessage(this, HIT_MESSAGE_ATTACK);
+			if (record.getResultWall(0)->getActor() != nullptr) {
+				TLiveActor* actor
+				    = (TLiveActor*)record.getResultWall(0)->getActor();
+				actor->receiveMessage(this, HIT_MESSAGE_ATTACK);
+			}
 			kill();
 			return;
 		}
 		if (mSpine->getCurrentNerve() == &TNerveRocketFly::theNerve()) {
 			TLiveActor::bind();
 			if (!isAirborne()) {
-				const TLiveActor* actor = getGroundPlane()->getActor();
-				if (actor)
-					((TLiveActor*)actor)
-					    ->receiveMessage(this, HIT_MESSAGE_ATTACK);
+				if (mGroundPlane->getActor() != nullptr) {
+					TLiveActor* actor = (TLiveActor*)mGroundPlane->getActor();
+					actor->receiveMessage(this, HIT_MESSAGE_ATTACK);
+				}
 				kill();
 			}
 		}
@@ -255,11 +257,19 @@ void TRocket::bind()
 	}
 }
 
+inline void TRocketManager::emitWater(const JGeometry::TVec3<f32>& pos,
+                                      const JGeometry::TVec3<f32>& dir)
+{
+	unk68->mDir.get() = dir;
+	unk68->mPos.get() = pos;
+	gpModelWaterManager->emitRequest(*unk68);
+}
+
 void TRocket::setDeadAnm()
 {
-	TRocketManager* manager    = (TRocketManager*)mManager;
-	manager->unk68->mPos.value = mPosition;
-	gpModelWaterManager->emitRequest(*manager->unk68);
+	TRocketManager* manager       = (TRocketManager*)mManager;
+	JGeometry::TVec3<f32> emitPos = mPosition;
+	manager->emitWater(emitPos, manager->unk68->mDir.get());
 	if (unk1A0)
 		releaseNozzle();
 	onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);
@@ -386,8 +396,8 @@ DEFINE_NERVE(TNerveRocketFly, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		self->releaseNozzle();
 
-		f32 angle = MsGetRotFromZaxisY(velocity);
-		self->mRotation.set(0.0f, MsAngleWrap(angle), 0.0f);
+		self->mRotation.set(0.0f, MsAngleWrap(MsGetRotFromZaxisY(velocity)),
+		                    0.0f);
 		self->offHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 

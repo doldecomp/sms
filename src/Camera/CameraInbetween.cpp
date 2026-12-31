@@ -1,9 +1,6 @@
 #include <Camera/CameraInbetween.hpp>
 #include <Camera/cameralib.hpp>
 
-// TODO: move to cameralib & replace CLBAbs with this
-#define ABS(x) ((x) >= 0 ? (x) : -(x))
-
 TCameraInbetween::TCameraInbetween()
     : unk0(1)
     , mFramesRemaining(0)

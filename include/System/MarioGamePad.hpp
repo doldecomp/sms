@@ -131,16 +131,6 @@ public:
 	}
 
 	// Fabricated
-	static inline void handleReset(s32 resetPort)
-	{
-		if (resetPort == JUTGamePad::EPortInvalid)
-			mResetFlag.on(0xf);
-		else
-			mResetFlag.on(1 << resetPort);
-		JUTGamePad::C3ButtonReset::sResetOccurred = false;
-	}
-
-	// Fabricated
 	inline void updateMeaning(EButtons button, PadMeanings padButton,
 	                          u32 prevMeaning)
 	{
@@ -188,9 +178,8 @@ public:
 	}
 
 	// Fabricated
-	inline bool checkFlag(u32 flag) { return (mFlags & flag) != 0; }
-	void onFlag(u32 flag) { mFlags |= flag; }
-	void offFlag(u32 flag) { mFlags &= ~flag; }
+	JDrama::TFlagT<u16>& getFlags() { return mFlags; }
+	inline bool checkFlag(u16 flag) { return mFlags.check(flag); }
 
 	// fabricated
 	bool isSomethingPushed() const { return mResetFlag.check(1 << mPortNum); }
@@ -199,7 +188,7 @@ public:
 	void rumble(TType type, u32 length);
 	void keepRumble(TType type);
 	void onNeutralMarioKey();
-	void considerMarioStick(f32* stick);
+	bool considerMarioStick(f32* ratio);
 	void reset();
 	void updateMeaning();
 
@@ -210,12 +199,6 @@ public:
 	bool checkFrameMeaning(u32 meaning) const
 	{
 		return mEnabledFrameMeaning & meaning;
-	}
-
-	// fabricated
-	f32 getMainStickInDir(f32 x, f32 y) const
-	{
-		return mMainStick.mPosX * x + mMainStick.mPosY * y;
 	}
 
 	void invalidate(s32 frames) { mDisabledFrames = frames; }
@@ -235,7 +218,7 @@ public:
 	/* 0xDC */ u16 _DC;
 	/* 0xDE */ u16 _DE;
 	/* 0xE0 */ u16 _E0;
-	/* 0xE2 */ u16 mFlags;
+	/* 0xE2 */ JDrama::TFlagT<u16> mFlags;
 	/* 0xE4 */ s16 mNeutralKeyTimer;
 	/* 0xE8 */ s32 mDisabledFrames;
 	/* 0xEC */ u32 _EC;

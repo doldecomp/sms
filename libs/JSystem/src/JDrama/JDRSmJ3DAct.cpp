@@ -37,11 +37,11 @@ void TSmJ3DAct::load(JSUMemoryInputStream& stream)
 void TSmJ3DAct::perform(u32 cue, TGraphics* graphics)
 {
 	if (cue & CUE_CALC_ANIM) {
+		TPosition3f rotation;
 		TPosition3f mtx;
 		mtx.identity();
 		mtx.setTrans(mPosition);
 
-		TPosition3f rotation;
 		rotation.setEularZ(DEG_TO_RAD(mRotation.z));
 		rotation.setTrans(0.0f, 0.0f, 0.0f);
 		TPosition3f result;

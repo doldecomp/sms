@@ -33,8 +33,10 @@ static int HauntLegCallback(J3DNode* param_1, int param_2)
 			return true;
 		MtxPtr mtx = gpCurHauntLeg->getMActor()->getModel()->getAnmMtx(
 		    ((J3DJoint*)param_1)->getJntNo());
-		Mtx rotation;
-		MsMtxSetRotZ(rotation, gpCurHauntLeg->unk1AC);
+
+		f32 jumpAngle = gpCurHauntLeg->unk1AC;
+		TRotation3f rotation;
+		MsMtxSetRotZ(rotation, jumpAngle);
 		MTXConcat(mtx, rotation, mtx);
 		MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
 	}
@@ -68,12 +70,14 @@ void THauntLegManager::initSetEnemies()
 		{ 0, 150, 250, 255 }, { 250, 150, 200, 255 },
 	};
 	int colorIndex = 0;
-	for (int i = 0; i < mObjNum; ++i) {
+	for (int i = 0; i < getObjNum(); ++i) {
 		TGraphWeb* graph = gpConductor->getGraphByName("main");
 		THauntLeg* enemy = (THauntLeg*)getObj(i);
+		TMsRange<s32> nodeRange(0, graph->getNodeNum());
+		s32 nodeIndex          = nodeRange.rand();
+		const TGraphNode& node = graph->getGraphNode(nodeIndex);
 		JGeometry::TVec3<f32> position;
-		graph->getGraphNode(TMsRange<s32>(0, graph->getNodeNum()).rand())
-		    .getPoint(&position);
+		node.getPoint(&position);
 		enemy->mPosition = position;
 		enemy->mPosition.y += 5.0f;
 		enemy->onLiveFlag(LIVE_FLAG_AIRBORNE);
@@ -174,9 +178,9 @@ void THauntLeg::calcRootMatrix()
 		JGeometry::TVec3<f32> zAxis(0.0f, 1.0f, 0.0f);
 		JGeometry::TVec3<f32> normal = unk138->getNormal();
 		JGeometry::TVec3<f32> xAxis;
-		xAxis.cross(normal, zAxis);
+		xAxis.cross2(normal, zAxis);
 		MsVECNormalize(&xAxis, &xAxis);
-		zAxis.cross(xAxis, normal);
+		zAxis.cross2(xAxis, normal);
 		MsVECNormalize(&zAxis, &zAxis);
 		matrix[0][0] = xAxis.x;
 		matrix[1][0] = xAxis.y;
@@ -190,19 +194,20 @@ void THauntLeg::calcRootMatrix()
 		matrix[0][3] = 0.0f;
 		matrix[1][3] = 0.0f;
 		matrix[2][3] = 0.0f;
+
+		f32 angle
+		    = (1.0f - getWalker()->getSpider()->getWallAttachRate()) * 90.0f;
 		Mtx rotation;
-		MsMtxSetRotX(
-		    rotation,
-		    90.0f * (1.0f - getWalker()->getSpider()->getWallAttachRate()));
+		MsMtxSetRotX(rotation, angle);
 		MTXConcat(matrix, rotation, matrix);
 	} else {
 		JGeometry::TVec3<f32> zAxis(MsSin(mRotation.y), 0.0f,
 		                            MsCos(mRotation.y));
 		JGeometry::TVec3<f32> normal = mGroundPlane->getNormal();
 		JGeometry::TVec3<f32> xAxis;
-		xAxis.cross(normal, zAxis);
+		xAxis.cross2(normal, zAxis);
 		MsVECNormalize(&xAxis, &xAxis);
-		zAxis.cross(xAxis, normal);
+		zAxis.cross2(xAxis, normal);
 		MsVECNormalize(&zAxis, &zAxis);
 		matrix[0][0] = xAxis.x;
 		matrix[1][0] = xAxis.y;
@@ -218,7 +223,7 @@ void THauntLeg::calcRootMatrix()
 	matrix[1][3] = mPosition.y;
 	matrix[2][3] = mPosition.z;
 	if (checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-		unk194->mPosition = mPosition;
+		unk194->mPosition = getPosition();
 	} else {
 		MtxPtr joint        = getModel()->getAnmMtx(2);
 		unk194->mPosition.x = joint[0][3];
@@ -294,9 +299,9 @@ DEFINE_NERVE(TNerveHauntLegHaunt, TLiveActor)
 {
 	THauntLeg* enemy = (THauntLeg*)spine->getBody();
 	if (spine->getTime() == 0) {
-		enemy->unk1A0 = enemy->calcVelocityToJumpToY(
-		    enemy->unk19C->mPosition, 10.0f, enemy->getGravityY());
-		enemy->mVelocity = enemy->unk1A0;
+		f32 jumpSpeed    = 10.0f;
+		enemy->mVelocity = enemy->unk1A0 = enemy->calcVelocityToJumpToY(
+		    enemy->unk19C->mPosition, jumpSpeed, enemy->getGravityY());
 		enemy->mPosition.y += 10.0f;
 		enemy->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		enemy->unk199 = 1;
@@ -307,8 +312,8 @@ DEFINE_NERVE(TNerveHauntLegHaunt, TLiveActor)
 			enemy->unk199 = 0;
 			JGeometry::TVec3<f32> distance
 			    = enemy->mPosition - enemy->unk19C->mPosition;
-			if (distance.length() < 200.0f
-			    && enemy->unk19C->getHolder() == nullptr
+			f32 targetDist = distance.length();
+			if (targetDist < 200.0f && !enemy->unk19C->getHolder()
 			    && enemy->unk19C->receiveMessage(enemy, HIT_MESSAGE_TAKE)) {
 				enemy->mHeldObject = enemy->unk19C;
 				enemy->unk198      = 1;

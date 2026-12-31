@@ -31,6 +31,24 @@ const char* cJetCoasterCam1BckName = "tinkoopa_camera";
 const char* cJetCoasterDemoBckName = "tinkoopa_killer_camera";
 const char* cStartCamBckFileName   = "/scene/map/camera/StartCamera.bck";
 
+// Fabricated. Pinna Park roller coaster stage, see also TMario::initModel
+// TODO: 8 bytes of stack are still missing in the constructor
+inline void CPolarSubCamera::initJetCoaster_()
+{
+	u8 scenario = SMSGetMarDirector()->getCurrentScenario();
+	if (SMSGetMarDirector()->getCurrentStage() != 58
+	    || (scenario != 0 && scenario != 1))
+		return;
+
+	unk64 |= CAMERA_FLAG_JET_COASTER_SCENE;
+	unk2B8 = new TCameraJetCoaster;
+	switch (scenario) {
+	case 0:
+		unk2B0->startDemo(cJetCoasterCam0BckName, nullptr);
+		break;
+	}
+}
+
 CPolarSubCamera::CPolarSubCamera(const char* name)
     : JDrama::TLookAtCamera(CLBConstUpVec, CLBConstUpVec, CLBConstUpVec, 0.0f,
                             0.0f, 10.0f, 300000.0f, name)
@@ -91,17 +109,7 @@ CPolarSubCamera::CPolarSubCamera(const char* name)
 		mSaveKindParam[i] = new TCamSaveKindParam(mCamKindNameSaveFile[i]);
 	if (SMS_isMultiPlayerMap())
 		createMultiPlayer(4);
-	int stage = SMSGetMarDirector()->getCurrentScenario();
-	if (SMSGetMarDirector()->getCurrentStage() == 58
-	    && (stage == 0 || stage == 1)) {
-		unk64 |= CAMERA_FLAG_JET_COASTER_SCENE;
-		unk2B8 = new TCameraJetCoaster;
-		switch (stage) {
-		case 0:
-			unk2B0->startDemo(cJetCoasterCam0BckName, nullptr);
-			break;
-		}
-	}
+	initJetCoaster_();
 
 	unk2CA = -1;
 	unk2C8 = -1;
@@ -205,8 +213,7 @@ void CPolarSubCamera::loadAfter()
 	unk256 = mCurrentTarget.mPitch;
 	unk258 = mCurrentTarget.mYaw;
 
-	mPreviousTarget        = mCurrentTarget;
-	mTargetBeforeFixedMode = mPreviousTarget;
+	mTargetBeforeFixedMode = mPreviousTarget = mCurrentTarget;
 
 	unk124.set(mPosition);
 	unk130.set(mPosition);
@@ -217,17 +224,17 @@ void CPolarSubCamera::loadAfter()
 
 	if (unk64 & CAMERA_FLAG_JET_COASTER_SCENE) {
 		unk2B8->unk10.set(mPosition);
-		unk2B8->unk1C.set(mTarget);
+		unk2B8->getTarget().set(mTarget);
 	}
 
 	mInbetween->initCameraInbetween(mPosition, mTarget, SMS_GetMarioPos());
 
 	C_MTXPerspective(unk16C, mFovy, mAspect, mNear, mFar);
-	C_MTXLookAt(unk1EC, unk124, mUp, unk148);
+	C_MTXLookAt(unk1EC.mMtx, &unk124, &mUp, &unk148);
 
 	for (int i = 0; i < 4; ++i)
 		for (int j = 0; j < 4; ++j)
-			unk1AC[i][j] = unk16C[i][j];
+			unk1AC.mMtx[i][j] = unk16C.mMtx[i][j];
 
 	MTXCopy(unk1EC, unk21C);
 
@@ -363,8 +370,6 @@ void CPolarSubCamera::onMoveApproach_()
 
 bool CPolarSubCamera::isMarioReadyGun_() const
 {
-	// NOTE: it is a complete MYSTERY to me as to why this
-	// checkStatusType isn't inlined...
 	return gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)
 	       && gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_SQUATTING);
 }
@@ -403,10 +408,8 @@ void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 
 	if (!isMarioReadyGun_()) {
 		// TODO: MarioAccess inline?
-		bool groundOK             = false;
-		const TBGCheckData* plane = SMS_GetMarioGroundPlane();
-		if (plane != nullptr && plane->isThing())
-			groundOK = true;
+		bool groundOK = SMS_GetMarioGroundPlane() != nullptr
+		                && SMS_GetMarioGroundPlane()->isThing();
 
 		if (groundOK && isSlopeCameraMode()) {
 			JGeometry::TVec3<f32> diff;
@@ -422,21 +425,17 @@ void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 				MsVECNormalize(&diff, &norm);
 				norm *= fwdDist;
 
-				JGeometry::TVec3<f32> sample = SMS_GetMarioPos();
-				sample += norm;
-				JGeometry::TVec3<f32> p2 = sample;
-				JGeometry::TVec3<f32> p3 = p2;
+				Vec ahead = SMS_GetMarioPos() + norm;
+				f32 slope = fakeTan(maxAng);
 
 				const TBGCheckData* ground;
 				f32 height = gpMap->checkGroundIgnoreWaterSurface(
-				                 p3.x,
-				                 fwdDist * fakeTan(maxAng) + 10.0f
-				                     + SMS_GetMarioPos().y,
-				                 p3.z, &ground)
-				             - grLevel;
+				    ahead.x, fwdDist * slope + 10.0f + SMS_GetMarioPos().y,
+				    ahead.z, &ground);
+				f32 rise  = height - grLevel;
 				s16 angle = 0;
-				if (height > 0.0f)
-					angle = matan(fwdDist, height);
+				if (rise > 0.0f)
+					angle = matan(fwdDist, rise);
 				if (angle > maxAng)
 					result = 0;
 				else
@@ -453,80 +452,158 @@ void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 	                   mSaveEx->mSLLimitMaxAngleX.get());
 }
 
-void CPolarSubCamera::calcPosAndAt_()
+// fabricated
+// CameraNormal.cpp has the same ratio, but there the difference is a variable
+// of its own, which gives other registers here.
+static inline f32 calcAngleRatioCos(s16 a, s16 b)
 {
-	if (gpCameraMario->mFrameMoveDistHorizontal >= 0.05f)
-		unk64 &= ~CAMERA_FLAG_UNK80;
+	return (1.0f - JMASCos((s16)(a - b) * 2)) * 0.5f;
+}
 
-	if (!(unk64 & CAMERA_FLAG_UNK80)) {
-		if (unk284 > 0) {
-			s32 acf   = mCurrentParams->mAutoChaseCompleteFrame;
-			s32 acs   = mCurrentParams->mAutoChaseStartFrame;
-			s32 delta = (acf - unk284) + 1;
-			if (delta <= acs)
-				unk288 = 0.0f;
-			else
-				unk288 = CLBCalcRatio<s32>(acs, acf, delta);
+// fabricated
+inline s16 CPolarSubCamera::calcOffsetAngleXY_(s16* xAngle)
+{
+	mCurrentTarget.mPitch = calcAngleXFromXRotRatio_();
+
+	*xAngle
+	    = mCurrentTarget.mPitch + mCurrentParams->mOffsetAngleX + unk2AC->unk0;
+	s16 yAngle = mCurrentTarget.mYaw + mCurrentParams->mOffsetAngleY;
+
+	if (gpCameraMario->mFrameMoveDistHorizontal >= 0.05f) {
+		s16 marioBackAngle = SMS_GetMarioAngleY() - 0x8000;
+		f32 addAngle
+		    = MsClamp<f32>(mCurrentParams->mMaxAddAngleY
+		                       * calcAngleRatioCos(marioBackAngle, unk258),
+		                   -32766.998f, 32766.998f);
+
+		if ((s16)(marioBackAngle - yAngle) < 0)
+			addAngle = -addAngle;
+
+		s16 speed = mSaveEx->mSLAddAngleYSpeed.get();
+		CLBChaseGeneralConstantSpecifySpeed<s16>(
+		    &unk28E, CLBRoundf<s16>(addAngle), speed);
+	}
+	yAngle += unk28E;
+
+	calcSlopeAngleX_(xAngle);
+
+	if (mMode == CAMERA_MODE_TOWER_E) {
+		if (gpCameraMario->isMarioRocketing())
+			*xAngle = mSaveEx->mSLLimitMaxAngleX.get() - 0x1770;
+		else if (SMS_GetMarioStatus() == MARIO_STATUS_HIP_DROP)
+			*xAngle = 0x3E8;
+	}
+
+	return yAngle;
+}
+
+// fabricated
+// Moves the camera towards its ideal position, keeping it within the cushion
+// range around the previous one. Also returns the ideal distance and the cosine
+// that maps it onto the XZ plane.
+inline void
+CPolarSubCamera::calcCushionPosition_(const JGeometry::TVec3<f32>& at,
+                                      s16 xAngle, s16 yAngle, f32* dist,
+                                      f32* cosX)
+{
+	*dist = calcDistFromXRotRatio_();
+	*cosX = JMASCos(calcAngleXFromXRotRatio_());
+
+	JGeometry::TVec3<f32> newPos;
+	CLBPolarToCross(at, newPos, *dist + mInbetween->unk44, xAngle, yAngle);
+
+	if (isNormalCameraCompletely()) {
+		JGeometry::TVec3<f32> base = mPreviousTarget.mPosition;
+		base.y                     = mPreviousTarget.unk18.y;
+
+		f32 baseDist;
+		s16 baseXAngle, baseYAngle;
+		CLBCrossToPolar(at, base, &baseDist, &baseXAngle, &baseYAngle);
+		f32 baseDistXZ = *cosX * baseDist;
+		if (baseDistXZ > *cosX * *dist) {
+			unk64 |= CAMERA_FLAG_UNK100;
+			mCurrentTarget.unk18 = newPos;
 		} else {
-			unk288 = 1.0f;
-		}
-	}
+			f32 minDistXZ
+			    = *cosX
+			      * (*dist
+			         - CLBLinearInbetween<f32>(mCurrentParams->mCushionMin,
+			                                   mCurrentParams->mCushionMax,
+			                                   mCurrentTarget.unk28));
+			if (minDistXZ < mSaveEx->mSLMinCushionXZ.get())
+				minDistXZ = mSaveEx->mSLMinCushionXZ.get();
 
-	s16 holdAngleX    = 0;
-	f32 holdDist      = 0.0f;
-	s16 holdAngleXMax = CLBLinearInbetween<s16>(
-	    mCurrentParams->mHoldOffsetAngleXMin,
-	    mCurrentParams->mHoldOffsetAngleXMax, mCurrentTarget.unk28);
-	f32 holdDistMax = CLBLinearInbetween<f32>(mCurrentParams->mHoldAddDistXZMin,
-	                                          mCurrentParams->mHoldAddDistXZMax,
-	                                          mCurrentTarget.unk28);
+			if (fabricatedInline3() && baseDistXZ < minDistXZ) {
+				f32 diff = minDistXZ - baseDistXZ;
+				base.x += diff * JMASSin(baseYAngle);
+				base.z += diff * JMASCos(baseYAngle);
+				CLBCrossToPolar(at, base, &baseDist, &baseXAngle, &baseYAngle);
+			}
 
-	if (isNormalCameraSpecifyMode(mMode)) {
-		if (isMarioReadyGun_()) {
-			f32 mag    = gpCameraMario->unk1C;
-			holdDist   = mag * holdDistMax;
-			holdAngleX = (s16)(mag * (f32)holdAngleXMax);
-		}
-	}
-
-	CLBChaseAngleDecrease(&unk2AC->unk0, holdAngleX,
-	                      mSaveEx->mSLHoldAngleXChase.get());
-	CLBChaseDecrease(&unk2AC->unk4, holdDist, mSaveEx->mSLHoldDistChase.get(),
-	                 0.0f);
-
-	if (holdDistMax < 0.001f) {
-		if (holdAngleXMax != 0) {
-			s16 absSpeed = CLBAbs(holdAngleXMax);
-			s16 absDelta = CLBAbs(holdAngleX);
-			unk2AC->unkC = (f32)absDelta * (1.0f / (f32)absSpeed);
-			unk2AC->unkC = MsClamp(unk2AC->unkC, 0.0f, 1.0f);
+			if (isMomentDefinite_())
+				mCurrentTarget.unk18.set(base);
+			else
+				CLBPolarToCross(at, &mCurrentTarget.unk18, baseDist, baseXAngle,
+				                yAngle);
+			mCurrentTarget.unk18.y = newPos.y;
 		}
 	} else {
-		unk2AC->unkC = holdDist * (1.0f / holdDistMax);
-		unk2AC->unkC = MsClamp(unk2AC->unkC, 0.0f, 1.0f);
+		mCurrentTarget.unk18 = newPos;
 	}
+}
 
-	CLBChaseDecrease(&unk2AC->unk8, unk2AC->unkC,
-	                 mSaveEx->mSLHoldDistChase.get(), 0.0f);
+// fabricated
+inline void CPolarSubCamera::calcPosChaseRate_(f32* rateXZ, f32* rateY) const
+{
+	if (isRailCameraSpecifyMode(mPrevMode) && isRailCameraSpecifyMode(mMode)
+	    && isNowInbetween()) {
+		*rateXZ = *rateY = 1.0f;
+	} else {
+		*rateXZ = mCurrentParams->mPosChaseRateXZ;
+		*rateY  = mCurrentParams->mPosChaseRateY;
+		if (mMode == CAMERA_MODE_TOWER_E
+		    && SMS_GetMarioStatus() == MARIO_STATUS_HIP_DROP) {
+			u32 frames = gpCameraMario->mFramesSinceMarioStatusChange;
+			if (frames < 120) {
+				*rateY = CLBLinearInbetween<f32>(mCurrentParams->mPosChaseRateY,
+				                                 0.0f,
+				                                 (f32)(120 - frames) / 120.0f);
+			}
+		}
+		if (unk64 & CAMERA_FLAG_UNK4) {
+			*rateXZ = 1.0f;
+		} else if (unk120->getSubStickY() != 0.0f
+		           || unk120->getSubStickX() != 0.0f) {
+			f32 moveDist = gpCameraMario->mFrameMoveDistHorizontal;
+			if (moveDist > 20.0f)
+				moveDist = 20.0f;
+			f32 ratio = CLBCalcRatio<f32>(20.0f, 0.0f, moveDist);
+			*rateXZ   = CLBEaseInInbetween<f32>(mCurrentParams->mPosChaseRateXZ,
+			                                    mCurrentParams->mPosChaseRateXZ_C,
+			                                    ratio);
+		}
+		if (unk120->getSubStickY() != 0.0f) {
+			f32 moveDist = gpCameraMario->mFrameMoveDistVertical;
+			if (moveDist > 20.0f)
+				moveDist = 20.0f;
+			f32 ratio = CLBCalcRatio<f32>(20.0f, 0.0f, moveDist);
+			*rateY    = CLBEaseInInbetween<f32>(mCurrentParams->mPosChaseRateY,
+			                                    mCurrentParams->mPosChaseRateY_C,
+			                                    ratio);
+		}
+	}
+}
 
-	unk64 &= ~CAMERA_FLAG_UNK100;
-	if (mPosFreezeFrames != 0)
-		mPosFreezeFrames -= 1;
-	if (mTargetFreezeFrames != 0)
-		mTargetFreezeFrames -= 1;
+// fabricated
+inline bool CPolarSubCamera::isInputActive_() const
+{
+	bool result = true;
 
-	bool freeze = true;
-	if (!(gpCameraMario->mFrameMoveDistHorizontal >= 0.05f
-	      || gpCameraMario->mFrameMoveDistVertical >= 0.05f))
-		freeze = false;
-
-	bool inputActive = true;
-
-	bool checkInput = true;
+	bool aiming = true;
 	if (!isMarioReadyGun_() && !(unk64 & CAMERA_FLAG_UNK4))
-		checkInput = false;
+		aiming = false;
 
-	if (!checkInput) {
+	if (!aiming) {
 		bool hasInput = false;
 		if (unk120 != nullptr) {
 			bool nonZero = true;
@@ -536,8 +613,85 @@ void CPolarSubCamera::calcPosAndAt_()
 				hasInput = true;
 		}
 		if (!hasInput)
-			inputActive = false;
+			result = false;
 	}
+
+	return result;
+}
+
+// fabricated
+inline void CPolarSubCamera::calcAutoChaseRatio_()
+{
+	if (!(unk64 & CAMERA_FLAG_UNK80)) {
+		if (unk284 > 0) {
+			s32 frame = mCurrentParams->mAutoChaseCompleteFrame - unk284 + 1;
+			if (frame <= mCurrentParams->mAutoChaseStartFrame)
+				unk288 = 0.0f;
+			else
+				unk288 = CLBCalcRatio<s32>(
+				    mCurrentParams->mAutoChaseStartFrame,
+				    mCurrentParams->mAutoChaseCompleteFrame, frame);
+		} else {
+			unk288 = 1.0f;
+		}
+	}
+}
+
+// fabricated
+inline void CPolarSubCamera::calcHoldOffset_()
+{
+	s16 angleX    = 0;
+	f32 distXZ    = 0.0f;
+	s16 angleXMax = CLBLinearInbetween<s16>(
+	    mCurrentParams->mHoldOffsetAngleXMin,
+	    mCurrentParams->mHoldOffsetAngleXMax, mCurrentTarget.unk28);
+	f32 distXZMax = CLBLinearInbetween<f32>(mCurrentParams->mHoldAddDistXZMin,
+	                                        mCurrentParams->mHoldAddDistXZMax,
+	                                        mCurrentTarget.unk28);
+
+	if (isNormalCameraSpecifyMode(mMode) && isMarioReadyGun_()) {
+		f32 ratio = gpCameraMario->unk1C;
+		distXZ    = ratio * distXZMax;
+		angleX    = ratio * angleXMax;
+	}
+
+	CLBChaseAngleDecrease(&unk2AC->unk0, angleX,
+	                      mSaveEx->mSLHoldAngleXChase.get());
+	CLBChaseDecrease(&unk2AC->unk4, distXZ, mSaveEx->mSLHoldDistChase.get(),
+	                 0.0f);
+
+	if (distXZMax < 0.001f) {
+		if (angleXMax != 0) {
+			int absMax   = ABS(angleXMax);
+			int absAngle = ABS(angleX);
+			unk2AC->unkC = (f32)absAngle * (1.0f / (f32)absMax);
+			unk2AC->unkC = MsClamp(unk2AC->unkC, 0.0f, 1.0f);
+		}
+	} else {
+		unk2AC->unkC = distXZ * (1.0f / distXZMax);
+		unk2AC->unkC = MsClamp(unk2AC->unkC, 0.0f, 1.0f);
+	}
+
+	CLBChaseDecrease(&unk2AC->unk8, unk2AC->unkC,
+	                 mSaveEx->mSLHoldDistChase.get(), 0.0f);
+}
+
+void CPolarSubCamera::calcPosAndAt_()
+{
+	if (gpCameraMario->mFrameMoveDistHorizontal >= 0.05f)
+		unk64 &= ~CAMERA_FLAG_UNK80;
+
+	calcAutoChaseRatio_();
+	calcHoldOffset_();
+
+	unk64 &= ~CAMERA_FLAG_UNK100;
+	if (mPosFreezeFrames != 0)
+		mPosFreezeFrames -= 1;
+	if (mTargetFreezeFrames != 0)
+		mTargetFreezeFrames -= 1;
+
+	bool marioMoving = gpCameraMario->isMarioMoving();
+	bool inputActive = isInputActive_();
 
 	if (unk64 & CAMERA_FLAG_UNK40) {
 		if (mPosFreezeFrames == 0)
@@ -545,7 +699,7 @@ void CPolarSubCamera::calcPosAndAt_()
 		if (mTargetFreezeFrames == 0)
 			mTargetFreezeFrames = 1;
 	} else {
-		if (freeze || inputActive) {
+		if (marioMoving || inputActive) {
 			mTargetFreezeFrames = 0;
 			mPosFreezeFrames    = 0;
 		}
@@ -553,12 +707,12 @@ void CPolarSubCamera::calcPosAndAt_()
 			mPosFreezeFrames = 1;
 	}
 
-	JGeometry::TVec3<f32> finalAt;
+	Vec finalAt;
 	if (mPosFreezeFrames == 0 || mTargetFreezeFrames == 0) {
 		if (mPosFreezeFrames == 0 && mTargetFreezeFrames == 0)
 			unk64 &= ~CAMERA_FLAG_UNK40;
 
-		if (!mInbetween->isThing() || freeze || inputActive) {
+		if (!mInbetween->isThing() || marioMoving || inputActive) {
 			if (mTargetFreezeFrames == 0
 			    && isDefiniteCameraSpecifyMode(mMode)) {
 				const JGeometry::TVec3<f32>* ovr = mCameraDemo->unk0;
@@ -575,39 +729,8 @@ void CPolarSubCamera::calcPosAndAt_()
 				finalAt = mCurrentTarget.mTarget;
 				unk28C  = 0;
 			} else {
-				mCurrentTarget.mPitch = CLBLinearInbetween<s16>(
-				    mCurrentParams->mXAngleMin, mCurrentParams->mXAngleMax,
-				    mCurrentTarget.unk28);
-				s16 xAngle = mCurrentTarget.mPitch
-				             + mCurrentParams->mOffsetAngleX + unk2AC->unk0;
-				s16 yAngle
-				    = mCurrentTarget.mYaw + mCurrentParams->mOffsetAngleY;
-
-				if (gpCameraMario->mFrameMoveDistHorizontal >= 0.05f) {
-					s16 mAngle = SMS_GetMarioAngleY() - 0x8000;
-					f32 m      = MsClamp<f32>(
-                        (f32)mCurrentParams->mMaxAddAngleY
-                            * (0.5f * (1.0f - JMASCos((mAngle - unk258) * 2))),
-                        -32766.998f, 32766.998f);
-
-					if ((s16)(mAngle - yAngle) < 0)
-						m = -m;
-
-					s16 addAngleYSpeed = mSaveEx->mSLAddAngleYSpeed.get();
-					CLBChaseGeneralConstantSpecifySpeed<s16>(
-					    &unk28E, CLBRoundf<s16>(m), addAngleYSpeed);
-				}
-				yAngle += unk28E;
-
-				calcSlopeAngleX_(&xAngle);
-
-				if (mMode == CAMERA_MODE_TOWER_E) {
-					if (gpCameraMario->isMarioRocketing()) {
-						xAngle = mSaveEx->mSLLimitMaxAngleX.get() - 0x1770;
-					} else if (SMS_GetMarioStatus() == MARIO_STATUS_HIP_DROP) {
-						xAngle = 0x3E8;
-					}
-				}
+				s16 xAngle;
+				s16 yAngle = calcOffsetAngleXY_(&xAngle);
 
 				finalAt.x = -(mCurrentParams->mOffsetLookatXZ
 				                  * JMASSin(yAngle - 0x4000)
@@ -618,92 +741,31 @@ void CPolarSubCamera::calcPosAndAt_()
 				              - mCurrentTarget.mTarget.z);
 
 				if (mMode != CAMERA_MODE_MULTI_PLAYER) {
-					execSecureView_(yAngle, finalAt);
+					execSecureView_(yAngle, &finalAt);
 
 					if (!isRailCameraSpecifyMode(mMode)) {
-						JGeometry::TVec3<f32> saveAt;
-						saveAt.set(finalAt);
-						f32 dist = CLBLinearInbetween<f32>(
-						    mCurrentParams->mDistMin, mCurrentParams->mDistMax,
-						    mCurrentTarget.unk28);
-						s16 cushAng = CLBLinearInbetween<s16>(
-						    mCurrentParams->mXAngleMin,
-						    mCurrentParams->mXAngleMax, mCurrentTarget.unk28);
-						f32 cushion = JMASCos(cushAng);
+						f32 dist;
+						f32 cosX;
+						calcCushionPosition_(finalAt, xAngle, yAngle, &dist,
+						                     &cosX);
 
-						JGeometry::TVec3<f32> newPos;
-						CLBPolarToCross(saveAt, newPos,
-						                dist + mInbetween->unk44, xAngle,
-						                yAngle);
-
-						if (isNormalCameraCompletely()) {
-							JGeometry::TVec3<f32> base
-							    = mPreviousTarget.mPosition;
-							base.y = mPreviousTarget.unk18.y;
-							f32 nDist;
-							s16 nVA, nHA;
-							CLBCrossToPolar(saveAt, base, &nDist, &nVA, &nHA);
-							f32 cushDist = cushion * nDist;
-							if (cushDist > cushion * dist) {
-								unk64 |= CAMERA_FLAG_UNK100;
-								mCurrentTarget.unk18 = newPos;
-							} else {
-								f32 minDist
-								    = cushion
-								      * (dist
-								         - CLBLinearInbetween<f32>(
-								             mCurrentParams->mCushionMin,
-								             mCurrentParams->mCushionMax,
-								             mCurrentTarget.unk28));
-								if (minDist < mSaveEx->mSLMinCushionXZ.get())
-									minDist = mSaveEx->mSLMinCushionXZ.get();
-
-								if (fabricatedInline3() && cushDist < minDist) {
-									f32 diff = minDist - cushDist;
-									base.x += diff * JMASSin(nHA);
-									base.z += diff * JMASCos(nHA);
-									CLBCrossToPolar(saveAt, base, &nDist, &nVA,
-									                &nHA);
-								}
-
-								bool useMid = false;
-								if (!(unk64 & CAMERA_FLAG_UNK100)
-								    && isNormalCameraCompletely()
-								    && unk250 > 0.001f) {
-									if (CLBLinearInbetween<f32>(
-									        mCurrentParams->mCushionMin,
-									        mCurrentParams->mCushionMax,
-									        mCurrentTarget.unk28)
-									    > 0.001f)
-										useMid = true;
-								}
-								if (useMid) {
-									mCurrentTarget.unk18.set(base);
-								} else {
-									CLBPolarToCross(saveAt,
-									                mCurrentTarget.unk18, nDist,
-									                nVA, yAngle);
-								}
-								mCurrentTarget.unk18.y = newPos.y;
-							}
-						} else {
-							mCurrentTarget.unk18 = newPos;
-						}
-
-						f32 sY = JMASSin(yAngle);
-						f32 cY = JMASCos(yAngle);
+						f32 sinY = JMASSin(yAngle);
+						f32 cY   = JMASCos(yAngle);
 
 						if (fabricatedInline3()) {
 							f32 dx
 							    = SMS_GetMarioPos().x - mCurrentTarget.unk18.x;
 							f32 dz
 							    = SMS_GetMarioPos().z - mCurrentTarget.unk18.z;
-							f32 d    = MsSqrtf(dx * dx + dz * dz);
-							f32 minD = mSaveEx->mSLMinCushionXZ.get();
-							minD     = MsMin(minD, dist * cushion);
-							if (d < minD) {
-								f32 add = minD - d;
-								mCurrentTarget.unk18.x += sY * add;
+							f32 d      = MsSqrtf(dx * dx + dz * dz);
+							f32 distXZ = dist * cosX;
+							f32 minDistXZ
+							    = mSaveEx->mSLMinCushionXZ.get() < distXZ
+							          ? mSaveEx->mSLMinCushionXZ.get()
+							          : distXZ;
+							if (d < minDistXZ) {
+								f32 add = minDistXZ - d;
+								mCurrentTarget.unk18.x += sinY * add;
 								mCurrentTarget.unk18.z += cY * add;
 							}
 						}
@@ -713,8 +775,7 @@ void CPolarSubCamera::calcPosAndAt_()
 						case CAMERA_MODE_MARE_UNDER_GROUND:
 							break;
 						default:
-							mCurrentTarget.unk18.x
-							    = -(unk2AC->unk4 * sY - mCurrentTarget.unk18.x);
+							mCurrentTarget.unk18.x -= unk2AC->unk4 * sinY;
 							mCurrentTarget.unk18.z
 							    = -(unk2AC->unk4 * cY - mCurrentTarget.unk18.z);
 							break;
@@ -753,9 +814,7 @@ void CPolarSubCamera::calcPosAndAt_()
 					execGroundCheck_(groundCheck);
 				}
 			}
-			JGeometry::TVec3<f32> copy;
-			copy.set(finalAt);
-			mInbetween->execCameraInbetween(mCurrentTarget.mPosition, copy,
+			mInbetween->execCameraInbetween(mCurrentTarget.mPosition, finalAt,
 			                                SMS_GetMarioPos());
 		}
 	}
@@ -763,59 +822,16 @@ void CPolarSubCamera::calcPosAndAt_()
 	if (mPosFreezeFrames == 0) {
 		f32 chaseXZ;
 		f32 chaseY;
-		if (isRailCameraSpecifyMode(mPrevMode) && isRailCameraSpecifyMode(mMode)
-		    && isNowInbetween()) {
-			chaseXZ = 1.0f;
-			chaseY  = 1.0f;
-		} else {
-			chaseXZ = mCurrentParams->mPosChaseRateXZ;
-			chaseY  = mCurrentParams->mPosChaseRateY;
-			if (mMode == CAMERA_MODE_TOWER_E
-			    && SMS_GetMarioStatus() == MARIO_STATUS_HIP_DROP) {
-				u32 v = gpCameraMario->mFramesSinceMarioStatusChange;
-				if (v < 120) {
-					chaseY = CLBLinearInbetween<f32>(
-					    mCurrentParams->mPosChaseRateY, 0.0f,
-					    (f32)(120 - v) / 120.0f);
-				}
-			}
-			if (unk64 & CAMERA_FLAG_UNK4) {
-				chaseXZ = 1.0f;
-			} else if (unk120->getSubStickY() != 0.0f
-			           || unk120->getSubStickX() != 0.0f) {
-				f32 v = gpCameraMario->mFrameMoveDistHorizontal;
-				if (v > 20.0f)
-					v = 20.0f;
-				chaseXZ = CLBEaseInInbetween<f32>(
-				    mCurrentParams->mPosChaseRateXZ,
-				    mCurrentParams->mPosChaseRateXZ_C,
-				    CLBCalcRatio<f32>(20.0f, 0.0f, v));
-			}
-			if (unk120->getSubStickY() != 0.0f) {
-				f32 v = gpCameraMario->mFrameMoveDistVertical;
-				if (v > 20.0f)
-					v = 20.0f;
-				chaseY = CLBEaseInInbetween<f32>(
-				    mCurrentParams->mPosChaseRateY,
-				    mCurrentParams->mPosChaseRateY_C,
-				    CLBCalcRatio<f32>(20.0f, 0.0f, v));
-			}
-		}
-		const JGeometry::TVec3<f32>& v = mInbetween->mPos;
-		CLBChaseDecrease(&mPosition.x, v.x, chaseXZ, 0.0f);
-		CLBChaseDecrease(&mPosition.y, v.y, chaseY, 0.0f);
-		CLBChaseDecrease(&mPosition.z, v.z, chaseXZ, 0.0f);
+		calcPosChaseRate_(&chaseXZ, &chaseY);
+		CLBChaseDecrease(&mPosition, mInbetween->mPos, chaseXZ, chaseY, chaseXZ,
+		                 0.0f);
 	}
 
-	if (mTargetFreezeFrames == 0) {
-		f32 atXZ = mCurrentParams->mAtChaseRateXZ;
-		f32 atY  = mCurrentParams->mAtChaseRateY;
-
-		const JGeometry::TVec3<f32>& v = mInbetween->mAt;
-		CLBChaseDecrease(&mTarget.x, v.x, atXZ, 0.0f);
-		CLBChaseDecrease(&mTarget.y, v.y, atY, 0.0f);
-		CLBChaseDecrease(&mTarget.z, v.z, atXZ, 0.0f);
-	}
+	if (mTargetFreezeFrames == 0)
+		CLBChaseDecrease(&mTarget, mInbetween->mAt,
+		                 mCurrentParams->mAtChaseRateXZ,
+		                 mCurrentParams->mAtChaseRateY,
+		                 mCurrentParams->mAtChaseRateXZ, 0.0f);
 }
 
 void CPolarSubCamera::calcFinalPosAndAt_()
@@ -850,15 +866,13 @@ void CPolarSubCamera::calcFinalPosAndAt_()
 void CPolarSubCamera::calcExternalData_()
 {
 	CLBCrossToPolar(mTarget, mPosition, &unk256, &unk258);
-	unk25C.set(unk148.x - unk124.x, unk148.y - unk124.y, unk148.z - unk124.z);
-	unk25C.normalize();
+	unitVecTo(unk124, unk148, &unk25C);
 	unk270 = MsClamp(CLBCalcRatio(mCurrentParams->mXAngleMin,
 	                              mCurrentParams->mXAngleMax, unk256),
 	                 0.0f, 1.0f);
 }
 
-// TODO: this should be weak/inline
-void CPolarSubCamera::ctrlGameCamera_()
+inline void CPolarSubCamera::ctrlGameCamera_()
 {
 	if (!(unk64 & CAMERA_FLAG_DEAD_DEMO))
 		execDeadDemoProc_();
@@ -934,6 +948,19 @@ void CPolarSubCamera::ctrlGameCamera_()
 	unk148.set(mTarget);
 }
 
+// fabricated
+inline void CPolarSubCamera::ctrlCamera_()
+{
+	if (mMode != CAMERA_MODE_REPRODUCE_DEMO) {
+		if (SMS_isOptionMap())
+			ctrlOptionCamera_();
+		else
+			ctrlGameCamera_();
+		calcFinalPosAndAt_();
+		calcExternalData_();
+	}
+}
+
 void CPolarSubCamera::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_MOVE) {
@@ -947,19 +974,11 @@ void CPolarSubCamera::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 		mUp.set(CLBConstUpVec);
 		unk254 = 0;
-		if (mMode != CAMERA_MODE_REPRODUCE_DEMO) {
-			if (SMS_isOptionMap())
-				ctrlOptionCamera_();
-			else
-				ctrlGameCamera_();
-			calcFinalPosAndAt_();
-
-			calcExternalData_();
-		}
+		ctrlCamera_();
 
 		if (mMode != CAMERA_MODE_REPRODUCE_DEMO) {
 			C_MTXPerspective(unk16C, mFovy, mAspect, mNear, mFar);
-			C_MTXLookAt(unk1EC, unk124, mUp, unk148);
+			C_MTXLookAt(unk1EC, &unk124, &mUp, &unk148);
 		}
 
 		bool flag2 = (graphics->unk0 & 2) ? true : false;
@@ -969,8 +988,9 @@ void CPolarSubCamera::perform(u32 cue, JDrama::TGraphics* graphics)
 					if (unk64 & CAMERA_FLAG_GATE_DEMO) {
 						updateGateDemoCamera_();
 					} else if (unk64 & CAMERA_FLAG_JET_COASTER_SCENE) {
-						unk2B0->updateDemo(&unk2B8->unk10, &unk2B8->unk1C,
-						                   &unk2B8->unk28, &unk2B8->unk34);
+						unk2B0->updateDemo(&unk2B8->unk10, &unk2B8->getTarget(),
+						                   &unk2B8->getUp(),
+						                   &unk2B8->getFovy());
 					}
 				}
 			}
@@ -987,7 +1007,7 @@ void CPolarSubCamera::perform(u32 cue, JDrama::TGraphics* graphics)
 		for (int i = 0; i < 4; ++i)
 			for (int j = 0; j < 4; ++j)
 				graphics->mProjMtx.mMtx[i][j] = unk16C[i][j];
-		graphics->setViewMtx(unk1EC);
+		MTXCopy(unk1EC, graphics->mViewMtx);
 		graphics->setNearPlane(mNear);
 		graphics->setFarPlane(mFar);
 		if (cue & CUE_SET_PROJECTION)

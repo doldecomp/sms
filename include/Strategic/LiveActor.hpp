@@ -231,6 +231,12 @@ public:
 	// fabricated
 	TSpineBase<TLiveActor>* getSpine() const { return mSpine; }
 
+	// fabricated
+	const TNerveBase<TLiveActor>* getCurrentNerve() const
+	{
+		return mSpine->getCurrentNerve();
+	}
+
 	// fabricated and fake?
 	// Only way i could make checkNerve make sense in koopajr and this looks
 	// sensible

@@ -20,24 +20,6 @@ class MActorAnmBtk;
 class MActorAnmBrk;
 class MActorAnmBlk;
 
-enum {
-	/// "Chain Keyframes" -- skeletal animation (softimage|3d terminology)
-	ANM_TYPE_BCK = 0,
-	/// "cLuster Keyframes" -- morph targets
-	ANM_TYPE_BLK = 1,
-	/// "Palette Keyframes" -- material color animation
-	ANM_TYPE_BPK = 2,
-	/// "Texture Pattern" -- simply switches textures
-	ANM_TYPE_BTP = 3,
-	/// "Texture Keyframes" -- texture SRT animation
-	ANM_TYPE_BTK = 4,
-	/// "Register Keyframes" -- TEV C/K register animation
-	ANM_TYPE_BRK = 5,
-
-	ANM_TYPE_COUNT,
-	ANM_TYPE_FIRST = ANM_TYPE_BCK,
-};
-
 class MActor {
 public:
 	MActor(MActorAnmData* anm_data);
@@ -72,7 +54,7 @@ public:
 	void matAnmFrameUpdate();
 	void perform(u32 cue, JDrama::TGraphics* graphics);
 	BOOL checkCurAnm(const char* name, int type);
-	bool checkCurAnmFromIndex(int index, int type);
+	BOOL checkCurAnmFromIndex(int index, int type);
 	bool checkAnmFileExist(const char* name, int type);
 	J3DFrameCtrl* getFrameCtrl(int type);
 	BOOL checkBckPass(f32 pass_frame);
@@ -102,6 +84,7 @@ public:
 	void dumpReport();
 
 	// fabricated
+	void resetFrameRate(int type) { setFrameRate(SMSGetAnmFrameRate(), type); }
 	MActorAnmBase* getAnmByType(int i) { return mAnmByType[i]; }
 	MActorAnmBck* getAnmBck() { return mAnmBck; }
 	J3DModel* getModel() const { return mModel; }

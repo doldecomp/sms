@@ -16,20 +16,28 @@ void SMS_CalcToDirMatrix(TPosition3f& outMatrix,
                          const JGeometry::TVec3<f32>& up)
 {
 	JGeometry::TVec3<f32> zDir = dir;
-	if (zDir.isZero())
+	f32 eps                    = JGeometry::TUtil<f32>::epsilon();
+	if (zDir.squared() <= eps)
 		zDir.set(0.0f, 0.0f, 1.0f);
 	else
 		zDir.normalize();
 
-	JGeometry::TVec3<f32> xDir;
-	xDir.cross(up, zDir);
-	if (xDir.isZero())
+	f32 sideX = up.y * zDir.z - up.z * zDir.y;
+	f32 sideY = up.z * zDir.x - up.x * zDir.z;
+	f32 sideZ = up.x * zDir.y - up.y * zDir.x;
+	JGeometry::TVec3<f32> xDir(sideX, sideY, sideZ);
+	if (xDir.squared() <= eps)
 		xDir.set(1.0f, 0.0f, 0.0f);
 	else
 		xDir.normalize();
 
-	JGeometry::TVec3<f32> yDir;
-	yDir.cross2(zDir, xDir);
+	f32 x       = xDir.x;
+	f32 y       = xDir.y;
+	f32 z       = xDir.z;
+	f32 normalX = zDir.y * z - zDir.z * y;
+	f32 normalY = zDir.z * x - zDir.x * z;
+	f32 normalZ = zDir.x * y - zDir.y * x;
+	JGeometry::TVec3<f32> yDir(normalX, normalY, normalZ);
 	yDir.normalize();
 
 	outMatrix.setXDir(xDir);
@@ -60,9 +68,11 @@ void TKazekun::init(TLiveManager* manager)
 
 void TKazekun::reset()
 {
-	unk1A0.set(0.0f, 0.0f, 0.0f, 1.0f);
+	unk1A0.xyz().set(0.0f, 0.0f, 0.0f);
+	unk1A0.w = 1.0f;
 
-	mPosition = unk194;
+	JGeometry::TVec3<f32> pos = unk194;
+	mPosition.set(pos);
 
 	setVisible(false);
 }
@@ -167,8 +177,8 @@ bool TKazekun::isGiveUpAround() const
 {
 	f32 offsetY = SMS_GetMarioY() - unk194.y;
 
-	return offsetY < -((TKazekunParams*)getSaveParam())->mLostOffsetYDown.get()
-	       || ((TKazekunParams*)getSaveParam())->mLostOffsetYUp.get() < offsetY;
+	return offsetY < -getSaveParam2()->mLostOffsetYDown.get()
+	       || getSaveParam2()->mLostOffsetYUp.get() < offsetY;
 }
 
 void TKazekun::changeBck(const char* name)
@@ -186,11 +196,11 @@ void TKazekun::setDeadAnm()
 void TKazekun::flyAroundMario()
 {
 	JGeometry::TVec3<f32> toMario = SMS_GetMarioPos();
-	toMario.y += ((TKazekunParams*)getSaveParam())->mTurnOffsetY.get();
+	toMario.y += getSaveParam2()->mTurnOffsetY.get();
 	toMario -= mPosition;
 
-	f32 climb
-	    = JGeometry::TUtil<f32>::clamp(toMario.y, -400.0f, 400.0f) * 0.0025f;
+	f32 climb = JGeometry::TUtil<f32>::clamp(toMario.y, -400.0f, 400.0f);
+	climb *= 0.0025f;
 	toMario.y = 0.0f;
 
 	JGeometry::TQuat4<f32> quat;
@@ -202,15 +212,14 @@ void TKazekun::flyAroundMario()
 	quat.rotate(velocity, velocity);
 	velocity.y = climb;
 	velocity.scale(1.0f + fabsf(climb));
-	velocity.scale(((TKazekunParams*)getSaveParam())->mAroundSpeed.get());
+	velocity.scale(getSaveParam2()->mAroundSpeed.get());
 	mPositionDelta = velocity;
 }
 
 f32 TKazekun::getAroundRate(const JGeometry::TVec3<f32>& dir) const
 {
 	return JGeometry::TUtil<f32>::clamp(
-	    dir.length() / ((TKazekunParams*)getSaveParam())->mAroundDist.get(),
-	    0.0f, 2.0f);
+	    dir.length() / getSaveParam2()->mAroundDist.get(), 0.0f, 2.0f);
 }
 
 void TKazekun::getAroundQuat(JGeometry::TQuat4<f32>& quat,
@@ -219,16 +228,17 @@ void TKazekun::getAroundQuat(JGeometry::TQuat4<f32>& quat,
 	TPosition3f mtx;
 	JGeometry::TQuat4<f32> rotation;
 	JGeometry::TVec3<f32> axis;
-	JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-	SMS_CalcToDirMatrix(mtx, dir, up);
+	SMS_CalcToDirMatrix(mtx, dir, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
 	mtx.getQuat(quat);
 	mtx.getYDir(axis);
-	rotation.setRotate(axis, (2.0f - rate) * (M_PI / 2.0f));
+	rotation.setRotate(axis, (2.0f - rate) * JGeometry::TUtil<f32>::halfPI());
 	quat.mul(quat, rotation);
 }
 
 bool TKazekun::doAttackPose(bool start)
 {
+	f32 spinAngle;
+	JGeometry::TQuat4<f32> spin;
 	JGeometry::TVec3<f32> toMario = SMS_GetMarioPos();
 	toMario -= mPosition;
 	toMario.y = 0.0f;
@@ -238,22 +248,20 @@ bool TKazekun::doAttackPose(bool start)
 		getAroundQuat(quat, toMario, 1.0f);
 		unk1A0 = quat;
 
-		JGeometry::TVec3<f32> velocity(
-		    0.0f, 0.0f, ((TKazekunParams*)getSaveParam())->mPoseSpeed.get());
+		JGeometry::TVec3<f32> velocity(0.0f, 0.0f,
+		                               getSaveParam2()->mPoseSpeed.get());
 		quat.rotate(velocity, velocity);
 		mVelocity = velocity;
 	}
 
 	JGeometry::TQuat4<f32>& orientation = unk1A0;
-	JGeometry::TVec3<f32> spinAxis;
-	orientation.rotate(JGeometry::TVec3<f32>(-1.0f, 0.0f, 0.0f), spinAxis);
+	JGeometry::TVec3<f32> spinAxis(-1.0f, 0.0f, 0.0f);
+	orientation.transform(spinAxis, spinAxis);
 
-	JGeometry::TQuat4<f32> spin;
-	spin.setRotate(
-	    spinAxis,
-	    M_PI * ((TKazekunParams*)getSaveParam())->mPoseOmegaRate.get());
+	spinAngle = M_PI * getSaveParam2()->mPoseOmegaRate.get();
+	spin.setRotate(spinAxis, spinAngle);
 	spin.mul(spin, orientation);
-	orientation = spin;
+	unk1A0 = spin;
 
 	JGeometry::TVec3<f32> forward(0.0f, 0.0f, getVelocity().length());
 	spin.rotate(forward, forward);
@@ -267,13 +275,13 @@ void TKazekun::doAttack(bool start)
 	if (start) {
 		JGeometry::TVec3<f32> dir = getGoal().getPoint();
 		dir -= mPosition;
-		dir.setLength(((TKazekunParams*)getSaveParam())->mAttackSpeed.get());
+		dir.setLength(getSaveParam2()->mAttackSpeed.get());
 		mVelocity = dir;
 	}
 
 	JGeometry::TQuat4<f32> quat = unk1A0;
 	JGeometry::TQuat4<f32> target;
-	getAroundQuat(target, mVelocity, 2.0f);
+	getAroundQuat(target, getVelocity(), 2.0f);
 	quat.slerp(target, 0.1f);
 	quat.normalize();
 	unk1A0 = quat;
@@ -350,7 +358,7 @@ DEFINE_NERVE(TNerveKazekunSearch, TLiveActor)
 
 	self->updateSquareToMario();
 
-	f32 appearDist = ((TKazekunParams*)self->getSaveParam())->mAppearDist.get();
+	f32 appearDist = self->getSaveParam2()->mAppearDist.get();
 	if (self->getDistToMarioSquared() <= appearDist * appearDist) {
 		spine->pushAfterCurrent(&TNerveKazekunAppear::theNerve());
 		return true;
@@ -393,8 +401,7 @@ DEFINE_NERVE(TNerveKazekunTurn, TLiveActor)
 		return true;
 	}
 
-	if (((TKazekunParams*)self->getSaveParam())->mAroundTime.get()
-	    < (f32)spine->getTime()) {
+	if (self->getSaveParam2()->mAroundTime.get() < (f32)spine->getTime()) {
 		spine->pushAfterCurrent(&TNerveKazekunPreAttack::theNerve());
 		return true;
 	}
@@ -413,15 +420,15 @@ DEFINE_NERVE(TNerveKazekunPreAttack, TLiveActor)
 		self->setAnmSound(nullptr);
 	}
 
-	if (((TKazekunParams*)self->getSaveParam())->mPoseTime.get()
-	        * ((TKazekunParams*)self->getSaveParam())->mDicideTiming.get()
+	if (self->getSaveParam2()->mPoseTime.get()
+	        * self->getSaveParam2()->mDicideTiming.get()
 	    < spine->getTime()) {
-		self->setGoal(SMS_GetMarioPos());
+		JGeometry::TVec3<f32> goal = SMS_GetMarioPos();
+		self->setGoal(goal);
 	}
 
 	self->doAttackPose(false);
-	if (((TKazekunParams*)self->getSaveParam())->mPoseTime.get()
-	    < spine->getTime()) {
+	if (self->getSaveParam2()->mPoseTime.get() < spine->getTime()) {
 		spine->pushAfterCurrent(&TNerveKazekunAttack::theNerve());
 		return true;
 	}
@@ -439,12 +446,11 @@ DEFINE_NERVE(TNerveKazekunAttack, TLiveActor)
 	self->doAttack(false);
 
 	JGeometry::TVec3<f32> velocity = self->getVelocity();
-	velocity.scale(((TKazekunParams*)self->getSaveParam())->mAirFric.get());
+	velocity.scale(self->getSaveParam2()->mAirFric.get());
 	self->mVelocity = velocity;
 	if (velocity.squared() < 1.0f) {
 		spine->pushAfterCurrent(&TNerveKazekunDisappear::theNerve());
-		self->unk1B0
-		    = ((TKazekunParams*)self->getSaveParam())->mResetTime.get();
+		self->unk1B0 = self->getSaveParam2()->mResetTime.get();
 		return true;
 	}
 
@@ -498,8 +504,7 @@ DEFINE_NERVE(TNerveKazekunHitWater, TLiveActor)
 
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		spine->pushAfterCurrent(&TNerveKazekunDisappear::theNerve());
-		self->unk1B0
-		    = ((TKazekunParams*)self->getSaveParam())->mResetTimeHitting.get();
+		self->unk1B0 = self->getSaveParam2()->mResetTimeHitting.get();
 		return true;
 	}
 

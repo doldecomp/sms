@@ -13,6 +13,11 @@ public:
 	TLensGlow(bool, const char* name);
 	void perform(u32 cue, JDrama::TGraphics* graphics);
 
+private:
+	// fabricated
+	void move_();
+	void updateTevColor_();
+
 public:
 	/* 0x10 */ J3DModelData* unk10;
 	/* 0x14 */ J3DModel* unk14;

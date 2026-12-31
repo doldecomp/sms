@@ -113,7 +113,8 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 
 	bool bloomed = true;
 	for (int i = 0; i < unk10; ++i) {
-		bool bloomEnd = unk0[i]->isBloomEnd();
+		TSamboFlower* flower = unk0[i];
+		bool bloomEnd        = flower->isBloomEnd();
 		if (!bloomEnd)
 			bloomed = false;
 	}
@@ -131,22 +132,23 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 	}
 
 	if (total > 0) {
-		Mtx mtx;
 		int spawned = 0;
 		for (int i = 0; i < unk10; ++i) {
-			if (!unk0[i]->unk168)
+			TSamboFlower* flower = unk0[i];
+			if (!flower->unk168)
 				continue;
 
-			f32 rate = (f32)spawned / (f32)total;
-
+			TRotation3f mtx;
 			JGeometry::TVec3<f32> offset(0.0f, 0.0f,
-			                             unk0[i]->unk16C->mSLCoinCircleR.get());
+			                             flower->unk16C->mSLCoinCircleR.get());
+			f32 rate = (f32)spawned / (f32)total;
 
 			MsMtxSetRotY(mtx, 360.0f * rate);
 			MTXMultVec(mtx, &offset, &offset);
 
 			TMapObjBase* coin = unk0[i]->unk168;
-			if (coin->isActorType(ACTOR_TYPE_COIN))
+			bool isNormalCoin = coin->isActorType(ACTOR_TYPE_COIN);
+			if (isNormalCoin)
 				coin = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
 
 			if (coin) {
@@ -156,10 +158,10 @@ void TSamboFlowerCoinUnit::checkGenCoin()
 
 				MsVECNormalize(&offset, &offset);
 
-				TSamboFlowerSaveLoadParams* prm = unk0[i]->unk16C;
-				coin->mVelocity.set(offset.x * prm->mSLCoinVelocityXZ.get(),
-				                    8.0f * rate + prm->mSLCoinVelocityY.get(),
-				                    offset.z * prm->mSLCoinVelocityXZ.get());
+				f32 velY  = unk0[i]->unk16C->mSLCoinVelocityY.get();
+				f32 velXZ = unk0[i]->unk16C->mSLCoinVelocityXZ.get();
+				coin->mVelocity.set(offset.x * velXZ, 8.0f * rate + velY,
+				                    offset.z * velXZ);
 				coin->offLiveFlag(LIVE_FLAG_NO_BIND);
 				spawned++;
 			}
@@ -190,9 +192,11 @@ void TSamboLeaf::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_MOVE) {
 		unk14 += unk38;
 
-		if (unk38.y > -20.0f)
-			unk38.y -= ((TSamboFlowerSaveLoadParams*)unk48->getSaveParam())
-			               ->mSLLeafGravity.get();
+		if (unk38.y > -20.0f) {
+			TSamboFlowerSaveLoadParams* prm
+			    = (TSamboFlowerSaveLoadParams*)unk48->getSaveParam();
+			unk38.y -= prm->mSLLeafGravity.get();
+		}
 
 		const TBGCheckData* ground;
 		if (unk14.y
@@ -201,10 +205,10 @@ void TSamboLeaf::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_CALC_ANIM) {
-		Mtx mtx;
+		TPosition3f mtx;
 		MsMtxSetXYZRPH(mtx, unk14.x, unk14.y, unk14.z, 0.0f, unk20.y, 0.0f);
 
-		Mtx rotMtx;
+		TRotation3f rotMtx;
 		MsMtxSetRotZ(rotMtx, -MsGetRotFromZaxis(unk38).x);
 		MTXConcat(mtx, rotMtx, mtx);
 
@@ -279,12 +283,15 @@ void TSamboFlowerManager::loadAfter()
 	    = new SDLModelData(J3DModelLoaderDataBase::load(leafRes, 0x10210000));
 
 	unk60 = new TSamboLeaf*[0x12];
-	for (int i = 0; i < 0x12; i++)
-		unk60[i] = new TSamboLeaf(this, leafData);
+	for (int i = 0; i < 0x12; i++) {
+		TSamboLeaf* leaf = new TSamboLeaf(this, leafData);
+		unk60[i]         = leaf;
+	}
 
 	unk58 = 0;
 	for (int i = 0; i < gpItemManager->getObjNum(); i++) {
-		if (strstr(gpItemManager->getObj(i)->getName(), "コイン（フラワー用）"))
+		const char* name = gpItemManager->getObj(i)->getName();
+		if (strstr(name, "コイン（フラワー用）"))
 			unk58++;
 	}
 
@@ -294,20 +301,23 @@ void TSamboFlowerManager::loadAfter()
 	for (int i = 0; i < unk58; i++)
 		counts[i] = 0;
 
-	for (int i = 0; i < getObjNum(); i++) {
-		if (strstr(getObj(i)->getName(), "フラワー（コイン用）")) {
+	for (int i = 0; i < mObjNum; i++) {
+		const char* name = getObj(i)->getName();
+		if (strstr(name, "フラワー（コイン用）")) {
 			TSamboFlower* flower = (TSamboFlower*)getObj(i);
 			if (flower->mCoinUnitIndex < unk58)
 				counts[flower->mCoinUnitIndex]++;
 		}
 	}
 
-	for (int i = 0; i < unk58; i++)
-		unk54[i] = new TSamboFlowerCoinUnit(counts[i]);
+	for (int i = 0; i < unk58; i++) {
+		TSamboFlowerCoinUnit* unit = new TSamboFlowerCoinUnit(counts[i]);
+		unk54[i]                   = unit;
+	}
 
 	for (int i = 0; i < gpItemManager->getObjNum(); i++) {
-		if (strstr(gpItemManager->getObj(i)->getName(),
-		           "コイン（フラワー用）")) {
+		const char* name = gpItemManager->getObj(i)->getName();
+		if (strstr(name, "コイン（フラワー用）")) {
 			TFlowerCoin* coin = (TFlowerCoin*)gpItemManager->getObj(i);
 			int idx           = coin->mCoinUnitIndex;
 			if (idx < unk58) {
@@ -318,8 +328,9 @@ void TSamboFlowerManager::loadAfter()
 		}
 	}
 
-	for (int i = 0; i < getObjNum(); i++) {
-		if (strstr(getObj(i)->getName(), "フラワー（コイン用）")) {
+	for (int i = 0; i < mObjNum; i++) {
+		const char* name = getObj(i)->getName();
+		if (strstr(name, "フラワー（コイン用）")) {
 			TSamboFlower* flower = (TSamboFlower*)getObj(i);
 			if (flower->mCoinUnitIndex < unk58)
 				unk54[flower->mCoinUnitIndex]->add(flower);
@@ -349,12 +360,11 @@ void TSamboFlowerManager::dropLeaf(JGeometry::TVec3<f32>& param_1,
 
 	int dropped = 0;
 	for (int i = 0; i < 0x12; i++) {
-		TSamboLeaf* leaf = unk60[i];
-		if (!leaf->unk44) {
-			leaf->generate(param_1);
+		if (!unk60[i]->unk44) {
+			unk60[i]->generate(param_1);
 
 			TSamboFlowerSaveLoadParams* prm
-			    = (TSamboFlowerSaveLoadParams*)mParams;
+			    = (TSamboFlowerSaveLoadParams*)getSaveParam();
 			f32 velXZ = prm->mSLLeafVelocityXZ.get();
 			f32 velY  = prm->mSLLeafVelocityY.get();
 			TMsRange<f32> speedXZ(velXZ, 1.2f * velXZ);
@@ -465,7 +475,8 @@ void TSamboFlower::moveObject()
 
 		if (unk160) {
 			unk154++;
-			if (unk154 > unk16C->mSLBloomTimer.get()) {
+			s32 bloomTimer = unk16C->mSLBloomTimer.get();
+			if (unk154 > bloomTimer) {
 				if (getMActor()->checkCurAnm("flower_fwait", 0)) {
 					unk150 = false;
 					if (unk164)
@@ -643,11 +654,15 @@ void THanaSambo::init(TLiveManager* manager)
 	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))
 	    ->getChildren()
 	    .push_back(unk194);
+
+	f32 attackRadius = unk198->mSLHeadAttackRadius.get();
+	f32 attackHeight = unk198->mSLHeadAttackHeight.get();
+	f32 damageRadius = unk198->mSLHeadDamageRadius.get();
+	f32 damageHeight = unk198->mSLHeadDamageHeight.get();
+
 	unk194->initHitActor(ACTOR_TYPE_SAMBO_HEAD, 2, HIT_CATEGORY_PLAYER,
-	                     unk198->mSLHeadAttackRadius.get() * mBodyScale,
-	                     unk198->mSLHeadAttackHeight.get() * mBodyScale,
-	                     unk198->mSLHeadDamageRadius.get() * mBodyScale,
-	                     unk198->mSLHeadDamageHeight.get() * mBodyScale);
+	                     attackRadius * mBodyScale, attackHeight * mBodyScale,
+	                     damageRadius * mBodyScale, damageHeight * mBodyScale);
 	unk194->unk68 = this;
 }
 
@@ -836,11 +851,13 @@ DEFINE_NERVE(TNerveHanaSamboAppear, TLiveActor)
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		spine->pushAfterCurrent(&TNerveHanaSamboWait::theNerve());
 		self->setWaitAnm();
-		if (SMS_GetMarioPos().y < 100.0f + self->mPosition.y) {
+		f32 attackHeight = 100.0f + self->mPosition.y;
+		if (SMS_GetMarioY() < attackHeight) {
 			self->updateSquareToMario();
-			if (self->getDistToMarioSquared()
-			    < self->unk198->mSLAttackDist.get()
-			          * self->unk198->mSLAttackDist.get())
+			f32 distSq     = self->getDistToMarioSquared();
+			f32 attackDist = self->unk198->mSLAttackDist.get();
+			attackDist *= attackDist;
+			if (distSq < attackDist)
 				spine->pushAfterCurrent(&TNerveHanaSamboAttack::theNerve());
 		}
 		return true;
@@ -864,17 +881,18 @@ DEFINE_NERVE(TNerveHanaSamboWait, TLiveActor)
 	if (spine->getTime() > self->unk198->mSLAttackInterval.get()
 	    && SMS_GetMarioPos().y < 100.0f + self->mPosition.y) {
 		self->updateSquareToMario();
-		if (self->getDistToMarioSquared()
-		    < self->unk198->mSLAttackDist.get()
-		          * self->unk198->mSLAttackDist.get()) {
+		f32 attackDist = self->unk198->mSLAttackDist.get();
+		attackDist *= attackDist;
+		if (self->getDistToMarioSquared() < attackDist) {
 			spine->pushAfterCurrent(&TNerveHanaSamboAttack::theNerve());
 			return true;
 		}
 	}
 
 	self->updateSquareToMario();
-	if (self->getDistToMarioSquared()
-	    > self->unk198->mSLHideDist.get() * self->unk198->mSLHideDist.get()) {
+	f32 hideDist = self->unk198->mSLHideDist.get();
+	hideDist *= hideDist;
+	if (self->getDistToMarioSquared() > hideDist) {
 		spine->pushAfterCurrent(&TNerveHanaSamboHide::theNerve());
 		return true;
 	}
@@ -897,8 +915,8 @@ DEFINE_NERVE(TNerveHanaSamboAttack, TLiveActor)
 
 			self->setBckAnm(1);
 		} else if (self->isBckAnm(1)) {
-			if (spine->getTime() > self->unk198->mSLAttackingTime.get()
-			    && !self->unsetUnk165())
+			s32 attackingTime = self->unk198->mSLAttackingTime.get();
+			if (spine->getTime() > attackingTime && !self->unsetUnk165())
 				self->setBckAnm(2);
 			else
 				self->setBckAnm(1);
@@ -935,9 +953,9 @@ DEFINE_NERVE(TNerveHanaSamboHide, TLiveActor)
 	}
 
 	self->updateSquareToMario();
-	if (self->getDistToMarioSquared()
-	    < self->unk198->mSLAppearDist.get()
-	          * self->unk198->mSLAppearDist.get()) {
+	f32 appearDist = self->unk198->mSLAppearDist.get();
+	appearDist *= appearDist;
+	if (self->getDistToMarioSquared() < appearDist) {
 		spine->pushAfterCurrent(&TNerveHanaSamboAppear::theNerve());
 		return true;
 	}
@@ -1016,6 +1034,8 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		MtxPtr anmMtx
 		    = gpCurSamboHead->getModel()->getAnmMtx(joint->getJntNo());
 
+		Mtx rotMtx;
+
 		JGeometry::TVec3<f32> velocity = gpCurSamboHead->mVelocity;
 		if (0.0f == velocity.x && 0.0f == velocity.z)
 			velocity.x = 0.001f;
@@ -1024,23 +1044,26 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &velocity, &side);
 
-		JGeometry::TVec3<f32> zAxis(anmMtx[0][2], anmMtx[1][2], anmMtx[2][2]);
-		JGeometry::TVec3<f32> yAxis(anmMtx[0][1], anmMtx[1][1], anmMtx[2][1]);
-		JGeometry::TVec3<f32> xAxis(anmMtx[0][0], anmMtx[1][0], anmMtx[2][0]);
+		f32 angle = gpCurSamboHead->unk1AC;
+		JGeometry::TVec3<f32> xAxis;
+		xAxis.x = anmMtx[0][0];
+		xAxis.y = anmMtx[1][0];
+		xAxis.z = anmMtx[2][0];
+		JGeometry::TVec3<f32> yAxis;
+		yAxis.x = anmMtx[0][1];
+		yAxis.y = anmMtx[1][1];
+		yAxis.z = anmMtx[2][1];
+		JGeometry::TVec3<f32> zAxis;
+		zAxis.x = anmMtx[0][2];
+		zAxis.y = anmMtx[1][2];
+		zAxis.z = anmMtx[2][2];
 
-		f32 rateZ = zAxis.squared() == 0.0f ? 0.0f
-		                                    : side.dot(zAxis) / zAxis.squared();
+		JGeometry::TVec3<f32> axis(
+		    xAxis.squared() == 0.0f ? 0.0f : side.dot(xAxis) / xAxis.squared(),
+		    yAxis.squared() == 0.0f ? 0.0f : side.dot(yAxis) / yAxis.squared(),
+		    zAxis.squared() == 0.0f ? 0.0f : side.dot(zAxis) / zAxis.squared());
 
-		f32 rateY = yAxis.squared() == 0.0f ? 0.0f
-		                                    : side.dot(yAxis) / yAxis.squared();
-
-		f32 rateX = xAxis.squared() == 0.0f ? 0.0f
-		                                    : side.dot(xAxis) / xAxis.squared();
-
-		JGeometry::TVec3<f32> axis(rateX, rateY, rateZ);
-
-		Mtx rotMtx;
-		MTXRotAxisRad(rotMtx, &axis, 0.017453292f * gpCurSamboHead->unk1AC);
+		MTXRotAxisRad(rotMtx, &axis, DEG_TO_RAD(angle));
 		MTXConcat(anmMtx, rotMtx, anmMtx);
 		MTXConcat(J3DSys::mCurrentMtx, rotMtx, J3DSys::mCurrentMtx);
 	}
@@ -1159,7 +1182,7 @@ void TSamboHead::behaveToWater(THitActor* param_1)
 	    || mSpine->getCurrentNerve() == &TNerveSmallEnemyDie::theNerve())
 		return;
 
-	JGeometry::TVec3<f32> velocity = mVelocity;
+	JGeometry::TVec3<f32> velocity = getVelocity();
 	velocity.y                     = 0.0f;
 
 	JGeometry::TVec3<f32> jump(mPosition.x - SMS_GetMarioPos().x, 0.0f,
@@ -1168,7 +1191,9 @@ void TSamboHead::behaveToWater(THitActor* param_1)
 	jump.scale(unk194->mSLHitJumpSpXZ.get());
 	jump.y = unk194->mSLHitJumpSpY.get();
 
-	if (mSpine->getCurrentNerve() != &TNerveSamboHeadHitWater::theNerve())
+	bool repeatHit
+	    = mSpine->getCurrentNerve() == &TNerveSamboHeadHitWater::theNerve();
+	if (!repeatHit)
 		mSpine->pushNerve(&TNerveSamboHeadHitWater::theNerve());
 	else
 		jump.add(velocity);
@@ -1183,8 +1208,10 @@ void TSamboHead::attackToMario()
 	sendAttackMsgToMario();
 
 	if (isAirborne()) {
-		JGeometry::TVec3<f32> velocity(mPosition.x - SMS_GetMarioPos().x, 10.0f,
-		                               mPosition.z - SMS_GetMarioPos().z);
+		JGeometry::TVec3<f32> marioPos;
+		marioPos.set(SMS_GetMarioPos());
+		JGeometry::TVec3<f32> velocity(mPosition.x - marioPos.x, 10.0f,
+		                               mPosition.z - marioPos.z);
 		MsVECNormalize(&velocity, &velocity);
 		velocity.scale(8.0f);
 		setVelocity(velocity);
@@ -1436,9 +1463,10 @@ DEFINE_NERVE(TNerveSamboHeadHide, TLiveActor)
 		self->initFlower();
 	} else if (self->isFindMario(1.0f)) {
 		self->updateSquareToMario();
-		if (self->getDistToMarioSquared()
-		    < self->unk194->mSLAppearDist.get()
-		          * self->unk194->mSLAppearDist.get()) {
+		f32 distSq       = self->getDistToMarioSquared();
+		f32 appearDistSq = self->unk194->mSLAppearDist.get();
+		appearDistSq *= appearDistSq;
+		if (distSq < appearDistSq) {
 			spine->pushAfterCurrent(&TNerveSamboHeadAppear::theNerve());
 			return true;
 		}
@@ -1491,10 +1519,11 @@ DEFINE_NERVE(TNerveSamboHeadHitWater, TLiveActor)
 		self->setBckAnm(6);
 
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK) && self->isBckAnm(6)) {
-		f32 rate = self->unk194->mSLHitJumpSpRateXZ.get();
+		f32 rateX = self->unk194->mSLHitJumpSpRateXZ.get();
+		f32 rateZ = self->unk194->mSLHitJumpSpRateXZ.get();
 		self->setBckAnm(6);
-		self->unk1A0.x *= rate;
-		self->unk1A0.z *= rate;
+		self->unk1A0.x *= rateX;
+		self->unk1A0.z *= rateZ;
 		self->unk1A0.y = 0.0f;
 		self->setVelocity(self->unk1A0);
 		self->mPosition.y = self->getGroundHeight();

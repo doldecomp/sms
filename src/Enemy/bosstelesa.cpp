@@ -101,10 +101,7 @@ void TBubbleManager::load(JSUMemoryInputStream& stream)
 	TSmallEnemyManager::load(stream);
 }
 
-TSmallEnemy* TBubbleManager::createEnemyInstance()
-{
-	return new TBubble("バブル");
-}
+TSmallEnemy* TBubbleManager::createEnemyInstance() { return new TBubble; }
 
 void TBubbleManager::createModelData()
 {
@@ -133,13 +130,14 @@ void TBubble::init(TLiveManager* manager)
 	mActorType = ACTOR_TYPE_EFFECT_OBJ;
 	unk150     = 0x11;
 	unk194     = (TBubbleSaveLoadParams*)getSaveParam();
-	mSpine->initWith(&TNerveBubbleLive::theNerve());
-	mMActor->setLightType(LIGHT_TYPE_INDIRECT);
+	getSpine()->initWith(&TNerveBubbleLive::theNerve());
+	getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
 
 	TScreenTexture* tex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
-	SMS_ChangeTextureAll(mMActor->getModel()->getModelData(), "H_ma_rak_dummy",
-	                     *tex->getTexture()->getTexInfo());
+	const ResTIMG* img = tex->getTexture()->getTexInfo();
+	SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(),
+	                     "H_ma_rak_dummy", *img);
 }
 
 void TBubble::reset()
@@ -239,10 +237,10 @@ void TBubble::calcRootMatrix()
 	if (!isEaten()) {
 		mPosition.y = mGroundHeight + unk1CC + 150.0f;
 
-		MtxPtr mtx = mMActor->getModel()->getBaseTRMtx();
+		MtxPtr mtx = getMActor()->getModel()->getBaseTRMtx();
 		MsMtxSetXYZRPH(mtx, mPosition.x, mPosition.y, mPosition.z, mRotation.x,
 		               mRotation.y, mRotation.z);
-		mMActor->getModel()->setBaseScale(mScaling);
+		getMActor()->getModel()->setBaseScale(mScaling);
 	}
 }
 
@@ -335,8 +333,9 @@ DEFINE_NERVE_EXECUTE(TNerveBubbleLive, TLiveActor)
 		bubble->setBckAnm(10);
 	}
 
+	f32 addPosBase = bubble->unk194->mSLAddPosBase.get();
 	if (!bubble->unk1D0) {
-		if (bubble->unk1CC < bubble->unk194->mSLAddPosBase.get())
+		if (bubble->unk1CC < addPosBase)
 			bubble->unk1CC += 2.0f;
 	} else {
 		if (spine->getTime() > 40 && bubble->unk1D1) {
@@ -504,13 +503,14 @@ void TBossTelesaKillSmallEnemy::checkHit()
 	for (int i = 0; i < mColCount; ++i) {
 		THitActor* actor = mCollisions[i];
 		if (actor->isHitCategory(HIT_CATEGORY_ENEMY)) {
-			if (actor->isActorType(ACTOR_TYPE_DORO_HAMU_KURI))
-				((THamuKuri*)actor)->selectCapHolder();
-			((TLiveActor*)actor)->kill();
+			TLiveActor* enemy = (TLiveActor*)actor;
+			if (enemy->getActorType() == ACTOR_TYPE_DORO_HAMU_KURI)
+				((THamuKuri*)enemy)->selectCapHolder();
+			enemy->kill();
 		}
 	}
 
-	JGeometry::TVec3<f32> diff = *gpMarioPos;
+	JGeometry::TVec3<f32> diff = SMS_GetMarioPos();
 	diff -= mPosition;
 	diff.y = 0.0f;
 	if (MsVECMag2(&diff) < 300.0f) {
@@ -726,7 +726,8 @@ int TTelesaSlot::getSlotResult()
 
 int TTelesaSlot::getDrumResult(int index)
 {
-	return getResultFromAng(unk13C[index]);
+	f32 ang = unk13C[index];
+	return getResultFromAng(ang);
 }
 
 int TTelesaSlot::getForcastResult(int idx)
@@ -884,8 +885,10 @@ void TBossTelesa::init(TLiveManager* manager)
 	mMActor->initBckNormalMotionBlend();
 
 	J3DModel* model = mMActor->getModel();
-	if (!model->getSkinDeform())
-		model->setSkinDeform(new J3DSkinDeform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	if (!model->getSkinDeform()) {
+		J3DSkinDeform* deform = new J3DSkinDeform;
+		model->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	}
 	mMActor->resetDL();
 
 	unk348.r = unk348.g = unk348.b = unk348.a = 0xFF;
@@ -915,8 +918,9 @@ void TBossTelesa::init(TLiveManager* manager)
 	}
 
 	if (mInstanceIndex == 0) {
-		for (u8 i = 0; i < mMActor->getModel()->getModelData()->getJointNum();
-		     ++i) { }
+		for (u8 i = 0;
+		     i < getMActor()->getModel()->getModelData()->getJointNum(); ++i) {
+		}
 	}
 
 	mBodyCollision = new TBossTelesaBody("ボステレサ体コリジョン");
@@ -1158,9 +1162,7 @@ void TBossTelesa::moveObject()
 	if (checkLiveFlag(LIVE_FLAG_DEAD))
 		return;
 
-	JGeometry::TVec3<f32> cameraPos;
-	cameraPos.set(gpCamera->getUnk124());
-	JGeometry::TVec3<f32> marioDiff = *gpMarioPos - cameraPos;
+	JGeometry::TVec3<f32> marioDiff = *gpMarioPos - gpCamera->getUnk124();
 	f32 cameraDist                  = marioDiff.length();
 
 	if (cameraDist < mCameraMoveLimit) {
@@ -1188,7 +1190,7 @@ void TBossTelesa::moveObject()
 		mMActor->getFrameCtrl(3)->setFrame(0.0f);
 	}
 
-	if (isInDamage()) {
+	if (mSpine->getCurrentNerve() == &TNerveBossTelesaDie::theNerve()) {
 		u8 maxHp = getMaxHitPoints();
 		u8 targetAlpha
 		    = MsClamp<u8>(mNormalAlpha + (maxHp - mHitPoints) * 30, 0, 0xFE);
@@ -1203,12 +1205,18 @@ void TBossTelesa::moveObject()
 		}
 	}
 
-	JGeometry::TVec3<f32> cameraDiff = *gpMarioPos - cameraPos;
+	int rolling                      = 0;
+	JGeometry::TVec3<f32> cameraDiff = *gpMarioPos - gpCamera->getUnk124();
 	unk19C                           = mRoulettes[0]->mPosition;
 	unk19C.x += 0.67f * cameraDiff.x;
 	unk19C.z += 0.67f * cameraDiff.z;
 
-	switch (getRollingRouletteNum()) {
+	for (int i = 0; i < 3; ++i) {
+		if (mRoulettes[i]->unk13C != 0.0f)
+			++rolling;
+	}
+
+	switch (rolling) {
 	case 1:
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_TELESA_RLT_MOVE1, &unk19C, 0,
 		                                nullptr, 0, 4);
@@ -1268,7 +1276,7 @@ void TBossTelesa::kill()
 
 MtxPtr TBossTelesa::getTakingMtx()
 {
-	mTakingMtx.set(mRoulettes[0]->mMActor->getModel()->getAnmMtx(1));
+	mTakingMtx.set(mRoulettes[0]->getMActor()->getModel()->getAnmMtx(1));
 	mTakingMtx.mMtx[1][3] = mRoulettes[0]->mPosition.y - 120.0f;
 	return mTakingMtx.mMtx;
 }
@@ -1278,32 +1286,34 @@ void TBossTelesa::prepareGenerate() { }
 
 void TBossTelesa::calcRootMatrix()
 {
-	mMActor->getModel()->setBaseScale(mScaling);
+	getMActor()->getModel()->setBaseScale(mScaling);
 
+	f32 transYOffset = unk15C->mSLTransYOffset.get();
 	TPosition3f translateMtx;
 	translateMtx.translation(mPosition.x,
-	                         mPosition.y + unk15C->mSLTransYOffset.get()
+	                         mPosition.y + transYOffset
 	                             + MsClamp(mHoseiPosY, mBaseHoseiPosY, 0.0f),
 	                         mPosition.z);
 
 	Mtx rotateMtx;
 	MsMtxSetRotRPH(rotateMtx, mRotation.x, mRotation.y, mRotation.z);
 	MTXConcat(translateMtx, rotateMtx, translateMtx);
-	MTXCopy(translateMtx, mMActor->getModel()->getBaseTRMtx());
+	getMActor()->getModel()->setBaseTRMtx(translateMtx);
 
 	if (mSlot) {
 		mSlot->mRotation = mRotation;
 
 		f32 slotOffsetY = -700.0f;
 		MtxPtr slotMtx;
-		if (mMActor->checkCurBckFromIndex(4) || mMActor->checkCurBckFromIndex(0)
-		    || mMActor->checkCurBckFromIndex(2)
-		    || mMActor->checkCurBckFromIndex(5)) {
-			slotMtx = mMActor->getModel()->getAnmMtx(1);
-			if (!mMActor->checkCurBckFromIndex(0))
+		if (getMActor()->checkCurBckFromIndex(4)
+		    || getMActor()->checkCurBckFromIndex(0)
+		    || getMActor()->checkCurBckFromIndex(2)
+		    || getMActor()->checkCurBckFromIndex(5)) {
+			slotMtx = getMActor()->getModel()->getAnmMtx(1);
+			if (!getMActor()->checkCurBckFromIndex(0))
 				slotOffsetY = -2400.0f;
 		} else {
-			slotMtx = mMActor->getModel()->getAnmMtx(0);
+			slotMtx = getMActor()->getModel()->getAnmMtx(0);
 		}
 
 		mSlot->mPosition.x = slotMtx[0][3];
@@ -1311,11 +1321,12 @@ void TBossTelesa::calcRootMatrix()
 		mSlot->mPosition.z = slotMtx[2][3];
 	}
 
-	for (u16 i = 0; i < mMActor->getModel()->getModelData()->getMaterialNum();
-	     ++i) {
-		Mtx lightMtx;
+	for (u16 i = 0;
+	     i < getMActor()->getModel()->getModelData()->getMaterialNum(); ++i) {
+		Mtx44 lightMtx;
 		SMS_GetLightPerspectiveForEffectMtx(lightMtx);
-		mMActor->getModel()
+		getMActor()
+		    ->getModel()
 		    ->getModelData()
 		    ->getMaterialNodePointer(i)
 		    ->getTexMtx(1)
@@ -1328,59 +1339,60 @@ void TBossTelesa::calcRootMatrix()
 	gpMarioParticleManager->emit(SCENE_BTELESA_JPA_MS_BTLS_CHIKA_B, &mEffectPos,
 	                             1, this);
 
-	MtxPtr baseMtx = mMActor->getModel()->getAnmMtx(1);
+	MtxPtr baseMtx = getMActor()->getModel()->getAnmMtx(1);
 	mEffectPos.set(baseMtx[0][3], baseMtx[1][3], baseMtx[2][3]);
 	gpMarioParticleManager->emitAndBindToPosPtr(SCENE_BTELESA_JPA_MS_BTLS_GLOW,
 	                                            &mEffectPos, 1, this);
 
-	if (!mMActor->checkCurBckFromIndex(4) && !mMActor->checkCurBckFromIndex(6)
-	    && !mMActor->checkCurBckFromIndex(12)
-	    && !mMActor->checkCurBckFromIndex(13)
+	if (!getMActor()->checkCurBckFromIndex(4)
+	    && !getMActor()->checkCurBckFromIndex(6)
+	    && !getMActor()->checkCurBckFromIndex(12)
+	    && !getMActor()->checkCurBckFromIndex(13)
 #if !defined(VERSION_GMSJ01)
-	    && !mMActor->checkCurBckFromIndex(3)
+	    && !getMActor()->checkCurBckFromIndex(3)
 #endif
 	) {
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_YODARE1,
-		    mMActor->getModel()->getAnmMtx(5), 1, this);
+		    getMActor()->getModel()->getAnmMtx(5), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_YODARE2,
-		    mMActor->getModel()->getAnmMtx(5), 1, this);
+		    getMActor()->getModel()->getAnmMtx(5), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_YODARE3,
-		    mMActor->getModel()->getAnmMtx(10), 1, this);
+		    getMActor()->getModel()->getAnmMtx(10), 1, this);
 	}
 
-	if (mMActor->checkCurBckFromIndex(1)
-	    && mMActor->getFrameCtrl(0)->getFrame() < 20.0f) {
+	if (getMActor()->checkCurBckFromIndex(1)
+	    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame() < 20.0f) {
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_SPICY_HIT,
-		    mMActor->getModel()->getAnmMtx(5), 0, nullptr);
+		    getMActor()->getModel()->getAnmMtx(5), 0, nullptr);
 	}
 
-	if (mMActor->checkCurBckFromIndex(12)) {
+	if (getMActor()->checkCurBckFromIndex(12)) {
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_TELESA_FIRE, &mPosition, 0,
 		                                nullptr, 0, 4);
 
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_BTELESA_JPA_MS_BTLS_ASE, mMActor->getModel()->getAnmMtx(1), 1,
-		    this);
+		    SCENE_BTELESA_JPA_MS_BTLS_ASE,
+		    getMActor()->getModel()->getAnmMtx(1), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_SPICY_A,
-		    mMActor->getModel()->getAnmMtx(9), 1, this);
+		    getMActor()->getModel()->getAnmMtx(9), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_SPICY_B,
-		    mMActor->getModel()->getAnmMtx(9), 1, this);
+		    getMActor()->getModel()->getAnmMtx(9), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_SPICY_D,
-		    mMActor->getModel()->getAnmMtx(9), 1, this);
+		    getMActor()->getModel()->getAnmMtx(9), 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
 		    SCENE_BTELESA_JPA_MS_BTLS_SPICY_C,
-		    mMActor->getModel()->getAnmMtx(9), 3, this);
+		    getMActor()->getModel()->getAnmMtx(9), 3, this);
 	}
 
-	if (mMActor->checkCurBckFromIndex(14)
-	    && mMActor->getFrameCtrl(0)->checkPass(40.0f)) {
+	if (getMActor()->checkCurBckFromIndex(14)
+	    && getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(40.0f)) {
 		if (mSpine->getCurrentNerve()
 		    == &TNerveBossTelesaSpitSlotItem::theNerve()) {
 			generateSlotItem();
@@ -1504,7 +1516,8 @@ void TBossTelesa::checkHitObject(THitActor* actor)
 		                                0, nullptr, 0, 4);
 	}
 
-	((TMapObjBase*)actor)->makeObjDead();
+	TMapObjBase* mapObj = (TMapObjBase*)actor;
+	mapObj->makeObjDead();
 }
 
 void TBossTelesa::setSpicy(TLiveActor* actor)
@@ -1582,7 +1595,7 @@ bool TBossTelesa::rouletteFall()
 {
 	if (mRoulettes[0]->mPosition.y > mRoulettes[1]->mPosition.y) {
 		mRoulettes[0]->mPosition.y -= 2.0f;
-		mRoulettes[0]->mMActor->setBck("rulet00");
+		openWaterPlace();
 
 		if (mRoulettes[0]->mPosition.y > mRoulettes[1]->mPosition.y + 3.0f) {
 			if (SMS_SendMessageToMario(this, HIT_MESSAGE_TAKE))
@@ -1632,14 +1645,19 @@ bool TBossTelesa::slotFall()
 	if (mSlot->mPosition.y < mRoulettes[0]->mPosition.y - 1100.0f)
 		return TRUE;
 
-	mRoulettes[0]->unk150->setHitParams(280.0f, 100.0f, 280.0f, 100.0f);
-	mRoulettes[1]->unk150->setHitParams(280.0f, 100.0f, 280.0f, 100.0f);
+	f32 attackR = 280.0f;
+	f32 attackH = 100.0f;
+	mRoulettes[0]->unk150->setHitParams(attackR, attackH, attackR, attackH);
+	mRoulettes[1]->unk150->setHitParams(attackR, attackH, attackR, attackH);
 
 	return FALSE;
 }
 
 // UNUSED
-void TBossTelesa::openWaterPlace() { }
+void TBossTelesa::openWaterPlace()
+{
+	mRoulettes[0]->mMActor->setBck("rulet00");
+}
 
 void TBossTelesa::flashItem(int result)
 {
@@ -1710,8 +1728,8 @@ void TBossTelesa::genAttacker()
 		if (!bubble)
 			return;
 
-		Mtx rot;
 		JGeometry::TVec3<f32> velocity;
+		Mtx rot;
 		velocity.set(0.0f, 0.0f, -50.0f);
 		MsMtxSetRotRPH(rot, mRotation.x,
 		               mRotation.y - angleOffset + angleStep * i, mRotation.z);
@@ -1809,12 +1827,10 @@ void TBossTelesa::slotStart()
 
 void TBossTelesa::slotStop()
 {
-	mRoulettes[0]->unk144 = 0.0f;
-	mSlot->unk1E4[0]      = 0.0f;
-	mRoulettes[1]->unk144 = 0.0f;
-	mSlot->unk1E4[1]      = 0.0f;
-	mRoulettes[2]->unk144 = 0.0f;
-	mSlot->unk1E4[2]      = 0.0f;
+	for (int i = 0; i < 3; ++i) {
+		mRoulettes[i]->unk144 = 0.0f;
+		mSlot->unk1E4[i]      = 0.0f;
+	}
 	rollRouletteCircle();
 }
 
@@ -1842,18 +1858,18 @@ void TBossTelesa::generateSlotItem()
 	f32 angleOffset = (angleStep * slotItemNum) / 2.0f;
 
 	if (unk1A8 == 2) {
-		s32 numFruit = unk15C->mSLSlotFruitNum.get();
-		if (numFruit > 20)
-			numFruit = 20;
+		slotItemNum = unk15C->mSLSlotFruitNum.get();
+		if (slotItemNum > 20)
+			slotItemNum = 20;
 
-		TMsRange<s32> angleIndexRange(0, numFruit);
+		TMsRange<s32> angleIndexRange(0, slotItemNum);
 		s32 angleIndex = angleIndexRange.rand();
 
-		for (int i = 0; i < numFruit; ++i) {
+		for (int i = 0; i < slotItemNum; ++i) {
 			if (mFruits[i]->mHolder)
 				continue;
 
-			f32 fruitAngleStep = 160.0f / numFruit;
+			f32 fruitAngleStep = 160.0f / slotItemNum;
 			Mtx rot;
 			Vec dir;
 			Vec normalizedDir;
@@ -1866,7 +1882,7 @@ void TBossTelesa::generateSlotItem()
 			                   + fruitAngleStep * angleIndex,
 			               mRotation.z);
 
-			angleIndex = MsWrap(angleIndex + i, 0L, numFruit);
+			angleIndex = MsWrap(angleIndex + i, 0L, slotItemNum);
 
 			MTXMultVec(rot, &dir, &dir);
 			MsVECNormalize(&dir, &normalizedDir);
@@ -1954,6 +1970,7 @@ void TBossTelesa::generateSlotItem()
 		switch (unk1A8) {
 		case -1:
 			count *= 2;
+			kind = 0;
 			break;
 		case 1:
 			if (mHitPoints > 2)
@@ -1965,11 +1982,14 @@ void TBossTelesa::generateSlotItem()
 			break;
 		}
 
+		s32 minKind = 1;
 		s32 maxKind = 7;
-		if (mHitPoints == 1)
+		if (mHitPoints == 1) {
+			minKind = 1;
 			maxKind = 8;
+		}
 
-		TMsRange<s32> randomKindRange(1, maxKind);
+		TMsRange<s32> randomKindRange(minKind, maxKind);
 		s32 randomKind = randomKindRange.rand();
 
 		for (int i = 0; i < count; ++i) {
@@ -2105,7 +2125,8 @@ void TBossTelesa::forceHide()
 	}
 
 	mSpine->reset();
-	mSpine->setNext(&TNerveBossTelesaHide::theNerve());
+	const TNerveBase<TLiveActor>* nerve = &TNerveBossTelesaHide::theNerve();
+	mSpine->setNext(nerve);
 }
 
 void TBossTelesa::fanfale()
@@ -2163,8 +2184,10 @@ DEFINE_NERVE(TNerveBossTelesaDie, TLiveActor)
 	if (boss->getHitPoints() == 0) {
 		if (boss->checkCurAnmEnd(ANM_TYPE_BCK)) {
 			if (boss->unk388 == 0) {
-				MtxPtr mtx = boss->getMActor()->getModel()->getAnmMtx(1);
-				boss->mEffectPos.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+				TPosition3f* mtx
+				    = (TPosition3f*)boss->getMActor()->getModel()->getAnmMtx(1);
+				boss->mEffectPos.set(mtx->ref(0, 3), mtx->ref(1, 3),
+				                     mtx->ref(2, 3));
 
 				gpMarioParticleManager->emit(SCENE_BTELESA_JPA_MS_BTLS_DOWN,
 				                             &boss->mEffectPos, 0, nullptr);
@@ -2284,7 +2307,8 @@ DEFINE_NERVE(TNerveBossTelesaHideWait, TLiveActor)
 		s16 endFrame = boss->getMActor()->getFrameCtrl(5)->getEnd();
 		boss->getMActor()->getFrameCtrl(5)->setFrame((f32)endFrame);
 	} else {
-		JGeometry::TVec3<f32> pos = boss->mPosition - *gpMarioPos;
+		JGeometry::TVec3<f32> pos;
+		pos.set(boss->mPosition - *gpMarioPos);
 
 		if (spine->getTime() > 400
 		    && boss->mKillSmallEnemyCollision->unk6C == 0) {
@@ -2300,19 +2324,16 @@ DEFINE_NERVE(TNerveBossTelesaHideWait, TLiveActor)
 DEFINE_NERVE(TNerveBossTelesaAppear, TLiveActor)
 {
 	TBossTelesa* boss = (TBossTelesa*)spine->getBody();
-	if (spine->getTime() == 0) {
-		if (!boss->getMActor()->checkCurBckFromIndex(0)) {
-			boss->setBckAnm(0);
+	if (spine->getTime() == 0 && !boss->getMActor()->checkCurBckFromIndex(0)) {
+		boss->setBckAnm(0);
 
-			if (!boss->unk384) {
-				boss->unk384 = 1;
-				MSBgm::startBGM(MSD_BGM_BOSS);
-			}
-
-			boss->mSlot->mScaling.set(1.0f, 1.0f, 1.0f);
-			boss->mSlot->randomReset();
-			boss->onAllCollision();
+		if (!boss->unk384) {
+			boss->unk384 = 1;
+			MSBgm::startBGM(MSD_BGM_BOSS);
 		}
+
+		boss->resetSlot();
+		boss->onAllCollision();
 	} else if (boss->checkCurAnmEnd(ANM_TYPE_BCK)
 	           && !boss->getMActor()->checkCurBckFromIndex(15)) {
 		boss->setBckAnm(15);
@@ -2420,18 +2441,19 @@ DEFINE_NERVE(TNerveBossTelesaPrepareSlot, TLiveActor)
 
 	boss->unk368++;
 
-	TBossTelesaSaveLoadParams* params = boss->unk15C;
-	int waitTime                      = params->mSLStopSlotTime0.get();
+	int waitTime = boss->unk15C->mSLStopSlotTime0.get();
 	if (boss->getHitPoints() == 2)
-		waitTime = params->mSLStopSlotTime1.get();
+		waitTime = boss->unk15C->mSLStopSlotTime1.get();
 	if (boss->getHitPoints() == 1)
-		waitTime = params->mSLStopSlotTime2.get();
+		waitTime = boss->unk15C->mSLStopSlotTime2.get();
 
-	if (boss->mSlot->getSlotResult() == 0)
+	if (boss->mSlot->isCoinResult())
 		waitTime *= 0.5f;
 
-	if (boss->unk368 > waitTime - 120)
-		boss->flashItem(waitTime - boss->unk368);
+	if (boss->unk368 > waitTime - 120) {
+		int restTime = waitTime - boss->unk368;
+		boss->flashItem(restTime);
+	}
 
 	if (boss->getMActor()->checkCurBckFromIndex(15)) {
 		if (boss->checkAllItemDead() || boss->unk368 > waitTime) {
@@ -2493,7 +2515,8 @@ DEFINE_NERVE(TNerveBossTelesaFallDemo, TLiveActor)
 	}
 
 	if (boss->rouletteFall()) {
-		JGeometry::TVec3<f32> diff = boss->mPosition - *gpMarioPos;
+		JGeometry::TVec3<f32> diff;
+		diff.set(boss->mPosition - *gpMarioPos);
 
 		if (boss->slotFall()) {
 			boss->onAllCollision();

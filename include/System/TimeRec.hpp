@@ -77,8 +77,9 @@ public:
 
 	static void snapGXTimeSt(u32 color)
 	{
-		if (_instance)
-			_instance->snapGXTime(color);
+		TTimeRec* rec = _instance;
+		if (rec)
+			rec->snapGXTime(color);
 	}
 
 	static TTimeRec* instance() { return _instance; }

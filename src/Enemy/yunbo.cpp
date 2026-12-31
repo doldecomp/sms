@@ -313,7 +313,7 @@ void TYumbo::shotSeeds()
 
 	f32 angle = MsGetRotFromZaxisY(dir);
 	JGeometry::TQuat4<f32> yaw;
-	yaw.setEulerY(-(0.017453294f * angle));
+	yaw.setEulerY(-MsDegToRad(angle));
 	yaw.rotate(dir, dir);
 
 	JGeometry::TQuat4<f32> spin;

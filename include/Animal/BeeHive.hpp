@@ -30,7 +30,7 @@ public:
 	virtual BOOL receiveMessage(THitActor* sender, u32 message);
 	virtual void init();
 
-	void behaveToEat();
+	bool behaveToEat();
 
 private:
 	/* 0xA8 */ TBeeHive* mHive;

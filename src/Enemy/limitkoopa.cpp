@@ -10,6 +10,7 @@
 #include <Strategic/Spine.hpp>
 #include <Strategic/Strategy.hpp>
 #include <System/Particles.hpp>
+#include <macros.h>
 
 // TODO: first pass, still NonMatching.
 
@@ -195,7 +196,8 @@ DEFINE_NERVE_EXECUTE(TNerveLimitKoopaGetShowered, TLiveActor)
 DEFINE_NERVE_EXECUTE(TNerveLimitKoopaGetDown, TLiveActor)
 {
 	TLimitKoopa* koopa = (TLimitKoopa*)spine->getBody();
-	switch (koopa->getAnmIndex()) {
+	int anm            = koopa->getAnmIndex();
+	switch (anm) {
 	case LIMIT_KOOPA_ANM_DOWN:
 		if (koopa->endsAnm())
 			koopa->changeBck(LIMIT_KOOPA_ANM_DOWN_LOOP,
@@ -223,14 +225,12 @@ TLimitKoopaParts::TLimitKoopaParts(const char* name, u32 actorType,
     : TLiveActor(name)
     , unkF4(koopa)
 {
-	((TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = (TIdxGroupObj*)JDrama::TNameRefGen::search("敵グループ");
+	group->getChildren().push_back(this);
 	initHitActor(actorType, 5, HIT_CATEGORY_PLAYER, radius, radius, radius,
 	             radius);
-	onHitFilter(HIT_FILTER_NO_ATTACK);
-	onHitFilter(HIT_FILTER_NO_DAMAGE);
-	onHitFilter(HIT_FILTER_NO_COLLISION);
+	remove();
 }
 
 void TLimitKoopaParts::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -364,7 +364,8 @@ void TLimitKoopa::init(TLiveManager* manager)
 	onHitFilter(HIT_FILTER_NO_DAMAGE);
 	offHitFilter(HIT_FILTER_NO_ATTACK);
 	mSpine->initWith(&TNerveLimitKoopaWait::theNerve());
-	getMActor()->initBckSimpleMotionBlend(16);
+	if (getMActor()->getAnmBck() != nullptr)
+		getMActor()->getAnmBck()->initSimpleMotionBlend(16);
 	unk170 = 0.0f;
 	reset();
 	JUTNameTab* names = getModel()->getModelData()->getJointName();
@@ -388,9 +389,9 @@ void TLimitKoopa::reset()
 void TLimitKoopa::resetLimitKoopa()
 {
 	mSpine->reset();
-	unk150[0]         = 0;
-	unk150[1]         = 0;
-	unk150[2]         = 0;
+	for (int i = 0; i < ARRAY_COUNT(unk150); ++i)
+		unk150[i] = 0;
+
 	unk168            = true;
 	unk16C.mDirection = 0.0f;
 }
@@ -518,7 +519,8 @@ void TLimitKoopa::stopFlame()
 // Unused
 void TLimitKoopa::breathFlame()
 {
-	JGeometry::TVec3<f32> scale(getParam()->getFlameScale());
+	f32 flameScale = getParam()->getFlameScale();
+	JGeometry::TVec3<f32> scale(flameScale);
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
 	    KOOPA_JPA_MS_KP_FIRE_E, getHeadMtx(),
 	    TMarioParticleManager::EFFECT_LOOP_INDIRECT, this);
@@ -540,21 +542,22 @@ void TLimitKoopa::setUpHitActors()
 			rate = (ctrl->getFrame() - 125.0f) / (ctrl->getEnd() - 125.0f);
 		}
 		for (int i = 0; i < 10; ++i) {
-			f32 height = getParam()->getFlameHeight();
-			f32 radius = getParam()->getFlameRadius();
-			f32 length = 0.8f * ((2.0f + i * 2) * radius) * rate;
+			f32 length = 0.8f * ((2.0f + i * 2) * getParam()->getFlameRadius());
 			JGeometry::TVec3<f32> pos;
-			head->mult(JGeometry::TVec3<f32>(length, 0.0f, 0.0f), pos);
+			head->mult(JGeometry::TVec3<f32>(length * rate, 0.0f, 0.0f), pos);
 			pos.y = mPosition.y;
-			unk178[i]->set(pos, radius, height);
+			unk178[i]->set(pos, getParam()->getFlameRadius(),
+			               getParam()->getFlameHeight());
 		}
 	} else {
 		for (int i = 0; i < 10; ++i)
 			unk178[i]->remove();
 	}
-	TPosition3f* jaw = (TPosition3f*)getMActor()->getModel()->getAnmMtx(unk1B8);
+	MtxPtr jaw = getMActor()->getModel()->getAnmMtx(unk1B8);
 	JGeometry::TVec3<f32> headPos;
-	jaw->getTrans(headPos);
+	headPos.x = jaw[0][3];
+	headPos.y = jaw[1][3];
+	headPos.z = jaw[2][3];
 	headPos.y -= 200.0f;
 	unk1A8->set(headPos, getParam()->getHeadRadius(), 0.0f);
 }
@@ -578,7 +581,8 @@ int TLimitKoopa::getAnmIndex() const
 
 bool TLimitKoopa::endsAnm() const
 {
-	return getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr);
+	MActor* actor = getMActor();
+	return actor->curAnmEndsNext(ANM_TYPE_BCK, nullptr);
 }
 
 bool TLimitKoopa::isBreathing() const
@@ -610,14 +614,14 @@ void TLimitKoopa::getDown() { }
 
 void TLimitKoopa::getShowered()
 {
-	if (&TNerveLimitKoopaTumble::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveLimitKoopaTumble::theNerve() == getCurrentNerve())
 		return;
-	if (&TNerveLimitKoopaGetDown::theNerve() == mSpine->getCurrentNerve())
+	if (&TNerveLimitKoopaGetDown::theNerve() == getCurrentNerve())
 		return;
-	if (&TNerveLimitKoopaStagger::theNerve() == mSpine->getCurrentNerve()) {
+	if (&TNerveLimitKoopaStagger::theNerve() == getCurrentNerve()) {
 		mSpine->setNext(&TNerveLimitKoopaGetShowered::theNerve());
 	}
-	mSpine->pushNerve(&TNerveLimitKoopaGetShowered::theNerve());
+	pushNerve(&TNerveLimitKoopaGetShowered::theNerve());
 }
 
 // Unused: GMSJ01/D38J01 mario.MAP, 0x240 bytes.

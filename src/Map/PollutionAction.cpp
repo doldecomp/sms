@@ -117,16 +117,17 @@ void TPollutionLayer::fire()
 			SMSGetMSound()->startSoundSet(MSD_SE_EF_FIRE,
 			                              &mEffectPositions[mCurEffectPosIndex],
 			                              0, 0.0f, 0, 0, 4);
-			if (JPABaseEmitter* em = gpMarioParticleManager->emit(
-			        MAP_POLLUTION_MS_NEWFIRE_B,
-			        &mEffectPositions[mCurEffectPosIndex], 2, this)) {
-				em->setGlobalScale(JGeometry::TVec3<f32>(1.5f, 1.5f, 1.5f));
-			}
-			if (JPABaseEmitter* em = gpMarioParticleManager->emit(
-			        MAP_POLLUTION_MS_NEWFIRE_A,
-			        &mEffectPositions[mCurEffectPosIndex], 0, this)) {
-				em->setGlobalScale(JGeometry::TVec3<f32>(1.5f, 1.5f, 1.5f));
-			}
+			JGeometry::TVec3<f32> scale(1.5f, 1.5f, 1.5f);
+			JPABaseEmitter* em = gpMarioParticleManager->emit(
+			    MAP_POLLUTION_MS_NEWFIRE_B,
+			    &mEffectPositions[mCurEffectPosIndex], 2, this);
+			if (em != nullptr)
+				em->setGlobalScale(scale);
+			em = gpMarioParticleManager->emit(
+			    MAP_POLLUTION_MS_NEWFIRE_A,
+			    &mEffectPositions[mCurEffectPosIndex], 0, this);
+			if (em != nullptr)
+				em->setGlobalScale(scale);
 			mCurEffectPosIndex += 1;
 			if (mCurEffectPosIndex >= mEffectPositionsCapacity)
 				mCurEffectPosIndex = 0;

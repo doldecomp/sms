@@ -44,6 +44,11 @@ public:
 		float unk4;
 	};
 
+	// fabricated name, mirrors J2DPicture::TCornerColor
+	struct TFontColor {
+		u32 mColor[2];
+	};
+
 	J2DPrint(JUTFont*, int);
 	J2DPrint(JUTFont*, int, int);
 	J2DPrint(JUTFont*, JUtility::TColor, JUtility::TColor);
@@ -88,6 +93,13 @@ public:
 
 	void setCharColor(JUtility::TColor color) { mCharColor = color; }
 	void setGradColor(JUtility::TColor color) { mGradColor = color; }
+
+	// fabricated name, mirrors J2DPicture::setCornerColor
+	void setFontColor(J2DPrint::TFontColor color)
+	{
+		mCharColor = color.mColor[0];
+		mGradColor = color.mColor[1];
+	}
 
 	void setSomeColors(JUtility::TColor c1, JUtility::TColor c2)
 	{

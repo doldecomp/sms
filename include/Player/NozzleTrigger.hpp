@@ -13,7 +13,7 @@ public:
 	virtual void animation(int);
 
 	// Fabricated
-	s8 getSprayState() const { return mSprayState; }
+	s32 getSprayState() const { return mSprayState; }
 
 	// Fabricated
 	f32 getInsidePressure() const { return mInsidePressure; }

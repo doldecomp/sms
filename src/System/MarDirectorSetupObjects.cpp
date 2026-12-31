@@ -39,11 +39,12 @@ extern int gpSceneCmnDatSize;
 
 void TMarDirector::decideMarioPosIdx()
 {
+	const TGameSequence& prevArea = SMSGetApplication()->getPrevArea();
+
 	mMarioPosIdx = 0;
 	unkD1        = 0;
 	unkE4        = TSMSFader::WIPE_CIRCLE_IN;
 
-	const TGameSequence& prevArea = SMSGetApplication()->getPrevArea();
 	switch (SMSGetApplication()->getCurrArea().getStage()) {
 	case 15:
 		unkE4 = TSMSFader::WIPE_FADE_IN;
@@ -125,6 +126,25 @@ void TMarDirector::decideMarioPosIdx()
 			}
 		}
 		break;
+	}
+}
+
+// fabricated
+// Registers an event watcher for every .sb script found in a directory
+static inline void registerEventWatchers(TMarDirector* director,
+                                         const char* path)
+{
+	JKRFileFinder* finder = JKRFileLoader::findFirstFile(path);
+	if (finder) {
+		JKRFileLoader::changeDirectory(path);
+		do {
+			if (strstr(finder->mBase.mFileName, ".sb")) {
+				director->registerEventWatcher(new TEventWatcher(
+				    "<EventWatcher>", finder->mBase.mFileName));
+			}
+		} while (finder->findNextFile());
+		delete finder;
+		JKRFileLoader::changeDirectory("/");
 	}
 }
 
@@ -255,13 +275,13 @@ bool TMarDirector::setupObjects()
 	}
 
 	gameObjs->insert(gpMarioParticleManager);
-	gameObjs->insert(new JDrama::TOrthoProj(-1.0f, 1.0f, 0.0f,
-	                                        (u16)SMSGetGameRenderHeight(), 0.0f,
-	                                        (u16)SMSGetGameRenderWidth()));
+	gameObjs->insert(new JDrama::TOrthoProj(
+	    -1.0f, 1.0f, 0.0f, (u16)SMSGetGameRenderHeight(), 0.0f,
+	    (u16)SMSGetGameRenderWidth(), "ブラーカメラ"));
 
 	JDrama::TViewObjPtrListT<JDrama::TViewObj>* measurementGroup
 	    = new JDrama::TViewObjPtrListT<JDrama::TViewObj>("計測グループ");
-	gameObjs->insert(measurementGroup);
+	root->insert(measurementGroup);
 
 	measurementGroup->insert(
 	    new TSnapTimeObj(0xFFFFFFFF, "Mirror Draw SnapTime"));
@@ -327,39 +347,16 @@ bool TMarDirector::setupObjects()
 		cam->mAspect = (u16)SMSGetGameVideoWidth() * 0.9134614f
 		               / (u16)SMSGetGameRenderHeight();
 #else
-		cam->mAspect = (u16)SMSGetGameVideoWidth() * 0.9134614f
+		cam->mAspect = (u16)SMSGetGameVideoWidth() * 0.91346145f
 		               / (u16)SMSGetGameVideoHeight();
 #endif
 	}
 
 	unk80 = new JDrama::TViewObjPtrListT<JDrama::TViewObj>("イベントグループ");
-	gameObjs->insert(unk80);
+	root->insert(unk80);
 
-	JKRFileFinder* finder = JKRFileLoader::findFirstFile("/common/sp");
-	if (finder) {
-		JKRFileLoader::changeDirectory("/common/sp");
-		do {
-			if (strstr(finder->mBase.mFileName, ".sb")) {
-				registerEventWatcher(new TEventWatcher(
-				    "<EventWatcher>", finder->mBase.mFileName));
-			}
-		} while (finder->findNextFile());
-		delete finder;
-		JKRFileLoader::changeDirectory("/");
-	}
-
-	finder = JKRFileLoader::findFirstFile("/scene/map/sp");
-	if (finder) {
-		JKRFileLoader::changeDirectory("/scene/map/sp");
-		do {
-			if (strstr(finder->mBase.mFileName, ".sb")) {
-				registerEventWatcher(new TEventWatcher(
-				    "<EventWatcher>", finder->mBase.mFileName));
-			}
-		} while (finder->findNextFile());
-		delete finder;
-		JKRFileLoader::changeDirectory("/");
-	}
+	registerEventWatchers(this, "/common/sp");
+	registerEventWatchers(this, "/scene/map/sp");
 
 	TParams::finalize();
 

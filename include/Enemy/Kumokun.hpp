@@ -111,6 +111,9 @@ public:
 	}
 
 	// fabricated
+	bool isFreeze() const { return unk1D0 > 0; }
+
+	// fabricated
 	bool isOnWall() const { return !isOnFloor() && !isOnRoof(); }
 
 public:

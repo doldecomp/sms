@@ -13,8 +13,8 @@ DEFINE_NERVE(TNerveAnimalGraphWander, TLiveActor)
 	TAnimalBase* actor = (TAnimalBase*)spine->getBody();
 	MActor* mActor     = actor->getMActor();
 
-	TAnimalManagerBase* manager = actor->getManager();
-	int count                   = manager->mAnimalSave->mSLSharedAnmNum.get();
+	TAnimalManagerBase* manager = (TAnimalManagerBase*)actor->mManager;
+	s32 count                   = manager->mAnimalSave->mSLSharedAnmNum.get();
 
 	if (count != 0 && actor->getInstanceIndex() >= count) {
 		TLiveActor* other = manager->getObj(actor->getInstanceIndex() % count);

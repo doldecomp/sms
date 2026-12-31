@@ -58,6 +58,23 @@ public:
 	void emitOneTimeSandPillar_(TBossHanachanPartsBody*);
 	void emitParticle_();
 
+	// fabricated
+	const TNerveBase<TLiveActor>* getLatestNerve() const
+	{
+		return mSpine->getLatestNerve();
+	}
+
+	// fabricated
+	void updateBodyHistory_();
+	void calcBodyRotateY_();
+	void calcBodyPosition_();
+	void calcBodyWaveForce_();
+	void calcBodySlope_();
+	void calcRotateZWhenGetUp_();
+	void calcBodyRotateZ_();
+	void throwMarioByHit_();
+	void updateHitActorPosition_();
+
 	// clang-format off
 	enum {
 		LIVE_FLAG_SAND_PILLAR_ACTIVE        = 1u << LIVE_FLAG_BIT_USER2, // 0x10000

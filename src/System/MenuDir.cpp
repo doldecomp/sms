@@ -22,6 +22,8 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
+static const int cMovieMenu2 = 18;
+
 TMenuDirector::TMenuDirector()
     : unk18(0)
     , unk1C(nullptr)
@@ -40,7 +42,7 @@ TMenuDirector::TMenuDirector()
 
 TMenuDirector::~TMenuDirector()
 {
-	unk2C->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+	unk2C->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 	JKRMemArchive* arc = (JKRMemArchive*)JKRFileLoader::getVolume("title");
 	if (arc)
 		arc->unmountFixed();
@@ -57,9 +59,9 @@ extern u8* gpSetupThreadStack;
 
 void TMenuDirector::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 {
-	unk14         = new JDrama::TDStageGroup(param_1);
-	unk2C         = param_2;
-	unk2C->mFlags = TMarioGamePad::PAD_FLAG_MENU_INPUT;
+	unk14             = new JDrama::TDStageGroup(param_1);
+	unk2C             = param_2;
+	unk2C->getFlags() = TMarioGamePad::PAD_FLAG_MENU_INPUT;
 	OSCreateThread(&gSetupThread, &setupThreadFunc, this,
 	               gpSetupThreadStack + 0x10000, 0x10000, 0x11, 0);
 	OSResumeThread(&gSetupThread);
@@ -122,7 +124,7 @@ int TMenuDirector::rsetup()
 			char acStack_40[22];
 			if (message)
 				snprintf(acStack_40, 22, "%02d %s", i, message);
-			else if (i == 17 || i == 18)
+			else if (i == 17 || i == cMovieMenu2)
 				snprintf(acStack_40, 22, "show movie %d", i == 17 ? 1 : 2);
 			else
 				snprintf(acStack_40, 22, "%02d No Data            ", i);
@@ -154,7 +156,7 @@ int TMenuDirector::rsetup()
 	group2d->getChildren().push_back(camera);
 
 	JDrama::TScreen* screen = new JDrama::TScreen(rect, "Screen 2D");
-	stageDisp->getUnk14()->getChildren().push_back(screen);
+	stageDisp->getChildren().push_back(screen);
 	screen->assignCamera(camera);
 	screen->assignViewObj(group2d);
 
@@ -199,7 +201,7 @@ int TMenuDirector::direct()
 			unk38->setString(
 			    unk40->mItems[unk40->mSelectedIndex]->getStringPtr());
 
-			if (unk40->mSelectedIndex == 6) {
+			if (unk40->getSelectedIndex() == 6) {
 				for (int i = 0; i < 10; ++i) {
 					int code = i + 'st_1';
 					if (i == 9)
@@ -223,7 +225,7 @@ int TMenuDirector::direct()
 				         22, "カジノ 1");
 				snprintf(((J2DTextBox*)unk3C->search('st_k'))->getStringPtr(),
 				         22, "ボス");
-			} else if (unk40->mSelectedIndex == 5) {
+			} else if (unk40->getSelectedIndex() == 5) {
 				for (int i = 0; i < 10; ++i) {
 					int code = i + 'st_1';
 					if (i == 9)
@@ -250,7 +252,7 @@ int TMenuDirector::direct()
 				         22, "デモ 0");
 				snprintf(((J2DTextBox*)unk3C->search('st_k'))->getStringPtr(),
 				         22, "デモ 1");
-			} else if (unk40->mSelectedIndex == 8) {
+			} else if (unk40->getSelectedIndex() == 8) {
 				for (int i = 0; i < 10; ++i) {
 					int code = i + 'st_1';
 					if (i == 9)
@@ -263,8 +265,8 @@ int TMenuDirector::direct()
 					if (i == 9)
 						snprintf(box->getStringPtr(), 22, "ボス");
 				}
-			} else if (unk40->mSelectedIndex == 0x11
-			           || unk40->mSelectedIndex == 0x12) {
+			} else if (unk40->getSelectedIndex() == 0x11
+			           || unk40->getSelectedIndex() == 0x12) {
 				for (int i = 0; i < 20; ++i) {
 					int code;
 					if (i < 9)

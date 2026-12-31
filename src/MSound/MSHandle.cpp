@@ -106,22 +106,20 @@ void MSHandle::setSeDistancePitch(u8 moveTime)
 
 void MSHandle::setSeDistancePan(u8 moveTime)
 {
-	FabricatedPositionInfo* ptr = unk1C;
-
-	f32 thing = ptr->mCameraDistance;
-
-	f32 d = calcPan(ptr->mCamSpacePos, thing,
-	                smSeCategory[MSGMSound->getSoundCategory(mSoundID)].unk4);
-	setSeInterPan(4, d, moveTime, 0);
+	FabricatedPositionInfo& info = unk1C[0];
+	f32 distance                 = info.mCameraDistance;
+	u32 category                 = MSGMSound->getSoundCategory(mSoundID);
+	f32 distanceMax              = smSeCategory[category].unk4;
+	f32 pan = calcPan(info.mCamSpacePos, distance, distanceMax);
+	setSeInterPan(4, pan, moveTime, 0);
 }
 
 f32 MSHandle::calcPan(const Vec& param_1, f32 param_2, f32 param_3)
 {
 	f32 fVar2 = cPan_MaxAmp;
-	f32 dVar3 = param_2 <= 0.0f ? 0.0f : MSACos(-param_1.x / param_2);
+	f32 fVar4 = param_2 <= 0.0f ? 0.0f : MSACos(-param_1.x / param_2);
 
-	f32 fVar4
-	    = cPan_CAdjust + fVar2 * 2.0f * dVar3 / M_PI - fVar2 - cPan_CAdjust;
+	fVar4 = cPan_CAdjust + fVar2 * 2.0f * fVar4 / M_PI - fVar2 - cPan_CAdjust;
 
 	f32 shift = cPan_CShift;
 
@@ -133,7 +131,6 @@ f32 MSHandle::calcPan(const Vec& param_1, f32 param_2, f32 param_3)
 		fVar4 = fVar2 * fVar4;
 	}
 
-	f32 fVar1;
 	if (param_2 < cPan_HiSence_Dist) {
 		fVar4 *= param_2 / cPan_HiSence_Dist;
 	} else {
@@ -172,11 +169,12 @@ f32 MSHandle::calcDolby(const Vec& pos, f32 dist)
 		dVar2 = 1.0f;
 	}
 
-	if (dist < cPan_HiSence_Dist) {
-		dVar2 = dist * ((dVar2 - 0.5f) / cPan_HiSence_Dist) + 0.5f;
-	}
+	// Close to the camera, blend towards the center
+	f32 dolby = dist < cPan_HiSence_Dist
+	                ? dist * ((dVar2 - 0.5f) / cPan_HiSence_Dist) + 0.5f
+	                : dVar2;
 
-	f32 r = dVar2 > 1.0f ? 1.0f : dVar2;
+	f32 r = dolby > 1.0f ? 1.0f : dolby;
 	return r < 0.0f ? 0.0f : r;
 }
 
@@ -192,10 +190,10 @@ void MSHandle::setSeDistanceVolume(u8 moveTime)
 
 	f32 volume;
 	if (!(swBit & JAISeSwBit_NoDistanceVolume)) {
-		// TODO: inline?
-		u32 tmp = getSwBit() >> JAISeSwBit_DistanceVolumeCurveShift & 0x7;
-		volume  = setDistanceVolumeCommon(
-            smSeCategory[MSGMSound->getSoundCategory(mSoundID)].unk4, tmp);
+		u8 curve = (getSwBit() & JAISeSwBit_DistanceVolumeCurveMask)
+		           >> JAISeSwBit_DistanceVolumeCurveShift;
+		volume = setDistanceVolumeCommon(
+		    smSeCategory[MSGMSound->getSoundCategory(mSoundID)].unk4, curve);
 	} else {
 		volume = 1.0f;
 	}

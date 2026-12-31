@@ -47,8 +47,11 @@ f32 FConverge(f32 value, f32 target, f32 inc, f32 dec);
  */
 s16 matan(f32 x, f32 y);
 
+// fabricated. DEG_TO_RAD rounds to the neighbouring float.
+inline f32 MsDegToRad(f32 degrees) { return degrees * 0.017453294f; }
+
 // fabricated
-inline f32 MsAtan2(f32 x, f32 y) { return matan(x, y) * (360.0f / 65536.0f); }
+inline f32 MsAtan2(f32 y, f32 x) { return matan(x, y) * (360.0f / 65536.0f); }
 
 // fabricated
 inline f32 MsAsin(f32 x)
@@ -60,7 +63,7 @@ inline f32 MsAsin(f32 x)
 	} else {
 		f32 cosSq           = -((x * x) - 1.0f);
 		volatile f32 cosVal = cosSq * __frsqrte(cosSq);
-		return MsAtan2(cosVal, x);
+		return MsAtan2(x, cosVal);
 	}
 }
 
@@ -74,7 +77,7 @@ inline f32 MsAcos(f32 x)
 	} else {
 		f32 cosSq           = -((x * x) - 1.0f);
 		volatile f32 cosVal = cosSq * __frsqrte(cosSq);
-		f32 tmp             = MsAtan2(cosVal, x);
+		f32 tmp             = MsAtan2(x, cosVal);
 		return 90.0f - tmp;
 	}
 }
@@ -89,9 +92,9 @@ inline f32 MsGetRotFromZaxisY(const JGeometry::TVec3<f32>& axis)
 	}
 
 	if (axis.z >= 0.0f) {
-		return MsAtan2(axis.z, axis.x);
+		return MsAtan2(axis.x, axis.z);
 	} else {
-		return 180.0f - MsAtan2(-axis.z, axis.x);
+		return 180.0f - MsAtan2(axis.x, -axis.z);
 	}
 }
 
@@ -105,9 +108,9 @@ inline f32 MsGetRotFromYaxisZ(const JGeometry::TVec3<f32>& axis)
 	}
 
 	if (axis.y >= 0.0f) {
-		return -MsAtan2(axis.y, axis.x);
+		return -MsAtan2(axis.x, axis.y);
 	} else {
-		f32 theta = MsAtan2(-axis.y, axis.x);
+		f32 theta = MsAtan2(axis.x, -axis.y);
 		return 180.0f + theta;
 	}
 }
@@ -163,7 +166,11 @@ template <class T> inline T MsRepeat(T value, T period)
 // fabricated, inspired by Petari's MR::repeat
 template <class T> inline T MsRepeat(T value, T minimum, T maximum)
 {
-	return minimum + MsRepeat(value - minimum, maximum - minimum);
+	if (minimum >= maximum)
+		return minimum;
+
+	T result = minimum + MsRepeat(value - minimum, maximum - minimum);
+	return result;
 }
 
 // fabricated
@@ -192,7 +199,8 @@ template <class T> inline T MsClamp(T t, T l, T r)
 // fabricated
 inline f32 MsAngleDiff(f32 alpha, f32 beta)
 {
-	return alpha - MsWrap(beta, alpha - 180.0f, alpha + 180.0f);
+	f32 wrapped = MsWrap(beta, alpha - 180.0f, alpha + 180.0f);
+	return alpha - wrapped;
 }
 
 // fabricated
@@ -203,10 +211,20 @@ inline f32 MsAngleBetween(const JGeometry::TVec3<f32>& a,
                           const JGeometry::TVec3<f32>& b)
 {
 	JGeometry::TVec3<f32> cross;
-	cross.cross(a, b);
+	cross.cross3(a, b);
 	f32 crossMag = cross.length();
 	f32 dot      = a.dot(b);
-	f32 angle    = atan2f(crossMag, dot);
+	f32 angle    = atan2(crossMag, dot);
+	return fabsf(angle);
+}
+
+// fabricated
+inline f32 MsAngleBetween(const JGeometry::TVec2<f32>& a,
+                          const JGeometry::TVec2<f32>& b)
+{
+	f32 cross = a.cross(b);
+	f32 dot   = a.dot(b);
+	f32 angle = atan2f(cross, dot);
 	return fabsf(angle);
 }
 
@@ -240,27 +258,34 @@ void SMSCalcJumpVelocityXZ(const JGeometry::TVec3<f32>&,
 void MsVECNormalize(Vec*, Vec*);
 f32 MsVECMag2(Vec*);
 
-inline JGeometry::TVec3<f32>
-MsPerpendicFootToLineR(const JGeometry::TVec3<f32>& param_1,
-                       const JGeometry::TVec3<f32>& param_2,
-                       const JGeometry::TVec3<f32>& param_3)
+// fabricated
+inline f32 getAngleBetween(const JGeometry::TVec3<f32>& a,
+                           const JGeometry::TVec3<f32>& b)
 {
-	// TODO: floats are the worst, doesn't match at all...
-	JGeometry::TVec3<f32> diff = param_2;
-	diff -= param_1;
-	f32 fVar1 = (param_3.dot(diff) - param_1.dot(diff)) / diff.squared();
+	JGeometry::TVec3<f32> crossVec;
+	crossVec.cross(a, b);
 
-	if (fVar1 < 0.0f)
-		fVar1 = 0.0f;
-	else if (fVar1 > 1.0f)
-		fVar1 = 1.0f;
+	return fabsf(MsAtan2(MsVECMag2(&crossVec), a.dot(b)));
+}
 
-	JGeometry::TVec3<f32> thing;
-	thing.scale(fVar1, diff);
+inline JGeometry::TVec3<f32>
+MsPerpendicFootToLineR(const JGeometry::TVec3<f32>& start,
+                       const JGeometry::TVec3<f32>& end,
+                       const JGeometry::TVec3<f32>& point)
+{
+	// TODO: stack frame is 8 bytes too small, both vectors are 4 bytes too low
+	JGeometry::TVec3<f32> diff = end;
+	diff -= start;
 
-	JGeometry::TVec3<f32> copy = thing;
-	thing += param_1;
-	return thing;
+	f32 t = point.dot(diff) - start.dot(diff);
+	t /= diff.squared();
+	if (t < 0.0f)
+		t = 0.0f;
+	else if (t > 1.0f)
+		t = 1.0f;
+
+	diff *= t;
+	return start + diff;
 }
 
 inline f32 MsSqrtf(f32 x)

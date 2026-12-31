@@ -119,12 +119,13 @@ public:
 		for (TBathWater::TDrop *drop = unk88, *end = unk88 + unk70; drop < end;
 		     ++drop) {
 			drop->reset(data.getPos(i++, unk70, unk8C->dropRadius.get()),
-			            unk68.get_float01());
+			            unk68.get_float(0.0f, 1.0f));
 		}
 
+		f32 height = unk8C->dropRadius.get();
+		height *= 2.0f;
 		initHitActor(ACTOR_TYPE_BATH_WATER, 1, HIT_CATEGORY_PLAYER,
-		             unk8C->dropRadius.get(), unk8C->dropRadius.get() * 2.0f,
-		             0.0f, 0.0f);
+		             unk8C->dropRadius.get(), height, 0.0f, 0.0f);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 		onHitFilter(HIT_FILTER_NO_DAMAGE);
 		unk78.zero();
@@ -135,7 +136,7 @@ public:
 	{
 		if (unk74 < unk8C->numDrops.get()) {
 
-			unk88[unk74].reset(param_1, unk68.get_float01());
+			unk88[unk74].reset(param_1, unk68.get_float(0.0f, 1.0f));
 			unk88[unk74].unkC.y = param_2;
 
 			// Main hint at inlining + classes in cpp being employed:
@@ -159,11 +160,9 @@ public:
 
 	bool tryHitMario(THitActor* mario)
 	{
-		TBathWaterParams* params = unk8C;
-		f32 rr    = params->dropRadius.get() * params->hitScale.get();
-		f32 upper = mario->mDamageHeight + rr;
+		f32 rr    = unk8C->getDropRadius() * unk8C->getHitScale();
 		f32 radH  = rr + mario->mDamageRadius;
-		f32 radH2 = radH * radH;
+		f32 upper = mario->mDamageHeight + rr;
 		f32 mx    = mario->mPosition.x;
 		f32 my    = mario->mPosition.y;
 		f32 mz    = mario->mPosition.z;
@@ -173,9 +172,11 @@ public:
 			if (!(dy > upper) && !(dy < -rr)) {
 				f32 dx = mx - drop->unk0.x;
 				f32 dz = mz - drop->unk0.z;
-				if (dx * dx + dz * dz < radH2) {
+				if (dx * dx + dz * dz < radH * radH) {
 					setAttackRadius(unk8C->dropRadius.get());
-					setAttackRadius(unk8C->dropRadius.get() * 2.0f);
+					f32 diameter = unk8C->dropRadius.get();
+					diameter *= 2.0f;
+					setAttackRadius(diameter);
 					mPosition.set(drop->unk0);
 					mPosition.y -= unk8C->dropRadius.get();
 					mario->receiveMessage(this, HIT_MESSAGE_BURN);
@@ -191,12 +192,11 @@ public:
 		f32 mx  = mario->mPosition.x;
 		f32 my  = mario->mPosition.y;
 		f32 mz  = mario->mPosition.z;
-		f32 mdh = mario->mDamageHeight;
+		f32 mdh = mario->getDamageHeight();
 
-		JGeometry::TVec3<f32> capCenter = data.getThing();
+		const JGeometry::TVec3<f32>& capCenter = data.getThing();
 
-		f32 rad = JGeometry::TUtil<f32>::sqrt(data.unk3C * data.unk3C
-		                                      - data.unk44 * data.unk44);
+		f32 rad = data.getWaterRadius();
 		bool hit;
 		if (capCenter.y < my)
 			return false;
@@ -234,6 +234,15 @@ public:
 			unk4C = 0;
 		}
 
+		void advance()
+		{
+			unk0.add(unkC);
+			unk18.i.zero();
+			unk18.f.zero();
+			unk30.i.zero();
+			unk30.f.zero();
+		}
+
 		void doThing(f32 damp)
 		{
 			unk0.add(unk18.i);
@@ -248,45 +257,48 @@ public:
 		                 const JGeometry::TVec3<f32>& grav2, int& count,
 		                 JGeometry::TVec3<f32>& accum)
 		{
-			JGeometry::TVec3<f32> m(data.unk18.at(0, 1), data.unk18.at(1, 1),
-			                        data.unk18.at(2, 1));
 			JGeometry::TVec3<f32> delta;
+			JGeometry::TVec3<f32> dir;
 			delta.sub(unk0, data.mPos);
 			f32 outerR = data.unk40 + radius;
 			f32 innerR = data.unk3C - radius;
+			f32 proj   = data.unk18.mYDir.dot(delta);
 			f32 distSq = delta.squared();
-			f32 proj   = m.dot(delta);
 
-			if (distSq <= outerR * outerR) {
+			f32 outerR2 = outerR * outerR;
+			f32 innerR2 = innerR * innerR;
+
+			if (distSq <= outerR2) {
+				JGeometry::TVec3<f32> push;
 				if (proj < 0.0f) {
-					if (distSq >= innerR * innerR) {
+					if (distSq >= innerR2) {
 						f32 dist = JGeometry::TUtil<f32>::sqrt(distSq);
-						f32 pen  = dist - innerR;
-						f32 inv  = -1.0f / dist;
-						JGeometry::TVec3<f32> n;
-						n.scale(inv, delta);
-						JGeometry::TVec3<f32> point;
-						point.scale(pen, n);
-						unk18.extend(point);
+						dir.scale(-1.0f / dist, delta);
 
-						f32 c = -n.dot(unkC);
-						if (c < 0.0f)
-							c = 0.0f;
+						f32 amount = dist - innerR;
+						push.set(dir);
+						push.scale(amount);
+						unk18.extend(push);
 
-						JGeometry::TVec3<f32> point2;
-						point2.scale(c, n);
-						point2 += data.unk58;
-						unk30.extend(point2);
+						amount = -dir.dot(unkC);
+						if (amount < 0.0f)
+							amount = 0.0f;
+						push.set(dir);
+						push.scale(amount);
+						push += data.unk58;
+						unk30.extend(push);
 					} else {
-						f32 f = radius + (data.mPos.y - data.unk44);
-						if (unk0.y < f) {
-							f32 pen = f - unk0.y;
-							JGeometry::TVec3<f32> point(0.0f, pen, 0.0f);
-							unk18.extend(point);
-							JGeometry::TVec3<f32> point2(0.0f, -1.0f * unkC.y,
-							                             0.0f);
-							point2 += data.unk58;
-							unk30.extend(point2);
+						f32 floorY = radius + (data.mPos.y - data.unk44);
+						if (unk0.y < floorY) {
+							push.x = 0.0f;
+							push.y = floorY - unk0.y;
+							push.z = 0.0f;
+							unk18.extend(push);
+							push.x = 0.0f;
+							push.y = -1.0f * unkC.y;
+							push.z = 0.0f;
+							push += data.unk58;
+							unk30.extend(push);
 						} else {
 							count++;
 							accum.add(unk0);
@@ -299,166 +311,23 @@ public:
 				unk30.extend(grav1);
 			} else {
 				if (proj > 0.0f && proj < radius + data.unk48
-				    && distSq > innerR * innerR && distSq < outerR * outerR) {
-					JGeometry::TVec3<f32> point;
-					point.scale((radius + data.unk48) - proj, m);
-					unk18.extend(point);
+				    && distSq > innerR2 && distSq < outerR2) {
+					JGeometry::TVec3<f32> push;
+					push.scale((radius + data.unk48) - proj, data.unk18.mYDir);
+					unk18.extend(push);
 
-					JGeometry::TVec3<f32> r;
-					r.scale(1.5f * -m.dot(unkC), m);
-					JGeometry::TVec3<f32> thing;
-					thing.set(delta);
-					thing.setLength(0.01f * radius);
-					r.add(thing);
-					unk30.extend(r);
+					push.scale(1.5f * -data.unk18.mYDir.dot(unkC),
+					           data.unk18.mYDir);
+					dir.set(delta);
+					dir.setLength(0.01f * radius);
+					push.add(dir);
+					unk30.extend(push);
 					unk30.extend(grav2);
 				} else {
 					unk30.extend(grav2);
 					count++;
 					accum.add(unk0);
 				}
-			}
-		}
-
-		// TODO: break up into pieces and move into TBathWater.
-		// Placed here ONLY to force-inline it abusing an MWCC bug.
-		static void calcWaterModel(TBathWater* bw, const TBathtubData& data)
-		{
-			f32 gravity = bw->unk8C->gravity.get();
-			JGeometry::TVec3<f32> gravVec1;
-			gravVec1.scale(-gravity,
-			               data.getGravityDir(bw->unk8C->overGravity.get()));
-			JGeometry::TVec3<f32> gravVec2(0.0f, -gravity, 0.0f);
-
-			TDrop* end2    = bw->unk88 + bw->unk74;
-			f32 dropRadius = bw->unk8C->dropRadius.get();
-			int count      = 0;
-
-			JGeometry::TVec3<f32> accum(0.0f, 0.0f, 0.0f);
-
-			if (data.unk18.at(1, 1) > 0.0f) {
-				for (TDrop* drop = bw->unk88; drop < end2; ++drop) {
-					drop->unk0.add(drop->unkC);
-					drop->unk18.i.zero();
-					drop->unk18.f.zero();
-					drop->unk30.i.zero();
-					drop->unk30.f.zero();
-					drop->calcBathtub(data, dropRadius, gravVec1, gravVec2,
-					                  count, accum);
-				}
-			} else {
-				for (TDrop* drop = bw->unk88; drop < end2; ++drop) {
-					drop->unk0.add(drop->unkC);
-					drop->unk18.i.zero();
-					drop->unk18.f.zero();
-					drop->unk30.i.zero();
-					drop->unk30.f.zero();
-					drop->unk30.extend(gravVec2);
-					accum.add(drop->unk0);
-					count++;
-				}
-			}
-
-			f32 heightVal;
-			if (count * 30 > bw->unk74) {
-				f32 inv = 1.0f / (f32)count;
-				accum *= inv;
-				f32 t     = 3.0f * (f32)count;
-				t         = t / (f32)bw->unk74;
-				heightVal = JGeometry::TUtil<f32>::sqrt(t);
-				if (heightVal > 1.0f)
-					heightVal = 1.0f;
-			} else {
-				heightVal = 0.0f;
-			}
-			bw->unk78.set(accum);
-			bw->unk84 = heightVal;
-
-			if (bw->unk8C->intersects.get()) {
-				f32 dropRadius = bw->unk8C->dropRadius.get();
-				f32 twoR       = 2.0f * dropRadius;
-				f32 sep2       = 4.0f * (dropRadius * dropRadius);
-				for (TDrop* a = bw->unk88; a < end2; a++) {
-					for (TDrop* b = a + bw->unk8C->intersects.get(); b < end2;
-					     b += bw->unk8C->intersects.get()) {
-						JGeometry::TVec3<f32> local_2D8;
-						local_2D8.sub(b->unk0, a->unk0);
-						(void)&local_2D8;
-						if (!(local_2D8.squared() > sep2)) {
-							f32 dist = local_2D8.length();
-							JGeometry::TVec3<f32> local_2E4;
-							local_2E4.scale(1.0f / dist, local_2D8);
-
-							(void)&local_2E4;
-
-							f32 half = (twoR - dist) / 2.0f;
-
-							local_2D8.x = local_2E4.x * half;
-							local_2D8.z = local_2E4.z * half;
-
-							f32 hny = half * local_2E4.y;
-
-							local_2D8.set(local_2E4.x * half,
-							              (local_2E4.y + 1.0f) * hny,
-							              local_2E4.z * half);
-							b->unk18.extend(local_2D8);
-							local_2D8.x = -local_2D8.x;
-							local_2D8.z = -local_2D8.z;
-							local_2D8.y = (local_2E4.y - 1.0f) * hny;
-							a->unk18.extend(local_2D8);
-
-							f32 mag = hny;
-							if (mag < twoR - dist)
-								mag = twoR - dist;
-
-							local_2E4.x *= mag * bw->unk8C->bounceXZ.get();
-							local_2E4.y *= mag * bw->unk8C->bounceY.get();
-							local_2E4.z *= mag * bw->unk8C->bounceXZ.get();
-							b->unk30.extend(local_2E4);
-							local_2E4.negate();
-							a->unk30.extend(local_2E4);
-						}
-					}
-				}
-			}
-
-			f32 threshold = data.mPos.y - data.unk3C;
-			if (data.unk65)
-				threshold = data.mPos.y - 8.0f * data.unk3C;
-
-			int respawnIdx = 0;
-			for (TDrop* drop = bw->unk88; drop < end2; drop++) {
-				if (drop->unk0.y < threshold) {
-					if (bw->unk8C->suppliesDrops.get() && !data.unk65) {
-						drop->reset(
-						    data.getPos(respawnIdx++, bw->unk70, dropRadius),
-						    bw->unk68.get_float01());
-					} else if (bw->eraseDrop(drop)) {
-						end2--;
-						drop->doThing(bw->unk8C->damp.get());
-					}
-				} else {
-					drop->doThing(bw->unk8C->damp.get());
-				}
-			}
-
-			int lifeTime = bw->unk8C->lifeTime.get();
-			if (lifeTime > 0) {
-				for (TDrop* drop = bw->unk88; drop < end2; --end2, ++drop) {
-					drop->unk4C++;
-					if (drop->unk4C > lifeTime)
-						bw->eraseDrop(drop);
-				}
-			}
-
-			if (bw->unk74 < bw->unk8C->numDrops.get()) {
-				if (bw->unk8C->suppliesDrops.get() && !data.unk65) {
-					bw->unk88[bw->unk74++].reset(
-					    data.getPos(respawnIdx++, bw->unk70, dropRadius),
-					    bw->unk68.get_float01());
-				}
-			} else if (bw->unk74 > bw->unk8C->numDrops.get()) {
-				bw->unk74 = bw->unk8C->numDrops.get();
 			}
 		}
 
@@ -470,6 +339,128 @@ public:
 		/* 0x48 */ f32 unk48;
 		/* 0x4C */ int unk4C;
 	};
+
+	void calc(const TBathtubData& data)
+	{
+		f32 gravity = unk8C->gravity.get();
+		JGeometry::TVec3<f32> gravVec1;
+		gravVec1.scale(-gravity, data.getGravityDir(unk8C->overGravity.get()));
+		JGeometry::TVec3<f32> gravVec2(0.0f, -gravity, 0.0f);
+
+		JGeometry::TVec3<f32> push;
+		JGeometry::TVec3<f32> dir;
+		f32 force;
+
+		TDrop* end2    = unk88 + unk74;
+		f32 dropRadius = unk8C->dropRadius.get();
+		int count      = 0;
+
+		JGeometry::TVec3<f32> accum;
+		accum.zero();
+
+		if (data.unk18.at(1, 1) > 0.0f) {
+			for (TDrop* drop = unk88; drop < end2; ++drop) {
+				drop->advance();
+				drop->calcBathtub(data, dropRadius, gravVec1, gravVec2, count,
+				                  accum);
+			}
+		} else {
+			for (TDrop* drop = unk88; drop < end2; ++drop) {
+				drop->advance();
+				drop->unk30.extend(gravVec2);
+				accum.add(drop->unk0);
+				count++;
+			}
+		}
+
+		f32 heightVal = 0.0f;
+		if (count * 30 > unk74) {
+			f32 inv = 1.0f / (f32)count;
+			accum *= inv;
+			heightVal = 3.0f * (f32)count / (f32)unk74;
+			heightVal = JGeometry::TUtil<f32>::sqrt(heightVal);
+			if (heightVal > 1.0f)
+				heightVal = 1.0f;
+		}
+		unk78.set(accum);
+		unk84 = heightVal;
+
+		if (unk8C->intersects.get()) {
+			for (TDrop* a = unk88; a < end2; a++) {
+				TDrop* b = a + unk8C->intersects.get();
+				do {
+					push.sub(b->unk0, a->unk0);
+					if (!(push.squared() > 4.0f * (dropRadius * dropRadius))) {
+						f32 dist = push.length();
+						force    = 1.0f / dist;
+						dir.scale(force, push);
+
+						f32 overlap = 2.0f * dropRadius - dist;
+						force       = 0.5f * overlap;
+						push.scale(force, dir);
+
+						push.x = dir.x * force;
+						push.z = dir.z * force;
+						force *= dir.y;
+						push.y = (1.0f + dir.y) * force;
+						b->unk18.extend(push);
+						push.x = -push.x;
+						push.z = -push.z;
+						push.y = (dir.y - 1.0f) * force;
+						a->unk18.extend(push);
+
+						if (force < overlap)
+							force = overlap;
+
+						dir.x *= force * unk8C->bounceXZ.get();
+						dir.y *= force * unk8C->bounceY.get();
+						dir.z *= force * unk8C->bounceXZ.get();
+						b->unk30.extend(dir);
+						dir.negate();
+						a->unk30.extend(dir);
+					}
+					b += unk8C->intersects.get();
+				} while (b < end2);
+			}
+		}
+
+		f32 threshold = data.mPos.y - data.unk3C;
+		if (data.unk65)
+			threshold = data.mPos.y - 8.0f * data.unk3C;
+
+		int respawnIdx = 0;
+		for (TDrop* drop = unk88; drop < end2; drop++) {
+			if (drop->unk0.y < threshold) {
+				if (unk8C->suppliesDrops.get() && !data.unk65) {
+					drop->reset(data.getPos(respawnIdx++, unk70, dropRadius),
+					            unk68.get_float(0.0f, 1.0f));
+				} else if (eraseDrop(drop)) {
+					end2--;
+					drop->doThing(unk8C->damp.get());
+				}
+			} else {
+				drop->doThing(unk8C->damp.get());
+			}
+		}
+
+		s32 lifeTime = unk8C->lifeTime.get();
+		if (lifeTime > 0) {
+			for (TDrop* drop = unk88; drop < end2; --end2, ++drop) {
+				if (++drop->unk4C > lifeTime)
+					eraseDrop(drop);
+			}
+		}
+
+		if (unk74 < unk8C->numDrops.get()) {
+			if (unk8C->suppliesDrops.get() && !data.unk65) {
+				unk88[unk74++].reset(
+				    data.getPos(respawnIdx++, unk70, dropRadius),
+				    unk68.get_float(0.0f, 1.0f));
+			}
+		} else if (unk74 > unk8C->numDrops.get()) {
+			unk74 = unk8C->numDrops.get();
+		}
+	}
 
 public:
 	/* 0x68 */ JMath::TRandomFast unk68;
@@ -493,19 +484,22 @@ static void initScreen2D(s16 width, s16 height)
 	GXSetScissor(0, 0, width, height);
 	GXLoadPosMtxImm(mtx, GX_PNMTX0);
 	GXSetCurrentMtx(GX_PNMTX0);
+	GXSetCullMode(GX_CULL_BACK);
+	GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+	GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
+	GXSetColorUpdate(GX_TRUE);
+	GXSetAlphaUpdate(GX_FALSE);
 }
 
 static void drawCap(const JGeometry::TVec3<f32>& pos, f32 radius)
 {
 	static f32 delta = 2.0f * 3.1415927f / 30.0f;
-	f32 angle;
-	f32 r;
-
-	r     = radius / cosf(0.5f * delta);
-	angle = 0.0f;
+	radius /= cosf(0.5f * delta);
+	f32 angle = 0.0f;
 	GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 30);
 	for (int i = 0; i < 30; i++) {
-		GXPosition3f32(r * cosf(angle) + pos.x, pos.y, r * sinf(angle) + pos.z);
+		GXPosition3f32(radius * cosf(angle) + pos.x, pos.y,
+		               radius * sinf(angle) + pos.z);
 		GXTexCoord2u8(0x40, 0x40);
 		angle += delta;
 	}
@@ -515,20 +509,22 @@ static void drawCap(const JGeometry::TVec3<f32>& pos, f32 radius)
 namespace {
 void clearEFB_alpha(s16 x, s16 y, s16 wd, s16 ht, u8 alpha)
 {
-	Mtx44 m;
 	Mtx pmtx;
+	Mtx44 m;
+	f32 fx, fy, fwd, fht;
+	f32 fright, fbottom;
 
 	if (wd <= 0)
 		wd = SMSGetGameRenderWidth();
 	if (ht <= 0)
 		ht = SMSGetGameRenderHeight();
 
-	f32 fx      = x;
-	f32 fwd     = wd;
-	f32 fy      = y;
-	f32 fht     = ht;
-	f32 fright  = fx + fwd;
-	f32 fbottom = fy + fht;
+	fx      = x;
+	fwd     = wd;
+	fy      = y;
+	fht     = ht;
+	fright  = fx + fwd;
+	fbottom = fy + fht;
 
 	C_MTXOrtho(m, fy, fbottom, fx, fright, 0.0f, 1.0f);
 	PSMTXIdentity(pmtx);
@@ -593,10 +589,12 @@ static void draw_mist(u16 x, u16 y, u16 wd, u16 ht, void* buffer)
 	GXColor tev_color = { 0x03, 0x03, 0x03, 0x00 };
 	u8 vFilter[7]     = { 0x15, 0x00, 0x00, 0x16, 0x00, 0x00, 0x15 };
 
-	f32 f_left   = x;
-	f32 f_wd     = wd;
-	f32 f_top    = y;
-	f32 f_ht     = ht;
+	f32 f_left, f_top, f_wd, f_ht;
+	f_left = x;
+	f_wd   = wd;
+	f_top  = y;
+	f_ht   = ht;
+
 	f32 f_right  = f_left + f_wd;
 	f32 f_bottom = f_top + f_ht;
 	f32 offset_x = (4.0f / f_wd);
@@ -758,7 +756,20 @@ static void draw_mist(u16 x, u16 y, u16 wd, u16 ht, void* buffer)
 
 static void f2i(f32) { }
 
-static void make_ORTHOmatrix(MtxPtr, f32, f32, f32, f32, f32, f32, f32, f32) { }
+static void make_ORTHOmatrix(MtxPtr m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f,
+                             f32 transX, f32 transY)
+{
+	m[0][0] = 2.0f / (r - l);
+	m[0][3] = -0.5f * m[0][0] * (r + l) + transX;
+	m[1][1] = 2.0f / (t - b);
+	m[1][3] = -0.5f * m[1][1] * (t + b) + transY;
+	m[2][2] = -1.0f / (f - n);
+	m[2][3] = m[2][2] * f;
+	m[0][2] = m[1][2] = m[3][2] = 0.0f;
+	m[0][1] = m[2][1] = m[3][1] = 0.0f;
+	m[1][0] = m[2][0] = m[3][0] = 0.0f;
+	m[3][3]                     = 1.0f;
+}
 
 static void init_tobj_resource(GXTexObj* tex_obj, void* resource)
 {
@@ -855,7 +866,7 @@ public:
 		GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
 		                GX_TRUE, GX_TEVPREV);
 		GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-		GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+		GXSetZMode(GX_TRUE, GX_LESS, GX_FALSE);
 		GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
 		GXSetColorUpdate(GX_FALSE);
 		GXSetAlphaUpdate(GX_TRUE);
@@ -874,9 +885,14 @@ public:
 		for (int i = 0; i < num; ++i) {
 			TBathWaterParams* p = params[i];
 			if (p->isVisible.get()) {
-				f32 size = p->texScale.get() * p->dropRadius.get();
-				f32 rx = r0 * size, ry = r1 * size, rz = r2 * size;
-				f32 ux = u0 * size, uy = u1 * size, uz = u2 * size;
+				f32 size = p->texScale.get();
+				size *= p->dropRadius.get();
+				f32 ux = u0 * size;
+				f32 uy = u1 * size;
+				f32 uz = u2 * size;
+				f32 rx = r0 * size;
+				f32 ry = r1 * size;
+				f32 rz = r2 * size;
 				GXBegin(GX_QUADS, GX_VTXFMT0, (waters[i]->unk74 * 4) & 0xfffc);
 				for (TBathWater::TDrop* d = waters[i]->unk88;
 				     d < waters[i]->unk88 + waters[i]->unk74; ++d) {
@@ -898,9 +914,7 @@ public:
 		}
 
 		if (unk2C->showsCap.get() && !data.unk65) {
-			drawCap(data.getThing(),
-			        JGeometry::TUtil<f32>::sqrt(data.unk3C * data.unk3C
-			                                    - data.unk44 * data.unk44));
+			drawCap(data.getThing(), data.getWaterRadius());
 		}
 
 		GXColor color = (GXColor) { 0x78, 0xFA, 0x14, unk2C->alpha.get() };
@@ -947,12 +961,6 @@ public:
 		s16 w2 = SMSGetGameRenderWidth();
 		s16 h2 = SMSGetGameRenderHeight();
 		initScreen2D(w2, h2);
-		GXSetCullMode(GX_CULL_BACK);
-		GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-		GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
-		               GX_LO_NOOP);
-		GXSetColorUpdate(GX_TRUE);
-		GXSetAlphaUpdate(GX_FALSE);
 
 		GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 		GXPosition2s16(0, 0);
@@ -999,9 +1007,8 @@ public:
 		    J3DMLF_UseUniqueMaterials | (4 << J3DMLF_TevStageNumShift));
 		unk8013C = new JUTTexture(
 		    (const ResTIMG*)JKRGetResource("/scene/map/map/water_ball.bti"));
-		JUTTexture* warpTex = new JUTTexture(
+		unk80140 = new JUTTexture(
 		    (const ResTIMG*)JKRGetResource("/scene/map/map/water_warp.bti"));
-		unk80140 = warpTex;
 		init_tobj_resource(&unk800B4,
 		                   JKRGetResource("/scene/map/map/ball.bti"));
 		init_tobj_resource(&unk800F4,
@@ -1049,28 +1056,7 @@ public:
 		unk800AC = unk80134->meshTexWidth.get() & ~3;
 		unk800B0 = 1.0f / (f32)unk800AC;
 
-		JGeometry::TVec3<f32> v1;
-		v1.set(data.getThing());
-		JGeometry::TUtil<f32>::sqrt(data.unk3C * data.unk3C
-		                            - data.unk44 * data.unk44);
-
-		JGeometry::TVec3<f32> v2;
-		v2.set(data.getThing());
-
-		f32 ey = v2.y + R3;
-		JGeometry::TVec3<f32> v3;
-		v3.set(data.getThing());
-
-		JGeometry::TVec3<f32> dir(v3.x - v2.x, (v3.y + negR) - ey, v3.z - v2.z);
-		JGeometry::TVec3<f32> up(0.0f, 0.0f, -1.0f);
-		tmpFake(dir, up);
-
-		unk80020.ref(0, 3) = -unk80020.at(0, 0) * v2.x - unk80020.at(0, 1) * ey
-		                     - unk80020.at(0, 2) * v2.z;
-		unk80020.ref(1, 3) = -unk80020.at(1, 0) * v2.x - unk80020.at(1, 1) * ey
-		                     - unk80020.at(1, 2) * v2.z;
-		unk80020.ref(2, 3) = -unk80020.at(2, 0) * v2.x - unk80020.at(2, 1) * ey
-		                     - unk80020.at(2, 2) * v2.z;
+		calcViewMtx(data);
 
 		MtxPtr projMtx = gpCamera->unk16C;
 		j3dSys.drawInit();
@@ -1078,20 +1064,15 @@ public:
 		              (f32)SMSGetGameRenderHeight(), 0.0f, 1.0f);
 
 		TProjection3f proj;
-		f32 halfW = 0.5f * unk80134->meshWidth.get();
-		proj.orthographic(
-		    halfW,
-		    halfW
-		        - unk800B0
-		              * (unk80134->meshWidth.get()
-		                 * (f32)SMSGetGameRenderHeight()),
-		    -halfW,
-		    unk800B0
-		            * (unk80134->meshWidth.get() * (f32)SMSGetGameRenderWidth())
-		        - halfW,
-		    0.0f, R3 - negR);
+		f32 meshWidth = getMeshWidth();
+		f32 halfW     = 0.5f * meshWidth;
+		make_ORTHOmatrix(
+		    proj, -halfW,
+		    unk800B0 * (meshWidth * (f32)SMSGetGameRenderWidth()) - halfW,
+		    halfW - unk800B0 * (meshWidth * (f32)SMSGetGameRenderHeight()),
+		    halfW, 0.0f, R3 - negR, 0.0f, 0.0f);
 
-		GXSetProjection(proj.mMtx, GX_ORTHOGRAPHIC);
+		GXSetProjection(proj, GX_ORTHOGRAPHIC);
 		GXSetScissor(0, 0, unk800AC, unk800AC);
 
 		GXSetNumChans(0);
@@ -1114,7 +1095,7 @@ public:
 		GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
 		                GX_TRUE, GX_TEVPREV);
 		GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-		GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+		GXSetZMode(GX_TRUE, GX_LESS, GX_TRUE);
 		GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_NOOP);
 		GXSetColorUpdate(GX_FALSE);
 		GXSetAlphaUpdate(GX_FALSE);
@@ -1139,30 +1120,21 @@ public:
 			for (TBathWater::TDrop* d = waters[i]->unk88;
 			     d < waters[i]->unk88 + waters[i]->unk74; d++) {
 				TBathWaterParams* p = params[i];
-				f32 t               = d->unk48;
-				f32 rad             = p->dropRadius.get()
-				          * (t * p->modelScale.get()
-				             + (1.0f - t) * p->modelScale2.get());
-				f32 px = d->unk0.x;
-				f32 py = d->unk0.y
-				         + (p->modelScaleY.get() * p->dropRadius.get() - rad);
-				f32 pz = d->unk0.z;
 
+				f32 rad;
 				TPosition3f local;
-				local.set(rad, 0.0f, 0.0f, px, 0.0f, rad, 0.0f, py, 0.0f, 0.0f,
-				          rad, pz);
+				JGeometry::TVec3<f32> pos;
+				calcBall(pos, rad, d->unk0, p->modelScale.get(),
+				         p->modelScale2.get(), d->unk48, p->modelScaleY.get(),
+				         p->dropRadius.get());
+				local.setScale(rad, rad, rad);
+				local.setTrans(pos);
+
 				TPosition3f mtx;
 				mtx.concat(unk80020, local);
 				GXLoadPosMtxImm(mtx, GX_PNMTX0);
 
-				for (u16 s = 0; s < unk80144->getShapeNum(); s++) {
-					J3DShape* shape = unk80144->getShapeNodePointer(s);
-					for (u16 mg = 0; mg < shape->getMtxGroupNum(); mg++) {
-						J3DShapeDraw* sd = shape->getShapeDraw(mg);
-						if (sd)
-							sd->draw();
-					}
-				}
+				drawShapes(unk80144);
 			}
 		}
 
@@ -1174,11 +1146,11 @@ public:
 			GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
 			GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_U8, 7);
 			JGeometry::TVec3<f32> capCenter = data.getThing();
-			f32 rad = JGeometry::TUtil<f32>::sqrt(data.unk3C * data.unk3C
-			                                      - data.unk44 * data.unk44);
+			f32 rad                         = data.getWaterRadius();
 			drawCap(capCenter, rad);
 			capCenter.y += 0.5f * negR;
-			drawCap(capCenter, unk800B0 * unk80134->meshWidth.get() + rad);
+			rad += unk800B0 * unk80134->meshWidth.get();
+			drawCap(capCenter, rad);
 		}
 
 		GXSetCopyFilter(GX_FALSE, 0, GX_FALSE, 0);
@@ -1189,18 +1161,68 @@ public:
 		GXSetProjection(projMtx, GX_PERSPECTIVE);
 		GXSetScissor(0, 0, SMSGetGameRenderWidth(), SMSGetGameRenderHeight());
 	}
+
+	// fabricated
+	void drawDrops(MtxPtr mtx, const TBathtubData& data, TBathWater** waters,
+	               TBathWaterParams** params, int num)
+	{
+		JGeometry::TVec3<f32> right;
+		right.x = mtx[0][0];
+		right.y = mtx[0][1];
+		right.z = mtx[0][2];
+		JGeometry::TVec3<f32> up;
+		up.x = mtx[1][0];
+		up.y = mtx[1][1];
+		up.z = mtx[1][2];
+
+		for (int i = 0; i < num; ++i) {
+			f32 size = params[i]->texScale.get();
+			size *= params[i]->dropRadius.get();
+			JGeometry::TVec3<f32> u;
+			u.scale(size, up);
+			JGeometry::TVec3<f32> r;
+			r.scale(size, right);
+			GXBegin(GX_QUADS, GX_VTXFMT0, (waters[i]->unk74 * 4) & 0xfffc);
+			for (TBathWater::TDrop* d = waters[i]->unk88;
+			     d < waters[i]->unk88 + waters[i]->unk74; ++d) {
+				JGeometry::TVec3<f32> v0(d->unk0.x + r.x, d->unk0.y + r.y,
+				                         d->unk0.z + r.z);
+				GXPosition3f32(v0.x, v0.y, v0.z);
+				GXTexCoord2u8(0, 0);
+				JGeometry::TVec3<f32> v1(d->unk0.x + u.x, d->unk0.y + u.y,
+				                         d->unk0.z + u.z);
+				GXPosition3f32(v1.x, v1.y, v1.z);
+				GXTexCoord2u8(0, 0x80);
+				JGeometry::TVec3<f32> v2(d->unk0.x - r.x, d->unk0.y - r.y,
+				                         d->unk0.z - r.z);
+				GXPosition3f32(v2.x, v2.y, v2.z);
+				GXTexCoord2u8(0x80, 0x80);
+				JGeometry::TVec3<f32> v3(d->unk0.x - u.x, d->unk0.y - u.y,
+				                         d->unk0.z - u.z);
+				GXPosition3f32(v3.x, v3.y, v3.z);
+				GXTexCoord2u8(0x80, 0);
+			}
+			GXEnd();
+		}
+
+		if (unk80134->showsCap.get() && !data.unk65) {
+			drawCap(data.getThing(), data.getWaterRadius());
+		}
+	}
+
 	virtual void render(JDrama::TGraphics* graphics, const TBathtubData& data,
 	                    TBathWater** waters, TBathWaterParams** params, int num)
 	{
-		CPolarSubCamera* cam = gpCamera;
-		MtxPtr r30           = cam->getUnk1EC();
-		MtxPtr r22           = cam->unk16C;
-		s16 r28              = SMSGetGameRenderWidth();
-		s16 r29              = SMSGetGameRenderHeight();
+		TPosition3f& viewMtx = gpCamera->unk1EC;
+		MtxPtr projMtx       = gpCamera->getUnk16C();
+		s16 w                = SMSGetGameRenderWidth();
+		s16 h                = SMSGetGameRenderHeight();
 		clearEFB_alpha(0, 0, 0, 0, 0);
-		MtxPtr mtx = gpCamera->unk1EC.mMtx;
-		s16 r23    = SMSGetGameRenderWidth();
-		s16 r24    = SMSGetGameRenderHeight();
+
+		CPolarSubCamera* cam = gpCamera;
+		MtxPtr mtx           = cam->getUnk1EC();
+		s16 dropW            = SMSGetGameRenderWidth();
+		s16 dropH            = SMSGetGameRenderHeight();
 
 		GXSetProjection(cam->getUnk16C(), GX_PERSPECTIVE);
 		GXClearVtxDesc();
@@ -1237,49 +1259,18 @@ public:
 		GXLoadPosMtxImm(mtx, GX_PNMTX0);
 		GXSetCurrentMtx(GX_PNMTX0);
 
-		f32 r0 = mtx[0][0];
-		f32 r1 = mtx[0][1];
-		f32 r2 = mtx[0][2];
-		f32 u0 = mtx[1][0];
-		f32 u1 = mtx[1][1];
-		f32 u2 = mtx[1][2];
+		drawDrops(mtx, data, waters, params, num);
 
-		for (int i = 0; i < num; ++i) {
-			TBathWaterParams* p = params[i];
-			f32 size            = p->texScale.get() * p->dropRadius.get();
-			f32 rx = r0 * size, ry = r1 * size, rz = r2 * size;
-			f32 ux = u0 * size, uy = u1 * size, uz = u2 * size;
-			GXBegin(GX_QUADS, GX_VTXFMT0, (waters[i]->unk74 * 4) & 0xfffc);
-			for (TBathWater::TDrop* d = waters[i]->unk88;
-			     d < waters[i]->unk88 + waters[i]->unk74; ++d) {
-				GXPosition3f32(d->unk0.x + rx, d->unk0.y + ry, d->unk0.z + rz);
-				GXTexCoord2u8(0, 0);
-				GXPosition3f32(d->unk0.x + ux, d->unk0.y + uy, d->unk0.z + uz);
-				GXTexCoord2u8(0, 0x80);
-				GXPosition3f32(d->unk0.x - rx, d->unk0.y - ry, d->unk0.z - rz);
-				GXTexCoord2u8(0x80, 0x80);
-				GXPosition3f32(d->unk0.x - ux, d->unk0.y - uy, d->unk0.z - uz);
-				GXTexCoord2u8(0x80, 0);
-			}
-			GXEnd();
-		}
-
-		if (unk80134->showsCap.get() && !data.unk65) {
-			drawCap(data.getThing(),
-			        JGeometry::TUtil<f32>::sqrt(data.unk3C * data.unk3C
-			                                    - data.unk44 * data.unk44));
-		}
-
-		GXInitTexObj(&unk800D4, unk800A8, r23, r24, (GXTexFmt)1, GX_CLAMP,
+		GXInitTexObj(&unk800D4, unk800A8, dropW, dropH, (GXTexFmt)1, GX_CLAMP,
 		             GX_CLAMP, GX_FALSE);
 		GXInitTexObjLOD(&unk800D4, GX_NEAR, GX_NEAR, 0.0f, 0.0f, 0.0f, GX_FALSE,
 		                GX_FALSE, GX_ANISO_1);
 		GXSetCopyFilter(GX_FALSE, 0, GX_FALSE, 0);
-		GXSetTexCopySrc(0, 0, r23, r24);
-		GXSetTexCopyDst(r23, r24, (GXTexFmt)0x27, GX_FALSE);
+		GXSetTexCopySrc(0, 0, dropW, dropH);
+		GXSetTexCopyDst(dropW, dropH, (GXTexFmt)0x27, GX_FALSE);
 		GXCopyTex(unk800A8, GX_FALSE);
 		GXPixModeSync();
-		GXSetProjection(r22, GX_PERSPECTIVE);
+		GXSetProjection(projMtx, GX_PERSPECTIVE);
 
 		GXSetNumChans(1);
 		GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG, 1,
@@ -1288,7 +1279,7 @@ public:
 		              GX_DF_NONE, GX_AF_NONE);
 
 		GXColor matColor
-		    = (GXColor) { unk80134->polygonR.get(), unk80134->polygonG.get(),
+		    = (GXColor) { unk80134->getPolygonR(), unk80134->polygonG.get(),
 			              unk80134->polygonB.get(), 0xFF };
 		GXColor ambColor = (GXColor) { 0, 0, 0, 0xFF };
 		GXSetChanMatColor(GX_COLOR0A0, matColor);
@@ -1308,9 +1299,9 @@ public:
 		GXSetTexCoordGen2(GX_TEXCOORD3, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX0,
 		                  GX_FALSE, 0x7d);
 
-		f32 cell = unk800B0 * unk80134->meshWidth.get();
-		f32 tmp  = 3.0f * data.unk3C;
-		unk80080.set(cell, -data.unk3C - tmp, cell);
+		f32 tmp = 3.0f * data.unk3C;
+		unk80080.set(unk800B0 * unk80134->getMeshWidth(), -data.unk3C - tmp,
+		             unk800B0 * unk80134->getMeshWidth());
 		unk80050.identity33();
 
 		JGeometry::TVec3<f32> pos = data.getThing();
@@ -1318,7 +1309,7 @@ public:
 		unk80050.mMtx[0][3] = -0.5f * unk80134->meshWidth.get() + pos.x;
 		unk80050.mMtx[1][3] = pos.y + tmp;
 		unk80050.mMtx[2][3] = -0.5f * unk80134->meshWidth.get() + pos.z;
-		j3dSys.setViewMtx(r30);
+		j3dSys.setViewMtx(viewMtx);
 
 		J3DTexGenBlock* tgb
 		    = unk80148->getMaterialNodePointer(0)->getTexGenBlock();
@@ -1393,13 +1384,13 @@ public:
 		GXSetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
 
 		GXSetTevKColor(GX_KCOLOR0, (GXColor) {
-		                               unk80134->kRegR.get(),
+		                               unk80134->getKRegR(),
 		                               unk80134->kRegG.get(),
 		                               unk80134->kRegB.get(),
 		                               unk80134->kRegA.get(),
 		                           });
-		GXSetTevColor(GX_TEVREG1, (GXColor) {
-		                              unk80134->regR.get(),
+		GXSetTevColor(GX_TEVREG0, (GXColor) {
+		                              unk80134->getRegR(),
 		                              unk80134->regG.get(),
 		                              unk80134->regB.get(),
 		                              unk80134->regA.get(),
@@ -1429,14 +1420,14 @@ public:
 		GXSetCullMode(GX_CULL_NONE);
 
 		Mtx concat;
-		PSMTXConcat(r30, unk80050, concat);
+		PSMTXConcat(viewMtx, unk80050, concat);
 		DCInvalidateRange(unk800A4, unk800AC * (unk800AC * 4));
 		GXLoadPosMtxImm(concat, GX_PNMTX0);
-		GXLoadNrmMtxImm(r30, GX_PNMTX0);
+		GXLoadNrmMtxImm(viewMtx, GX_PNMTX0);
 		GXSetCurrentMtx(GX_PNMTX0);
 		GXSetCullMode(GX_CULL_BACK);
 		GXSetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_NOOP);
-		if (unk80134->mask.get())
+		if (unk80134->getMask())
 			GXSetAlphaCompare(GX_GEQUAL, unk80134->alpha.get(), GX_AOP_AND,
 			                  GX_ALWAYS, 0);
 		else
@@ -1457,7 +1448,7 @@ public:
 		GXSetArray(GX_VA_TEX0, &unk60020, 0x8);
 		GXCallDisplayList(unk80154, unk80158);
 		if (unk80134->showsMist.get())
-			draw_mist(0, 0, r28, r29, unk80150);
+			draw_mist(0, 0, w, h, unk80150);
 		GXSetProjection(graphics->mProjMtx.mMtx, GX_PERSPECTIVE);
 	}
 	virtual f32 getHeight(f32 x, f32 z) const
@@ -1518,9 +1509,11 @@ public:
 				f32 a2 = unk20[r][c > 0 ? c - 1 : 0].y;
 				f32 b2 = unk20[r][c < unk800AC - 1 ? c + 1 : c].y;
 
-				unk30020[r][c].x = scale * (b - a);
+				f32 dz = b2 - a2;
+
+				unk30020[r][c].x = (b - a) * scale;
 				unk30020[r][c].y = scale * scale;
-				unk30020[r][c].z = scale * (b2 - a2);
+				unk30020[r][c].z = dz * scale;
 				unk30020[r][c].normalize();
 			}
 		}
@@ -1582,10 +1575,66 @@ public:
 		calcCoord();
 	}
 
-	void tmpFake(const JGeometry::TVec3<f32>& dir,
-	             const JGeometry::TVec3<f32>& up)
+	// fabricated, places the ball drawn for one drop: its radius is blended
+	// between the two model scales by the drop's weight t, and its top stays
+	// scaleY * radius above the drop
+	static void calcBall(JGeometry::TVec3<f32>& pos, f32& rad,
+	                     const Vec& dropPos, f32 scale, f32 scale2, f32 t,
+	                     f32 scaleY, f32 radius)
 	{
+		pos = dropPos;
+		rad = radius * (t * scale + (1.0f - t) * scale2);
+		pos.y += -rad + scaleY * radius;
+	}
+
+	// fabricated
+	static void drawShapes(J3DModelData* modelData)
+	{
+		for (u16 i = 0; i < modelData->getShapeNum(); i++) {
+			J3DShape* shape = modelData->getShapeNodePointer(i);
+			for (u16 j = 0; j < shape->getMtxGroupNum(); j++) {
+				if (shape->getShapeDraw(j) != nullptr)
+					shape->getShapeDraw(j)->draw();
+			}
+		}
+	}
+
+	// fabricated
+	f32 getMeshWidth() const { return unk80134->meshWidth.get(); }
+
+	// fabricated, camera straight above the bathtub looking down at the water
+	void calcViewMtx(const TBathtubData& data)
+	{
+		f32 bottom = -data.unk3C;
+		f32 height = 3.0f * data.unk3C;
+
+		// Nobody uses these two results, but the original computes them.
+		data.getThing();
+		data.getWaterRadius();
+
+		JGeometry::TVec3<f32> eye;
+		eye.set(data.getThing());
+		eye.y += height;
+
+		JGeometry::TVec3<f32> target;
+		target.set(data.getThing());
+		target.y += bottom;
+
+		JGeometry::TVec3<f32> up;
+		up.set(0.0f, 0.0f, -1.0f);
+
+		JGeometry::TVec3<f32> dir;
+		dir.sub(target, eye);
 		unk80020.setLookDir(dir, up);
+		unk80020.ref(0, 3) = -unk80020.at(0, 0) * eye.x
+		                     - unk80020.at(0, 1) * eye.y
+		                     - unk80020.at(0, 2) * eye.z;
+		unk80020.ref(1, 3) = -unk80020.at(1, 0) * eye.x
+		                     - unk80020.at(1, 1) * eye.y
+		                     - unk80020.at(1, 2) * eye.z;
+		unk80020.ref(2, 3) = -unk80020.at(2, 0) * eye.x
+		                     - unk80020.at(2, 1) * eye.y
+		                     - unk80020.at(2, 2) * eye.z;
 	}
 
 public:
@@ -1680,12 +1729,12 @@ void TBathWaterManager::initializeIfYet_()
 		TBathtub* bathtub
 		    = static_cast<TBathtub*>(JDrama::TNameRefGen::search("バスタブ"));
 		if (bathtub && bathtub->unk298) {
-			const TBathtubData& data = bathtub->getBathtubData();
 			for (int actor = 0; actor < 2; ++actor) {
-				unk20[actor]->initialize(unk14[actor], data);
+				unk20[actor]->initialize(unk14[actor],
+				                         bathtub->getBathtubData());
 
 				for (int iter = 0; iter < 200; iter++)
-					TBathWater::TDrop::calcWaterModel(unk20[actor], data);
+					unk20[actor]->calc(bathtub->getBathtubData());
 			}
 			unk24 = bathtub;
 		}
@@ -1733,20 +1782,8 @@ void TBathWaterManager::throwMario(f32 param_1)
 {
 	const TBathtubData& data = unk24->getBathtubData();
 
-	JGeometry::TVec3<f32> diff;
-	diff.sub(SMS_GetMarioPos(), data.mPos);
-
-	JGeometry::TVec3<f32> xDir;
-	JGeometry::TVec3<f32> yDir;
-	JGeometry::TVec3<f32> zDir;
-	data.unk18.getXDir(xDir);
-	data.unk18.getYDir(yDir);
-	data.unk18.getZDir(zDir);
-	JGeometry::TVec3<f32> local;
-	local.set(diff.dot(xDir), diff.dot(yDir), diff.dot(zDir));
-
 	JGeometry::TVec3<f32> horiz;
-	horiz   = local;
+	horiz   = data.getLocalPos(SMS_GetMarioPos());
 	horiz.y = 0.0f;
 
 	JGeometry::TVec3<f32> vel;
@@ -1754,8 +1791,9 @@ void TBathWaterManager::throwMario(f32 param_1)
 		horiz.setLength(4150.0f);
 
 		JGeometry::TVec3<f32> w;
-		data.unk18.mult33(horiz, w);
-		w += data.mPos;
+		w.set(data.mPos);
+		w.scaleAdd(horiz.x, data.unk18.mXDir, w);
+		w.scaleAdd(horiz.z, data.unk18.mZDir, w);
 		w.y += 120.0f;
 
 		CalcJumpVelocityY(w, SMS_GetMarioPos(), 100.0f, SMS_GetMarioGravity(),
@@ -1780,6 +1818,9 @@ static inline bool fakeCalcPos(const TBathtubData& data, f32 radius, f32 rnd1,
 	if (axis.isZero())
 		return false;
 
+	// Nobody uses this length, but the original still tests its square.
+	JGeometry::TUtil<f32>::sqrt(axis.squared());
+
 	JGeometry::TVec3<f32> nAxis;
 	nAxis.normalize(axis);
 
@@ -1787,20 +1828,11 @@ static inline bool fakeCalcPos(const TBathtubData& data, f32 radius, f32 rnd1,
 	cross.cross(nAxis, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
 	cross.normalize();
 
-	f32 perturb = 0.18f * rnd1;
-	nAxis.x += cross.x * perturb;
-	nAxis.y += cross.y * perturb;
-	nAxis.z += cross.z * perturb;
+	nAxis.scaleAdd(0.18f * rnd1, cross, nAxis);
+	nAxis.setLength(0.9f * (data.unk3C - radius));
 
-	f32 h = 0.9f * (data.unk3C - radius);
-	nAxis.setLength(h);
-
-	JGeometry::TVec3<f32> up2(0.0f, 1.0f, 0.0f);
-	JGeometry::TVec3<f32> center;
-	center.set(data.getThing());
-	out->set(up2.x * radius + nAxis.x + center.x,
-	         up2.y * radius + nAxis.y + center.y,
-	         up2.z * radius + nAxis.z + center.z);
+	out->scaleAdd(radius, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), nAxis);
+	out->add(data.getThing());
 	return true;
 }
 
@@ -1813,13 +1845,10 @@ void TBathWaterManager::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_MOVE) {
 		unk30 = unk28[unk18->displaysMesh.get()];
-		unk1C += 1;
-		if (!(unk1C & 3)) {
+		if (!(++unk1C & 3)) {
 			for (int actor = 0; actor < 2; ++actor) {
-				TBathWater* bw           = unk20[actor];
 				const TBathtubData& data = unk24->getBathtubData();
-
-				TBathWater::TDrop::calcWaterModel(bw, data);
+				unk20[actor]->calc(data);
 			}
 
 			if (!unk24->unk29A) {
@@ -1837,26 +1866,23 @@ void TBathWaterManager::perform(u32 cue, JDrama::TGraphics* graphics)
 						throwMario(unk14[0]->jump.get());
 				}
 			}
-
-			// Periodic jump-drop spawn.
-			if ((unk1C & 7) == 4 && unk24->getBathtubData().unk64) {
-				const TBathtubData& data = unk24->getBathtubData();
-
-				JGeometry::TVec3<f32> vel;
-				if (fakeCalcPos(data, unk14[1]->dropRadius.get(),
-				                unk10.get_float(-1.0f, 1.0f), &vel))
-					unk20[1]->addDrop(vel, unk10.get_float01());
-			}
-
-			TBathWater* soundBw = unk20[0];
-			JGeometry::TVec3<f32> avg;
-			avg.set(soundBw->unk78);
-			f32 tmp = soundBw->unk84;
-			if (tmp > 0.0f)
-				SMSGetMSound()->startSoundActorWithInfo(MSD_SE_BS_KOOPA_FLOOD,
-				                                        &avg, nullptr, tmp, 0,
-				                                        0, nullptr, 0, 4);
 		}
+
+		// Periodic jump-drop spawn.
+		if ((unk1C & 7) == 4 && unk24->getBathtubData().unk64) {
+			JGeometry::TVec3<f32> vel;
+			if (fakeCalcPos(unk24->getBathtubData(), unk14[1]->dropRadius.get(),
+			                unk10.get_float(-1.0f, 1.0f), &vel))
+				unk20[1]->addDrop(vel, unk10.get_float(0.0f, 10.0f));
+		}
+
+		TBathWater* soundBw = unk20[0];
+		JGeometry::TVec3<f32> avg;
+		avg.set(soundBw->unk78);
+		f32 tmp = soundBw->unk84;
+		if (tmp > 0.0f)
+			SMSGetMSound()->startSoundActorWithInfo(
+			    MSD_SE_BS_KOOPA_FLOOD, &avg, nullptr, tmp, 0, 0, nullptr, 0, 4);
 	}
 
 	if (cue & CUE_DRAW)

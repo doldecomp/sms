@@ -51,11 +51,10 @@ void TRevivalPolluter::pollute() { }
 
 void TRevivalPolluter::registerPolluteTex()
 {
-	// TODO: inlines make me cry
 	TPollutionLayer* layer = gpPollution->getLayer(mLayerIndex);
-	unk8 = gpPollution->getCounterLayer().registerRevivalTexStamp(
-	    mLayerIndex, 0, 0, layer->mPos.mWidth, layer->mPos.mHeight,
-	    mStampInterval, mRevivalStampTex);
+	unk8                   = gpPollution->registerRevivalTexStamp(
+        mLayerIndex, 0, 0, layer->getTexWidth(), layer->getTexHeight(),
+        mStampInterval, mRevivalStampTex);
 }
 
 void TRevivalPolluter::loadInfo(JSUMemoryInputStream& stream)

@@ -25,17 +25,17 @@
 JGeometry::TQuat4<f32> SMS_Eular2Quat(const JGeometry::TVec3<f32>& rot)
 {
 	JGeometry::TQuat4<f32> qz;
-	qz.setEulerZ(0.017453294f * rot.z);
-	JGeometry::TQuat4<f32> qy;
-	qy.setEulerY(0.017453294f * rot.y);
-	JGeometry::TQuat4<f32>& rotation = qy;
-	JGeometry::TQuat4<f32> qx;
-	qx.setEulerX(0.017453294f * rot.x);
+	qz.setEulerZ(MsDegToRad(rot.z));
 
-	JGeometry::TQuat4<f32> result;
-	result.mul(qx, qz);
-	rotation.mul(rotation, result);
-	return rotation;
+	JGeometry::TQuat4<f32> qy;
+	qy.setEulerY(MsDegToRad(rot.y));
+
+	JGeometry::TQuat4<f32> qx;
+	qx.setEulerX(MsDegToRad(rot.x));
+
+	qx.mul(qz);
+	qy.mul(qy, qx);
+	return qy;
 }
 
 TAnimalBase::TAnimalBase(u32 actorType, const char* name)
@@ -67,11 +67,7 @@ void TAnimalBase::init(TLiveManager* manager)
 
 	mFrameTimer = new TRandomIntervalTimer();
 
-	mMActor->setBckFromIndex(0);
-	mMarchSpeed = 0.0f;
-	f32 turnSpeed
-	    = ((TAnimalManagerBase*)mManager)->mAnimalSave->mSLWalkTurnSpeed.get();
-	mTurnSpeed = turnSpeed * SMSGetAnmFrameRate();
+	animalWalkIn();
 
 	J3DFrameCtrl* frameCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 	if (frameCtrl) {
@@ -102,12 +98,13 @@ void TAnimalBase::initNoLoad_(TAnimalBase* other)
 	other->mScaling = mScaling;
 
 	other->mRotation.x = 0.0f;
-	f32 rotY           = 150.0f * (MsRandF() - 0.5f) + mRotation.y;
-	other->mRotation.y = MsWrap(rotY, 0.0f, 360.0f);
+	other->mRotation.y
+	    = MsWrap(150.0f * (MsRandF() - 0.5f) + mRotation.y, 0.0f, 360.0f);
 	other->mRotation.z = 0.0f;
 
 	other->setCharacter(mCharacter);
-	other->getTracer()->setGraph(unk124->getGraph());
+	TGraphWeb* graph = getGraph();
+	other->getTracer()->setGraph(graph);
 	other->mGroundPlane = TMap::getIllegalCheckData();
 	other->init(mManager);
 
@@ -159,7 +156,7 @@ void TAnimalBase::perform(u32 cue, JDrama::TGraphics* graphics)
 		cue &= ~CUE_MOVE;
 	}
 
-	TAnimalManagerBase* manager = getManager();
+	TAnimalManagerBase* manager = (TAnimalManagerBase*)mManager;
 	s32 sharedAnmNum            = manager->mAnimalSave->mSLSharedAnmNum.get();
 
 	if (cue & CUE_CALC_ANIM) {
@@ -225,7 +222,7 @@ void TAnimalBase::perform(u32 cue, JDrama::TGraphics* graphics)
 
 void TAnimalBase::resetRandomCurPathNode()
 {
-	TPathNode curNode = mCurrentTarget;
+	TPathNode curNode = getCurrentTarget();
 	if (curNode.unk0 != nullptr)
 		return;
 
@@ -239,7 +236,9 @@ void TAnimalBase::resetRandomCurPathNode()
 		pos.y -= 250.0f * MsRandF();
 	}
 
-	setGoal(pos);
+	curNode.unk0 = nullptr;
+	curNode.unk4 = pos;
+	setGoal(curNode);
 }
 
 void TAnimalBase::getRotationFlyToDir(JGeometry::TVec3<f32>* current_rot,
@@ -255,9 +254,9 @@ void TAnimalBase::getRotationFlyToDir(JGeometry::TVec3<f32>* current_rot,
 	current_rot->y += clampedDelta;
 	current_rot->y = MsWrap<f32>(current_rot->y, 0.0f, 360.0f);
 
-	f32 targetRoll = MsClamp<f32>(30.0f * -clampedDelta, -45.0f, 45.0f);
-	CLBChaseGeneralConstantSpecifySpeed<f32>(&current_rot->z, targetRoll,
-	                                         0.1f * speedX);
+	CLBChaseSpeed(&current_rot->z,
+	              MsClamp<f32>(30.0f * -clampedDelta, -45.0f, 45.0f),
+	              0.1f * speedX);
 
 	rot.x          = MsWrap<f32>(rot.x, -180.0f, 180.0f);
 	current_rot->x = MsWrap<f32>(current_rot->x, -180.0f, 180.0f);
@@ -266,35 +265,9 @@ void TAnimalBase::getRotationFlyToDir(JGeometry::TVec3<f32>* current_rot,
 }
 
 // UNUSED (Size: 0x4a0 in MAP)
-void TAnimalBase::flyToCurPathNode(f32 a1, f32 a2) { }
-
-void TAnimalBase::execWalk(bool moving)
+void TAnimalBase::flyToCurPathNode(f32 marchSpeed, f32 turnSpeed)
 {
-	TAnimalSaveIndividual* save = getManager()->mAnimalSave;
-
-	if (moving) {
-		f32 accel = save->getSLMarchAccel()
-		            * (SMSGetAnmFrameRate() * SMSGetAnmFrameRate());
-		f32 speed = save->getSLMaxMarchSpeed() * SMSGetAnmFrameRate();
-		CLBChaseGeneralConstantSpecifySpeed<f32>(&mMarchSpeed, speed, accel);
-	} else {
-		f32 decel = save->getSLMarchDecrease()
-		            * (SMSGetAnmFrameRate() * SMSGetAnmFrameRate());
-		CLBChaseGeneralConstantSpecifySpeed<f32>(&mMarchSpeed, 0.0f, decel);
-	}
-
-	if (mMarchSpeed < 0.001f) {
-		f32 waitSpeed = save->getSLWaitTurnSpeed();
-		mTurnSpeed    = waitSpeed * SMSGetAnmFrameRate();
-	} else {
-		f32 walkSpeed = save->mSLWalkTurnSpeed.get();
-		mTurnSpeed    = walkSpeed * SMSGetAnmFrameRate();
-	}
-
-	f32 turnSpeed  = mTurnSpeed;
-	f32 marchSpeed = mMarchSpeed;
-
-	JGeometry::TVec3<f32> diff = mCurrentTarget.getPoint();
+	JGeometry::TVec3<f32> diff = getCurrentTarget().getPoint();
 	diff -= mPosition;
 
 	f32 dist = diff.length();
@@ -308,11 +281,46 @@ void TAnimalBase::execWalk(bool moving)
 	getRotationFlyToDir(&mRotation, diff, marchSpeed, turnSpeed);
 
 	JGeometry::TQuat4<f32> quat = SMS_Eular2Quat(mRotation);
-	JGeometry::TVec3<f32> tmp;
-	// TODO: quaternions are still wrong
-	quat.rotate(JGeometry::TVec3<f32>(0.0f, 0.0f, marchSpeed), tmp);
-	mPositionDelta = tmp;
+	JGeometry::TVec3<f32> velocity(0.0f, 0.0f, marchSpeed);
+	quat.rotate(velocity);
+	mPositionDelta = velocity;
+}
+
+// fabricated
+// An acceleration changes a per-frame speed every frame, so it scales twice.
+inline f32 getFrameAccel(f32 accel)
+{
+	f32 result = accel * SMSGetAnmFrameRate() * SMSGetAnmFrameRate();
+	return result;
+}
+
+void TAnimalBase::execWalk(bool moving)
+{
+	TAnimalManagerBase* manager = (TAnimalManagerBase*)mManager;
+	TAnimalSaveIndividual* save = manager->mAnimalSave;
+
+	if (moving) {
+		CLBChaseSpeed(&mMarchSpeed, getFrameSpeed(save->mSLMaxMarchSpeed.get()),
+		              getFrameAccel(save->mSLMarchAccel.get()));
+	} else {
+		CLBChaseGeneralConstantSpecifySpeed<f32>(
+		    &mMarchSpeed, 0.0f, getFrameAccel(save->mSLMarchDecrease.get()));
+	}
+
+	if (mMarchSpeed < 0.001f)
+		mTurnSpeed = getFrameSpeed(save->mSLWaitTurnSpeed.get());
+	else
+		mTurnSpeed = getFrameSpeed(save->mSLWalkTurnSpeed.get());
+
+	flyToCurPathNode(mMarchSpeed, mTurnSpeed);
 }
 
 // UNUSED (Size: 0x5c in MAP)
-void TAnimalBase::animalWalkIn() { }
+void TAnimalBase::animalWalkIn()
+{
+	mMActor->setBckFromIndex(0);
+	mMarchSpeed                 = 0.0f;
+	TAnimalManagerBase* manager = (TAnimalManagerBase*)mManager;
+	TAnimalSaveIndividual* save = manager->mAnimalSave;
+	mTurnSpeed                  = getFrameSpeed(save->mSLWalkTurnSpeed.get());
+}

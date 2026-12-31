@@ -83,18 +83,8 @@ inline void CPolarSubCamera::drawJetCoasterBalloonMessage_()
 		                                                      true);
 }
 
-// fabricated
-static void unitVecTo(const JGeometry::TVec3<f32>& from,
-                      const JGeometry::TVec3<f32>& to,
-                      JGeometry::TVec3<f32>* out)
-{
-	out->set(to.x - from.x, to.y - from.y, to.z - from.z);
-	out->normalize();
-}
-
-// TODO: 99.8%. Every instruction and register matches; the frame is 0xC0
-// short of 0x2B0. 0x14 is missing in the early temps before the
-// RotateAboutAxis copy, 0xA8 in the temps after it.
+// TODO: 99.8%. Every instruction and register matches; the frame is still
+// short of 0x2B0.
 void CPolarSubCamera::ctrlJetCoasterCamera_()
 {
 	if (SMSGetMarDirector()->getCurrentStage() == 0x3A

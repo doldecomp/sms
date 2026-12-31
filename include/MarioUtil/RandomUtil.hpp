@@ -20,10 +20,17 @@ inline f32 MsRandF(f32 l, f32 r)
 	return rand() * (1.f / (RAND_MAX + 1)) * (r - l) + l;
 }
 
+// Random integer in [0, max)
+inline int MsRandI(int max)
+{
+	int rnd = max * MsRandF();
+	return rnd;
+}
+
+// Random integer in [l, r)
 inline int MsRandI(int l, int r)
 {
-	int rnd = rand() * (1.f / (RAND_MAX + 1)) * (r - l);
-	return 1 + l + rnd;
+	return l + (int)(rand() * (1.f / (RAND_MAX + 1)) * (r - l));
 }
 
 // A random-in-range helper. Only ever used fully inlined, so the only trace

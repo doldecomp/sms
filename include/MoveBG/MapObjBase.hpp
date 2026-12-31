@@ -82,6 +82,9 @@ struct TMapObjPhysicalData {
 	/* 0x24 */ f32 unk24;
 	/* 0x28 */ f32 unk28;
 	/* 0x2C */ f32 unk2C;
+	// fabricated
+	f32 getUnk30() const { return unk30; }
+
 	/* 0x30 */ f32 unk30;
 };
 
@@ -241,7 +244,7 @@ public:
 	void actorIsOn(TLiveActor*) const;
 	void sendMsgToAll(u32);
 	void sendMsg(u32, u32);
-	static BOOL waterHitPlane(THitActor*);
+	static bool waterHitPlane(THitActor*);
 	static const JGeometry::TVec3<f32>& getWaterPos(THitActor*);
 	static const JGeometry::TVec3<f32>& getWaterSpeed(THitActor*);
 	static const TBGCheckData* getWaterPlane(THitActor*);
@@ -341,6 +344,17 @@ public:
 	TMapObjData* getMapObjData() { return mMapObjData; }
 
 	// fabricated
+	const TMapObjPhysicalInfo* getPhysicalInfo() const
+	{
+		return mMapObjData->mPhysical;
+	}
+	bool hasPhysicalInfo() const { return getPhysicalInfo() ? true : false; }
+	f32 getAirFriction() const { return getPhysicalInfo()->mData->unk18; }
+	f32 getMinSpeed() const { return getPhysicalInfo()->mData->unkC; }
+	f32 getGroundFriction() const { return getPhysicalInfo()->mData->unk10; }
+	f32 getBounceRate() const { return getPhysicalInfo()->mData->unk4; }
+
+	// fabricated
 	u32 getEventId() { return mEventId; }
 	void setEventId(u32 v) { mEventId = v; }
 
@@ -349,9 +363,9 @@ public:
 	void setState(u32 state) { mState = state; }
 
 	// Fabricated
-	void startStateTimer(int time) { mStateTimer = time; }
+	void startStateTimer(s32 time) { mStateTimer = time; }
 	bool isStateTimerEngaged() { return mStateTimer > 0 ? true : false; }
-	int getStateTimer() { return mStateTimer; }
+	s32 getStateTimer() { return mStateTimer; }
 
 	// Fabricated
 	const JGeometry::TVec3<f32>& getInitialPosition() const
@@ -453,7 +467,7 @@ public:
 	/* 0xFE */ u16 mActiveAnimIndex;
 	/* 0x100 */ u16 mActiveSoundIndex;
 	/* 0x102 */ s16 mMoveCollisionOnContactGraceTimer;
-	/* 0x104 */ int mStateTimer;
+	/* 0x104 */ s32 mStateTimer;
 	/* 0x108 */ f32 mCollisionHeightOffset; // TODO: offset from what to what?
 	/* 0x10C */ JGeometry::TVec3<f32> mInitialPosition;
 	/* 0x118 */ JGeometry::TVec3<f32> mInitialRotation;

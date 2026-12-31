@@ -183,24 +183,25 @@ void TMapCollisionData::addCheckDataToGrid(TBGCheckData* data, int kind)
 {
 	int planeType = data->getPlaneType();
 	int gridMinX;
-	int gridMinZ;
 	int gridMaxX;
+	int gridMinZ;
 	int gridMaxZ;
 	if (getGridArea(data, planeType, &gridMinX, &gridMinZ, &gridMaxX,
 	                &gridMaxZ)) {
 		for (int z = gridMinZ; z <= gridMaxZ; ++z) {
+			int nextZ = z + 1;
 			for (int x = gridMinX; x <= gridMaxX; ++x) {
 				if (kind == TMapCollisionBase::KIND_MOVE) {
 					addCheckDataToList(z, x, kind, planeType, data);
 				} else if (planeType != BG_PLANE_TYPE_WALL) {
-					f32 maxZ = gridToWorldZ(z + 1);
+					f32 maxZ = gridToWorldZ(nextZ);
 					f32 maxX = gridToWorldX(x + 1);
 					f32 minZ = gridToWorldZ(z);
 					f32 minX = gridToWorldX(x);
 					if (polygonIsInGrid(minX, minZ, maxX, maxZ, data))
 						addCheckDataToList(z, x, kind, planeType, data);
 				} else {
-					f32 maxZ = gridToWorldZ(z + 1);
+					f32 maxZ = gridToWorldZ(nextZ);
 					f32 maxX = gridToWorldX(x + 1);
 					f32 minZ = gridToWorldZ(z);
 					f32 minX = gridToWorldX(x);
@@ -259,27 +260,26 @@ void printList(const TBGCheckList*) { }
 
 void TMapCollisionData::removeCheckListData(u16 start, s32 count)
 {
-	int rangeEnd;
-	u32 rangeStart;
+	u16 rangeStart;
 	int i;
 
 	if (!count)
 		return;
 
 	rangeStart = unk42[start];
-	rangeEnd   = unk42[start] + count;
 
 	unk42[start] = 9999;
 	unk242       = start;
 
-	removeCheckListNode(rangeStart, rangeEnd);
+	removeCheckListNode(rangeStart, rangeStart + count);
 
 	unk40 -= count;
 
-	memmove(&mWarpCheckListPool[rangeStart], &mWarpCheckListPool[rangeEnd],
+	memmove(&mWarpCheckListPool[rangeStart],
+	        &mWarpCheckListPool[rangeStart + count],
 	        (unk40 + count - rangeStart) * sizeof(TBGCheckListWarp));
 
-	updateCheckListNode(rangeStart, unk40 - rangeStart, rangeEnd);
+	updateCheckListNode(rangeStart, unk40 - rangeStart, rangeStart + count);
 
 	for (i = 0; i < 256; ++i)
 		if (unk42[i] != 9999 && unk42[i] > rangeStart)

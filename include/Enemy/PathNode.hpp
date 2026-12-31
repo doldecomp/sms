@@ -32,11 +32,17 @@ public:
 		unk0 = nullptr;
 		unk4 = point;
 	}
+
+	void getPoint(JGeometry::TVec3<f32>* point) const
+	{
+		*point = unk0 ? unk0->mPosition : unk4;
+	}
+
 	// TODO: this inline doesn't match in a couple of places.
 	const JGeometry::TVec3<f32>& getPoint() const
 	{
 		if (unk0 != 0)
-			return unk0->getPosition();
+			return unk0->mPosition;
 
 		return unk4;
 	}

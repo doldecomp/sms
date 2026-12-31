@@ -88,8 +88,10 @@ void TEnemyAttachment::bind()
 
 	TBGWallCheckRecord local_48(local_1C.x, local_1C.y + mHeadHeight,
 	                            local_1C.z, 2.0f * mBodyRadius, 1, 0);
-	if (gpMap->isTouchedWallsAndMoveXZ(&local_48))
-		behaveToHitWall(local_48.getResultWall(0));
+	if (gpMap->isTouchedWallsAndMoveXZ(&local_48)) {
+		const TBGCheckData* wall = local_48.getResultWall(0);
+		behaveToHitWall(wall);
+	}
 
 	mPosition      = local_1C;
 	mPositionDelta = local_1C - mPosition;
@@ -199,7 +201,7 @@ void TEnemyPolluteModelManager::perform(u32 cue, JDrama::TGraphics* graphics)
 		SetViewFrustumClipCheckPerspective(
 		    gpCamera->getFovy(), gpCamera->getAspect(),
 		    graphics->getNearPlane(),
-		    gpConductor->getCondParams().mEnemyFarClip.get());
+		    gpConductor->getCondParams().getEnemyFarClip());
 
 		for (int i = 0; i < unk14; ++i) {
 			if (unk18[i]->unk5D) {
@@ -242,7 +244,7 @@ void TEnemyPolluteModel::perform(u32 cue, JDrama::TGraphics* graphics)
 		return;
 
 	if (cue & CUE_CALC_ANIM) {
-		if (unk10->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		if (unk10->getMActor()->curAnmEndsNext()) {
 			unk5D = false;
 			return;
 		}

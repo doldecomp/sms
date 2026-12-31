@@ -12,41 +12,36 @@ DEFINE_NERVE(TNerveNPCGraphWander, TLiveActor)
 {
 	TBaseNPC* self = (TBaseNPC*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->unk22C->doThing();
+		self->unk22C->set(
+		    TBaseNPC::mPtrSaveNormal->mSLGraphWanderMinFrame.get(),
+		    TBaseNPC::mPtrSaveNormal->mSLGraphWanderMaxFrame.get());
 	}
 
 	self->execWalk(true);
 
-	JGeometry::TVec3<f32> local_582 = self->mCurrentTarget.getPoint();
-
-	JGeometry::TVec3<f32> local_58(local_582.x - self->mPosition.x, 0.0f,
-	                               local_582.z - self->mPosition.z);
-
-	(void)&local_58;
-
-	f32 fVar2 = local_58.squared();
+	f32 squareToGoal = self->getSquareToCurrentTargetXZ();
 
 	if (!self->mGoalPath.empty()) {
-		if (fVar2 < CLBSquared(100.0f))
+		if (squareToGoal < CLBSquared(100.0f))
 			self->switchNextGoalPathNode();
 	} else {
-		bool bVar6 = false;
-		bool bVar5 = false;
-		if (self->getTracer()->hasOnlyOneNext()) {
-			bVar6 = true;
+		bool isDeadEnd = false;
+		bool bVar5     = false;
+		if (self->isAtGraphDeadEnd()) {
+			isDeadEnd = true;
 			if (self->getTracer()->currUnkCIsZero())
 				bVar5 = true;
 		}
 		bool bVar4 = self->unk22C->doThing2();
-		if ((bVar6 == true && fVar2 < CLBSquared(50.0f))
-		    || (bVar6 == false && fVar2 < CLBSquared(100.0f))) {
+		if ((isDeadEnd == true && squareToGoal < CLBSquared(50.0f))
+		    || (isDeadEnd == false && squareToGoal < CLBSquared(100.0f))) {
 			if (!self->checkActionFlag(TBaseNPC::NPC_ACTION_UNK80) && bVar4) {
 				spine->pushAfterCurrent(&TNerveNPCGraphWait::theNerve());
 				return true;
 			}
 
 			self->goToShortestNextGraphNode();
-			if (bVar6) {
+			if (isDeadEnd) {
 				spine->pushAfterCurrent(&TNerveNPCUTurn::theNerve());
 				if (bVar5)
 					self->onLiveFlag(TBaseNPC::LIVE_FLAG_UTURN_POSITIVE_YAW);
@@ -76,7 +71,8 @@ DEFINE_NERVE(TNerveNPCGraphWait, TLiveActor)
 	TBaseNPC* self = (TBaseNPC*)spine->getBody();
 
 	if (spine->getTime() == 0)
-		self->unk22C->startGraphWait();
+		self->unk22C->set(TBaseNPC::mPtrSaveNormal->mSLGraphWaitMinFrame.get(),
+		                  TBaseNPC::mPtrSaveNormal->mSLGraphWaitMaxFrame.get());
 
 	if (self->getMarchSpeed() < 0.001f) {
 		if (self->unk22C->doThing2()) {
@@ -161,18 +157,10 @@ DEFINE_NERVE(TNerveNPCTurnToMario, TLiveActor)
 				SMS_GoRotate(self->mPosition, SMS_GetMarioPos(),
 				             self->getTurnSpeed(), &self->mRotation.y);
 
-				// TODO: wtf?
-				JGeometry::TVec3<f32> axis = SMS_GetMarioPos();
-				axis -= self->mPosition;
-				JGeometry::TVec3<f32> copy  = axis;
-				JGeometry::TVec3<f32> copy2 = copy;
-				JGeometry::TVec3<f32> copy3;
-				copy3.set(copy2);
-
-				f32 angle
-				    = MsWrap(abs(self->mRotation.y - MsGetRotFromZaxisY(copy3)),
-				             0.0f, 360.0f);
-				if (angle < 0.001f)
+				Vec toMario = SMS_GetMarioPos() - self->mPosition;
+				f32 angle   = MsGetRotFromZaxisY(toMario);
+				if (MsWrap(abs(self->mRotation.y - angle), 0.0f, 360.0f)
+				    < 0.001f)
 					self->npcWaitIn();
 				else
 					self->npcStepIn();

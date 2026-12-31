@@ -31,7 +31,7 @@ void TMapObjFlag::draw()
 {
 	TMtx34f mtx;
 	mtx.set(j3dSys.getViewMtx());
-	MTXConcat(mtx, unk8C, mtx);
+	MTXConcat(mtx, unk8C.mMtx, mtx);
 	GXLoadPosMtxImm(mtx, GX_PNMTX0);
 	u16 count = 2 * ((unk70 - 2 * unkBC) / unkBC + 2);
 	f32 sStep = 1.0f / (unk70 - 1);
@@ -76,8 +76,8 @@ void TMapObjFlag::updateVertex()
 
 void TMapObjFlag::update()
 {
-	MsMtxSetXYZRPH(unk8C, mPosition.x, mPosition.y, mPosition.z, mRotation.x,
-	               mRotation.y, mRotation.z);
+	MsMtxSetXYZRPH(unk8C.mMtx, mPosition.x, mPosition.y, mPosition.z,
+	               mRotation.x, mRotation.y, mRotation.z);
 	updateVertex();
 	unk88 += mFlutterSpeed;
 	if (unk88 > 360.0f)
@@ -115,8 +115,11 @@ void TMapObjFlag::init(const char* param_1)
 	unk78 = new JGeometry::TVec3<f32>*[unk74];
 	for (s32 i = 0; i < unk74; ++i) {
 		unk78[i] = new JGeometry::TVec3<f32>[unk70];
-		for (s32 j = 0; j < unk70; ++j)
-			unk78[i][j].set(0.0f, i * rowHeight, j * colWidth);
+		for (s32 j = 0; j < unk70; ++j) {
+			f32 y = i * rowHeight;
+			f32 z = j * colWidth;
+			unk78[i][j].set(0.0f, y, z);
+		}
 	}
 
 	static int total_use_size = 0;

@@ -122,91 +122,52 @@ f32 FConverge(f32 value, f32 target, f32 inc, f32 dec)
 	return result;
 }
 
-static u16 GetAtanTable(f32 param_1, f32 param_2)
+static u16 GetAtanTable(f32 major, f32 param_2)
 {
-	if (param_1 == 0)
+	if (major == 0)
 		return atntable[0];
 
-	return atntable[(int)(param_2 * __fres(param_1) * 1024.0f + 0.5f)];
+	f32 inv = __fres(major);
+	return atntable[(int)(param_2 * inv * 1024.0f + 0.5f)];
 }
 
-s16 matan(f32 param_1, f32 param_2)
+s16 matan(f32 param_1, f32 y)
 {
+	f32 absY = y;
 	u16 result;
 	// TODO: currently too lazy to figure out how exactly they use symmetries
 	// here and what exact result transforms are needed in various branches.
 	// Probably should be something nice and symmetric and not this.
-	if (param_2 >= 0.0f) {
+	if (absY >= 0.0f) {
 		if (param_1 >= 0.0f) {
-			if (param_1 >= param_2)
-				result = 0x0000 + GetAtanTable(param_1, param_2);
+			if (param_1 >= absY)
+				result = 0x0000 + GetAtanTable(param_1, absY);
 			else
-				result = 0x4000 - GetAtanTable(param_2, param_1);
+				result = 0x4000 - GetAtanTable(absY, param_1);
 		} else {
 			param_1 = -param_1;
-			if (param_1 < param_2)
-				result = 0x4000 + GetAtanTable(param_2, param_1);
+			if (param_1 < absY)
+				result = 0x4000 + GetAtanTable(absY, param_1);
 			else
-				result = 0x8000 - GetAtanTable(param_1, param_2);
+				result = 0x8000 - GetAtanTable(param_1, absY);
 		}
 	} else {
-		param_2 = -param_2;
+		absY = -absY;
 
 		if (param_1 < 0.0f) {
 			param_1 = -param_1;
-			if (param_1 >= param_2)
-				result = 0x8000 + GetAtanTable(param_1, param_2);
+			if (param_1 >= absY)
+				result = 0x8000 + GetAtanTable(param_1, absY);
 			else
-				result = 0xC000 - GetAtanTable(param_2, param_1);
+				result = 0xC000 - GetAtanTable(absY, param_1);
 		} else {
-			if (param_1 < param_2)
-				result = 0xC000 + GetAtanTable(param_2, param_1);
+			if (param_1 < absY)
+				result = 0xC000 + GetAtanTable(absY, param_1);
 			else
-				result = 0x0000 - GetAtanTable(param_1, param_2);
+				result = 0x0000 - GetAtanTable(param_1, absY);
 		}
 	}
 	return result;
-}
-
-static inline void MsGetRotFromZaxisY2(const JGeometry::TVec3<f32>& axis,
-                                       f32* out)
-{
-	if (axis.z == 0.0f) {
-		if (axis.x > 0.0f) {
-			*out = 90.0f;
-			return;
-		} else {
-			*out = -90.0f;
-			return;
-		}
-	}
-
-	if (axis.z > 0.0f) {
-		*out = MsAtan2(axis.z, axis.x);
-	} else {
-		f32 theta = MsAtan2(-axis.z, axis.x);
-		*out      = 180.0f - theta;
-	}
-}
-
-// TODO: very much fake
-static inline void MsGetRotFromZaxisX2(const JGeometry::TVec3<f32>& axis,
-                                       f32* out)
-{
-	if (axis.y == 1.0f) {
-		*out = 90.0f;
-		return;
-	} else if (axis.y == -1.0f) {
-		*out = -90.0f;
-		return;
-	}
-
-	f32 a = 1.0f - axis.y * axis.y;
-
-	// TODO: it smells to me like this entire function is not real but a result
-	// of MWCC optimizing out stuff for once
-
-	*out = -MsAtan2(MsSqrtf(a), axis.y);
 }
 
 JGeometry::TVec3<f32> MsGetRotFromZaxis(const JGeometry::TVec3<f32>& param_1)
@@ -217,8 +178,23 @@ JGeometry::TVec3<f32> MsGetRotFromZaxis(const JGeometry::TVec3<f32>& param_1)
 	JGeometry::TVec3<f32> axis = param_1;
 	axis.normalize();
 
-	MsGetRotFromZaxisX2(axis, &result.x);
-	MsGetRotFromZaxisY2(axis, &result.y);
+	if (axis.y == 1.0f)
+		result.x = -90.0f;
+	else if (axis.y == -1.0f)
+		result.x = 90.0f;
+	else
+		result.x = -MsAtan2(axis.y, MsSqrtf(1.0f - axis.y * axis.y));
+
+	if (axis.z == 0.0f) {
+		if (axis.x > 0.0f)
+			result.y = 90.0f;
+		else
+			result.y = -90.0f;
+	} else if (axis.z > 0.0f) {
+		result.y = MsAtan2(axis.x, axis.z);
+	} else {
+		result.y = 180.0f - MsAtan2(axis.x, -axis.z);
+	}
 
 	return result;
 }
@@ -320,14 +296,14 @@ BOOL MsIsInSight(const JGeometry::TVec3<f32>& eye, f32 sight,
 	JGeometry::TVec3<f32> tmp = target;
 	tmp -= eye;
 
-	char trash[0x4]; // TODO: skill issue
-
-	if (tmp.squared() < aware * aware)
+	f32 distSq = tmp.squared();
+	if (distSq < aware * aware)
 		return true;
 
-	if (tmp.squared() < length * length
-	    && abs(MsAngleDiff(MsGetRotFromZaxisY(tmp), sight)) < angle * 0.5f) {
-		return true;
+	if (distSq < length * length) {
+		f32 diff = MsAngleDiff(MsGetRotFromZaxisY(tmp), sight);
+		if (abs(diff) < angle * 0.5f)
+			return true;
 	}
 
 	return false;

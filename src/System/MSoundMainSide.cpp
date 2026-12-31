@@ -195,41 +195,39 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 	case 1:
 		MSStageInfo::msStg    = MSBgm::getSceneNo(MSD_BGM_DOLPIC);
 		MSStageInfo::stageBgm = MSD_BGM_DOLPIC;
-		if (true) {
-			switch (param_2) {
-			case 0:
-				MSStageInfo::fadeEvent     = 2;
-				MSStageInfo::switchBgm     = 0xfffffff0;
-				MSStageInfo::switchBgm2    = 0xfffffff0;
-				MSStageInfo::cubeFadeRatio = 0.22f;
-				break;
-			case 1:
+		switch (param_2) {
+		case 0:
+			MSStageInfo::fadeEvent     = 2;
+			MSStageInfo::switchBgm     = 0xfffffff0;
+			MSStageInfo::switchBgm2    = 0xfffffff0;
+			MSStageInfo::cubeFadeRatio = 0.22f;
+			break;
+		case 1:
+			MSStageInfo::demoBgm = MSD_BGM_KAGEMARIO;
+			MSStageInfo::flags   = 0;
+			MSStageInfo::volOffCategory -= 0x183;
+			break;
+		case 5:
+			MSStageInfo::fadeEvent     = 2;
+			MSStageInfo::switchBgm     = 0xfffffff0;
+			MSStageInfo::switchBgm2    = 0xfffffff0;
+			MSStageInfo::cubeFadeRatio = 0.34f;
+			break;
+		case 8:
+			if (TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT)
+			    > 0) {
 				MSStageInfo::demoBgm = MSD_BGM_KAGEMARIO;
-				MSStageInfo::flags   = 0;
-				MSStageInfo::volOffCategory -= 0x183;
-				break;
-			case 5:
-				MSStageInfo::fadeEvent     = 2;
-				MSStageInfo::switchBgm     = 0xfffffff0;
-				MSStageInfo::switchBgm2    = 0xfffffff0;
-				MSStageInfo::cubeFadeRatio = 0.34f;
-				break;
-			case 8:
-				if (TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT)
-				    > 0) {
-					MSStageInfo::demoBgm = MSD_BGM_KAGEMARIO;
-					MSStageInfo::flags   = 6;
-					MSStageInfo::volOffCategory -= 0x83;
-					MSStageInfo::fadeEvent  = 1;
-					MSStageInfo::switchBgm  = 0xfffffff0;
-					MSStageInfo::switchBgm2 = 0xfffffff0;
-				}
-				break;
-			case 9:
-				MSStageInfo::demoBgm = MSD_BGM_KAGEMARIO;
-				MSStageInfo::flags   = 0;
-				MSStageInfo::volOffCategory -= 0x82;
+				MSStageInfo::flags   = 6;
+				MSStageInfo::volOffCategory -= 0x83;
+				MSStageInfo::fadeEvent  = 1;
+				MSStageInfo::switchBgm  = 0xfffffff0;
+				MSStageInfo::switchBgm2 = 0xfffffff0;
 			}
+			break;
+		case 9:
+			MSStageInfo::demoBgm = MSD_BGM_KAGEMARIO;
+			MSStageInfo::flags   = 0;
+			MSStageInfo::volOffCategory -= 0x82;
 		}
 		break;
 	case 2:
@@ -289,6 +287,7 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 			MSStageInfo::flags     = 3;
 			MSStageInfo::volOffCategory -= 0x83;
 			MSStageInfo::fadeEvent           = 1;
+			MSStageInfo::switchBgm           = 0xfffffff0;
 			MSStageInfo::switchBgm2          = 0xfffffff0;
 			MSStageInfo::distFadeStageToKage = 0;
 		} else if (param_2 == 2) {
@@ -343,10 +342,11 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 			MSStageInfo::flags     = 6;
 			MSStageInfo::volOffCategory -= 0x83;
 			MSStageInfo::fadeEvent  = 1;
+			MSStageInfo::switchBgm  = 0xfffffff0;
 			MSStageInfo::switchBgm2 = 0xfffffff0;
 		} else {
-			MSStageInfo::switchBgm  = 0xfffffff0;
 			MSStageInfo::fadeEvent  = 2;
+			MSStageInfo::switchBgm  = 0xfffffff0;
 			MSStageInfo::switchBgm2 = 0xfffffff0;
 
 			switch (param_2) {
@@ -381,8 +381,8 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 			MSStageInfo::switchBgm2          = 0xfffffff0;
 			MSStageInfo::distFadeStageToKage = 0;
 		} else if (param_2 == 1) {
-			MSStageInfo::switchBgm  = MSD_BGM_CHUBOSS;
 			MSStageInfo::fadeEvent  = 3;
+			MSStageInfo::switchBgm  = MSD_BGM_CHUBOSS;
 			MSStageInfo::switchBgm2 = MSD_BGM_CHUBOSS;
 		}
 		break;
@@ -699,12 +699,14 @@ void MSStage::stageLoop() { proc(); }
 void MSStageProc::setBgmPosition(const Vec& pos, f32 dist, bool fade, u32 frame,
                                  u32 fadeFrame)
 {
+	f32 dolby, pan;
 	Vec camPos = gpMSound->mAudioCameras->toCamSpace(pos);
 
-	f32 pan   = MSHandle::calcPan(camPos, dist, 10000.0f);
-	f32 dolby = MSHandle::calcDolby(camPos, dist);
+	pan   = MSHandle::calcPan(camPos, dist, 10000.0f);
+	dolby = MSHandle::calcDolby(camPos, dist);
 	if (fade && frame < fadeFrame) {
-		pan = (pan - 0.5f) * frame / fadeFrame;
+		pan -= 0.5f;
+		pan = pan * frame / fadeFrame;
 		pan += 0.5f;
 		dolby = dolby * frame / fadeFrame;
 	}

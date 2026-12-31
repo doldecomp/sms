@@ -102,10 +102,10 @@ void TModelGate::loadAfter()
 	unkD8 = 0.02f;
 	unkDC = 0.025f;
 	mScaling.setAll(1.0f);
-	static_cast<JDrama::TViewObjPtrListT<THitActor>*>(
-	    JDrama::TNameRefGen::search("マップグループ"))
-	    ->getChildren()
-	    .push_back(this);
+	JDrama::TViewObjPtrListT<THitActor>* group
+	    = static_cast<JDrama::TViewObjPtrListT<THitActor>*>(
+	        JDrama::TNameRefGen::search("マップグループ"));
+	group->getChildren().push_back(this);
 
 	Mtx mtx;
 	SMS_GetActorMtx(*this, mtx);
@@ -221,7 +221,7 @@ void TModelGate::screenBlur(JDrama::TGraphics* graphics)
 	VECNormalize(&direction, &direction);
 	MTXMultVecSR(graphics->getViewMtx(), &direction, &viewDirection);
 
-	JGeometry::TVec3<f32> marioPosition = SMS_GetMarioPos();
+	JGeometry::TVec3<f32> marioPosition = *gpMarioPos;
 	MTXMultVec(unk7C, &marioPosition, &position);
 
 	f32 factor = 0.0f;
@@ -305,15 +305,15 @@ void TModelGate::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (textureSet != nullptr) {
 			J3DTexture* textures
 			    = unk78->getModel()->getModelData()->getTexture();
-			ResTIMG* imageY = textures->getResTIMG(0);
-			imageY->imageDataOffset
-			    = (uintptr_t)textureSet->ytexture - (uintptr_t)imageY;
-			ResTIMG* imageU = textures->getResTIMG(1);
-			imageU->imageDataOffset
-			    = (uintptr_t)textureSet->utexture - (uintptr_t)imageU;
-			ResTIMG* imageV = textures->getResTIMG(2);
-			imageV->imageDataOffset
-			    = (uintptr_t)textureSet->vtexture - (uintptr_t)imageV;
+			u32 yOffset = (uintptr_t)textureSet->ytexture
+			              - (uintptr_t)textures->getResTIMG(0);
+			textures->getResTIMG(0)->imageDataOffset = yOffset;
+			u32 uOffset = (uintptr_t)textureSet->utexture
+			              - (uintptr_t)textures->getResTIMG(1);
+			textures->getResTIMG(1)->imageDataOffset = uOffset;
+			u32 vOffset = (uintptr_t)textureSet->vtexture
+			              - (uintptr_t)textures->getResTIMG(2);
+			textures->getResTIMG(2)->imageDataOffset = vOffset;
 		}
 	}
 	unk78->perform(cue, graphics);

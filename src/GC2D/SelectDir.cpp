@@ -53,7 +53,7 @@ TSelectDir::~TSelectDir()
 	if (arc)
 		arc->unmountFixed();
 
-	unk18->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+	unk18->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 }
 
 void TSelectDir::setup(JDrama::TDisplay* display, TMarioGamePad* gamePad,
@@ -139,8 +139,8 @@ int TSelectDir::rsetup()
 	group3D->getChildren().push_back(unk28);
 	groupGrad->getChildren().push_back(unk24);
 
-	unk18->mFlags   = TMarioGamePad::PAD_FLAG_MENU_INPUT;
-	unk20->mGamePad = unk18;
+	unk18->getFlags() = TMarioGamePad::PAD_FLAG_MENU_INPUT;
+	unk20->mGamePad   = unk18;
 
 	JPAResourceManager* resourceManager2D = new JPAResourceManager(9, 0x200, 0);
 	JPAResourceManager* resourceManager3D = new JPAResourceManager(9, 0x200, 0);
@@ -185,7 +185,7 @@ int TSelectDir::rsetup()
 	groupGrad->getChildren().push_back(gradCamera);
 
 	JDrama::TScreen* gradScreen = new JDrama::TScreen(rect, "Screen Grad");
-	stageDisp->getUnk14()->getChildren().push_back(gradScreen);
+	stageDisp->getChildren().push_back(gradScreen);
 	gradScreen->assignCamera(gradCamera);
 	gradScreen->assignViewObj(groupGrad);
 
@@ -194,20 +194,20 @@ int TSelectDir::rsetup()
 	group2D->getChildren().push_back(screen2DCamera);
 
 	JDrama::TScreen* screen2D = new JDrama::TScreen(rect, "Screen 2D");
-	stageDisp->getUnk14()->getChildren().push_back(screen2D);
+	stageDisp->getChildren().push_back(screen2D);
 	screen2D->assignCamera(screen2DCamera);
 	screen2D->assignViewObj(group2D);
 	unk48 = screen2D;
 
 	JDrama::TLookAtCamera* camera3D = new JDrama::TLookAtCamera(
 	    JGeometry::TVec3<f32>(300.0f, 240.0f, 1300.0f),
-	    JGeometry::TVec3<f32>(300.0f, 240.0f, 0.0f),
-	    JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), 30.0f, 1.3333334f, 50.0f,
+	    JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f),
+	    JGeometry::TVec3<f32>(300.0f, 240.0f, 0.0f), 30.0f, 1.3333334f, 50.0f,
 	    10000.0f, "<TLookAtCamera>");
 	group3D->getChildren().push_back(camera3D);
 
 	JDrama::TScreen* screen3D = new JDrama::TScreen(rect, "Screen 3D");
-	stageDisp->getUnk14()->getChildren().push_back(screen3D);
+	stageDisp->getChildren().push_back(screen3D);
 	screen3D->assignCamera(camera3D);
 	screen3D->assignViewObj(group3D);
 
@@ -216,7 +216,7 @@ int TSelectDir::rsetup()
 	group2D->getChildren().push_back(screen2DCamera2);
 
 	JDrama::TScreen* screen2D2 = new JDrama::TScreen(rect, "Screen 2D");
-	stageDisp->getUnk14()->getChildren().push_back(screen2D2);
+	stageDisp->getChildren().push_back(screen2D2);
 	screen2D2->assignCamera(screen2DCamera2);
 	screen2D2->assignViewObj(group2D);
 	unk44 = screen2D2;
@@ -226,20 +226,20 @@ int TSelectDir::rsetup()
 	group2DParticle->getChildren().push_back(particleCamera);
 
 	JDrama::TScreen* particleScreen = new JDrama::TScreen(rect, "Screen Grad");
-	stageDisp->getUnk14()->getChildren().push_back(particleScreen);
+	stageDisp->getChildren().push_back(particleScreen);
 	particleScreen->assignCamera(particleCamera);
 	particleScreen->assignViewObj(group2DParticle);
 
-	unk44->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
-	unk48->unkC.on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+	unk44->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+	unk48->getPerformFlags().on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 
 	return 0;
 }
 
 void TSelectDir::changeOrder()
 {
-	unk44->unkC.on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
-	unk48->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+	unk44->getPerformFlags().on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+	unk48->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 }
 
 int TSelectDir::direct()
@@ -294,7 +294,7 @@ int TSelectDir::direct()
 		SMSGetApplication()->getFader()->startWipe(
 		    TSMSFader::WIPE_CORNER_CIRCLES_OUT, 1.0f, 0.0f);
 		SMSGetMSound()->fadeOutAllSound(SMSGetVSyncTimesPerSec() * 0.4f);
-		unk10->unkC.on(CUE_MOVE | CUE_CALC_ANIM);
+		unk10->getPerformFlags().on(CUE_MOVE | CUE_CALC_ANIM);
 	}
 
 	if (SMSGetApplication()->getFader()->mFadeStatus

@@ -38,14 +38,14 @@ JPABaseEmitter::JPABaseEmitter()
 
 	initStatus(0);
 	setStatus(STATUS_FIRST_EMIT | STATUS_EMIT_NEXT_FRAME);
-	mRng.setSeed(JPAEmitterInfoObj.unk8.get());
+	mRng.setSeed(JPAEmitterInfoObj.unk8.get_bit32());
 }
 
 f32 JPABaseEmitter::getFovy() { return JPAEmitterInfoObj.mFovy; }
 
 f32 JPABaseEmitter::getAspect() { return JPAEmitterInfoObj.mAspect; }
 
-JPABaseParticle* JPABaseEmitter::newParticle()
+JPAParticle* JPABaseEmitter::newParticle()
 {
 	JPAParticle* particle
 	    = (JPAParticle*)mManager->mParticleList.getFirst()->getObject();
@@ -68,23 +68,19 @@ void JPABaseEmitter::deleteParticle(JPABaseParticle* particle) { }
 
 void JPABaseEmitter::deleteAllParticle()
 {
-	JSUList<JPABaseParticle>* list;
+	JSUList<JPABaseParticle>* list = &mParticleList;
 	JSULink<JPABaseParticle>* it;
+	JSULink<JPABaseParticle>* next;
 
-	list = &mParticleList;
-	it   = list->getFirst();
-	while (it) {
-		JSULink<JPABaseParticle>* next = it->getNext();
+	for (it = list->getFirst(); it != list->getEnd(); it = next) {
+		next = it->getNext();
 		deleteBaseParticle(it->getObject(), list);
-		it = next;
 	}
 
 	list = &mChildParticleList;
-	it   = list->getFirst();
-	while (it) {
-		JPABaseParticle* particle = it->getObject();
-		it                        = it->getNext();
-		deleteBaseParticle(particle, list);
+	for (it = list->getFirst(); it != list->getEnd(); it = next) {
+		next = it->getNext();
+		deleteBaseParticle(it->getObject(), list);
 	}
 }
 
@@ -100,22 +96,24 @@ void JPABaseEmitter::createChildParticle(JPABaseParticle* parent)
 	JGeometry::TVec3<f32> parentUnk14;
 	parentUnk14.set(parent->unk14);
 
-	bool ignoreFields = false;
-	if (!JPAEmitterInfoObj.mChildrenAffectedByFields)
+	JPAEmitterInfo& eio = JPAEmitterInfoObj;
+	bool ignoreFields   = false;
+	if (!eio.mChildrenAffectedByFields)
 		ignoreFields = true;
 
 	for (int i = 0; i < count; ++i) {
 		if (mManager->mParticleList.getNumLinks() == 0)
 			break;
 
-		JPABaseParticle* baseParticle = newParticle();
-		JPAParticle* particle         = (JPAParticle*)baseParticle;
+		JPAParticle* particle = newParticle();
 		mChildParticleList.prepend(particle->getLinkBufferPtr());
 
 		particle->setStatus(JPABaseParticle::FLAG_UNK4);
 		particle->mLifeProgress = 0.0f;
-		particle->mLifetime     = sweepShape->getLife();
-		particle->unk50         = unk114;
+
+		f32 life            = (f32)sweepShape->getLife();
+		particle->mLifetime = life;
+		particle->unk50     = unk114;
 
 		if (ignoreFields) {
 			particle->setStatus(JPABaseParticle::FLAG_IGNORE_FIELDS);
@@ -150,7 +148,7 @@ void JPABaseEmitter::createChildParticle(JPABaseParticle* parent)
 			particle->addBaseVelVec(vec);
 		}
 
-		particle->unk68.set(0.0f, -1.0f, 0.0f);
+		particle->unk68.set(JGeometry::TVec3<f32>(0.0f, -1.0f, 0.0f));
 
 		particle->unk78           = sweepShape->getMoment();
 		particle->mAirResistance  = parent->getAirResistance();
@@ -173,7 +171,7 @@ void JPABaseEmitter::createChildParticle(JPABaseParticle* parent)
 			particle->mLocalPosition.add(vec);
 		}
 
-		mDraw.initChild(parent, baseParticle);
+		mDraw.initChild(parent, particle);
 		particle->unk54 = parent->unk54;
 	}
 }
@@ -228,17 +226,17 @@ void JPABaseEmitter::calcEmitterGlobalParams()
 	eio.unk9C.setTrans(mGlobalTranslation);
 
 	MTXConcat(eio.unk9C, emitterMtx, emitterMtx);
-	emitterMtx.getTrans(eio.unk24);
+	eio.unk24.set(emitterMtx[0][3], emitterMtx[1][3], emitterMtx[2][3]);
 
-	eio.unkCC.getXDir(eio.mEmitterAxisX);
-	eio.unkCC.getYDir(eio.mEmitterAxisY);
-	eio.unkCC.getZDir(eio.mEmitterAxisZ);
+	eio.mEmitterAxisX.set(eio.unkCC[0][0], eio.unkCC[1][0], eio.unkCC[2][0]);
+	eio.mEmitterAxisY.set(eio.unkCC[0][1], eio.unkCC[1][1], eio.unkCC[2][1]);
+	eio.mEmitterAxisZ.set(eio.unkCC[0][2], eio.unkCC[1][2], eio.unkCC[2][2]);
 
 	JGeometry::TVec3<f32> local_84(0.0f, 0.0f, 1.0f);
 	JGeometry::TVec3<f32> local_90;
 	local_90.normalize(mEmitterDirection);
 
-	eio.unk3C.set(local_90);
+	eio.unk3C.set(local_90.x, local_90.y, local_90.z);
 	if (local_90 == local_84) {
 		MTXIdentity(eio.unk12C);
 	} else {
@@ -252,8 +250,8 @@ void JPABaseEmitter::loadBaseEmitterBlock(JPADataBlock* block)
 	JGeometry::TVec3<s16> fixVec;
 	JGeometry::TVec3<f32> floatVec;
 
-	JSUMemoryInputStream stream2(block->mRawData,
-	                             *(u32*)((u8*)block->mRawData + 4));
+	JSUMemoryInputStream stream2(block->getRawData(),
+	                             *(u32*)(block->getRawData() + 4));
 
 	JSUInputStream& stream = stream2;
 	stream.skip(0xC);
@@ -325,67 +323,63 @@ void JPABaseEmitter::drawEmitterCallBack()
 
 JPABaseParticle* JPABaseEmitter::createParticle()
 {
+	JPAEmitterInfo& eio = JPAEmitterInfoObj;
+
 	if (mManager->mParticleList.getNumLinks() != 0) {
-		JPAParticle* particle = (JPAParticle*)newParticle();
+		JPAParticle* particle = newParticle();
 		mParticleList.prepend(particle->getLinkBufferPtr());
 
 		if (checkFlag(EMIT_FLAG_FOLLOW_EMITTER))
 			particle->setStatus(JPABaseParticle::FLAG_FOLLOW_EMITTER);
 
-		particle->unk14.set(JPAEmitterInfoObj.unk24);
+		particle->unk14.set(eio.unk24);
 
-		s16 r24_param174;
-		s16 r25_param176;
-		s16 r26_param164;
-		s32 r27_param168;
+		s32 emitIndex;
+		s32 emitCount;
+		s16 yaw;
+		s16 pitch;
 
 		if (checkFlag(EMIT_FLAG_FIXED_INTERVAL)) {
-			r27_param168 = JPAEmitterInfoObj.mVolumeEmitIdx;
-			r26_param164 = JPAEmitterInfoObj.mEmitCount;
+			emitIndex = eio.mVolumeEmitIdx;
+			emitCount = (s16)JPAEmitterInfoObj.mEmitCount;
 
 			if (mVolumeType == VOLUME_TYPE_SPHERE) {
-				r24_param174 = JPAEmitterInfoObj.mSphereCurrentPitch;
-				r25_param176 = JPAEmitterInfoObj.mSphereCurrentYaw;
+				pitch = eio.mSphereCurrentPitch;
+				yaw   = eio.mSphereCurrentYaw;
 
-				JPAEmitterInfoObj.mSphereParticlesEmittedForCurrentLayer++;
-				JPAEmitterInfoObj.mSphereCurrentYaw
-				    += JPAEmitterInfoObj.mSphereYawStep;
+				eio.mSphereParticlesEmittedForCurrentLayer++;
+				eio.mSphereCurrentYaw += eio.mSphereYawStep;
 
-				if (JPAEmitterInfoObj.mSphereParticlesEmittedForCurrentLayer
-				    == JPAEmitterInfoObj.mSphereParticlesInCurrentLayer) {
+				if (eio.mSphereParticlesEmittedForCurrentLayer
+				    == eio.mSphereParticlesInCurrentLayer) {
 
-					JPAEmitterInfoObj.mSphereParticlesEmittedForCurrentLayer
-					    = 0;
+					eio.mSphereParticlesEmittedForCurrentLayer = 0;
 
-					if (JPAEmitterInfoObj.mHemisphereFlipFlop) {
-						JPAEmitterInfoObj.mSphereParticlesInCurrentLayer -= 4;
-						if (JPAEmitterInfoObj.mSphereParticlesInCurrentLayer
-						    == 0) {
-							JPAEmitterInfoObj.mSphereParticlesInCurrentLayer
-							    = 1;
+					if (eio.mHemisphereFlipFlop) {
+						eio.mSphereParticlesInCurrentLayer -= 4;
+						if (eio.mSphereParticlesInCurrentLayer == 0) {
+							eio.mSphereParticlesInCurrentLayer = 1;
 						} else {
-							JPAEmitterInfoObj.mSphereYawStep
+							eio.mSphereYawStep
 							    = (s16)((int)(mVolumeYawSweep * 65536.0f)
-							            / (int)JPAEmitterInfoObj
+							            / (int)eio
 							                  .mSphereParticlesInCurrentLayer);
 						}
-						JPAEmitterInfoObj.mSphereCurrentPitch
-						    = -JPAEmitterInfoObj.mSphereCurrentPitch;
-						JPAEmitterInfoObj.mSphereCurrentPitch
-						    += JPAEmitterInfoObj.mSpherePitchStep;
-						JPAEmitterInfoObj.mHemisphereFlipFlop = false;
+						eio.mSphereCurrentPitch = -eio.mSphereCurrentPitch;
+						eio.mSphereCurrentPitch += eio.mSpherePitchStep;
+						eio.mHemisphereFlipFlop = false;
 					} else {
-						JPAEmitterInfoObj.mSphereCurrentPitch
-						    = -JPAEmitterInfoObj.mSphereCurrentPitch;
-						JPAEmitterInfoObj.mHemisphereFlipFlop = true;
+						eio.mSphereCurrentPitch = -eio.mSphereCurrentPitch;
+						eio.mHemisphereFlipFlop = true;
 					}
+					eio.mSphereCurrentYaw = 0;
 				}
-				JPAEmitterInfoObj.mSphereCurrentYaw = 0;
 			}
 		}
 
-		JGeometry::TVec3<f32> local_468;
-		JGeometry::TVec3<f32> f31_f30_f29;
+		JGeometry::TVec3<f32> axisDirection;
+		JGeometry::TVec3<f32> direction;
+		JGeometry::TVec3<f32> position;
 
 		f32 volumeSize = (f32)mVolumeSize;
 
@@ -393,36 +387,35 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 
 		switch (mVolumeType) {
 		case VOLUME_TYPE_POINT: {
-			local_468.zero();
+			position.zero();
 			break;
 		}
 		case VOLUME_TYPE_LINE: {
 			f32 z;
 			if (checkFlag(EMIT_FLAG_FIXED_INTERVAL)) {
-				z = (volumeSize * (f32)r27_param168) / (f32)(r26_param164 - 1)
-				    - volumeSize * 0.5f;
+				z = (volumeSize * (f32)emitIndex) / (f32)(emitCount - 1)
+				    - volumeSize / 2.0f;
 			} else {
 				z = volumeSize * getRandomSF();
 			}
-			local_468.set(0.0f, 0.0f, z);
+			position.set(0.0f, 0.0f, z);
 			break;
 		}
 		case VOLUME_TYPE_CIRCLE: {
-			Mtx local_438;
-			s16 angle;
+			Mtx rotMtx;
 
 			if (checkFlag(EMIT_FLAG_FIXED_INTERVAL)) {
-				angle = (r27_param168 << 16) / r26_param164;
+				yaw = (emitIndex << 16) / emitCount;
 			} else {
-				u32 uVar25 = mRng.get();
-				u32 uVar26 = mRng.get();
-				angle      = uVar25;
+				// the pitch is drawn too, but a circle only uses the yaw
+				yaw   = mRng.get();
+				pitch = mRng.get();
 			}
 
 			if (mVolumeYawSweep < 1.0f) {
-				JPAGetYRotateMtx(angle * mVolumeYawSweep, local_438);
+				JPAGetYRotateMtx(yaw * mVolumeYawSweep, rotMtx);
 			} else {
-				JPAGetYRotateMtx(angle, local_438);
+				JPAGetYRotateMtx(yaw, rotMtx);
 			}
 
 			f32 distance = getRandomF();
@@ -432,22 +425,21 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 
 			f32 r = volumeSize
 			        * (mVolumeMinRadius + distance * (1.0f - mVolumeMinRadius));
-			local_468.set(0.0f, 0.0f, r);
+			position.set(0.0f, 0.0f, r);
 
-			MTXMultVec(local_438, &local_468, &local_468);
+			MTXMultVec(rotMtx, &position, &position);
 			break;
 		}
 		case VOLUME_TYPE_CUBE: {
-			local_468.set(getRandomSF() * volumeSize,
-			              getRandomSF() * volumeSize,
-			              getRandomSF() * volumeSize);
+			position.set(getRandomSF() * volumeSize, getRandomSF() * volumeSize,
+			             getRandomSF() * volumeSize);
 			break;
 		}
 		case VOLUME_TYPE_SPHERE: {
 			Mtx local_408;
 
 			if (checkFlag(EMIT_FLAG_FIXED_INTERVAL)) {
-				JPAGetXYRotateMtx(r24_param174, r25_param176, local_408);
+				JPAGetXYRotateMtx(pitch, yaw, local_408);
 			} else {
 				if (mVolumeYawSweep < 1.0f) {
 					f32 y = mVolumeYawSweep * getRandomSS();
@@ -464,17 +456,16 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 
 			f32 r = volumeSize
 			        * (mVolumeMinRadius + distance * (1.0f - mVolumeMinRadius));
-			local_468.set(0.0f, 0.0f, r);
+			position.set(0.0f, 0.0f, r);
 
-			MTXMultVec(local_408, &local_468, &local_468);
+			MTXMultVec(local_408, &position, &position);
 			break;
 		}
 		case VOLUME_TYPE_CYLINDER: {
-			s16 uVar11;
 			if (mVolumeYawSweep < 1.0f) {
-				uVar11 = mVolumeYawSweep * getRandomSS();
+				pitch = mVolumeYawSweep * getRandomSS();
 			} else {
-				uVar11 = mRng.get();
+				pitch = mRng.get();
 			}
 
 			f32 distance = getRandomF();
@@ -485,25 +476,24 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			f32 r = volumeSize
 			        * (mVolumeMinRadius + distance * (1.0f - mVolumeMinRadius));
 
-			local_468.x = r * JMASSin(uVar11);
-			local_468.y = (2.0f * volumeSize) * getRandomSF();
-			local_468.z = r * JMASCos(uVar11);
+			position.x = r * JMASSin(pitch);
+			position.y = (2.0f * volumeSize) * getRandomSF();
+			position.z = r * JMASCos(pitch);
 			break;
 		}
 		case VOLUME_TYPE_TORUS: {
-			s16 theta;
 			if (mVolumeYawSweep < 1.0f) {
-				theta = mVolumeYawSweep * getRandomSS();
+				pitch = mVolumeYawSweep * getRandomSS();
 			} else {
-				theta = mRng.get();
+				pitch = mRng.get();
 			}
 
 			Mtx afStack_170;
-			JPAGetYRotateMtx(theta, afStack_170);
+			JPAGetYRotateMtx(pitch, afStack_170);
 
-			local_468.x = volumeSize * JMASSin(theta);
-			local_468.y = 0.0f;
-			local_468.z = volumeSize * JMASCos(theta);
+			position.x = volumeSize * JMASSin(pitch);
+			position.y = 0.0f;
+			position.z = volumeSize * JMASCos(pitch);
 
 			JGeometry::TVec3<f32> local_3C8;
 
@@ -515,77 +505,78 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			local_3C8.z = rad * JMASCos(phi);
 
 			MTXMultVec(afStack_170, &local_3C8, &local_3C8);
-			local_468 += local_3C8;
-			f31_f30_f29.set(local_3C8);
+			position += local_3C8;
+			axisDirection.set(local_3C8);
 			break;
 		}
 		}
 
 		if (mVolumeType != VOLUME_TYPE_TORUS)
-			f31_f30_f29.set(local_468.x, 0.0f, local_468.z);
+			axisDirection.set(position.x, 0.0f, position.z);
 
-		JGeometry::TVec3<f32> f21_f20_f19;
-		f21_f20_f19.mul(local_468, JPAEmitterInfoObj.unk30);
+		direction.mul(position, eio.unk30);
 
-		MTXMultVec(JPAEmitterInfoObj.unkFC.mMtx, &local_468,
-		           &particle->mLocalPosition);
+		MTXMultVec(eio.unkFC, position, particle->mLocalPosition);
 
 		f32 random_scale = unk1C4 * getRandomRF() + 1.0f;
 
-		JGeometry::TVec3<f32> local_398(0.0f, 0.0f, 0.0f);
-		JGeometry::TVec3<f32> f26_f25_f28(0.0f, 0.0f, 0.0f);
-		JGeometry::TVec3<f32> f22_f23_f24(0.0f, 0.0f, 0.0f);
-		JGeometry::TVec3<f32> add3_vec(0.0f, 0.0f, 0.0f);
+		JGeometry::TVec3<f32> omniVelocity(0.0f, 0.0f, 0.0f);
+		JGeometry::TVec3<f32> axisVelocity(0.0f, 0.0f, 0.0f);
+		JGeometry::TVec3<f32> randomVelocity(0.0f, 0.0f, 0.0f);
+		JGeometry::TVec3<f32> directionalVelocity(0.0f, 0.0f, 0.0f);
 
 		if (unk1FC != 0.0f) {
 			if (mVolumeType == VOLUME_TYPE_POINT) {
-				f26_f25_f28.set(getRandomSF(), getRandomSF(), getRandomSF());
-				f26_f25_f28.setLength(unk1FC);
+				direction.set(getRandomSF(), getRandomSF(), getRandomSF());
+				omniVelocity.set(direction);
+				omniVelocity.setLength(unk1FC);
 			} else {
-				f26_f25_f28.set(f21_f20_f19);
-				f26_f25_f28.setLength(unk1FC);
+				omniVelocity.set(direction);
+				omniVelocity.setLength(unk1FC);
 			}
 		}
 
 		if (unk200 != 0.0f) {
 			if (mVolumeType == VOLUME_TYPE_POINT) {
 				if (checkFlag(EMIT_FLAG_FIXED_INTERVAL)) {
-					s16 ang = (s16)((r27_param168 << 16) / r26_param164);
-					f22_f23_f24.set(JMASSin(ang), 0.0f, JMASCos(ang));
+					yaw = (emitIndex << 16) / emitCount;
+					direction.set(JMASSin(yaw), 0.0f, JMASCos(yaw));
 				} else {
-					f22_f23_f24.x = getRandomSF();
-					f22_f23_f24.y = 0.0f;
-					f22_f23_f24.z = getRandomSF();
+					direction.set(getRandomSF(), 0.0f, getRandomSF());
 				}
-				f22_f23_f24.setLength(unk200);
+				axisVelocity.set(direction);
+				axisVelocity.setLength(unk200);
 			} else {
-				f22_f23_f24.setLength(f31_f30_f29, unk200);
+				axisVelocity.setLength(axisDirection, unk200);
 			}
 		}
 
 		if (unk204 != 0.0f) {
-			add3_vec.set(getRandomSF(), getRandomSF(), getRandomSF());
-			add3_vec.scale(unk204);
+			randomVelocity.set(getRandomSF(), getRandomSF(), getRandomSF());
+			randomVelocity.scale(unk204);
 		}
 
 		if (unk208 != 0.0f) {
 			if (unk1E4 > 0.0f) {
-				local_398.set(0.0f, 0.0f, 1.0f);
+				directionalVelocity.set(0.0f, 0.0f, 1.0f);
 				Mtx temp;
 				s16 y = (32768.0f * getRandomRF()) * unk1E4;
 				JPAGetYZRotateMtx(y, mRng.get(), temp);
-				MTXConcat(JPAEmitterInfoObj.unk12C.mMtx, temp, temp);
-				MTXMultVec(temp, &local_398, &local_398);
+				MTXConcat(eio.unk12C, temp, temp);
+				MTXMultVec(temp, &directionalVelocity, &directionalVelocity);
 			} else {
-				local_398.set(JPAEmitterInfoObj.unk3C);
+				directionalVelocity.set(eio.unk3C);
 			}
-			local_398 *= unk208;
+			directionalVelocity *= unk208;
 		}
 
 		JGeometry::TVec3<f32> local_35c;
-		local_35c.x = local_398.x + add3_vec.x + f26_f25_f28.x + f22_f23_f24.x;
-		local_35c.y = local_398.y + add3_vec.y + f26_f25_f28.y + f22_f23_f24.y;
-		local_35c.z = local_398.z + add3_vec.z + f26_f25_f28.z + f22_f23_f24.z;
+		local_35c.x = omniVelocity.x + axisVelocity.x + randomVelocity.x
+		              + directionalVelocity.x;
+		local_35c.y = omniVelocity.y + axisVelocity.y + randomVelocity.y
+		              + directionalVelocity.y;
+		local_35c.z = omniVelocity.z + axisVelocity.z + randomVelocity.z
+		              + directionalVelocity.z;
 
 		if (unk1C4 != 0.0f)
 			local_35c *= random_scale;
@@ -594,7 +585,7 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			local_35c.mul(mScale);
 		}
 
-		MTXMultVec(JPAEmitterInfoObj.unkCC.mMtx, &local_35c, &local_35c);
+		MTXMultVec(eio.unkCC, &local_35c, &local_35c);
 		particle->setBaseVelVec(local_35c);
 
 		JGeometry::TVec3<f32> local_350;
@@ -687,9 +678,9 @@ int JPABaseEmitter::calcCreateParticle()
 				}
 
 				// 65536 is 360 degree
+				s32 sweep = (s32)(65536.0f * mVolumeYawSweep);
 				eio.mSphereYawStep
-				    = (s16)((s32)(65536.0f * mVolumeYawSweep)
-				            / eio.mSphereParticlesInCurrentLayer);
+				    = (s16)(sweep / eio.mSphereParticlesInCurrentLayer);
 				// 90 degrees divided by the number of layers
 				eio.mSpherePitchStep = (s16)(65536 / 4 / mVolumeSubdivision);
 			} else if (mVolumeType == VOLUME_TYPE_CIRCLE
@@ -700,8 +691,7 @@ int JPABaseEmitter::calcCreateParticle()
 
 		JPAEmitterInfoObj.mEmitCount = (s16)numToCreate;
 
-		if (checkStatus(STATUS_STOP_EMIT))
-			numToCreate = 0;
+		numToCreate = checkStatus(STATUS_STOP_EMIT) ? 0 : numToCreate;
 
 		if (numToCreate != 0) {
 			for (int i = 0; i < numToCreate; ++i) {
@@ -850,7 +840,7 @@ void JPABaseEmitter::calcKeyFrameAnime()
 		} while (!stop);
 
 		f32 time       = unk10.getFrame();
-		u8* animeData  = (u8*)animeFrames[i]->mRawData;
+		u8* animeData  = animeFrames[i]->getRawData();
 		f32* keyFrames = (f32*)(animeData + 0x20);
 		u8 frameNum    = animeData[0x10];
 		if (animeData[0x12] ? true : false) {

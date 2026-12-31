@@ -58,7 +58,7 @@ static int PakkunSeedCallback(J3DNode* node, int type)
 		MtxPtr anmMtx   = gpCurPakkunSeed->getMActor()->getModel()->getAnmMtx(
             joint->getJntNo());
 
-		Mtx rotation;
+		TRotation3f rotation;
 		MsMtxSetRotZ(rotation, gpCurPakkunSeed->unk170);
 
 		MTXConcat(anmMtx, rotation, anmMtx);
@@ -115,7 +115,8 @@ static int PakkunRootCallback2(J3DNode* node, int type)
 		TPosition3f scaling;
 		scaling.setTrans(0.0f, 0.0f, 0.0f);
 
-		f32 scale = 1.0f / gpCurPakkun->unk1B8;
+		f32 scale = gpCurPakkun->unk1B8;
+		scale     = 1.0f / scale;
 		scaling.setScale(scale, scale, scale);
 		MTXConcat(anmMtx, scaling, anmMtx);
 		MTXConcat(J3DSys::mCurrentMtx, scaling, J3DSys::mCurrentMtx);
@@ -197,7 +198,7 @@ void TPakkunManager::clipEnemies(JDrama::TGraphics* graphics)
 	f32 radius;
 	f32 farClip;
 	if (mParams == nullptr) {
-		farClip = gpConductor->getCondParams().mEnemyFarClip.get();
+		farClip = gpConductor->getCondParams().getEnemyFarClip();
 		radius  = 300.0f;
 	} else {
 		farClip = mParams->mSLFarClip.get();
@@ -208,8 +209,8 @@ void TPakkunManager::clipEnemies(JDrama::TGraphics* graphics)
 	                                   gpCamera->getAspect(),
 	                                   graphics->getNearPlane(), farClip);
 
-	for (int i = 0; i < mObjNum; ++i) {
-		TPakkun* pakkun = (TPakkun*)unk18[i];
+	for (int i = 0; i < getObjNum(); ++i) {
+		TPakkun* pakkun = (TPakkun*)getObj(i);
 		if (pakkun->unk199) {
 			pakkun->updateSquareToMario();
 			if (pakkun->getDistToMarioSquared() < farClip * farClip)
@@ -296,7 +297,7 @@ void TPakkun::init(TLiveManager* manager)
 
 	for (u16 i = 0; i < mMActor->getModel()->getModelData()->getMaterialNum();
 	     ++i) {
-		SMS_InitPacket_OneTevKColor(mMActor->getModel(), i, GX_KCOLOR0,
+		SMS_InitPacket_OneTevKColor(getMActor()->getModel(), i, GX_KCOLOR0,
 		                            &unk1B2);
 	}
 
@@ -336,7 +337,7 @@ void TPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 			if (cue & CUE_MOVE) {
 				if (unk199)
 					offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
-				if (!gpMap->isInArea(mPosition.x, mPosition.z))
+				if (!gpMap->isInArea(getPosition().x, getPosition().z))
 					kill();
 				moveObject();
 			}
@@ -382,7 +383,7 @@ void TPakkun::seedPollute(JGeometry::TVec3<f32>& position)
 	TSmallEnemyManager* manager = (TSmallEnemyManager*)getManager();
 	gpPollution->stamp(
 	    manager->getPollutionStampId(), position.x, position.y, position.z,
-	    32.0f * manager->getSaveParam2()->getSLStampRange() * unk158);
+	    32.0f * manager->getSaveParam2()->getSLStampRange() * getUnk158());
 }
 
 void TPakkun::onShootLiner(JGeometry::TVec3<f32>& direction)
@@ -408,10 +409,9 @@ void TPakkun::onShootLiner(JGeometry::TVec3<f32>& direction)
 void TPakkun::onShootCurve(JGeometry::TVec3<f32>& goal)
 {
 	setGoal(goal);
-	f32 speed   = unk1A0->mSLSeedSpeedC.get();
-	f32 gravity = unk1A0->mSLSeedGravityC.get();
+	f32 speed = unk1A0->mSLSeedSpeedC.get();
 	JGeometry::TVec3<f32> velocity
-	    = calcVelocityToJumpToY(goal, speed, gravity);
+	    = calcVelocityToJumpToY(goal, speed, unk1A0->mSLSeedGravityC.get());
 	unk198 = 1;
 	unk194->setVelocity(velocity);
 	unk194->mRotation.set(TPakkunManager::mTestFlyAngX, 0.0f, 0.0f);
@@ -475,10 +475,10 @@ void TPakkunSeed::loadInit(TSpineEnemy* host, const char* model_name)
 {
 	unk160        = host;
 	mMActorKeeper = new TMActorKeeper(unk160->getManager(), 1);
-	mMActorKeeper->setModelLoaderFlags(J3DMLF_MaterialPEFull
-	                                   | J3DMLF_UseUniqueMaterials
-	                                   | (2 << J3DMLF_TevStageNumShift));
-	mMActor = mMActorKeeper->createMActor(model_name, 3);
+	getActorKeeper()->setModelLoaderFlags(J3DMLF_MaterialPEFull
+	                                      | J3DMLF_UseUniqueMaterials
+	                                      | (2 << J3DMLF_TevStageNumShift));
+	mMActor = getActorKeeper()->createMActor(model_name, 3);
 	unk16C  = (TPakkun*)unk160;
 
 	TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
@@ -490,8 +490,10 @@ void TPakkunSeed::loadInit(TSpineEnemy* host, const char* model_name)
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk150       = 0;
 	mGroundPlane = TMap::getIllegalCheckData();
-	mMActor->getModel()->getModelData()->getJointNodePointer(0)->setCallBack(
-	    PakkunSeedCallback);
+
+	J3DJoint* joint
+	    = getMActor()->getModel()->getModelData()->getJointNodePointer(0);
+	joint->setCallBack(PakkunSeedCallback);
 }
 
 void TPakkunSeed::moveObject()
@@ -501,8 +503,7 @@ void TPakkunSeed::moveObject()
 	if (!unk168) {
 		unk170 = MsWrap(unk170 + 5.0f, 0.0f, 360.0f);
 		if (mPosition.y > mGroundHeight + 20.0f) {
-			JGeometry::TVec3<f32> velocity = getVelocity();
-			mRotation.x                    = MsGetRotFromZaxis(velocity).x;
+			mRotation.x = MsGetRotFromZaxis(getVelocity()).x;
 		}
 	} else {
 		unk170 = MsClamp(unk170 + 5.0f, 0.0f, 360.0f);
@@ -619,7 +620,7 @@ void TPakkunSeed::rebirth()
 		return;
 	}
 
-	if (!mGroundPlane->isWaterSurface()) {
+	if (!getGroundPlane()->isWaterSurface()) {
 		unk16C->createPakkunSmoke(mPosition);
 		return;
 	}
@@ -656,9 +657,11 @@ void TPakkunSeed::seedSet()
 
 void TPakkunSeed::forceKill()
 {
-	if (!mGroundPlane->isPool() && !mGroundPlane->isIllegalData()
-	    && gpMap->isInArea(mPosition.x, mPosition.z))
-		return;
+	if (!mGroundPlane->isPool() && !mGroundPlane->isIllegalData()) {
+		const JGeometry::TVec3<f32>& pos = getPosition();
+		if (gpMap->isInArea(pos.x, pos.z))
+			return;
+	}
 
 	kill();
 	if (!unk16C->unk199 && unk160->checkLiveFlag(LIVE_FLAG_HIDDEN)) {
@@ -699,7 +702,7 @@ void TStayPakkun::genRandomItem()
 	TPakkunManager* manager = (TPakkunManager*)mManager;
 	unk1A4                  = mPosition;
 	unk1A4.y += 100.0f;
-	manager->unk64->mPos.value = unk1A4;
+	manager->unk64->mPos.get() = unk1A4;
 	gpModelWaterManager->emitRequest(*manager->unk64);
 
 	s32 maxWater = SMS_GetMarioWaterGun()->getMaxWater();
@@ -711,15 +714,13 @@ void TStayPakkun::genRandomItem()
 		genEventCoin();
 	}
 
-	JPABaseEmitter* emitter = gpMarioParticleManager->emit(
-	    PARTICLE_MS_POPO_BOMB_A, &unk1A4, 0, nullptr);
-	if (emitter)
-		emitter->setGlobalScale(JGeometry::TVec3<f32>(1.5f));
-
-	emitter = gpMarioParticleManager->emit(PARTICLE_MS_POPO_BOMB_B, &unk1A4, 0,
-	                                       nullptr);
-	if (emitter)
-		emitter->setGlobalScale(JGeometry::TVec3<f32>(1.5f));
+	JGeometry::TVec3<f32> scale(1.5f);
+	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
+	        PARTICLE_MS_POPO_BOMB_A, &unk1A4, 0, nullptr))
+		emitter->setGlobalScale(scale);
+	if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
+	        PARTICLE_MS_POPO_BOMB_B, &unk1A4, 0, nullptr))
+		emitter->setGlobalScale(scale);
 }
 
 void TStayPakkun::calcRootMatrix()
@@ -759,8 +760,9 @@ bool TStayPakkun::isHitValid(u32 message)
 		mSpine->setNext(&TNerveStayPakkunHide::theNerve());
 		unk1BC = 1;
 
+		f32 range = getSaveParam()->getSLPolluteRange();
 		gpPollution->clean(mPosition.x, mGroundHeight, mPosition.z,
-		                   32.0f * getSaveParam()->getSLPolluteRange());
+		                   32.0f * range);
 		if (isHideEnd())
 			unk194->kill();
 		setBckAnm(PAKKUN_ANM_CRUSH_TO_HIDE);
@@ -817,16 +819,14 @@ DEFINE_NERVE(TNervePakkunGenerate, TLiveActor)
 	if (self->getHolder() != nullptr)
 		return false;
 
-	TPakkunSeed* seed = self->unk194;
-
-	if (seed->isState(PAKKUN_SEED_STATE_APPEAR)) {
-		seed->seedSet();
+	if (self->unk194->isState(PAKKUN_SEED_STATE_APPEAR)) {
+		self->unk194->seedSet();
 
 		if (spine->getTime() % 5 == 0) {
 			self->updateSquareToMario();
-			if (self->getDistToMarioSquared()
-			    < self->unk1A0->mSLGenerateSeedDist.get()
-			          * self->unk1A0->mSLGenerateSeedDist.get())
+			f32 generateDist = self->unk1A0->mSLGenerateSeedDist.get();
+			generateDist *= generateDist;
+			if (self->getDistToMarioSquared() < generateDist)
 				self->unk194->unk150 = PAKKUN_SEED_STATE_SET;
 		}
 	}
@@ -848,7 +848,7 @@ DEFINE_NERVE(TNervePakkunStay, TLiveActor)
 	if (spine->getTime() == 0)
 		self->setWaitAnm();
 
-	s32 waitTime  = ((TSmallEnemyParams*)self->getSaveParam())->getSLWaitTime();
+	s32 waitTime  = self->getSaveParams()->mSLWaitTime.get();
 	s32 readyTime = self->unk1A0->mSLReadyTime.get();
 
 	if (self->isHideEnd() && self->checkCurAnmEnd(ANM_TYPE_BCK)
@@ -863,48 +863,46 @@ DEFINE_NERVE(TNervePakkunStay, TLiveActor)
 		JGeometry::TVec3<f32> marioPos = SMS_GetMarioPos();
 
 		if (goalDistance < shootRange * distanceRate || self->unk199) {
-			if (fabsf(marioPos.y - self->mPosition.y)
-			        < ((TSmallEnemyParams*)self->getSaveParam())
-			                  ->getSLSearchHeight()
-			              * distanceRate
-			    && self->isInSight(marioPos,
-			                       ((TSmallEnemyParams*)self->getSaveParam())
-			                               ->getSLSearchLength()
-			                           * distanceRate,
-			                       ((TSmallEnemyParams*)self->getSaveParam())
-			                               ->getSLSearchAngle()
-			                           * distanceRate,
-			                       ((TSmallEnemyParams*)self->getSaveParam())
-			                               ->getSLSearchAware()
-			                           * distanceRate)) {
-				spine->pushAfterCurrent(&TNervePakkunStay::theNerve());
-				spine->pushAfterCurrent(&TNervePakkunShoot::theNerve());
-				self->unk1B1 = 0;
+			f32 searchHeight = ((TSmallEnemyParams*)self->getSaveParam())
+			                       ->getSLSearchHeight();
+			if (fabsf(SMS_GetMarioPos().y - self->mPosition.y)
+			    < searchHeight * distanceRate) {
+				f32 searchLength = ((TSmallEnemyParams*)self->getSaveParam())
+				                       ->getSLSearchLength();
+				f32 searchAngle = ((TSmallEnemyParams*)self->getSaveParam())
+				                      ->getSLSearchAngle();
+				f32 searchAware = ((TSmallEnemyParams*)self->getSaveParam())
+				                      ->getSLSearchAware();
+				if (self->isInSight(marioPos, searchLength * distanceRate,
+				                    searchAngle * distanceRate,
+				                    searchAware * distanceRate)) {
+					spine->pushAfterCurrent(&TNervePakkunStay::theNerve());
+					spine->pushAfterCurrent(&TNervePakkunShoot::theNerve());
+					self->unk1B1 = 0;
 
-				if (!self->unk1B0 || self->unk199) {
-					JGeometry::TVec3<f32> direction(
-					    SMS_GetMarioPos().x - self->mPosition.x,
-					    SMS_GetMarioPos().y - self->mPosition.y,
-					    SMS_GetMarioPos().z - self->mPosition.z);
-					self->onShootLiner(direction);
-				} else {
-					self->unk1B0               = 0;
-					JGeometry::TVec3<f32> goal = self->getGoal().getPoint();
-					self->onShootCurve(goal);
+					if (!self->unk1B0 || self->unk199) {
+						JGeometry::TVec3<f32> direction(
+						    SMS_GetMarioPos().x - self->mPosition.x,
+						    SMS_GetMarioPos().y - self->mPosition.y,
+						    SMS_GetMarioPos().z - self->mPosition.z);
+						self->onShootLiner(direction);
+					} else {
+						self->unk1B0               = 0;
+						JGeometry::TVec3<f32> goal = self->getGoal().getPoint();
+						self->onShootCurve(goal);
+					}
+					return true;
 				}
-				return true;
 			}
 		} else if (spine->getTime() >= waitTime) {
 			spine->pushAfterCurrent(&TNervePakkunHide::theNerve());
 			spine->pushAfterCurrent(&TNervePakkunShoot::theNerve());
 
-			int angle                  = (int)MsRandF(0.0f, 36000.0f);
+			int angle = (int)TMsRange<f32>(0.0f, 36000.0f).rand();
 			JGeometry::TVec3<f32> goal = self->getGoal().getPoint();
-			if (goal.distance(self->mPosition)
-			    > self->unk1A0->mSLLimitMove.get()) {
-				goal.x = SMS_GetMarioPos().x - self->mPosition.x;
-				goal.y = 0.0f;
-				goal.z = SMS_GetMarioPos().z - self->mPosition.z;
+			if (self->getGoalDistance() > self->unk1A0->mSLLimitMove.get()) {
+				goal.set(SMS_GetMarioPos().x - self->mPosition.x, 0.0f,
+				         SMS_GetMarioPos().z - self->mPosition.z);
 				if (goal.x == 0.0f && goal.y == 0.0f && goal.z == 0.0f)
 					goal.x += 1.0f;
 				MsVECNormalize(&goal, &goal);
@@ -927,7 +925,7 @@ DEFINE_NERVE(TNervePakkunStay, TLiveActor)
 	self->walkToCurPathNode(0.0f, self->getTurnSpeed(), 0.0f);
 	if (self->unk199 && !self->isFindMario(1.0f)) {
 		f32 giveUpLength
-		    = ((TSmallEnemyParams*)self->getSaveParam())->getSLGiveUpLength();
+		    = ((TSmallEnemyParams*)self->getSaveParam())->mSLGiveUpLength.get();
 		if (self->getGoalDistance() > giveUpLength) {
 			spine->pushAfterCurrent(&TNerveStayPakkunHide::theNerve());
 			return true;
@@ -945,7 +943,8 @@ DEFINE_NERVE(TNervePakkunAppear, TLiveActor)
 		self->offHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
-	if (self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(100.0f)) { }
+	if (self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(100.0f)
+	    && !self->checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) { }
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		spine->pushAfterCurrent(&TNervePakkunStay::theNerve());
 		return true;
@@ -1065,7 +1064,8 @@ DEFINE_NERVE(TNerveStayPakkunHide, TLiveActor)
 		}
 	}
 
-	self->walkToCurPathNode(0.0f, self->getTurnSpeed() * 3.0f, 0.0f);
+	f32 turnSpeed = self->getTurnSpeed() * 3.0f;
+	self->walkToCurPathNode(0.0f, turnSpeed, 0.0f);
 	return false;
 }
 

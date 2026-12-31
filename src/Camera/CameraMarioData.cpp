@@ -31,8 +31,9 @@ void TCameraMarioData::calcAndSetMarioData()
 		break;
 
 	default:
-		JGeometry::TVec3<f32> offset;
-		offset.sub(SMS_GetMarioPos(), gpMarioOriginal->getPrevPosition());
+		JGeometry::TVec3<f32> offset(SMS_GetMarioX(), SMS_GetMarioY(),
+		                             SMS_GetMarioZ());
+		offset.sub(offset, gpMarioOriginal->getPrevPosition());
 		mFrameMoveDistHorizontal = offset.x * offset.x + offset.z * offset.z;
 		mFrameMoveDistVertical   = offset.y * offset.y;
 		if (mFrameMoveDistHorizontal > 100.0f)

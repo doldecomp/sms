@@ -10,6 +10,7 @@
 #include <JSystem/J3D/J3DGraphAnimator/J3DCluster.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DModel.hpp>
 #include <JSystem/JParticle/JPAEmitter.hpp>
+#include <JSystem/JUtility/JUTException.hpp>
 #include <Map/MapCollisionEntry.hpp>
 #include <M3DUtil/MActorAnm.hpp>
 #include <M3DUtil/MActor.hpp>
@@ -208,15 +209,17 @@ void TTinKoopa::init(TLiveManager* manager)
 		mParts[i]->initTinKoopaPartsBase();
 	}
 
+	f32 height = getSaveParam2()->mSLDamageHeight0.get();
 	initHitActor(ACTOR_TYPE_TIN_KOOPA, 1, 0, 0.0f, 0.0f,
-	             getSaveParam2()->mSLDamageRadius.get(),
-	             getSaveParam2()->mSLDamageHeight0.get());
+	             getSaveParam2()->mSLDamageRadius.get(), height);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
 	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	J3DModel* model = mMActor->getModel();
-	if (!model->getSkinDeform())
-		model->setSkinDeform(new J3DSkinDeform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	if (!model->getSkinDeform()) {
+		J3DSkinDeform* skinDeform = new J3DSkinDeform;
+		model->setSkinDeform(skinDeform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	}
 
 	calcRootMatrix();
 	mMActor->calc();
@@ -262,13 +265,13 @@ TTinKoopaFlame::TTinKoopaFlame(const char* name, TTinKoopa* owner)
     : THitActor(name)
     , mOwner(owner)
 {
+	f32 height = mOwner->getSaveParam2()->mSLFlameDamageHeight0.get();
 	initHitActor(ACTOR_TYPE_TIN_KOOPA_FLAME, 0, 0, 0.0f, 0.0f,
-	             mOwner->getSaveParam2()->mSLFlameDamageRadius0.get(),
-	             mOwner->getSaveParam2()->mSLFlameDamageHeight0.get());
+	             mOwner->getSaveParam2()->mSLFlameDamageRadius0.get(), height);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	resetTinKoopaFlame();
 }
 
@@ -359,9 +362,9 @@ void TTinKoopaFlame::emitFlameEffects()
 
 	MtxPtr mtx = mOwner->getModel()->getAnmMtx(TTinKoopa_getJointIndex(8));
 
-	f32 rate = 1.0f;
+	f32 scale = 1.0f;
 	if (isHighPosition())
-		rate = 1.6f;
+		scale = 1.6f;
 
 	if (mOwner->mTimers[TTinKoopa::TIMER_FLAME_REVIVAL] > 0) {
 		unk6C -= 0.05f;
@@ -373,7 +376,7 @@ void TTinKoopaFlame::emitFlameEffects()
 			unk6C = 1.0f;
 	}
 
-	f32 scale = unk6C * rate;
+	scale = unk6C * scale;
 	JGeometry::TVec3<f32> scaleVec(scale, scale, scale);
 	if (mOwner->mTimers[TTinKoopa::TIMER_FLAME_REVIVAL] > 0)
 		scaleVec.y *= 0.5f;
@@ -482,7 +485,8 @@ void TTinKoopaPartsBase::initTinKoopaPartsBase()
 
 	const char* fileName = TTinKoopa_getPartsFileName(mIndex);
 	if (fileName) {
-		unk104 = mOwner->mMActorKeeper->createMActor(fileName, 0);
+		TMActorKeeper* keeper = mOwner->getActorKeeper();
+		unk104                = keeper->createMActor(fileName, 0);
 		unk104->setLightType(LIGHT_TYPE_OBJECT);
 	}
 
@@ -559,7 +563,9 @@ void TTinKoopaPartsBase::emitPartsDisappearEffects()
 	        TTinKoopa_getBreakingAnimationIndex(mIndex)))
 		return;
 
-	if (!unk104->getFrameCtrl(0)->checkPass(60))
+	J3DFrameCtrl* ctrl = unk104->getFrameCtrl(0);
+	int disappearFrame = 60;
+	if (!ctrl->checkPass(disappearFrame))
 		return;
 
 	if (mIndex == 1)
@@ -583,8 +589,10 @@ void TTinKoopaPartsBase::emitPartsDisappearEffects(const char** joint_names,
 	JUTNameTab* names = unk104->getModel()->getModelData()->getJointName();
 	for (int i = 0; i < num; ++i) {
 		int index = names->getIndex(joint_names[i]);
-		if (index < 0)
+		if (index < 0) {
+			JUTWarn() << joint_names[i];
 			break;
+		}
 
 		MtxPtr mtx = unk104->getModel()->getAnmMtx(index);
 		unk108[i].set(mtx[0][3], mtx[1][3], mtx[2][3]);
@@ -686,8 +694,10 @@ bool TTinKoopa::checkKillerApproachingFromBack(TCoasterKiller* killer,
 	if (killer->getPathDir() != 0)
 		return false;
 
-	int index = unk1EC->findNearestNodeIndex(pos, TRailNode::FLAG_ALL);
-	return calcCoasterDistanceInOrder(killer->getPathIdx(), index) <= distance;
+	return calcCoasterDistanceInOrder(
+	           killer->getPathIdx(),
+	           unk1EC->findNearestNodeIndex(pos, TRailNode::FLAG_ALL))
+	       <= distance;
 }
 
 void TTinKoopa::reset()
@@ -737,6 +747,9 @@ void TTinKoopa::makeHitCollision()
 	} else if (mBreakCount == 1) {
 		setHitParams(0.0f, 0.0f, getSaveParam2()->mSLDamageRadius.get(),
 		             getSaveParam2()->mSLDamageHeight1.get());
+	} else if (mBreakCount == 2 || mBreakCount == 3) {
+		// TODO: only a compare with 2 is left of this branch in the original,
+		// so the test for 3 and the empty body are guesses
 	}
 	mFlame->makeHitCollision();
 }
@@ -811,7 +824,7 @@ const char** TTinKoopa::getBasNameTable() const { return tinkoopa_bastable; }
 
 void TTinKoopa::changeBck(int index)
 {
-	mMActor->setBckFromIndex(index);
+	getMActor()->setBckFromIndex(index);
 	setAnmSound(getBas(index));
 }
 
@@ -826,25 +839,20 @@ BOOL TTinKoopa::receiveMessage(THitActor* sender, u32 message)
 
 void TTinKoopa::hitParts()
 {
-	// TODO: uuuh, make this not inline properly somehow.
-	(void)0;
-	(void)0;
-	(void)0;
-	if (mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
+	if (getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
+		return;
+	else if (getCurrentNerve() == &TNerveTinKoopaDamage::theNerve())
+		return;
+	else if (mBreakCount == 4)
 		return;
 
-	if (mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve())
-		return;
-
-	if (mBreakCount == 4)
-		return;
-
-	startTinKoopaMessage(0xE0024);
+	u32 msgId = 0xE0024;
+	startTinKoopaMessage(msgId);
 	--mPartsHp;
 	if (mPartsHp <= 0)
-		mSpine->pushNerve(&TNerveTinKoopaBreak::theNerve());
+		pushNerve(&TNerveTinKoopaBreak::theNerve());
 	else
-		mSpine->pushNerve(&TNerveTinKoopaDamage::theNerve());
+		pushNerve(&TNerveTinKoopaDamage::theNerve());
 }
 
 void TTinKoopa::startBreakingParts()
@@ -899,7 +907,7 @@ void TTinKoopa::checkTinKoopaKillerApproachingMessage()
 {
 	u32 msgId = 0xE0009;
 	for (int i = 0; i < unk1F0->getActiveObjNum(); ++i) {
-		TCoasterKiller* killer = (TCoasterKiller*)unk1F0->getObj(i);
+		TCoasterKiller* killer = unk1F0->getObj(i);
 		if (killer->checkLiveFlag(LIVE_FLAG_DEAD))
 			continue;
 
@@ -914,8 +922,10 @@ void TTinKoopa::checkTinKoopaFirstRocketMessage()
 {
 	if (mTruckActor) {
 		J3DFrameCtrl* ctrl = mTruckActor->getFrameCtrl(0);
-		if (mLap == 0 && ctrl->checkPass(300.0f))
-			startTinKoopaMessage(0xE000A);
+		if (mLap == 0 && ctrl->checkPass(300.0f)) {
+			u32 msgId = 0xE000A;
+			startTinKoopaMessage(msgId);
+		}
 	}
 }
 
@@ -927,18 +937,20 @@ void TTinKoopa::checkTinKoopaFirstFlameMessage()
 	if (mFirstFlameMessageShown)
 		return;
 
-	if (mSpine->getCurrentNerve() != &TNerveTinKoopaWait::theNerve())
+	if (getCurrentNerve() != &TNerveTinKoopaWait::theNerve())
 		return;
 
 	J3DFrameCtrl* ctrl = mTruckActor->getFrameCtrl(0);
 	if (mBreakCount == 0) {
 		if (ctrl->checkPass(2600.0f)) {
-			startTinKoopaMessage(0xE000B);
+			u32 msgId = 0xE000B;
+			startTinKoopaMessage(msgId);
 			mFirstFlameMessageShown = true;
 		}
 	} else {
 		if (ctrl->checkPass(3100.0f)) {
-			startTinKoopaMessage(0xE000B);
+			u32 msgId = 0xE000B;
+			startTinKoopaMessage(msgId);
 			mFirstFlameMessageShown = true;
 		}
 	}
@@ -963,37 +975,40 @@ void TTinKoopa::emitTinKoopaEffects()
 	gpMarioParticleManager->emitAndBindToPosPtr(
 	    SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W1BR, &unk190, 1, this);
 
-	if (mBreakCount > 1)
+	if (mBreakCount > 1) {
+		MtxPtr jointMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(3));
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W3AR,
-		    getModel()->getAnmMtx(TTinKoopa_getJointIndex(3)), 1, this);
+		    SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W3AR, jointMtx, 1, this);
+	}
 
-	if (mBreakCount > 2)
+	if (mBreakCount > 2) {
+		MtxPtr jointMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(4));
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W4AR,
-		    getModel()->getAnmMtx(TTinKoopa_getJointIndex(4)), 1, this);
+		    SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W4AR, jointMtx, 1, this);
+	}
 
 	if (mBreakCount <= 0
-	    && mSpine->getCurrentNerve() == &TNerveTinKoopaWait::theNerve())
+	    && getCurrentNerve() == &TNerveTinKoopaWait::theNerve()) {
+		MtxPtr jointMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(2));
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1ST,
-		    getModel()->getAnmMtx(TTinKoopa_getJointIndex(2)), 1, this);
+		    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1ST, jointMtx, 1, this);
+	}
 
+	MtxPtr rarmMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(3));
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1AR,
-	    getModel()->getAnmMtx(TTinKoopa_getJointIndex(3)), 1, this);
+	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1AR, rarmMtx, 1, this);
+	MtxPtr larmMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(4));
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1AR,
-	    getModel()->getAnmMtx(TTinKoopa_getJointIndex(4)), 1, this + 1);
+	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1AR, larmMtx, 1, this + 1);
+	MtxPtr femurMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(10));
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1FE,
-	    getModel()->getAnmMtx(TTinKoopa_getJointIndex(10)), 1, this);
+	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1FE, femurMtx, 1, this);
+	MtxPtr headMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(0));
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1HE,
-	    getModel()->getAnmMtx(TTinKoopa_getJointIndex(0)), 1, this);
+	    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_W1HE, headMtx, 1, this);
 
-	if (mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
+	if (getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_D1BR_A, &unk190, 1, this);
 		gpMarioParticleManager->emitAndBindToPosPtr(
@@ -1004,25 +1019,25 @@ void TTinKoopa::emitTinKoopaEffects()
 		    SCENE_TINKOOPA_JPA_MS_MKP_BIRI_D1BR_B, &unk190, 1, this + 1);
 	}
 
-	if ((mSpine->getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
+	if ((getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
 	     && mBreakCount > 1)
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
+	    || getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1AR, &unk19C, 1, this);
 
-	if ((mSpine->getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
+	if ((getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
 	     && mBreakCount > 2)
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
+	    || getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1AR, &unk1A8, 1, this + 1);
 
-	if ((mSpine->getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
+	if ((getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
 	     && mBreakCount > 0)
-	    || (mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || (getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
 	        && mBreakCount > 0)
-	    || (mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()
+	    || (getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()
 	        && (mBreakCount == 1 || mBreakCount == 2))) {
 		MtxPtr breastMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(1));
 		gpMarioParticleManager->emitAndBindToMtxPtr(
@@ -1031,56 +1046,84 @@ void TTinKoopa::emitTinKoopaEffects()
 		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_W2BR_B, breastMtx, 1, this);
 	}
 
-	if ((mSpine->getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
+	if ((getCurrentNerve() == &TNerveTinKoopaWait::theNerve()
 	     && mBreakCount > 2)
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
+	    || getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || getCurrentNerve() == &TNerveTinKoopaBreak::theNerve())
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1HE, &unk184, 1, this);
 
-	if (mSpine->getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
-	    || mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
-		MtxPtr femurMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(10));
+	if (getCurrentNerve() == &TNerveTinKoopaDamage::theNerve()
+	    || getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
+		MtxPtr jointMtx = getModel()->getAnmMtx(TTinKoopa_getJointIndex(10));
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1FE_R, femurMtx, 1, this);
+		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1FE_R, jointMtx, 1, this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1FE_L, femurMtx, 1, this);
+		    SCENE_TINKOOPA_JPA_MS_MKP_KEMU_B1FE_L, jointMtx, 1, this);
 	}
 
-	if (mSpine->getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
-		if ((mBreakCount == 0 || mBreakCount == 3)
-		    && mMActor->getFrameCtrl(0)->checkPass(100.0f))
-			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
+	if (getCurrentNerve() == &TNerveTinKoopaBreak::theNerve()) {
+		if (mBreakCount == 0 || mBreakCount == 3) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(100.0f))
+				gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
+		}
 
-		if ((mBreakCount == 1 || mBreakCount == 2)
-		    && mMActor->getFrameCtrl(0)->checkPass(104.0f))
-			gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
+		if (mBreakCount == 1 || mBreakCount == 2) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(104.0f))
+				gpCameraShake->startShake(CAM_SHAKE_MODE_UNK6, 1.0f);
+		}
 
-		if ((mBreakCount == 0 || mBreakCount == 3)
-		    && mMActor->getFrameCtrl(0)->checkPass(108.0f))
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_TINKOOPA_JPA_MS_MKP_SMOKE1,
-			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(2)), 0, this);
+		if (mBreakCount == 0 || mBreakCount == 3) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(108.0f)) {
+				MtxPtr jointMtx
+				    = getModel()->getAnmMtx(TTinKoopa_getJointIndex(2));
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_TINKOOPA_JPA_MS_MKP_SMOKE1, jointMtx, 0, this);
+			}
+		}
 
-		if (mBreakCount == 0 && mMActor->getFrameCtrl(0)->checkPass(100.0f))
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14,
-			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(2)), 0, this);
+		if (mBreakCount == 0) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(100.0f)) {
+				MtxPtr jointMtx
+				    = getModel()->getAnmMtx(TTinKoopa_getJointIndex(2));
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14, jointMtx, 0, this);
+			}
+		}
 
-		if (mBreakCount == 3 && mMActor->getFrameCtrl(0)->checkPass(100.0f))
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14,
-			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(1)), 0, this);
+		if (mBreakCount == 3) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(100.0f)) {
+				MtxPtr jointMtx
+				    = getModel()->getAnmMtx(TTinKoopa_getJointIndex(1));
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B14, jointMtx, 0, this);
+			}
+		}
 
-		if (mBreakCount == 1 && mMActor->getFrameCtrl(0)->checkPass(106.0f))
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23,
-			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(3)), 0, this);
+		if (mBreakCount == 1) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(106.0f)) {
+				MtxPtr jointMtx
+				    = getModel()->getAnmMtx(TTinKoopa_getJointIndex(3));
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23, jointMtx, 0, this);
+			}
+		}
 
-		if (mBreakCount == 2 && mMActor->getFrameCtrl(0)->checkPass(106.0f))
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23,
-			    getModel()->getAnmMtx(TTinKoopa_getJointIndex(4)), 0, this);
+		if (mBreakCount == 2) {
+			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(0);
+			if (ctrl->checkPass(106.0f)) {
+				MtxPtr jointMtx
+				    = getModel()->getAnmMtx(TTinKoopa_getJointIndex(4));
+				gpMarioParticleManager->emitAndBindToMtxPtr(
+				    SCENE_TINKOOPA_JPA_MS_MKP_PARGE_B23, jointMtx, 0, this);
+			}
+		}
 	}
 
 	if (unk1E4)
@@ -1122,8 +1165,10 @@ void TTinKoopaManager::loadAfter()
 		"/scene/tinkoopa/jpa/ms_mkp_kemu_parts.jpa",
 	};
 	for (int i = 0; i < 7; ++i)
-		SMS_LoadParticle(onetimeFilenames[i],
-		                 SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_D1HE + i);
+		SMS_LoadParticle(
+		    onetimeFilenames[i],
+		    (E_SMS_EFFECT_ONETIME_NORMAL)(SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_D1HE
+		                                  + i));
 
 	static const char* loopFilenames[] = {
 		"/scene/tinkoopa/jpa/ms_mkp_hibana_w1br.jpa",
@@ -1145,15 +1190,18 @@ void TTinKoopaManager::loadAfter()
 		"/scene/tinkoopa/jpa/ms_mkp_fire_b.jpa",
 	};
 	for (int i = 0; i < 17; ++i)
-		SMS_LoadParticle(loopFilenames[i],
-		                 SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W1BR + i);
+		SMS_LoadParticle(
+		    loopFilenames[i],
+		    (E_SMS_EFFECT_LOOP_NORMAL)(SCENE_TINKOOPA_JPA_MS_MKP_HIBANA_W1BR
+		                               + i));
 
 	static const char* loopIndirectFilenames[1] = {
 		"/scene/tinkoopa/jpa/ms_mkp_fire_c.jpa",
 	};
 	for (int i = 0; i < 1; ++i)
-		SMS_LoadParticle(loopIndirectFilenames[i],
-		                 SCENE_TINKOOPA_JPA_MS_MKP_FIRE_C + i);
+		SMS_LoadParticle(
+		    loopIndirectFilenames[i],
+		    (E_SMS_EFFECT_LOOP_INDIRECT)(SCENE_TINKOOPA_JPA_MS_MKP_FIRE_C + i));
 }
 
 TSpineEnemy* TTinKoopaManager::createEnemyInstance() { return nullptr; }
@@ -1189,7 +1237,7 @@ DEFINE_NERVE(TNerveTinKoopaDamage, TLiveActor)
 
 	if (self->getMActor()->checkCurBckFromIndex(
 	        TTinKoopa_getDamageAnimationIndex(self->mBreakCount))
-	    && self->getMActor()->curAnmEndsNext(0, nullptr)) {
+	    && self->getMActor()->curAnmEndsNext()) {
 		self->changeBck(TTinKoopa_getWaitAnimationIndex(self->mBreakCount));
 		return true;
 	}

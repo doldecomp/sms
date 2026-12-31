@@ -118,9 +118,9 @@ void TFlyEnemy::fly()
 
 void TFlyEnemy::calcChaseParam()
 {
-	JGeometry::TVec3<f32> diff(gpMarioPos->x - mPosition.x,
-	                           gpMarioPos->y - mPosition.y,
-	                           gpMarioPos->z - mPosition.z);
+	JGeometry::TVec3<f32> diff(SMS_GetMarioX() - mPosition.x,
+	                           SMS_GetMarioY() - mPosition.y,
+	                           SMS_GetMarioZ() - mPosition.z);
 	diff.x *= 1.1f;
 	diff.z *= 1.1f;
 	JGeometry::TVec3<f32> goal;
@@ -145,9 +145,10 @@ void TFlyEnemy::calcChaseParam()
 		mFlyMode = FLY_MODE_DIVE;
 		MsVECNormalize(&diff, &diff);
 		f32 speed      = mFlyParams->mSLNormalFlySpeed.get();
+		f32 gravity    = mFlyParams->mSLForceGravityY.get();
 		velocity.x     = diff.x * speed;
 		velocity.z     = diff.z * speed;
-		mChaseGravityY = mFlyParams->mSLForceGravityY.get();
+		mChaseGravityY = gravity;
 	} else {
 		mPosition.y -= 3.0f;
 	}
@@ -174,17 +175,16 @@ static inline JGeometry::TVec3<f32> fromPolar(f32 speed, f32 angle)
 
 void TFlyEnemy::flyMove()
 {
-	JGeometry::TVec3<f32> velocity = mVelocity;
-	velocity.scale(0.9f);
-	mVelocity                  = velocity;
 	JGeometry::TVec3<f32> diff = getCurrentTarget().getPoint();
 	diff -= mPosition;
 	VECMag(&diff);
-	f32 angle   = MsWrap(MsGetRotFromZaxisY(diff), 0.0f, 360.0f);
-	f32 delta   = MsAngleDiff(angle, mRotation.y);
-	delta       = delta > 0.0f ? MsMin(delta, getTurnSpeed())
-	                           : MsMax(delta, -getTurnSpeed());
-	mRotation.y = MsWrap(mRotation.y + delta, 0.0f, 360.0f);
+	f32 angle = MsWrap(MsGetRotFromZaxisY(diff), 0.0f, 360.0f);
+	f32 delta = MsAngleDiff(angle, mRotation.y);
+	if (delta > 0.0f)
+		delta = MsMin(delta, mTurnSpeed);
+	else
+		delta = MsMax(delta, -getTurnSpeed());
+	mRotation.y                    = MsWrap(mRotation.y + delta, 0.0f, 360.0f);
 	JGeometry::TVec3<f32> deltaPos = mPositionDelta;
 	deltaPos += fromPolar(mMarchSpeed, mRotation.y);
 	mPositionDelta = deltaPos;
@@ -199,25 +199,27 @@ DEFINE_NERVE(TNerveFlyEnemyNormalFly, TLiveActor)
 
 	if (self->isForceChase() && self->getFlyTimer() > 500) {
 		self->updateSquareToMario();
-		f32 dist = self->getFlyParams()->mSLChaseDist.get();
+		f32 dist        = self->getFlyParams()->mSLChaseDist.get();
+		f32 distSquared = self->getDistToMarioSquared();
 		dist *= dist;
-		if (self->mDistToMarioSquared < dist) {
+		if (distSquared < dist) {
 			spine->pushAfterCurrent(&TNerveFlyEnemyChaseFly::theNerve());
 			return true;
 		}
 	} else if (!self->isGold() && self->isFindMario(1.0f)
 	           && self->getFlyTimer() > 100) {
 		self->updateSquareToMario();
-		f32 dist = self->getFlyParams()->mSLChaseDist.get();
+		f32 dist        = self->getFlyParams()->mSLChaseDist.get();
+		f32 distSquared = self->getDistToMarioSquared();
 		dist *= dist;
-		if (self->mDistToMarioSquared < dist) {
+		if (distSquared < dist) {
 			spine->pushAfterCurrent(&TNerveFlyEnemyChaseFly::theNerve());
 			return true;
 		}
 	}
 
 	self->mRotation.x = MsGetRotFromZaxis(self->getVelocity()).x;
-	f32 scale = MsClamp(1.05f * self->mScaling.x, 0.0f, self->mBodyScale);
+	f32 scale = MsClamp(1.05f * self->mScaling.x, 0.0f, self->getBodyScale());
 	self->mScaling.x = self->mScaling.y = self->mScaling.z = scale;
 	return false;
 }
@@ -255,9 +257,13 @@ DEFINE_NERVE(TNerveFlyEnemyChaseFly, TLiveActor)
 	case TFlyEnemy::FLY_MODE_NEUTRAL:
 		self->walkBehavior(3, 1.0f);
 		break;
-	case TFlyEnemy::FLY_MODE_HOMING:
+	case TFlyEnemy::FLY_MODE_HOMING: {
+		JGeometry::TVec3<f32> velocity = self->getVelocity();
+		velocity.scale(0.9f);
+		self->mVelocity = velocity;
 		self->flyMove();
 		break;
+	}
 	}
 
 	if (self->getFlyMode() != TFlyEnemy::FLY_MODE_HOMING
@@ -323,19 +329,18 @@ TSpineEnemy* TKillerManager::createEnemyInstance() { return new TKiller; }
 static BOOL KillerBodyCallback(J3DNode* node, int timing)
 {
 	if (timing == 0) {
-		TKiller* self = gpCurKiller;
-		if (!self || !TKiller::mRollSw || !self->isRollFly())
+		if (gpCurKiller == nullptr || !TKiller::mRollSw
+		    || !gpCurKiller->isRollFly())
 			return TRUE;
 
-		u16 joint     = ((J3DJoint*)node)->getJntNo();
-		MtxPtr matrix = gpCurKiller->getModel()->getAnmMtx(joint);
+		MtxPtr matrix
+		    = gpCurKiller->getModel()->getAnmMtx(((J3DJoint*)node)->getJntNo());
 
 		TPosition3f scale;
 		scale.setTrans(0.0f, 0.0f, 0.0f);
 		scale.setScale(gpCurKiller->mBodyScale, gpCurKiller->mBodyScale,
 		               gpCurKiller->mBodyScale);
 
-		// TODO: a MtxPtr ptr = rotation; hack works but not completely
 		TRotation3f rotation;
 		MsMtxSetRotZ(rotation, gpCurKiller->getRollAngle());
 
@@ -363,17 +368,17 @@ void TKiller::init(TLiveManager* manager)
 	offLiveFlag(LIVE_FLAG_RECYCLABLE);
 	onHitFilter(HIT_CATEGORY_MAP_OBJECT);
 
-	J3DModel* model = mMActor->getModel();
-	if (!model->getSkinDeform()) {
+	J3DModel* model = getMActor()->getModel();
+	if (model->getSkinDeform() == nullptr) {
 		J3DSkinDeform* deform = new J3DSkinDeform;
 		model->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
 	}
 
-	mMActor->resetDL();
+	getMActor()->resetDL();
 	if (mInstanceIndex == 0)
 		for (u8 i = 0; i < getModel()->getModelData()->getJointNum(); ++i) { }
 
-	mMActor->setJointCallback(1, KillerBodyCallback);
+	getMActor()->setJointCallback(1, KillerBodyCallback);
 	unk188 = 0.0f;
 }
 
@@ -382,32 +387,34 @@ void TKiller::setMActorAndKeeper()
 	mMActorKeeper = new TMActorKeeper(mManager, 2);
 	mMActor       = mMActorKeeper->createMActor("killer_model1.bmd", 3);
 	mMActorKeeper->createMActor("downkiller_model1.bmd", 3);
-	int nose = getActorKeeper()
+
+	s32 nose = getActorKeeper()
 	               ->getMActor("killer_model1.bmd")
 	               ->getModel()
 	               ->getModelData()
 	               ->getMaterialName()
 	               ->getIndex("_nosemat1");
-	int eyes = getActorKeeper()
+	s32 eyes = getActorKeeper()
 	               ->getMActor("killer_model1.bmd")
 	               ->getModel()
 	               ->getModelData()
 	               ->getMaterialName()
 	               ->getIndex("_eyesmat1");
-	int body = getActorKeeper()
+	s32 body = getActorKeeper()
 	               ->getMActor("killer_model1.bmd")
 	               ->getModel()
 	               ->getModelData()
 	               ->getMaterialName()
 	               ->getIndex("_body1");
-	SMS_InitPacket_OneTevColor(mMActor->getModel(), nose, GX_TEVREG0,
+
+	SMS_InitPacket_OneTevColor(getMActor()->getModel(), nose, GX_TEVREG0,
 	                           &mNoseColor);
-	SMS_InitPacket_OneTevColor(mMActor->getModel(), eyes, GX_TEVREG0,
+	SMS_InitPacket_OneTevColor(getMActor()->getModel(), eyes, GX_TEVREG0,
 	                           &mEyesColor);
-	SMS_InitPacket_OneTevColor(mMActor->getModel(), body, GX_TEVREG0,
+	SMS_InitPacket_OneTevColor(getMActor()->getModel(), body, GX_TEVREG0,
 	                           &mBodyColor);
 	SMS_InitPacket_OneTevColor(
-	    mMActorKeeper->getMActor("downkiller_model1.bmd")->getModel(), body,
+	    getActorKeeper()->getMActor("downkiller_model1.bmd")->getModel(), body,
 	    GX_TEVREG0, &mDownBodyColor);
 }
 
@@ -426,7 +433,6 @@ void TKiller::behaveToWater(THitActor*)
 
 void TKiller::genEventCoin()
 {
-	MtxPtr rotationMtx;
 	int count = 2;
 	if (mIsGold)
 		count = 8;
@@ -434,9 +440,11 @@ void TKiller::genEventCoin()
 	for (int i = 0; i < count; ++i) {
 		JGeometry::TVec3<f32> dir(0.0f, 0.0f, 30.0f);
 		TRotation3f rotation;
-		rotationMtx = rotation; // TODO: fakematch
-		MsMtxSetRotY(rotationMtx, 360.0f * (1.0f / count) * (i + 1));
-		MTXMultVec(rotationMtx, &dir, &dir);
+
+		f32 angleStep = 360.0f * (1.0f / count);
+		f32 angle     = angleStep * (i + 1);
+		MsMtxSetRotY(rotation, angle);
+		MTXMultVec(rotation, &dir, &dir);
 
 		TMapObjBase* coin = gpItemManager->makeObjAppear(
 		    mPosition.x + dir.x, mPosition.y, mPosition.z + dir.z,
@@ -483,7 +491,7 @@ void TKiller::setDeadAnm()
 
 void TKiller::attackToMario()
 {
-	if (gpMarioPos->y < mPosition.y) {
+	if (SMS_GetMarioPos().y < mPosition.y) {
 		if (mSpine->getCurrentNerve() != &TNerveKillerExplosion::theNerve()) {
 			mSpine->pushNerve(&TNerveKillerExplosion::theNerve());
 			sendAttackMsgToMario();
@@ -532,7 +540,8 @@ void TKiller::flyBehavior()
 {
 	mTurnSpeed = mKillerParams->mSLTurnSpeedLow.get();
 
-	if (mSpine->getTime() > mKillerParams->mSLChaseTimer.get())
+	s32 time = mSpine->getTime();
+	if (time > mKillerParams->mSLChaseTimer.get())
 		mChaseGravityY -= mKillerParams->mSLWaterAddGravityY.get();
 
 	if (checkCurAnmEnd(ANM_TYPE_BCK)) {
@@ -553,7 +562,7 @@ void TKiller::changeOut()
 	gpMarioParticleManager->emitAndBindToPosPtr(
 	    PARTICLE_MS_TLS_CHANGE, &mPosition,
 	    TMarioParticleManager::EFFECT_ONETIME_NORMAL, nullptr);
-	MActor* actor = mMActor;
+	MActor* actor = getMActor();
 	actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 	mJuiceBlock->kill();
 	mJuiceBlock = nullptr;
@@ -600,17 +609,15 @@ void TKiller::bind()
 	++mFlyTimer;
 
 	if (mSpine->getCurrentNerve() != &TNerveKillerExplosion::theNerve()) {
-		if (!isAirborne() && mFlyTimer > mInvalidTime) {
+		if (!isAirborne() && getFlyTimer() > mInvalidTime) {
 			mSpine->pushNerve(&TNerveKillerExplosion::theNerve());
-		} else if (mFlyTimer > mInvalidTime) {
+		} else if (getFlyTimer() > mInvalidTime) {
 			TBGWallCheckRecord record(mPosition.x, mPosition.y + mHeadHeight,
 			                          mPosition.z, 2.0f * mBodyRadius, 1, 0);
 			if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-				if (record.getResultWall(0)->getActor()
-				    && record.getResultWall(0)->getActor()->isActorType(
-				        ACTOR_TYPE_BASKET_REVERSE))
-					const_cast<TLiveActor*>(record.getResultWall(0)->getActor())
-					    ->kill();
+				const TLiveActor* actor = record.getResultWall(0)->getActor();
+				if (actor && actor->isActorType(ACTOR_TYPE_BASKET_REVERSE))
+					const_cast<TLiveActor*>(actor)->kill();
 				mSpine->pushNerve(&TNerveKillerExplosion::theNerve());
 			}
 		}
@@ -631,16 +638,18 @@ void TKiller::bind()
 
 void TKiller::calcRootMatrix()
 {
-	if (SMSGetMarDirector()->checkFlag(
-	        TMarDirector::DIRECTOR_FLAG_SHINE_GET_PENDING
-	        | TMarDirector::DIRECTOR_FLAG_STAGE_TRANSITION_PENDING
-	        | TMarDirector::DIRECTOR_FLAG_ACTOR_DEMO_STAGE_TRANSITION_PENDING
-	        | TMarDirector::DIRECTOR_FLAG_GATE_DEMO_STAGE_TRANSITION_PENDING)) {
+	bool transitionPending = SMSGetMarDirector()->checkFlag(
+	    TMarDirector::DIRECTOR_FLAG_SHINE_GET_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_STAGE_TRANSITION_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_ACTOR_DEMO_STAGE_TRANSITION_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_GATE_DEMO_STAGE_TRANSITION_PENDING);
+	if (transitionPending) {
 		onLiveFlag(LIVE_FLAG_DEAD);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
-	if (isBckAnm(2)) {
+	bool normalFly = isBckAnm(2);
+	if (normalFly) {
 		if (mIsGold) {
 			mNoseColor.r = mEyesColor.r = 170;
 			mNoseColor.g = mEyesColor.g = 140;
@@ -651,7 +660,8 @@ void TKiller::calcRootMatrix()
 		}
 	}
 
-	if (isBckAnm(3)) {
+	bool search = isBckAnm(3);
+	if (search) {
 		mNoseColor.b = 0;
 		mNoseColor.g = 0;
 		mEyesColor.r = 0;
@@ -686,7 +696,8 @@ void TKiller::calcRootMatrix()
 		}
 	}
 
-	if (isBckAnm(1)) {
+	bool rollFly = isBckAnm(1);
+	if (rollFly) {
 		mEyesColor.r = 0;
 		mEyesColor.g = mEyesColor.b = 0;
 		mNoseColor.g = mNoseColor.b = 0;
@@ -720,12 +731,15 @@ void TKiller::calcRootMatrix()
 
 bool TKiller::isFindMario(f32 scale)
 {
-	TSmallEnemyParams* params = (TSmallEnemyParams*)getSaveParam();
-	if (fabsf(gpMarioPos->y - mPosition.y) < params->getSLSearchHeight()) {
-		JGeometry::TVec3<f32> pos(gpMarioPos->x, gpMarioPos->y, gpMarioPos->z);
-		f32 length = params->getSLSearchLength();
-		f32 angle  = params->getSLSearchAngle();
-		f32 aware  = params->getSLSearchAware();
+	TSmallEnemyParams* params = getSaveParams();
+	f32 searchHeight          = params->mSLSearchHeight.get();
+
+	if (fabsf(SMS_GetMarioPos().y - mPosition.y) < searchHeight) {
+		JGeometry::TVec3<f32> pos(SMS_GetMarioPos().x, SMS_GetMarioPos().y,
+		                          SMS_GetMarioPos().z);
+		f32 length = params->mSLSearchLength.get();
+		f32 angle  = params->mSLSearchAngle.get();
+		f32 aware  = params->mSLSearchAware.get();
 		length *= scale;
 		angle *= scale;
 		aware *= scale;
@@ -741,9 +755,10 @@ DEFINE_NERVE(TNerveKillerExplosion, TLiveActor)
 {
 	TKiller* self = (TKiller*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->mBombScaleMax
-		    = ((TKillerSaveLoadParams*)self->getSaveParam())->mSLBombRange.get()
-		      * self->getBodyScale() / self->getAttackRadius();
+		TKillerSaveLoadParams* params
+		    = (TKillerSaveLoadParams*)self->getSaveParam();
+		self->mBombScaleMax = params->mSLBombRange.get() * self->getBodyScale()
+		                      / self->getAttackRadius();
 		self->mRotation.x = 0.0f;
 		self->setDeadAnm();
 		if (!self->isAirborne()) {

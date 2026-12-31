@@ -34,8 +34,7 @@ void TGenerator::load(JSUMemoryInputStream& stream)
 
 	s32 count = stream.readS32();
 	for (int i = 0; i < count; ++i) {
-		s32 dummy;
-		stream >> dummy;
+		stream.readS32();
 		stream.readString();
 	}
 
@@ -44,8 +43,7 @@ void TGenerator::load(JSUMemoryInputStream& stream)
 
 	stream >> mInterval;
 
-	s32 timer = mInterval;
-	mTimer    = timer * MsRandF();
+	mTimer = MsRandI(mInterval);
 
 	gpConductor->registerGenerator(this);
 }
@@ -67,7 +65,7 @@ void TGenerator::perform(u32 cue, JDrama::TGraphics* graphics)
 				if (mGraph == nullptr)
 					mGraph = gpConductor->getGraphByName(mGraphName);
 
-				enemy->getTracer()->setGraph(mGraph);
+				enemy->unk124->setGraph(mGraph);
 
 				JGeometry::TVec3<f32> rot(0.0f, 0.0f, 0.0f);
 				JGeometry::TVec3<f32> vel(0.0f, 4.0f, 0.0f);
@@ -123,7 +121,7 @@ BOOL TOneShotGenerator::receiveMessage(THitActor* sender, u32 message)
 		if (mCount != 0) {
 			TSpineEnemy* enemy = mManager->getFarOutEnemy();
 			if (enemy != nullptr) {
-				enemy->getTracer()->setGraph(mGraph);
+				enemy->unk124->setGraph(mGraph);
 
 				JGeometry::TVec3<f32> rot(0.0f, 0.0f, 0.0f);
 				JGeometry::TVec3<f32> vel(0.0f, 4.0f, 0.0f);

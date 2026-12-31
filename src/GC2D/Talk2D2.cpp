@@ -4,6 +4,7 @@
 #include <GC2D/Helpers.hpp>
 #include <GC2D/MessageLoader.hpp>
 #include <GC2D/MessageUtil.hpp>
+#include <GC2D/ResourceTexture.hpp>
 #include <GC2D/Talk2D2.hpp>
 #include <JSystem/J2D/J2DGrafContext.hpp>
 #include <JSystem/J2D/J2DOrthoGraph.hpp>
@@ -121,8 +122,7 @@ void TTalk2D2::load(JSUMemoryInputStream& param_1)
 		unk84[i] = unk2C->search('cs_1' + i);
 	}
 
-	unk244 = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/game_6/timg/message_back_1.bti"));
+	unk244 = new TResourceTexture("/game_6/timg/message_back_1.bti");
 
 	unk90 = unk2C->search('me_0');
 
@@ -664,8 +664,9 @@ void TTalk2D2::makeBoxLine(s8 param_1, char* param_2)
 	JUTPoint p2(unk60[param_1]->getBounds().x2 - 10,
 	            unk60[param_1]->getBounds().y1);
 
-	f32 posX, posY;
-	makeLine(&posX, &posY, w, p0, p1, p2);
+	JUTFont::TWidth width;
+	JGeometry::TVec2<f32> prev;
+	makeLine(&prev.x, &prev.y, w, p0, p1, p2);
 
 	do {
 		int idx = charIdx + param_1 * 30;
@@ -685,20 +686,20 @@ void TTalk2D2::makeBoxLine(s8 param_1, char* param_2)
 		u16 code = *unk9C[idx]->getStringPtr();
 #else
 		char* str = unk9C[idx]->getStringPtr();
-		u16 code  = str[0];
 #if defined(VERSION_GMSP01_NX)
+		u16 code = str[0];
 		if (TFlagManager::getInstance()->getFlag(MSF_LANGUAGE)
 		        == MSLANG_NX_JAPANESE
 		    && code >= 0x80)
 #else
-		if (code >= 0x80)
+		u16 code;
+		if ((code = str[0]) >= 0x80)
 #endif
 			code |= str[0];
 #endif
 		if (code == 0)
 			break;
 
-		JUTFont::TWidth width;
 		gpSystemFont->getWidthEntry(
 		    VERSION_SELECT((u8)code, GMSJ01(code), GMSE01(code)), &width);
 
@@ -744,27 +745,32 @@ void TTalk2D2::makeBoxLine(s8 param_1, char* param_2)
 		w += unk94 * (0.7f * (f32)width.field_0x1 + 4.0f);
 #endif
 
-		f32 curX, curY;
-		makeLine(&curX, &curY, w, p0, p1, p2);
+		JGeometry::TVec2<f32> cur;
+		makeLine(&cur.x, &cur.y, w, p0, p1, p2);
 #if !defined(VERSION_GMSJ01) && !defined(VERSION_GMSE01)
 		if (charIdx < 29
 		    && *unk9C[charIdx + param_1 * 30 + 1]->getStringPtr() == 'm')
 			w += 0.01f;
 #endif
-		f32 ang = fabsf(atan2f(curY - posY, curX - posX));
-		if (curX > 0.0f)
+		f32 rad = atan2f(cur.y - prev.y, cur.x - prev.x);
+		f32 ang = fabsf(rad);
+		if (cur.x > 0.0f)
 			ang *= -1.0f;
 
-		JGeometry::TVec2<f32> sum(posX + curX, posY + curY);
-		JGeometry::TVec2<f32> pos = sum * -0.5f;
-		f32 cosA                  = cosf(ang);
-		f32 sinA                  = sinf(ang);
-		JGeometry::TVec2<f32> rotated(posX * cosA + posY * -sinA,
-		                              posX * sinA + posY * cosA);
-		pos += rotated;
-		pos += sum * 0.5f;
-		int ix = (int)(pos.x + (pos.x > 0.0f ? 0.5f : -0.5f));
-		int iy = (int)(pos.y + (pos.y > 0.0f ? 0.5f : -0.5f));
+		f32 offsetX = -0.5f * (prev.x + cur.x);
+		f32 offsetY = -0.5f * (prev.y + cur.y);
+		JGeometry::TVec2<f32> offset(offsetX, offsetY);
+		f32 cosA = cosf(ang);
+		f32 sinA = sinf(ang);
+		JGeometry::TVec2<f32> rowX(cosA, -sinA);
+		JGeometry::TVec2<f32> rowY(sinA, cosA);
+		JGeometry::TVec2<f32> rotated(prev.dot(rowX), prev.dot(rowY));
+		JGeometry::TVec2<f32> center(0.5f * (prev.x + cur.x),
+		                             0.5f * (prev.y + cur.y));
+		JGeometry::TVec2<f32> pos = offset + rotated;
+		pos                       = pos + center;
+		s16 ix                    = pos.x + (pos.x > 0.0f ? 0.5f : -0.5f);
+		s16 iy                    = pos.y + (pos.y > 0.0f ? 0.5f : -0.5f);
 #if defined(VERSION_GMSP01)
 		if (!noResize)
 			unk9C[idx]->setFontSize(20, 22);
@@ -793,7 +799,7 @@ void TTalk2D2::makeBoxLine(s8 param_1, char* param_2)
 			break;
 		}
 		charIdx++;
-		makeLine(&posX, &posY, w, p0, p1, p2);
+		makeLine(&prev.x, &prev.y, w, p0, p1, p2);
 	} while (charIdx < 30);
 }
 
@@ -897,7 +903,7 @@ bool TTalk2D2::openNormalWindow()
 
 void TTalk2D2::moveBoardWindow()
 {
-	int alpha = unk1C->getAlpha();
+	s32 alpha = unk1C->getAlpha();
 
 	if (alpha < 0xFF) {
 		alpha += 4;
@@ -1323,9 +1329,9 @@ void TTalk2D2::perform(u32 cue, JDrama::TGraphics* graphics)
 					unk340 = VERSION_SELECT(0x40, GMSJ01_01(0x20));
 #endif
 					unk27C = -1;
+					unk27C = -1;
 					unk2DE = 0;
 					unk2DC = 0;
-					unk27C = -1;
 					unk248 = STATE_UNK4;
 				}
 				unk90->setAlpha(alpha);
@@ -1351,7 +1357,8 @@ void TTalk2D2::perform(u32 cue, JDrama::TGraphics* graphics)
 				unk3C[2]->show();
 				J2DPane* pane = unk2C->search('ROOT');
 				pane->setAlpha(0);
-				unk2C->draw(0, 0, &ortho);
+				J2DSetScreen* screen = unk2C;
+				screen->draw(0, 0, &ortho);
 				pane->setAlpha(0xFF);
 				ortho.setup2D();
 				unk250 = 0;
@@ -1473,8 +1480,7 @@ void TTalk2D2::setupTextBox(const void* param_1, JMSMesgEntry* param_2)
 		dest[0] = 0;
 #endif
 
-		s8 code;
-		stream >> code;
+		s8 code = stream.readS8();
 
 		switch (code) {
 		case 0x0A:
@@ -1739,9 +1745,8 @@ void TTalk2D2::setTagParam(JSUMemoryInputStream& param_1, J2DTextBox& param_2,
 
 		case 2: {
 			int count
-			    = 0.01f
-			      * (TFlagManager::getInstance()->getFlag(MSF_BOX_GAME_RECORD)
-			         + 99);
+			    = TFlagManager::getInstance()->getFlag(MSF_BOX_GAME_RECORD);
+			count = 0.01f * (count + 99);
 			if (count < 10) {
 				snprintf(unk9C[*param_3 + *param_4 * 30]->getStringPtr(), 2,
 				         "%d", count);
@@ -1788,9 +1793,9 @@ void TTalk2D2::setTagParam(JSUMemoryInputStream& param_1, J2DTextBox& param_2,
 		}
 
 		case 4: {
-			int max;
-			int kind;
 			TFruitBasketEvent* basket;
+			int kind;
+			int max;
 			switch (param_1.readU8()) {
 			case 0:
 				basket = (TFruitBasketEvent*)JDrama::TNameRefGen::search(
@@ -1819,11 +1824,11 @@ void TTalk2D2::setTagParam(JSUMemoryInputStream& param_1, J2DTextBox& param_2,
 			}
 
 			if (basket != nullptr) {
-				max -= basket->getFruitNum(kind);
-				if (max < 0 || max > 9)
-					max = 0;
+				int rest = max - basket->getFruitNum(kind);
+				if (rest < 0 || rest > 9)
+					rest = 0;
 				snprintf(unk9C[*param_3 + *param_4 * 30]->getStringPtr(), 2,
-				         "%d", max);
+				         "%d", rest);
 				snprintf(unk9C[*param_3 + *param_4 * 30 + 1]->getStringPtr(), 2,
 				         " ");
 				*param_3 += 2;

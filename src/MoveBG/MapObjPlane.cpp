@@ -127,7 +127,7 @@ static inline void calcTriangleNormal(JGeometry::TVec3<f32>& normal,
 	edge1.sub(b, c);
 	edge2.set(a);
 	edge2.sub(b);
-	normal.cross(edge2, edge1);
+	normal.cross2(edge2, edge1);
 	normal.normalize();
 }
 
@@ -156,11 +156,7 @@ void TMapObjPlane::calcNrm(int x, int z)
 	calcTriangleNormal(southEast, south, east, center);
 
 	JGeometry::TVec3<f32>& normal = mNormalMap[x + z * mExtents];
-	JGeometry::TVec3<f32> northNormal;
-	northNormal = northWest + northEast;
-	JGeometry::TVec3<f32> partialNormal;
-	partialNormal = northNormal + southWest;
-	normal        = partialNormal + southEast;
+	normal = northWest + northEast + southWest + southEast;
 	normal.scale(0.25f);
 }
 
@@ -177,10 +173,14 @@ void TMapObjPlane::depress(f32 x, f32 z, f32 rate)
 	f32 xrem = x_ - x_00;
 	f32 zrem = z_ - z_00;
 
-	heightAt(x_00, z_00) -= rate * ((1.0f - xrem) + (1.0f - zrem));
-	heightAt(x_00 + 1, z_00) -= rate * (xrem + (1.0f - zrem));
-	heightAt(x_00, z_00 + 1) -= rate * ((1.0f - xrem) + zrem);
-	heightAt(x_00 + 1, z_00 + 1) -= rate * (xrem + zrem);
+	f32& h00 = heightAt(x_00, z_00);
+	h00      = h00 - rate * ((1.0f - xrem) + (1.0f - zrem));
+	f32& h10 = heightAt(x_00 + 1, z_00);
+	h10      = h10 - rate * (xrem + (1.0f - zrem));
+	f32& h01 = heightAt(x_00, z_00 + 1);
+	h01      = h01 - rate * ((1.0f - xrem) + zrem);
+	f32& h11 = heightAt(x_00 + 1, z_00 + 1);
+	h11      = h11 - rate * (xrem + zrem);
 
 	calcNrm(x_00, z_00 - 1);
 	calcNrm(x_00 + 1, z_00 - 1);
@@ -230,20 +230,29 @@ void TMapObjPlane::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 }
 
+// fabricated
+static inline int getBmpWidth(const u8* bmp)
+{
+	return (bmp[0x15] << 24) + (bmp[0x14] << 16) + (bmp[0x13] << 8) + bmp[0x12];
+}
+
+// fabricated
+static inline int getBmpHeight(const u8* bmp)
+{
+	return (bmp[0x19] << 24) + (bmp[0x18] << 16) + (bmp[0x17] << 8) + bmp[0x16];
+}
+
 void TMapObjPlane::makeMountain()
 {
-	int width = (unk118[0x15] << 24) + (unk118[0x14] << 16)
-	            + (unk118[0x13] << 8) + unk118[0x12];
+	int width  = getBmpWidth(unk118);
+	int height = getBmpHeight(unk118);
 
-	int height = (unk118[0x19] << 24) + (unk118[0x18] << 16)
-	             + (unk118[0x17] << 8) + unk118[0x16];
-
-	for (int z = 0; z < mExtents; z = z + 1) {
-		for (int x = 0; x < mExtents; x = x + 1) {
-
-			u8 byte = unk118[width * (height - 1 - z) + x + 0x436];
-			mHeightMap[x + z * mExtents]
-			    = (byte * 3000.0f) / 255.0f + mPosition.y;
+	for (int z = 0; z < mExtents; ++z) {
+		for (int x = 0; x < mExtents; ++x) {
+			// Pixel rows are stored bottom to top, after the headers and
+			// palette
+			u8 byte        = unk118[width * (height - 1 - z) + x + 0x436];
+			heightAt(x, z) = (byte * 3000.0f) / 255.0f + mPosition.y;
 		}
 	}
 

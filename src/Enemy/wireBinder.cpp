@@ -13,10 +13,11 @@ bool TWireBinder::reset(const JGeometry::TVec3<f32>& wireNumber)
 	if (mWireNumber == -1)
 		return false;
 
+	JGeometry::TVec3<f32> wireStart;
+	JGeometry::TVec3<f32> wireEnd;
 	TMapWire* wire = gpMapWireManager->getWire(mWireNumber);
-
-	JGeometry::TVec3<f32> wireStart = wire->getStartPoint();
-	JGeometry::TVec3<f32> wireEnd   = wire->getEndPoint();
+	wireStart      = wire->mStartPoint;
+	wireEnd        = wire->mEndPoint;
 	wireEnd -= wireStart;
 
 	mDir.normalize(wireEnd);

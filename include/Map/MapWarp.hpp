@@ -25,6 +25,9 @@ public:
 	void warp(int index);
 	void changeModel(int);
 
+	// fabricated
+	int getCurrentModelIndex() const { return mCurrentModelIndex; }
+
 public:
 	/* 0x0 */ int mWarpPairCount;
 	/* 0x4 */ TMapWarpInfo* mWarpInfos;

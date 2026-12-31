@@ -9,6 +9,9 @@
 
 static JMath::TRandomFast FieldRand(0);
 
+// fabricated, same as JPABaseEmitter::getRandomSF but for the field generator
+static inline f32 getFieldRandomSF() { return FieldRand.get_ufloat_1() - 0.5f; }
+
 JPABaseField::JPABaseField()
     : unk0(this)
 {
@@ -119,8 +122,10 @@ void JPABaseField::affect(JPAParticle* particle)
 }
 void JPABaseField::loadFieldBlock(JPADataBlock* block)
 {
-	JSUMemoryInputStream streamImpl(block->mRawData,
-	                                *(u32*)((u8*)block->mRawData + 4));
+	s16 fix;
+
+	JSUMemoryInputStream streamImpl(block->getRawData(),
+	                                *(u32*)(block->getRawData() + 4));
 	JSUInputStream& stream = streamImpl; // TODO: fakematch?
 
 	stream.skip(0xC);
@@ -143,10 +148,14 @@ void JPABaseField::loadFieldBlock(JPADataBlock* block)
 	stream >> unk34;
 	stream >> unk38;
 
-	mFadeInEnd    = JPAConvertFixToFloat(stream.readS16());
-	mFadeOutStart = JPAConvertFixToFloat(stream.readS16());
-	mFadeInStart  = JPAConvertFixToFloat(stream.readS16());
-	mFadeOutEnd   = JPAConvertFixToFloat(stream.readS16());
+	stream >> fix;
+	mFadeInEnd = JPAConvertFixToFloat(fix);
+	stream >> fix;
+	mFadeOutStart = JPAConvertFixToFloat(fix);
+	stream >> fix;
+	mFadeInStart = JPAConvertFixToFloat(fix);
+	stream >> fix;
+	mFadeOutEnd = JPAConvertFixToFloat(fix);
 }
 
 JPAGravityField::JPAGravityField() { unk50 = 0; }
@@ -180,24 +189,34 @@ void JPAAirField::set()
 }
 void JPAAirField::affect(JPAParticle* particle)
 {
+	JGeometry::TVec3<f32> dir;
+	f32 cosAngle;
+	JGeometry::TVec3<f32> vec;
+
 	if (checkStatus(STATUS_AIR_CONE)) {
-		JGeometry::TVec3<f32> diff;
+		f32 dx, dy, dz;
 		if (!checkStatus(STATUS_USE_GLOBAL_COORDS)) {
-			diff.sub(particle->mLocalPosition, unk58);
+			const JGeometry::TVec3<f32>& pos = particle->getLocalPosition();
+			dx                               = pos.x - unk58.x;
+			dy                               = pos.y - unk58.y;
+			dz                               = pos.z - unk58.z;
 		} else {
-			diff.sub(particle->mGlobalPosition, unk58);
+			const JGeometry::TVec3<f32>& pos = particle->getGlobalPosition();
+			dx                               = pos.x - unk58.x;
+			dy                               = pos.y - unk58.y;
+			dz                               = pos.z - unk58.z;
 		}
 
-		JGeometry::TVec3<f32> dir;
-		dir.normalize(diff);
-		if (unk70.dot(dir) >= unk64.x)
+		dir.set(dx, dy, dz);
+		dir.normalize();
+		cosAngle = unk70.dot(dir);
+		if (cosAngle >= unk64.x)
 			calcFieldVelocity(particle);
 	} else {
 		calcFieldVelocity(particle);
 	}
 
 	if (checkStatus(STATUS_AIR_CLAMP_VELOCITY)) {
-		JGeometry::TVec3<f32> vec;
 		particle->getBaseVelVec(vec);
 		f32 len = vec.length();
 		if (len > unk14) {
@@ -220,9 +239,9 @@ void JPAMagnetField::set()
 void JPAMagnetField::affect(JPAParticle* particle)
 {
 	if (!checkStatus(STATUS_USE_GLOBAL_COORDS))
-		unk7C.sub(unk58, particle->mLocalPosition);
+		unk7C.sub(unk58, particle->getLocalPosition());
 	else
-		unk7C.sub(unk58, particle->mGlobalPosition);
+		unk7C.sub(unk58, particle->getGlobalPosition());
 
 	unk7C.setLength(unk10);
 	calcFieldVelocity(particle);
@@ -275,22 +294,18 @@ void JPAVortexField::set()
 void JPAVortexField::affect(JPAParticle* particle)
 {
 	JGeometry::TVec3<f32> localPos;
-	particle->getLocalPosition(localPos);
+	localPos.set(particle->getLocalPosition());
 	JGeometry::TVec3<f32> projected;
 	projected.scale(unk58.dot(localPos), unk58);
-	JGeometry::TVec3<f32> thing3;
-	thing3.sub(localPos, projected);
+	JGeometry::TVec3<f32> radial;
+	radial.sub(localPos, projected);
 
-	f32 fVar1 = thing3.squared();
-	if (fVar1 > unk30)
-		fVar1 = unk30;
-	fVar1 *= unk34;
-	f32 fVar2 = (1.0f - fVar1) * unk10 + fVar1 * unk14;
+	f32 scale = calcVortexScale(radial.squared());
 
-	JGeometry::TVec3<f32> tmp;
-	tmp.normalize(thing3);
-	unk7C.cross2(tmp, unk58);
-	unk7C.scale(fVar2);
+	JGeometry::TVec3<f32> radialDir;
+	radialDir.normalize(radial);
+	unk7C.cross2(radialDir, unk58);
+	unk7C.scale(scale);
 	calcFieldVelocity(particle);
 }
 bool JPAVortexField::checkMaxDistance(JGeometry::TVec3<float>&,
@@ -330,34 +345,35 @@ void JPAConvectionField::set()
 }
 void JPAConvectionField::affect(JPAParticle* particle)
 {
-	JGeometry::TVec3<f32> thing;
-	particle->getLocalPosition(thing);
+	JGeometry::TVec3<f32> localPos;
+	localPos.set(particle->getLocalPosition());
 
 	JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-	JGeometry::TVec3<f32> thing2;
+	JGeometry::TVec3<f32> projected;
 	if (up == unk64) {
-		thing2.set(thing.x, 0.0f, thing.z);
+		projected.set(localPos.x, 0.0f, localPos.z);
 	} else {
 		JGeometry::TVec3<f32> a;
-		a.scale(unk58.dot(thing), unk58);
+		a.scale(unk58.dot(localPos), unk58);
 		JGeometry::TVec3<f32> b;
-		b.scale(unk70.dot(thing), unk70);
-		thing2.add(a, b);
+		b.scale(unk70.dot(localPos), unk70);
+		projected.add(a, b);
 	}
-	thing2.setLength(thing2, unk30);
+	JGeometry::TVec3<f32> center;
+	center.setLength(projected, unk30);
 
-	JGeometry::TVec3<f32> thing4;
-	thing4.sub(thing, thing2);
+	JGeometry::TVec3<f32> radial;
+	radial.sub(localPos, center);
 
-	JGeometry::TVec3<f32> thing3;
-	thing3.cross(unk64, thing2);
+	JGeometry::TVec3<f32> tangent;
+	tangent.cross(unk64, center);
 
-	unk7C.cross(thing3, thing4);
+	unk7C.cross2(tangent, radial);
 	unk7C.setLength(unk10);
 	if (unk34 != 0.0f) {
-		JGeometry::TVec3<f32> thing4;
-		thing4.setLength(thing4, unk34);
-		unk7C.add(thing4);
+		JGeometry::TVec3<f32> radialForce;
+		radialForce.setLength(radial, unk34);
+		unk7C.add(radialForce);
 	}
 	calcFieldVelocity(particle);
 }
@@ -383,9 +399,7 @@ void JPARandomField::affect(JPAParticle* particle)
 	}
 
 	if (bVar3) {
-		unk7C.set(FieldRand.get_ufloat_1() - 0.5f,
-		          FieldRand.get_ufloat_1() - 0.5f,
-		          FieldRand.get_ufloat_1() - 0.5f);
+		unk7C.set(getFieldRandomSF(), getFieldRandomSF(), getFieldRandomSF());
 		unk7C.scale(unk10);
 		calcFieldVelocity(particle);
 	}
@@ -397,7 +411,7 @@ void JPADragField::affect(JPAParticle* particle)
 {
 	if (!particle->checkStatus(JPABaseParticle::FLAG_UNK4)) {
 		if (particle->getAge() == 0) {
-			f32 rnd = unk14 * (FieldRand.get_ufloat_1() - 0.5f) + unk10;
+			f32 rnd = unk14 * getFieldRandomSF() + unk10;
 			if (rnd > 1.0f)
 				rnd = 1.0f;
 			particle->mDragForce = rnd;

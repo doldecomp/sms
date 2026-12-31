@@ -88,6 +88,12 @@ public:
 	void initParticle();
 	void initCollision();
 
+	// fabricated
+	TKazekunParams* getSaveParam2() const
+	{
+		return (TKazekunParams*)getSaveParam();
+	}
+
 public:
 	/* 0x194 */ JGeometry::TVec3<f32> unk194;
 	/* 0x1A0 */ JGeometry::TQuat4<f32> unk1A0;

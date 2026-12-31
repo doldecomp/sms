@@ -11,7 +11,7 @@ void TCameraMapTool::load(JSUMemoryInputStream& stream)
 	stream >> mPosition.x >> mPosition.y >> mPosition.z >> mPitchYaw.pitch
 	    >> mPitchYaw.yaw;
 
-	stream >> unk20;
+	stream >> mPitchYaw.unk20;
 	stream >> mCameraMode;
 	stream >> unk28;
 	stream >> mDemoLengthFrames;

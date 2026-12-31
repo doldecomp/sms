@@ -105,9 +105,9 @@ public:
 	// fabricated
 	void rotate(f32 angle)
 	{
-		f32 cosTheta = cosf(angle);
-		f32 sinTheta = sinf(angle);
-		set(x * cosTheta - y * sinTheta, x * sinTheta + y * cosTheta);
+		// cross: x * cos - y * sin, dot: x * sin + y * cos
+		TVec2 sinCos(sinf(angle), cosf(angle));
+		set(cross(sinCos), dot(sinCos));
 	}
 
 	bool isAbove(const TVec2& other) const
@@ -133,11 +133,9 @@ public:
 
 	TVec2 operator*(T scalar) const { return TVec2(x * scalar, y * scalar); }
 
-	const TVec2& operator+(const TVec2& other) const
+	const TVec2 operator+(const TVec2& other) const
 	{
-		TVec2 result = *this;
-		result += other;
-		return result;
+		return TVec2(x + other.x, y + other.y);
 	}
 
 	const TVec2& operator-(const TVec2& other) const
@@ -170,19 +168,29 @@ public:
 	// === normalize stuff lifted from JGVec3.hpp ===
 
 	// fabricated
-	void setLength(f32 length)
+	void setLength(f32 length) { setLength(*this, length); }
+
+	// fabricated
+	void normalize() { setLength(*this, TUtil<f32>::one()); }
+
+	// fabricated
+	void scale(f32 scale, const TVec2& v)
 	{
-		f32 lsq = squared();
+		x = v.x * scale;
+		y = v.y * scale;
+	}
+
+	// fabricated
+	void setLength(const TVec2& v, f32 length)
+	{
+		f32 lsq = v.squared();
 		if (lsq <= TUtil<f32>::epsilon()) {
 			zero();
 			return;
 		}
 
-		scale(length * JGeometry::TUtil<f32>::inv_sqrt(lsq));
+		scale(length * JGeometry::TUtil<f32>::inv_sqrt(lsq), v);
 	}
-
-	// fabricated
-	void normalize() { setLength(1.0f); }
 
 	T x;
 	T y;

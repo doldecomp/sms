@@ -163,7 +163,7 @@ void TItem::appear()
 {
 	TMapObjGeneral::appear();
 	onHitFilter(HIT_FILTER_NO_COLLISION);
-	mStateTimer = mUntouchableFrames;
+	startStateTimer(mUntouchableFrames);
 	offMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
 }
 
@@ -177,7 +177,7 @@ void TItem::perform(u32 cue, JDrama::TGraphics* graphics)
 		offHitFilter(HIT_FILTER_NO_COLLISION);
 		if (!checkMapObjFlag(MAP_OBJ_FLAG_UNK10000000)) {
 			onMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
-			mStateTimer = mDisappearAfterFrames;
+			startStateTimer(mDisappearAfterFrames);
 		}
 	}
 
@@ -239,8 +239,9 @@ void TCoin::makeObjDead()
 void TCoin::appearWithoutSound()
 {
 	TItem::appear();
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    MAPOBJ_MS_WATCOIN_KIRA, getModel()->getAnmMtx(0), 0, this);
+	MtxPtr rootMtx = getModel()->getAnmMtx(0);
+	gpMarioParticleManager->emitAndBindToMtxPtr(MAPOBJ_MS_WATCOIN_KIRA, rootMtx,
+	                                            0, this);
 	if (isActorType(ACTOR_TYPE_COIN))
 		offMapObjFlag(MAP_OBJ_FLAG_UNK10000000);
 }
@@ -248,7 +249,7 @@ void TCoin::appearWithoutSound()
 void TCoin::appear()
 {
 	if (isActorType(ACTOR_TYPE_COIN_BLUE)) {
-		if (!SMS_isGetBlueCoin(mEventId))
+		if (!SMS_isGetBlueCoin(getEventId()))
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_TIMECOIN_APPEAR, 0,
 			                                   nullptr, 0);
 	} else {
@@ -284,7 +285,7 @@ void TCoin::perform(u32 cue, JDrama::TGraphics* graphics)
 				offHitFilter(HIT_FILTER_NO_COLLISION);
 				if (!checkMapObjFlag(MAP_OBJ_FLAG_UNK10000000)) {
 					onMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
-					mStateTimer = mDisappearAfterFrames;
+					startStateTimer(mDisappearAfterFrames);
 				}
 			} else {
 				if (!checkMapObjFlag(MAP_OBJ_FLAG_UNK10000000)) {
@@ -295,8 +296,8 @@ void TCoin::perform(u32 cue, JDrama::TGraphics* graphics)
 			}
 		}
 
-		if (getColNum())
-			for (int i = 0; i < getColNum(); ++i)
+		if (mColCount)
+			for (int i = 0; i < mColCount; ++i)
 				touchActor(mCollisions[i]);
 
 	} else {
@@ -379,7 +380,7 @@ TCoinRed::TCoinRed(const char* name)
 
 void TCoinBlue::makeObjAppeared()
 {
-	if (SMS_isGetBlueCoin(getEventId()))
+	if (SMS_isGetBlueCoin(mEventId))
 		return;
 
 	TCoin::makeObjAppeared();
@@ -407,7 +408,7 @@ void TCoinBlue::loadBeforeInit(JSUMemoryInputStream& stream)
 void TCoinBlue::load(JSUMemoryInputStream& stream)
 {
 	TCoin::load(stream);
-	if (SMS_isGetBlueCoin(getEventId()))
+	if (SMS_isGetBlueCoin(mEventId))
 		makeObjDead();
 }
 
@@ -443,8 +444,11 @@ void TShine::calc()
 		    PARTICLE_MS_SHINE_BOW, mtxPos, 1, this);
 	}
 
-	f32 dist2 = gpCamera->unk124.squared(mPosition);
-	f32 dist  = JGeometry::TUtil<f32>::sqrt(dist2);
+	f32 dx = gpCamera->getUnk124().x - mPosition.x;
+	f32 dy = gpCamera->getUnk124().y - mPosition.y;
+	f32 dz = gpCamera->getUnk124().z - mPosition.z;
+	JGeometry::TVec3<f32> diff(dx, dy, dz);
+	f32 dist = diff.length();
 
 	s16 promiLife;
 	f32 senkoRate, kiraRate, bowRate;
@@ -491,21 +495,18 @@ void TShine::calc()
 
 void TShine::movingCircle()
 {
-	// TODO: hack, remove
-	(void)0;
-	(void)0;
-
 	f32 prevY = mPosition.y;
 	mCircleAngle += 180.0f / (f32)mCircleTime;
 
-	f32 tmp = (f32)(mCircleTime - mStateTimer) / (f32)mCircleTime;
+	f32 progress = (f32)(mCircleTime - getStateTimer()) / (f32)mCircleTime;
 
 	mPosition.x += mCircleStep.x;
 
-	mPosition.y
-	    = mCircleHeight * MsSin(mCircleAngle)
-	      + (tmp * (getInitialPosition().y - mCircleStartY) + mCircleStartY);
-	mVelocityY = mPosition.y - prevY;
+	f32 yDelta  = getInitialPosition().y - mCircleStartY;
+	f32 baseY   = progress * yDelta + mCircleStartY;
+	f32 wave    = MsSin(mCircleAngle);
+	mPosition.y = mCircleHeight * wave + baseY;
+	mVelocityY  = mPosition.y - prevY;
 
 	mPosition.z += mCircleStep.z;
 	mRotation.y += 7.0f;
@@ -570,10 +571,12 @@ void TShine::control()
 		SMSGetMSound()->startSoundActor(MSD_SE_SHINE_EXIST, &mPosition, 0,
 		                                nullptr, 0, 4);
 
-		J3DModel* model      = getMActor()->getModel();
-		MtxPtr mtx           = model->getAnmMtx(2);
+		MtxPtr mtx           = getMActor()->getModel()->getAnmMtx(2);
 		const GXColor& color = (GXColor) { 0xff, 0xff, 0xff, 0xff };
-		JGeometry::TVec3<f32> trans(mtx[0][3], mtx[1][3], mtx[2][3]);
+		JGeometry::TVec3<f32> trans;
+		trans.x = mtx[0][3];
+		trans.y = mtx[1][3];
+		trans.z = mtx[2][3];
 		gpLightManager->setEffectLightColor(color);
 		gpLightManager->setEffectLightPos(trans);
 	} break;
@@ -713,9 +716,11 @@ void TShine::appearWithTime(int time, int appear_wait_time, int move_up_time,
 	f32 yDelta
 	    = getInitialPosition().y - (mUpSpeed * (f32)mMoveUpTime + mPosition.y);
 
-	mCircleStep.x = (getInitialPosition().x - mPosition.x) / (f32)mCircleTime;
+	f32 xDelta    = getInitialPosition().x - mPosition.x;
+	mCircleStep.x = xDelta / (f32)mCircleTime;
 	mCircleStep.y = yDelta / (f32)mCircleTime;
-	mCircleStep.z = (getInitialPosition().z - mPosition.z) / (f32)mCircleTime;
+	f32 zDelta    = getInitialPosition().z - mPosition.z;
+	mCircleStep.z = zDelta / (f32)mCircleTime;
 
 	mCircleRadius = getDistanceXZ(getInitialPosition());
 	if (mCircleRadius == 0.0f)
@@ -795,9 +800,9 @@ void TShine::kill()
 void TShine::makeMActors()
 {
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
-	mMActorKeeper->setModelLoaderFlags(J3DMLF_MaterialPEFull
-	                                   | J3DMLF_UseUniqueMaterials
-	                                   | (2 << J3DMLF_TevStageNumShift));
+	getActorKeeper()->setModelLoaderFlags(J3DMLF_MaterialPEFull
+	                                      | J3DMLF_UseUniqueMaterials
+	                                      | (2 << J3DMLF_TevStageNumShift));
 	MActor* result;
 	if (TFlagManager::getInstance()->getShineFlag(mEventId)
 	    && strcmp("シャイン（マニ屋用）", getName()) != 0) {
@@ -847,10 +852,8 @@ void TShine::loadBeforeInit(JSUMemoryInputStream& stream)
 		eventId = 120;
 	setEventId(eventId);
 
-	s32 v;
-	stream >> v;
-	eventId = v;
-	if (v + 1 >= 2)
+	eventId = stream.readS32();
+	if (eventId + 1 >= 2)
 		eventId = -1;
 	mIsInside = eventId + 1;
 }
@@ -939,11 +942,13 @@ void TEggYoshi::touchFruit(THitActor* fruit)
 	if (isState(0xE) || isState(STATE_HOLDING))
 		return;
 
-	if (unk14C == (u32)fruit->mActorType) {
+	if (unk14C == fruit->getActorType()) {
 		startAnim(1);
 		unk148->getFrameCtrl(ANM_TYPE_BTP)->setFrame(11.0f);
-		mRotation.y = MsAtan2(fruit->mPosition.z - mPosition.z,
-		                      fruit->mPosition.x - mPosition.x);
+		JGeometry::TVec3<f32> diff;
+		diff.sub(fruit->mPosition, mPosition);
+		s16 angle   = matan(diff.z, diff.x);
+		mRotation.y = SHORTANGLE2DEG(angle);
 		mState      = 0xB;
 		unk150      = fruit;
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_COLLECT_PRETTY, 0, nullptr,
@@ -1062,9 +1067,9 @@ BOOL TEggYoshi::receiveMessage(THitActor* sender, u32 message)
 	}
 
 	if (message == HIT_MESSAGE_UNK10) {
-		JGeometry::TVec3<f32> v = getVelocity();
+		f32 speedY = getVelocity().y;
 		makeObjAppeared();
-		mVelocity.y = v.y;
+		mVelocity.y = speedY;
 		offLiveFlag(LIVE_FLAG_NO_BIND);
 		decideRandomLoveFruit();
 		startBalloonAnim();

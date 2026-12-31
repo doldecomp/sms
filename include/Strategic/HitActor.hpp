@@ -69,6 +69,11 @@ public:
 	THitActor* getCollision(int i) { return mCollisions[i]; }
 	u16 getColNum() { return mColCount; }
 	bool checkHitFilter(u32 flag) const { return mHitFilter & flag; }
+	// fabricated
+	bool isHitFilter(u32 flag) const
+	{
+		return mHitFilter & flag ? true : false;
+	}
 	void onHitFilter(u32 flag) { mHitFilter |= flag; }
 	void offHitFilter(u32 flag) { mHitFilter &= ~flag; }
 	f32 getAttackRadius() const { return mAttackRadius; }

@@ -15,6 +15,7 @@
 #include <MarioUtil/RumbleMgr.hpp>
 #include <GC2D/MovieSubtitle.hpp>
 #include <GC2D/MovieRumble.hpp>
+#include <GC2D/Option.hpp>
 #include <GC2D/CardSave.hpp>
 #include <GC2D/ScrnFader.hpp>
 #include <GC2D/hx_wiper.h>
@@ -144,9 +145,9 @@ extern u8* gpSetupThreadStack;
 
 void TMovieDirector::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 {
-	unk14         = new JDrama::TDStageGroup(param_1);
-	unk20         = param_2;
-	unk20->mFlags = TMarioGamePad::PAD_FLAG_MENU_INPUT;
+	unk14             = new JDrama::TDStageGroup(param_1);
+	unk20             = param_2;
+	unk20->getFlags() = TMarioGamePad::PAD_FLAG_MENU_INPUT;
 
 	SMSRumbleMgr->reset();
 
@@ -212,8 +213,8 @@ int TMovieDirector::rsetup()
 	const char* movie = "EX128x144_q0.thp";
 
 	{
-		const char* movieName
-		    = getStreamMovieName(SMSGetApplication()->getMovie());
+		u32 movieId           = SMSGetApplication()->getMovie();
+		const char* movieName = getStreamMovieName(movieId);
 		if (movieName != nullptr)
 			if (DVDConvertPathToEntrynum((char*)movieName) != -1)
 				movie = movieName;
@@ -256,7 +257,7 @@ int TMovieDirector::rsetup()
 	group2d->getChildren().push_back(camera);
 
 	JDrama::TScreen* screen = new JDrama::TScreen(rect, "Screen 2D");
-	stageDisp->getUnk14()->getChildren().push_back(screen);
+	stageDisp->getChildren().push_back(screen);
 	screen->assignCamera(camera);
 	screen->assignViewObj(group2d);
 
@@ -265,12 +266,16 @@ int TMovieDirector::rsetup()
 	u32 mem = THPPlayerCalcNeedMemory();
 	THPPlayerSetBuffer(new (0x20) u8[mem]);
 
-	int audioTrack = 0;
-
+	s32 audioTrack = 0;
+	u32 numTracks;
 	THPAudioInfo audioInfo;
-	if (THPPlayerGetAudioInfo(&audioInfo) && audioInfo.sndNumTracks >= 2
-	    && TFlagManager::getInstance()->getFlag(MSF_SOUND_MODE) == 2) {
-		audioTrack = 1;
+	if (THPPlayerGetAudioInfo(&audioInfo)) {
+		numTracks = audioInfo.sndNumTracks;
+		if (numTracks >= 2
+		    && TFlagManager::getInstance()->getFlag(MSF_SOUND_MODE)
+		           == TOptionSoundUnit::SOUND_TYPE_SURROUND) {
+			audioTrack = 1;
+		}
 	}
 
 	if (!THPPlayerPrepare(0, 0, audioTrack))
@@ -304,7 +309,7 @@ TMovieDirector::~TMovieDirector()
 	THPPlayerClose();
 	THPPlayerQuit();
 	SMSRumbleMgr->reset();
-	unk20->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+	unk20->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 }
 
 u32 TMovieDirector::decideNextMode(s32* param_1)
@@ -508,8 +513,8 @@ int TMovieDirector::direct()
 	    && !unk30.check(0x2)) {
 		unk30.on(0x2);
 		nextState = STATE_FADE_OUT;
-		unk28->unkC.on(CUE_DRAW | CUE_MOVE);
-		unk2C->unkC.on(CUE_DRAW | CUE_MOVE);
+		unk28->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
+		unk2C->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
 		THPPlayerPause();
 	}
 
@@ -517,8 +522,8 @@ int TMovieDirector::direct()
 		switch (nextState) {
 		case STATE_SAVE_TO_TITLE:
 			THPPlayerStop();
-			unk28->unkC.on(CUE_DRAW | CUE_MOVE);
-			unk2C->unkC.on(CUE_DRAW | CUE_MOVE);
+			unk28->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
+			unk2C->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
 			SMSGetApplication()->getFader()->startWipe(TSMSFader::WIPE_FADE_IN,
 			                                           0.3f, 0.0f);
 			SMSGetApplication()->getFader()->setColor(
@@ -530,8 +535,8 @@ int TMovieDirector::direct()
 
 		case STATE_SAVE_AND_CONTINUE:
 			THPPlayerStop();
-			unk28->unkC.on(CUE_DRAW | CUE_MOVE);
-			unk2C->unkC.on(CUE_DRAW | CUE_MOVE);
+			unk28->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
+			unk2C->getPerformFlags().on(CUE_DRAW | CUE_MOVE);
 			SMSGetApplication()->getFader()->startWipe(TSMSFader::WIPE_FADE_IN,
 			                                           0.3f, 0.0f);
 			SMSGetApplication()->getFader()->setColor(

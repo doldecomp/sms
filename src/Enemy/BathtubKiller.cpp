@@ -211,14 +211,15 @@ void TBathtubKiller::resetBathtubKiller()
 {
 	mSpine->initWith(&TNerveBathtubKillerWander::theNerve());
 	onLiveFlag(LIVE_FLAG_AIRBORNE);
-	mLifetimeTimer          = 0;
-	mLaunchTimer            = 0;
-	mChaseStraightTimer     = 0;
-	mNoKillerCollisionTimer = 0;
-	mNoCollisionTimer       = 0;
+	mTimers[TIMER_LIFETIME]            = 0;
+	mTimers[TIMER_LAUNCH]              = 0;
+	mTimers[TIMER_CHASE_STRAIGHT]      = 0;
+	mTimers[TIMER_NO_KILLER_COLLISION] = 0;
+	mTimers[TIMER_NO_COLLISION]        = 0;
 	mQuat.set(0.0f, 0.0f, 0.0f, 1.0f);
-	mVelocity.set(0.0f, 0.0f, 0.0f);
-	mAcceleration.set(0.0f, 0.0f, 0.0f);
+	JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
+	mVelocity.set(zero);
+	mAcceleration.set(zero);
 	mHitMario     = 0;
 	mSmokeCounter = 0;
 	if (mKillerType == KILLER_SHINE) {
@@ -246,11 +247,12 @@ void TBathtubKiller::resetBathtubKiller()
 	}
 	mColorPhase             = 0.0f;
 	mColorChangeRate        = getSaveParam2()->mSLColorChangeRateDelta.get();
-	mLifetimeTimer          = mPersonality.mDeadPeriod;
-	mLaunchTimer            = getSaveParam2()->mSLLaunchingPeriod.get();
-	mNoKillerCollisionTimer = getSaveParam2()->noCollisionAmongKillers.get();
-	mMinChaseHeight         = getSaveParam2()->mSLChaseMinY.get();
-	mMaxChaseHeight         = getSaveParam2()->mSLChaseMaxY.get();
+	mTimers[TIMER_LIFETIME] = mPersonality.mDeadPeriod;
+	mTimers[TIMER_LAUNCH]   = getSaveParam2()->mSLLaunchingPeriod.get();
+	mTimers[TIMER_NO_KILLER_COLLISION]
+	    = getSaveParam2()->noCollisionAmongKillers.get();
+	mMinChaseHeight = getSaveParam2()->mSLChaseMinY.get();
+	mMaxChaseHeight = getSaveParam2()->mSLChaseMaxY.get();
 	if (mKillerType == KILLER_FAST) {
 		f32 random      = 4.0f * MsRandF();
 		f32 offset      = 0.0f;
@@ -271,7 +273,7 @@ void TBathtubKiller::generateItemBathtubKiller()
 		return;
 
 	TMapObjBase* item              = nullptr;
-	TBathtubKillerManager* manager = (TBathtubKillerManager*)mManager;
+	TBathtubKillerManager* manager = (TBathtubKillerManager*)getManager();
 	s32 lives = TFlagManager::getInstance()->getFlag(MSF_LIFE_COUNT);
 
 	if (SMS_GetMarioWaterGun()->getCurrentWater() == 0) {
@@ -363,7 +365,7 @@ void TBathtubKiller::perform(u32 cue, JDrama::TGraphics* graphics)
 		    = static_cast<TBathtub*>(JDrama::TNameRefGen::search("バスタブ"));
 	if ((cue & CUE_MOVE) && !checkLiveFlag(LIVE_FLAG_DEAD)) {
 		updateTimers();
-		if (mLifetimeTimer <= 0)
+		if (mTimers[TIMER_LIFETIME] <= 0)
 			explodeBathtubKiller();
 		if (!gpMap->isInArea(mPosition.x, mPosition.z))
 			killBathtubKiller();
@@ -439,9 +441,14 @@ void TBathtubKiller::moveChasing()
 	f32 maxY                     = mMaxChaseHeight + getBathtubY();
 	target.y                     = 0.5f * (minY + maxY);
 	JGeometry::TVec3<f32> direction;
-	direction.sub(target, mPosition);
+	f32 dx = target.x - mPosition.x;
+	f32 dy = target.y - mPosition.y;
+	f32 dz = target.z - mPosition.z;
+	direction.set(dx, dy, dz);
 	direction.normalize();
-	mAcceleration.scale(mPersonality.mChaseAcceleration, direction);
+	f32 acceleration = mPersonality.mChaseAcceleration;
+	direction.scale(acceleration);
+	mAcceleration.set(direction);
 	makeAccelerationQuat();
 	mQuat.getZDir(direction);
 	direction.normalize();
@@ -449,7 +456,8 @@ void TBathtubKiller::moveChasing()
 		direction.y = 0.0f >= direction.y ? direction.y : 0.0f;
 	if (mPosition.y < minY)
 		direction.y = 0.0f >= direction.y ? 0.0f : direction.y;
-	mVelocity.scale(mPersonality.mChaseSpeed, direction);
+	direction.scale(mPersonality.mChaseSpeed);
+	mVelocity.set(direction);
 }
 
 void TBathtubKiller::moveStraight()
@@ -487,7 +495,7 @@ void TBathtubKiller::makeQuat(JGeometry::TVec3<f32> axis, f32 moveAmountY,
 	mQuat.mul(steer, mQuat);
 
 	JGeometry::TVec3<f32> right;
-	right.cross(forward, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
+	right.cross3(forward, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
 	if (right.length() > 0.0f) {
 		right.normalize();
 
@@ -495,7 +503,7 @@ void TBathtubKiller::makeQuat(JGeometry::TVec3<f32> axis, f32 moveAmountY,
 		tiltQuat.setRotate(right, M_PI / 2.0f);
 
 		JGeometry::TVec3<f32> curUp;
-		tiltQuat.rotate(forward, curUp);
+		tiltQuat.transform(forward, curUp);
 
 		steer.setRotate(up, curUp, moveAmountX);
 		mQuat.mul(steer, mQuat);
@@ -568,7 +576,7 @@ bool TBathtubKiller::isCollidMove(THitActor* actor)
 		return true;
 	}
 	if (actor->isActorType(ACTOR_TYPE_BATHTUB_KILLER)
-	    && mNoKillerCollisionTimer <= 0) {
+	    && mTimers[TIMER_NO_KILLER_COLLISION] <= 0) {
 		explodeBathtubKiller();
 		return true;
 	}
@@ -613,16 +621,9 @@ void TBathtubKiller::setDeadBathtubKillerAnm()
 
 void TBathtubKiller::updateTimers()
 {
-	if (mLifetimeTimer > 0)
-		--mLifetimeTimer;
-	if (mLaunchTimer > 0)
-		--mLaunchTimer;
-	if (mChaseStraightTimer > 0)
-		--mChaseStraightTimer;
-	if (mNoKillerCollisionTimer > 0)
-		--mNoKillerCollisionTimer;
-	if (mNoCollisionTimer > 0)
-		--mNoCollisionTimer;
+	for (int i = 0; i < ARRAY_COUNT(mTimers); ++i)
+		if (mTimers[i] > 0)
+			--mTimers[i];
 }
 
 bool TBathtubKiller::isAttackable()
@@ -636,7 +637,8 @@ bool TBathtubKiller::isAttackable()
 		position.y                     = 0.0f;
 		JGeometry::TVec3<f32> bathtub  = mBathtub->mPosition;
 		bathtub.y                      = 0.0f;
-		if (position.distance(bathtub) > 100.0f + mario.distance(bathtub))
+		f32 distance2                  = mario.distance(bathtub);
+		if (position.distance(bathtub) > 100.0f + distance2)
 			return false;
 	}
 	return true;
@@ -651,19 +653,22 @@ bool TBathtubKiller::isAboided()
 	f32 distanceY                  = fabsf(mario.y - position.y);
 	mario.y                        = 0.0f;
 	position.y                     = 0.0f;
-	JGeometry::TVec3<f32> direction;
-	direction.sub(mario, position);
-	f32 distance = direction.length();
-	if (distanceY > getSaveParam2()->mSLAboidDistanceY.get()
-	    && distance <= getSaveParam2()->mSLAboidDistance.get())
-		return true;
+	f32 distance                   = mario.distance(position);
+	f32 aboidDistanceY             = getSaveParam2()->mSLAboidDistanceY.get();
+	if (distanceY > aboidDistanceY) {
+		f32 aboidDistance = getSaveParam2()->mSLAboidDistance.get();
+		if (distance <= aboidDistance)
+			return true;
+	}
 	if (distance > getSaveParam2()->mSLStraightDistance.get())
 		return false;
 	if (SMS_GetMarioStatus() == MARIO_STATUS_HANGING) {
-		mNoCollisionTimer = 240;
+		mTimers[TIMER_NO_COLLISION] = 240;
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 		return true;
 	}
+	JGeometry::TVec3<f32> direction;
+	direction.sub(mario, position);
 	direction.normalize();
 	TDirectionCalc target(direction);
 	JGeometry::TVec3<f32> forward;
@@ -677,10 +682,11 @@ bool TBathtubKiller::isAboided()
 
 bool TBathtubKiller::canChase()
 {
-	if (mLaunchTimer > 0)
+	if (mTimers[TIMER_LAUNCH] > 0)
 		return false;
 	f32 distance = getSaveParam2()->mSLChaseDistanceY.get();
-	if (mPosition.y > mMinChaseHeight + getBathtubY() + distance)
+	f32 minY     = mMinChaseHeight + getBathtubY();
+	if (mPosition.y > minY + distance)
 		return false;
 	return true;
 }
@@ -736,16 +742,16 @@ DEFINE_NERVE(TNerveBathtubKillerChaseStraight, TLiveActor)
 	TBathtubKiller* self = (TBathtubKiller*)spine->getBody();
 	if (spine->getTime() == 0) {
 		self->setStraightBathtubKillerAnm();
-		self->mChaseStraightTimer
+		self->mTimers[TBathtubKiller::TIMER_CHASE_STRAIGHT]
 		    = self->getSaveParam2()->mSLChaseStraightPeriod.get();
 	}
 	if (!self->isAttackable()) {
 		spine->pushAfterCurrent(&TNerveBathtubKillerStraight::theNerve());
 		return TRUE;
 	}
-	if (self->mNoCollisionTimer <= 0)
+	if (self->mTimers[TBathtubKiller::TIMER_NO_COLLISION] <= 0)
 		self->offHitFilter(HIT_FILTER_NO_COLLISION);
-	if (self->mChaseStraightTimer <= 0) {
+	if (self->mTimers[TBathtubKiller::TIMER_CHASE_STRAIGHT] <= 0) {
 		spine->pushAfterCurrent(&TNerveBathtubKillerChase::theNerve());
 		return TRUE;
 	}
@@ -758,7 +764,7 @@ DEFINE_NERVE(TNerveBathtubKillerStraight, TLiveActor)
 	TBathtubKiller* self = (TBathtubKiller*)spine->getBody();
 	if (spine->getTime() == 0)
 		self->setStraightBathtubKillerAnm();
-	if (self->mNoCollisionTimer <= 0)
+	if (self->mTimers[TBathtubKiller::TIMER_NO_COLLISION] <= 0)
 		self->offHitFilter(HIT_FILTER_NO_COLLISION);
 
 	self->moveStraight();

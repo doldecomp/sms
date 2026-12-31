@@ -26,10 +26,10 @@ void TMapWireActor::checkTakingActor()
 
 	if (unk74->unk7C != nullptr) {
 		for (int i = 0; i < mColCount; ++i) {
-			THitActor* col = mCollisions[i];
+			THitActor* col = getCollision(i);
 			if (col->isActorType(ACTOR_TYPE_MARIO)
 			    && col->receiveMessage(this, HIT_MESSAGE_TAKE))
-				mHeldObject = (TTakeActor*)mCollisions[i];
+				mHeldObject = (TTakeActor*)getCollision(i);
 		}
 	}
 }
@@ -116,7 +116,7 @@ static void initDraw()
 void TMapWireActorManager::doActorToWire()
 {
 	TMapWire* previousWire = unk7C;
-	int cubeNo             = gpCubeWire->getInCubeNo(unk0->mPosition);
+	int cubeNo             = gpMapWireManager->getWireNo(unk0->mPosition);
 	if (cubeNo != -1)
 		unk7C = gpMapWireManager->getWire((u16)cubeNo);
 	else
@@ -232,25 +232,25 @@ void TMapWireManager::load(JSUMemoryInputStream& stream)
 {
 	JDrama::TViewObj::load(stream);
 	stream.readString();
-	stream >> unk14;
-	stream >> unk20;
-	stream >> TMapWire::mDrawWidth;
-	stream >> TMapWire::mDrawHeight;
+	stream >> unk14 >> unk20;
+	stream >> TMapWire::mDrawWidth >> TMapWire::mDrawHeight;
 
+	JUtility::TColor& upper = mUpperSurface;
+	JUtility::TColor& lower = mLowerSurface;
 	s32 val;
 	stream >> val;
-	mUpperSurface.r = val;
+	upper.r = val;
 	stream >> val;
-	mUpperSurface.g = val;
+	upper.g = val;
 	stream >> val;
-	mUpperSurface.b = val;
+	upper.b = val;
 
 	stream >> val;
-	mLowerSurface.r = val;
+	lower.r = val;
 	stream >> val;
-	mLowerSurface.g = val;
+	lower.g = val;
 	stream >> val;
-	mLowerSurface.b = val;
+	lower.b = val;
 
 	unk18 = new TMapWire*[unk14];
 	unk24 = new TMapWireActorManager*[unk20];
@@ -259,7 +259,7 @@ void TMapWireManager::load(JSUMemoryInputStream& stream)
 
 	for (int i = 0; i < unk10; ++i) {
 		unk18[i] = new TMapWire;
-		unk18[i]->init(gpCubeWire->unk14->getChildren().begin()[i]);
+		unk18[i]->init(&(*gpCubeWire->unk14)[i]);
 	}
 }
 

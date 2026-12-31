@@ -222,7 +222,7 @@ void TCommonLauncher::init(TLiveManager* manager)
 	mMActor       = mMActorKeeper->createMActor("generator_model1.bmd", 0);
 	mSpine->initWith(&TNerveWaitForever<TLiveActor>::theNerve());
 
-	mLaunchCooldown = mLaunchPeriod * MsRandF();
+	mLaunchCooldown = MsRandI(0, mLaunchPeriod);
 
 	mMActor->setLightType(LIGHT_TYPE_OBJECT);
 	initHitActor(ACTOR_TYPE_LAUNCHER, 1,
@@ -230,9 +230,9 @@ void TCommonLauncher::init(TLiveManager* manager)
 	             150.0f, 100.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 
 	onLiveFlag(LIVE_FLAG_NO_SHADOW);
 	onLiveFlag(LIVE_FLAG_NO_BIND);
@@ -274,8 +274,8 @@ void TCommonLauncher::stateHitByWater()
 		decHitPoints();
 	}
 
-	if (mMActor->curAnmEndsNext()) {
-		if (mHitPoints == 0)
+	if (getMActor()->curAnmEndsNext()) {
+		if (getHitPoints() == 0)
 			changeState(STATE_DIE);
 		else
 			changeState(STATE_NORMAL);
@@ -316,12 +316,14 @@ void TCommonLauncher::stateLaunch()
 		TSpineEnemy* enemy = getProperEnemy(unk164);
 		if (enemy) {
 			JGeometry::TVec3<f32> local_14 = mRotation;
+			JGeometry::TVec3<f32> local_20;
 
 			local_14.x = MsWrap(local_14.x - 270.0f, 0.0f, 360.0f);
 
 			Mtx mtx;
 			MsMtxSetRotRPH(mtx, local_14.x, local_14.y, local_14.z);
-			JGeometry::TVec3<f32> local_20(0.0f, 4.0f, 0.0f);
+
+			local_20.set(0.0f, 4.0f, 0.0f);
 			local_14.set(0.0f, 0.0f, 0.0f);
 			MTXMultVec(mtx, &local_20, &local_20);
 			enemy->resetSRTV(mPosition, local_14, enemy->mScaling, local_20);
@@ -376,8 +378,8 @@ const char** TCommonLauncher::getBasNameTable() const
 void TCommonLauncher::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TSpineEnemy::perform(cue, graphics);
-	if ((cue & CUE_CALC_ANIM) && mMActor->checkCurBckFromIndex(1)) {
-		MtxPtr mtx = mMActor->getModel()->getAnmMtx(0);
+	if ((cue & CUE_CALC_ANIM) && getMActor()->checkCurBckFromIndex(1)) {
+		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(0);
 
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_GENE_HIT,
@@ -396,8 +398,8 @@ void TCommonLauncher::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_MOVE) {
-		for (int i = 0; i < mColCount; ++i)
-			if (mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
+		for (int i = 0; i < getColNum(); ++i)
+			if (getCollision(i)->isActorType(ACTOR_TYPE_MARIO))
 				SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 	}
 }

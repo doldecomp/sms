@@ -42,7 +42,8 @@ void TMario::getGesso(THitActor* param_1)
 	// BUG: nothing sets this status value anywhere ever,
 	// so it should probably be a & check?
 	if (mStatus != MARIO_STATUS_FLAG_SURFING) {
-		mFaceAngle.y    = DEG2SHORTANGLE(param_1->mRotation.y);
+		f32 angleF      = DEG2SHORTANGLE(param_1->mRotation.y);
+		mFaceAngle.y    = (s16)angleF;
 		mModelFaceAngle = mFaceAngle.y;
 		changePlayerStatus(MARIO_STATUS_SURF, 0, false);
 		mStatusTimer = mDeParams.mSurfStartFreezeTime.get();
@@ -199,8 +200,7 @@ BOOL TMario::receiveMessage(THitActor* sender, u32 message)
 		case ACTOR_TYPE_MUSHROOM1UP_X:
 			if (message == HIT_MESSAGE_ATTACK) {
 				TMushroom1up* mushroom = static_cast<TMushroom1up*>(sender);
-				if (!(mushroom->mIsCollected == FALSE
-				      && (mushroom->mTimer < 120 ? true : false))) {
+				if (!mushroom->isJustAppeared()) {
 					mHealth = mDeParams.mHPMax.get();
 					if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
 						mWaterGun->addWater(mWaterGun->getMaxWater());

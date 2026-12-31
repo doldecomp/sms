@@ -93,7 +93,7 @@ public:
 	f32 getFovy();
 	f32 getAspect();
 
-	JPABaseParticle* newParticle();
+	JPAParticle* newParticle();
 	void deleteBaseParticle(JPABaseParticle*, JSUList<JPABaseParticle>*);
 	void deleteParticle(JPABaseParticle*);
 	void deleteAllParticle();
@@ -209,9 +209,15 @@ public:
 		JPAGetXYZRotateMtx(unk16C.x, unk16C.y, unk16C.z, mGlobalRotation);
 	}
 
-	void setRotation(const JGeometry::TVec3<f32>& rot)
+	void setRotation(const JGeometry::TVec3<s16>& rot)
 	{
 		setRotation(rot.x, rot.y, rot.z);
+	}
+
+	void setRotation(const JGeometry::TVec3<f32>& rot)
+	{
+		unk16C.set(rot);
+		JPAGetXYZRotateMtx(unk16C.x, unk16C.y, unk16C.z, mGlobalRotation);
 	}
 
 	void setGlobalAlpha(u8 alpha) { mGlobalPrmColor.a = alpha; }

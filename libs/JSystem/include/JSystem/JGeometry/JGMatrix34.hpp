@@ -64,8 +64,7 @@ public:
 
 	typedef f32 ArrType[4];
 	typedef const f32 ConstArrType[4];
-	operator ArrType*() { return mMtx; }            // Real!
-	operator ConstArrType*() const { return mMtx; } // fabricated
+	operator ArrType*() const { return (ArrType*)mMtx; }
 
 	void set(ConstArrType* src)
 	{
@@ -95,11 +94,9 @@ public:
 	// from SMG
 	void identity()
 	{
-		this->ref(0, 3) = this->ref(1, 3) = this->ref(2, 3) = 0.0f;
-
-		this->ref(0, 2) = this->ref(1, 2) = 0.0f;
-		this->ref(0, 1) = this->ref(2, 1) = 0.0f;
-		this->ref(1, 0) = this->ref(2, 0) = 0.0f;
+		this->ref(1, 0) = this->ref(2, 0) = this->ref(0, 1) = this->ref(2, 1)
+		    = this->ref(0, 2) = this->ref(1, 2) = this->ref(0, 3)
+		    = this->ref(1, 3) = this->ref(2, 3) = 0.0f;
 
 		this->ref(0, 0) = this->ref(1, 1) = this->ref(2, 2) = 1.0f;
 	}

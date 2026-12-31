@@ -135,13 +135,27 @@ class TKoopaJrSubmarineParams : public TSpineEnemyParams {
 public:
 	TKoopaJrSubmarineParams(const char* name);
 
-public:
+	// fabricated
+	f32 getKillerTargetDistanceMin() const
+	{
+		return killerTargetDistanceMin.get();
+	}
+	f32 getKillerTargetDistance() const { return killerTargetDistance.get(); }
+	f32 getRoundAngleVelocity() const { return mSLRoundAngleVelocity.get(); }
+	f32 getBottomHeight() const { return bottomHeight.get(); }
+	f32 getCenterZ() const { return centerZ.get(); }
+	f32 getAboidKoopaFlameAngle() const { return aboidKoopaFlameAngle.get(); }
+	f32 getTraceMarioAngle() const { return traceMarioAngle.get(); }
+
+private:
 	/* 0xA8 */ TParamRT<f32> killerTargetDistanceMin;
 	/* 0xBC */ TParamRT<f32> killerTargetDistance;
 	/* 0xD0 */ TParamRT<f32> bottomHeight;
 	/* 0xE4 */ TParamRT<f32> centerZ;
 	/* 0xF8 */ TParamRT<f32> aboidKoopaFlameAngle;
 	/* 0x10C */ TParamRT<f32> traceMarioAngle;
+
+public:
 	/* 0x120 */ TParamRT<f32> mSLWavePhaseVelocity;
 	/* 0x134 */ TParamRT<f32> mSLWaveAmplitudeMin;
 	/* 0x148 */ TParamRT<f32> mSLWaveAmplitudeMaxLaunch;
@@ -164,6 +178,11 @@ public:
 };
 class TKoopaJrSubmarine : public TSpineEnemy {
 public:
+	enum {
+		TIMER_KILLER_INTERVAL = 0,
+		TIMER_COUNT           = 1,
+	};
+
 	TKoopaJrSubmarine(const char* name = "クッパジュニアサブマリン");
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
@@ -219,11 +238,9 @@ public:
 		J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 		ctrl->setRate(unk188);
 	}
-	// fabricated
-	bool isSwingBelowLimit(f32 limit) const { return unk190 < limit; }
 
 public:
-	/* 0x150 */ s32 unk150[1];
+	/* 0x150 */ s32 unk150[TIMER_COUNT];
 	/* 0x154 */ JGeometry::TQuat4<f32> unk154;
 	/* 0x164 */ TDirectionCalc unk164;
 	/* 0x168 */ f32 unk168;

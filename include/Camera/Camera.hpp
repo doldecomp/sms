@@ -110,7 +110,8 @@ public:
 	// Fabricated
 	s16 getUnk2C8() const { return unk2C8; }
 	MtxPtr getUnk1EC() { return unk1EC; }
-	const JGeometry::TVec3<f32>& getUnk124() const { return unk124; }
+	const Vec& getUnk124() const { return unk124; }
+	const Vec& getUnk148() const { return unk148; }
 	s16 getUnk258() const { return unk258; }
 	f32 getUnk270() const { return unk270; }
 	bool isThing() const
@@ -146,6 +147,7 @@ public:
 	}
 
 	bool isLButtonCamera() const { return isLButtonCameraSpecifyMode(mMode); }
+	bool isNormalCamera() const { return isNormalCameraSpecifyMode(mMode); }
 	bool isBckDemoCamera() const
 	{
 		return mMode == CAMERA_MODE_REPRODUCE_DEMO ? true : false;
@@ -192,11 +194,27 @@ private:
 	void execInvalidAutoChase_();
 	bool isMomentDefinite_() const;
 	void calcSlopeAngleX_(s16*);
+	// Fabricated
+	void calcAutoChaseRatio_();
+	// Fabricated
+	void calcHoldOffset_();
+	// Fabricated
+	bool isInputActive_() const;
+	// Fabricated
+	void calcPosChaseRate_(f32* rateXZ, f32* rateY) const;
+	// Fabricated
+	s16 calcOffsetAngleXY_(s16* xAngle);
+	// Fabricated
+	void calcCushionPosition_(const JGeometry::TVec3<f32>& at, s16 xAngle,
+	                          s16 yAngle, f32* dist, f32* cosX);
 	void calcPosAndAt_();
 	void calcFinalPosAndAt_();
 	void calcExternalData_();
 	void ctrlGameCamera_();
+	void ctrlCamera_(); // fabricated
 
+	// Fabricated
+	void initJetCoaster_();
 	void drawJetCoasterBalloonMessage_();
 
 	void ctrlNormalDeadDemo_();
@@ -262,6 +280,9 @@ private:
 	s16 getCameraInbetweenFrame_(int);
 	void setUpToLButtonCamera_(int);
 	void setUpFromLButtonCamera_();
+	// Fabricated
+	void setUpLButtonCamera_(int);
+	void setUpFixOrDefiniteCamera_();
 	void changeCamMode_(int mode)
 	{
 		changeCamModeSpecifyFrame_(mode, getCameraInbetweenFrame_(mode));
@@ -271,6 +292,7 @@ private:
 	void changeCamModeSpecifyCamMapTool_(const TCameraMapTool*);
 	void changeCamModeSpecifyCamMapToolAndFrame_(const TCameraMapTool* tool,
 	                                             int tween_frames);
+	void execCameraButtons_();
 	void execFrontRotate_();
 	void doLButtonCameraOn_();
 	void doLButtonCameraOff_(bool);
@@ -278,6 +300,7 @@ private:
 	bool isChangeToCancanCamera_() const;
 	bool isChangeToParallelCameraByMoveBG_() const;
 	bool isChangeToParallelCameraCByMoveBG_() const;
+	void execAutoCameraMode_(int cameraCode, u32 prevStatus, u32 status);
 	void execCameraModeChangeProc_(int);
 	void calcInHouseNoSub_();
 	void calcInHouseNo_(bool);
@@ -312,10 +335,12 @@ public:
 			return unk8[unk4 - 1];
 		}
 
-		void popThing()
+		const int& popThing()
 		{
-			if (unk4 > 0)
-				--unk4;
+			if (unk4 <= 0)
+				return unk8[0];
+
+			return unk8[--unk4];
 		}
 
 		void doStuff(const int& param_1)
@@ -371,8 +396,8 @@ public:
 	/* 0x148 */ JGeometry::TVec3<f32> unk148;
 	/* 0x154 */ JGeometry::TVec3<f32> unk154;
 	/* 0x160 */ JGeometry::TVec3<f32> unk160;
-	/* 0x16C */ Mtx44 unk16C;
-	/* 0x1AC */ Mtx44 unk1AC;
+	/* 0x16C */ TMtx44f unk16C;
+	/* 0x1AC */ TMtx44f unk1AC;
 	/* 0x1EC */ TPosition3f unk1EC;
 	/* 0x21C */ Mtx unk21C;
 	/* 0x24C */ f32 mHeightPanOffset;

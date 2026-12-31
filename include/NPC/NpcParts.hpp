@@ -18,6 +18,9 @@ public:
 	void partsFrameUpdate();
 	void partsPerform(u32 cue, JDrama::TGraphics* graphics);
 
+private:
+	void initPartsMotionBlend_(int part, int lod, s32 frame = -1);
+
 public:
 	/* 0x0 */ TSharedParts* unk0[2][12];
 	/* 0x60 */ TBaseNPC* unk60;

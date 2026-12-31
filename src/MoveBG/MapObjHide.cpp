@@ -9,6 +9,7 @@
 
 #include <Map/Map.hpp>
 #include <Map/MapData.hpp>
+#include <Map/MapCollisionEntry.hpp>
 
 #include <System/EmitterViewObj.hpp>
 #include <System/FlagManager.hpp>
@@ -204,7 +205,9 @@ void TFruitBasket::touchFruit(THitActor* param_1)
 {
 	if (fabsf(mRotation.x) < 45.0f) {
 		// Upwards facing basket -- check that the fruit's on top of us
-		if (((TLiveActor*)param_1)->getGroundPlane()->getActor() != this)
+		const TBGCheckData* groundPlane
+		    = ((TLiveActor*)param_1)->getGroundPlane();
+		if (groundPlane->getActor() != this)
 			return;
 	} else {
 		// Basket lying on it's side -- check that the fruit rolled inside
@@ -315,11 +318,11 @@ void TWaterHitPictureHideObj::forward(f32 param_1)
 u32 TWaterHitPictureHideObj::touchWater(THitActor* param_1)
 {
 	const JGeometry::TVec3<f32>& waterSpeed = getWaterSpeed(param_1);
-
-	MtxPtr rootMtx = getModel()->getAnmMtx(0);
-	if ((rootMtx[0][2] * waterSpeed.x + rootMtx[1][2] * waterSpeed.y
-	     + rootMtx[2][2] * waterSpeed.z)
-	    > 0.0f)
+	J3DModel* model                         = getModel();
+	MtxPtr rootMtx                          = model->getAnmMtx(0);
+	JGeometry::TVec3<f32> front;
+	((TPosition3f*)rootMtx)->getZDir(front);
+	if (front.dot(waterSpeed) > 0.0f)
 		return 0;
 
 	int id = getWaterID(param_1);
@@ -408,7 +411,7 @@ void TWaterHitPictureHideObj::loadAfter()
 	case ACTOR_TYPE_CHIP_SHINE:
 		mMinProgress = 32.0f;
 		mMaxProgress = 100.0f;
-		if (getModel()->getAnmMtx(0)[1][2] > 0.7f) {
+		if (((TPosition3f*)getModel()->getAnmMtx(0))->at(1, 2) > 0.7f) {
 			mSprayProgressSpeed = 1.5f;
 		} else {
 			mSprayProgressSpeed = 0.48f;
@@ -452,8 +455,8 @@ void TWaterHitPictureHideObj::loadAfter()
 			mHiddenObj->offMapObjFlag(MAP_OBJ_FLAG_UNK10000000);
 
 		if (mHiddenObj->isActorType(ACTOR_TYPE_SHINE)) {
-			bool isShineCollected
-			    = TFlagManager::smInstance->getShineFlag(mHiddenObj->mEventId);
+			bool isShineCollected = TFlagManager::getInstance()->getShineFlag(
+			    mHiddenObj->getEventId());
 			if (isShineCollected) {
 				if (mReverse)
 					mProgress = mMinProgress;
@@ -570,7 +573,7 @@ void THideObjPictureTwin::loadAfter()
 		buffer[2] = mName[len + 2];
 		buffer[3] = mName[len + 3];
 
-		char buffer2[0x4C];
+		char buffer2[0x40];
 		snprintf(buffer2, 0x40, "ふたご落書きＢ００");
 		buffer2[len]     = buffer[0];
 		buffer2[len + 1] = buffer[1];
@@ -656,10 +659,10 @@ void TWoodBox::killNearWoodBox(f32 dX, f32 dY) const
 	                              SMS_GetMarioPos().y + 1000.0f,
 	                              dY + SMS_GetMarioPos().z, &groundPlane);
 	if (resY + 10.0f > SMS_GetMarioPos().y) {
-		const TLiveActor* actor = groundPlane->getActor();
-		if (actor != nullptr && actor != this
-		    && actor->isActorType(ACTOR_TYPE_WOOD_BOX)) {
-			((TBreakHideObj*)actor)->kill();
+		if (groundPlane->getActor() != nullptr
+		    && groundPlane->getActor() != this
+		    && groundPlane->getActor()->isActorType(ACTOR_TYPE_WOOD_BOX)) {
+			((TMapObjBase*)groundPlane->getActor())->kill();
 		}
 	}
 }

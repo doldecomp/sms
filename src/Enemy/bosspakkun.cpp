@@ -379,7 +379,7 @@ void TBPTornado::perform(u32 cue, JDrama::TGraphics* graphics)
 			direction *= mOwner->getBossPakkunParams()->mSLTornadoSpeed.get();
 			unk7C += direction;
 
-			s16 shortAngle = DEG2SHORTANGLE(angle);
+			s32 shortAngle = DEG2SHORTANGLE(angle);
 			JGeometry::TVec3<f32> nextPosition(
 			    unk7C.x + radius * JMASCos(shortAngle), unk7C.y,
 			    unk7C.z + radius * JMASSin(shortAngle));
@@ -527,7 +527,7 @@ void TBPHeadHit::throwActor(THitActor* actor)
 		PSVECNormalize(&direction, &direction);
 
 	JGeometry::TVec3<f32> perpendicular;
-	perpendicular.cross(up, direction);
+	perpendicular.cross2(up, direction);
 	if (perpendicular.isZero())
 		perpendicular.set(1.0f, 0.0f, 0.0f);
 	else
@@ -574,7 +574,7 @@ BOOL TBPNavel::receiveMessage(THitActor* sender, u32 message)
 	if (sender->getActorType() == ACTOR_TYPE_WATER)
 		return false;
 
-	if (mOwner->mWeakPoint != TBossPakkun::WEAK_POINT_NAVEL)
+	if (mOwner->getWeakPoint() != TBossPakkun::WEAK_POINT_NAVEL)
 		return true;
 
 	if (sender->getActorType() == ACTOR_TYPE_MARIO) {
@@ -606,6 +606,7 @@ void TBossPakkunMtxCalc::calcBellyScale(u16 jointIndex)
 	if (jointIndex != 4 && jointIndex != 36)
 		return;
 
+	Mtx scaleMtx;
 	f32 progress;
 	if (mOwner->unk17C != 0) {
 		progress = static_cast<f32>(mOwner->unk1B8) / 50.0f;
@@ -618,22 +619,23 @@ void TBossPakkunMtxCalc::calcBellyScale(u16 jointIndex)
 	f32 blend = JMAHermiteInterpolation(progress, 0.0f, 0.0f, 10.0f, 1.0f, 1.0f,
 	                                    0.0f);
 	MtxPtr jointMtx = mOwner->getModel()->getAnmMtx(jointIndex);
-	Mtx scaleMtx;
 
 	if (jointIndex == 36) {
 		static JGeometry::TVec3<f32> goal(1.4f, 1.4f, 1.6f);
 		static JGeometry::TVec3<f32> start(1.0f, 0.8f, 0.8f);
-		f32 scaleX = blend * (goal.x - start.x) + start.x;
-		f32 scaleY = blend * (goal.y - start.y) + start.y;
-		f32 scaleZ = blend * (goal.z - start.z) + start.z;
-		MTXScale(scaleMtx, scaleX, scaleY, scaleZ);
+		JGeometry::TVec3<f32> scale;
+		scale.x = blend * (goal.x - start.x) + start.x;
+		scale.y = blend * (goal.y - start.y) + start.y;
+		scale.z = blend * (goal.z - start.z) + start.z;
+		MTXScale(scaleMtx, scale.x, scale.y, scale.z);
 	} else {
 		static JGeometry::TVec3<f32> goal(1.3f, 1.7f, 1.7f);
 		static JGeometry::TVec3<f32> start(1.0f, 0.9f, 0.9f);
-		f32 scaleX = blend * (goal.x - start.x) + start.x;
-		f32 scaleY = blend * (goal.y - start.y) + start.y;
-		f32 scaleZ = blend * (goal.z - start.z) + start.z;
-		MTXScale(scaleMtx, scaleX, scaleY, scaleZ);
+		JGeometry::TVec3<f32> scale;
+		scale.x = blend * (goal.x - start.x) + start.x;
+		scale.y = blend * (goal.y - start.y) + start.y;
+		scale.z = blend * (goal.z - start.z) + start.z;
+		MTXScale(scaleMtx, scale.x, scale.y, scale.z);
 	}
 
 	MTXConcat(jointMtx, scaleMtx, jointMtx);
@@ -690,17 +692,9 @@ void TBossPakkunMtxCalc::calcHeadDir(u16 jointIndex)
 
 void TBossPakkunMtxCalc::joinAnm(int index)
 {
-	J3DAnmTransformKey* anm = mOwner->getActorKeeper()
-	                              ->getMActorAnmData()
-	                              ->getBckAnmData()
-	                              ->getAnmPtr(index);
-
-	if (mNewAnm == anm)
-		return;
-
-	mOldAnm           = mNewAnm;
-	mNewAnm           = anm;
-	mMotionBlendRatio = 1.0f;
+	M3UMtxCalcSIAnmBlendQuat::joinAnm(
+	    mOwner->getActorKeeper()->getMActorAnmData()->mBckAnms->getAnmPtr(
+	        index));
 }
 
 void TBossPakkunMtxCalc::setAnm(int index)
@@ -872,7 +866,7 @@ void TBossPakkun::rumblePad(int type, const JGeometry::TVec3<f32>& position)
 	if (!SMS_IsMarioTouchGround4cm())
 		return;
 
-	JGeometry::TVec3<f32> delta = SMS_GetMarioPos();
+	JGeometry::TVec3<f32> delta = *gpMarioPos;
 	delta -= position;
 	f32 distance = delta.length();
 	f32 power    = (3000.0f - distance) / 1000.0f;
@@ -907,8 +901,7 @@ void TBossPakkun::showMessage(u32 message)
 		mask = 1 << index;
 
 	if (!(unk1C0 & mask)) {
-		TGCConsole2* console = SMSGetMarDirector()->getConsole();
-		console->startAppearBalloon(message, true);
+		SMSGetMarDirector()->getConsole()->startAppearBalloon(message, true);
 	}
 	unk1C0 |= mask;
 }
@@ -942,7 +935,8 @@ void TBossPakkun::resetWaterMark()
 			JGeometry::TVec3<f32> position;
 			getJointTransByIndex(18, &position);
 			position.y += 250.0f;
-			unk18C->mPos.value = position;
+			TWaterEmitInfo* emitInfo = unk18C;
+			emitInfo->mPos.get()     = position;
 			gpModelWaterManager->emitRequest(*unk18C);
 		}
 	}
@@ -1002,13 +996,13 @@ void TBossPakkun::gotHipDropDamage()
 		if (SMSGetMarDirector()->getCurrentScenario() == 4) {
 			mSpine->reset();
 			mSpine->setNext(&TNerveBPTakeOff::theNerve());
-			mSpine->pushNerve(&TNerveBPGetUp::theNerve());
-			mSpine->pushNerve(&TNerveBPStompReact::theNerve());
+			pushNerve(&TNerveBPGetUp::theNerve());
+			pushNerve(&TNerveBPStompReact::theNerve());
 		} else {
 			mSpine->reset();
 			mSpine->setNext(&TNerveBPWait::theNerve());
-			mSpine->pushNerve(&TNerveBPGetUp::theNerve());
-			mSpine->pushNerve(&TNerveBPStompReact::theNerve());
+			pushNerve(&TNerveBPGetUp::theNerve());
+			pushNerve(&TNerveBPStompReact::theNerve());
 		}
 	}
 }
@@ -1160,9 +1154,9 @@ BOOL TBossPakkun::receiveMessage(THitActor* sender, u32 message)
 	if (mWeakPoint == WEAK_POINT_FLY
 	    && (sender->getActorType() == ACTOR_TYPE_POPO
 	        || sender->getActorType() == ACTOR_TYPE_WATER)) {
-		if (mPosition.y - 300.0f > sender->mPosition.y)
+		if (mPosition.y - 300.0f > sender->getPosition().y)
 			return true;
-		if (mPosition.y + 1500.0f < sender->mPosition.y)
+		if (mPosition.y + 1500.0f < sender->getPosition().y)
 			return true;
 		gotFlyingDamage();
 		return true;
@@ -1196,7 +1190,8 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 				unk17C = 0;
 				unk178 = 0;
 			} else {
-				s32 step = getBossPakkunParams()->mSLWaterMarkLimit.get() / 100;
+				s32 step = getBossPakkunParams()->mSLWaterMarkLimit.get();
+				step /= 100;
 				if (step == 0)
 					step = 1;
 				unk178 -= step;
@@ -1223,7 +1218,7 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mWeakPoint == WEAK_POINT_NAVEL && checkMarioRiding()) {
 			if (!mSpine->isNerve(&TNerveBPJumpReact::theNerve())) {
-				mSpine->pushNerve(&TNerveBPJumpReact::theNerve());
+				pushNerve(&TNerveBPJumpReact::theNerve());
 			}
 		}
 	}
@@ -1271,7 +1266,7 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0) {
 		if (mSpine->isNerve(&TNerveBPDie::theNerve())) {
-			MActor* origActor = mMActor;
+			MActor* origActor = getMActor();
 			mMActor           = unk180;
 			TSpineEnemy::perform(cue, graphics);
 			mMActor = origActor;
@@ -1403,13 +1398,12 @@ DEFINE_NERVE(TNerveBPWait, TLiveActor)
 {
 	TBossPakkun* boss = static_cast<TBossPakkun*>(spine->getBody());
 
-	JGeometry::TVec3<f32> toMario = boss->mPosition;
-	toMario -= SMS_GetMarioPos();
+	JGeometry::TVec3<f32> fromMario = boss->mPosition;
+	fromMario -= SMS_GetMarioPos();
 	f32 swingLength = boss->getBossPakkunParams()->mSLSwingLength.get();
-	if (toMario.squared() < swingLength * swingLength) {
-		JGeometry::TVec3<f32> facing;
-		facing = JGeometry::TVec3<f32>(-toMario.x, -toMario.y, -toMario.z);
-		f32 desiredYaw = MsGetRotFromZaxisY(facing);
+	swingLength *= swingLength;
+	if (fromMario.squared() < swingLength) {
+		f32 desiredYaw = MsGetRotFromZaxisY(-fromMario);
 		f32 angleDiff  = MsAngleDiff(desiredYaw, boss->mRotation.y);
 		if (fabsf(angleDiff) < 60.0f) {
 			spine->pushAfterCurrent(&TNerveBPWait::theNerve());
@@ -1548,9 +1542,9 @@ DEFINE_NERVE(TNerveBPTornado, TLiveActor)
 	MActor* actor     = boss->getMActor();
 	if (spine->getTime() == 0) {
 		boss->changeBck(24);
+		MtxPtr jointMtx = boss->getModel()->getAnmMtx(3);
 		gpMarioParticleManager->emitAndBindToSRTMtxPtr(
-		    SCENE_BOSSPAKKUN_JPA_MS_BOPA_SWING1, boss->getModel()->getAnmMtx(3),
-		    0, boss);
+		    SCENE_BOSSPAKKUN_JPA_MS_BOPA_SWING1, jointMtx, 0, boss);
 		boss->startTornadoBlur();
 	}
 	if (spine->getTime() == 150)
@@ -1568,9 +1562,10 @@ DEFINE_NERVE(TNerveBPPivot, TLiveActor)
 
 	JGeometry::TVec3<f32> delta = boss->mPosition;
 	delta -= SMS_GetMarioPos();
-	f32 swingLength = boss->getBossPakkunParams()->mSLSwingLength.get();
+	f32 swingLength2 = boss->getBossPakkunParams()->mSLSwingLength.get();
+	swingLength2 *= swingLength2;
 	f32 pivotSpeed;
-	if (delta.squared() < swingLength * swingLength)
+	if (delta.squared() < swingLength2)
 		pivotSpeed = boss->getBossPakkunParams()->mSLPivotSpeedAware.get();
 	else
 		pivotSpeed = boss->getBossPakkunParams()->mSLPivotSpeed.get();
@@ -1620,9 +1615,9 @@ DEFINE_NERVE(TNerveBPTumbleIn, TLiveActor)
 		boss->changeBck(3);
 
 	if (spine->getTime() == 336) {
+		MtxPtr jointMtx = boss->getModel()->getAnmMtx(14);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    SCENE_BOSSPAKKUN_JPA_MS_BOPA_DOWN, boss->getModel()->getAnmMtx(14),
-		    0, boss);
+		    SCENE_BOSSPAKKUN_JPA_MS_BOPA_DOWN, jointMtx, 0, boss);
 	}
 	if (spine->getTime() == 348) {
 		gpCameraShake->startShake(static_cast<EnumCamShakeMode>(0xe), 1.0f);
@@ -1644,14 +1639,16 @@ DEFINE_NERVE(TNerveBPTumble, TLiveActor)
 		boss->mWeakPoint = TBossPakkun::WEAK_POINT_NAVEL;
 	}
 
+	MtxPtr jointMtx = boss->getModel()->getAnmMtx(0);
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    SCENE_BOSSPAKKUN_JPA_MS_BOPA_JITA, boss->getModel()->getAnmMtx(0), 1,
-	    (u8*)boss + 8);
+	    SCENE_BOSSPAKKUN_JPA_MS_BOPA_JITA, jointMtx, 1, (u8*)boss + 8);
 	gpCameraShake->keepShake(static_cast<EnumCamShakeMode>(0x11), 1.0f);
-	if ((spine->getTime() / 60) % 2 != 0)
+	int seconds = spine->getTime() / 60;
+	if (seconds % 2 != 0)
 		boss->rumblePad(0, boss->mPosition);
 
-	if (spine->getTime() >= boss->getBossPakkunParams()->mSLTumbleTime.get()) {
+	s32 tumbleDuration = boss->getBossPakkunParams()->mSLTumbleTime.get();
+	if (spine->getTime() >= tumbleDuration) {
 		boss->mWeakPoint = TBossPakkun::WEAK_POINT_NONE;
 		spine->pushAfterCurrent(&TNerveBPTumbleOut::theNerve());
 		return true;
@@ -1683,8 +1680,7 @@ DEFINE_NERVE(TNerveBPTumbleOut, TLiveActor)
 #else
 				boss->unk1C4 += 1;
 				if (boss->unk1C4 >= 3) {
-					SMSGetMarDirector()->getConsole()->startAppearBalloon(
-					    0xe0001, true);
+					boss->showMessage(0xe0001);
 					boss->unk1C4 = 0;
 				}
 #endif
@@ -1934,9 +1930,9 @@ DEFINE_NERVE(TNerveBPHover, TLiveActor)
 		boss->mWeakPoint = TBossPakkun::WEAK_POINT_FLY;
 	}
 
-	f32 range = boss->getBossPakkunParams()->mSLPollBallRange.get();
-	if (boss->inArea(SMS_GetMarioPos())
-	    && boss->getDistToMarioSquared() < range * range) {
+	f32 range        = boss->getBossPakkunParams()->mSLPollBallRange.get();
+	BOOL marioInArea = boss->inArea(SMS_GetMarioPos());
+	if (marioInArea && boss->getDistToMarioSquared() < range * range) {
 		spine->pushAfterCurrent(&TNerveBPHover::theNerve());
 		spine->pushAfterCurrent(&TNerveBPFlyCannon::theNerve());
 		boss->pushGoalPathNode(SMS_GetMarioPos());
@@ -1944,7 +1940,8 @@ DEFINE_NERVE(TNerveBPHover, TLiveActor)
 		return true;
 	}
 
-	if (spine->getTime() >= boss->getBossPakkunParams()->mSLHoverTimer.get()) {
+	s32 hoverDuration = boss->getBossPakkunParams()->mSLHoverTimer.get();
+	if (spine->getTime() >= hoverDuration) {
 		spine->pushAfterCurrent(&TNerveBPFly::theNerve());
 		boss->mWeakPoint = TBossPakkun::WEAK_POINT_NONE;
 		return true;
@@ -2016,7 +2013,7 @@ DEFINE_NERVE(TNerveBPBreakSleep, TLiveActor)
 		boss->changeBck(14);
 		MSBgm::stopTrackBGMs(7, 10);
 	}
-	if (boss->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	if (boss->getMActor()->curAnmEndsNext()) {
 		spine->pushAfterCurrent(&TNerveBPTakeOff::theNerve());
 		return true;
 	}

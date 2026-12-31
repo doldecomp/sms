@@ -49,7 +49,18 @@
 #include <System/Params.hpp>
 #include <System/Particles.hpp>
 
-void createNokonokoThunder(JGeometry::TVec3<f32> param_1) { }
+// TODO: the three random angles are never used, and neither is the position.
+// mario.MAP lists this at 0x60 bytes and we get 0x50, so something small that
+// disappears when inlined (e.g. an offset added to the position) is missing.
+void createNokonokoThunder(JGeometry::TVec3<f32> param_1)
+{
+	TMsRange<s32> range(0, 360);
+	for (int i = 0; i < 5; ++i) {
+		s32 x = range.rand();
+		s32 y = range.rand();
+		s32 z = range.rand();
+	}
+}
 
 TElecNokonokoSaveLoadParams::TElecNokonokoSaveLoadParams(const char* param_1)
     : TWalkerEnemyParams(param_1)
@@ -157,7 +168,8 @@ void TElecNokonokoManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TEnemyManager::perform(cue, graphics);
 	for (int i = 0; i < getActiveObjNum(); ++i) {
-		((TElecNokonoko*)getObj(i))->unk194->perform(cue, graphics);
+		TElecNokonoko* nokonoko = (TElecNokonoko*)getObj(i);
+		nokonoko->unk194->perform(cue, graphics);
 	}
 }
 
@@ -255,35 +267,35 @@ void TElecNokonoko::calcRootMatrix()
 			                                &mPosition, 0, nullptr, 0, 4);
 			JPABaseEmitter* emitter
 			    = gpMarioParticleManager->emitAndBindToMtxPtr(
-			        PARTICLE_MS_DNK_BIRI, mMActor->getModel()->getAnmMtx(7), 1,
-			        this);
+			        PARTICLE_MS_DNK_BIRI, getMActor()->getModel()->getAnmMtx(7),
+			        1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_DNK_SPARK_L, mMActor->getModel()->getAnmMtx(7), 1,
-			    this);
+			    PARTICLE_MS_DNK_SPARK_L, getMActor()->getModel()->getAnmMtx(7),
+			    1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_DNK_SPARK_R, mMActor->getModel()->getAnmMtx(7), 1,
-			    this);
+			    PARTICLE_MS_DNK_SPARK_R, getMActor()->getModel()->getAnmMtx(7),
+			    1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 		}
 	}
 	if (mCurrentBckAnm == 2) {
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_DNK_SHIBIRE_A, mMActor->getModel()->getAnmMtx(0), 1,
+		    PARTICLE_MS_DNK_SHIBIRE_A, getMActor()->getModel()->getAnmMtx(0), 1,
 		    this);
 		if (emitter)
 			emitter->setGlobalScale(mScaling);
-		MtxPtr mtx = mMActor->getModel()->getAnmMtx(8);
+		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(8);
 		unk1A8.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_DNK_HIBANA, &unk1A8, 1, this);
 		if (emitter)
 			emitter->setGlobalScale(mScaling);
-		if (mMActor->getFrameCtrl(0)->checkPass(72.0f)) {
+		if (getMActor()->getFrameCtrl(0)->checkPass(72.0f)) {
 			emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 			    PARTICLE_MS_BOMB_LIMIT, &unk1A8, 1, this);
 			if (emitter)
@@ -505,7 +517,8 @@ void TElecCarapace::loadInit(TSpineEnemy* param_1, const char* param_2)
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk150 = 0;
 	mSpine->initWith(&TNerveElecCarapaceMove::theNerve());
-	if (TMsRange<s32>(0, 300).rand() < 150)
+	s32 phaseRoll = TMsRange<s32>(0, 300).rand();
+	if (phaseRoll < 150)
 		unk174 = 0;
 	mHeadHeight = 80.0f;
 }
@@ -646,30 +659,32 @@ void TElecCarapace::bind()
 
 void TElecCarapace::calcRootMatrix()
 {
-	MsMtxSetXYZRPH(mMActor->getModel()->getBaseTRMtx(), mPosition.x,
+	MsMtxSetXYZRPH(getMActor()->getModel()->getBaseTRMtx(), mPosition.x,
 	               mPosition.y, mPosition.z, mRotation.x, mRotation.y + unk188,
 	               mRotation.z);
-	mMActor->getModel()->setBaseScale(mScaling);
+	getMActor()->getModel()->setBaseScale(mScaling);
 	SMSGetMSound()->startSoundActor(MSD_SE_EN_DENNOKO_SPARK2, &mPosition, 0,
 	                                nullptr, 0, 4);
 
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_BIRI, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_BIRI, getMActor()->getModel()->getAnmMtx(2), 1, this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 	emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_SPARK_L, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_SPARK_L, getMActor()->getModel()->getAnmMtx(2), 1,
+	    this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 	emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_SPARK_R, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_SPARK_R, getMActor()->getModel()->getAnmMtx(2), 1,
+	    this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 }
 
 void TElecCarapace::sendMessage()
 {
-	for (int i = 0; i < getColNum(); ++i) {
+	for (int i = 0; i < mColCount; ++i) {
 		THitActor* actor = mCollisions[i];
 		if (actor->isActorType(ACTOR_TYPE_MARIO)) {
 			if (SMS_SendMessageToMario(this, HIT_MESSAGE_ELECTRIC_SHOCK)) {
@@ -681,13 +696,7 @@ void TElecCarapace::sendMessage()
 		} else if (actor == unk16C) {
 			offHitFilter(HIT_FILTER_NO_COLLISION);
 		} else if (actor->isActorType(ACTOR_TYPE_WATER)) {
-			// TODO: the three random angles are never used
-			TMsRange<s32> range(0, 360);
-			for (int j = 0; j < 5; ++j) {
-				s32 x = range.rand();
-				s32 y = range.rand();
-				s32 z = range.rand();
-			}
+			createNokonokoThunder(mPosition);
 		} else if (TElecNokonoko::mReflectSw) {
 			reflect(actor);
 		}
@@ -723,8 +732,10 @@ void TElecCarapace::reflect(THitActor* param_1)
 	if (0.0f == direction.x && 0.0f == direction.y && 0.0f == direction.z)
 		direction.x += 1.0f;
 	MsVECNormalize(&direction, &direction);
+	f32 slope = direction.z / direction.x;
+
 	JGeometry::TVec3<f32> normal(0.0f, 0.0f, 0.0f);
-	if (fabsf(direction.z / direction.x) > 1.0f) {
+	if (fabsf(slope) > 1.0f) {
 		if (param_1->mPosition.z > mPosition.z)
 			normal.z = 1.0f;
 		else
@@ -876,7 +887,8 @@ DEFINE_NERVE(TNerveElecNokonokoFreeze, TLiveActor)
 		if (self->isBckAnm(7)) {
 			self->setBckAnm(6);
 		} else if (self->isBckAnm(6)) {
-			if (!self->unsetUnk165() && self->hasCarapace())
+			bool sprayed = self->unsetUnk165();
+			if (!sprayed && self->hasCarapace())
 				self->setBckAnm(5);
 			else
 				self->setBckAnm(6);

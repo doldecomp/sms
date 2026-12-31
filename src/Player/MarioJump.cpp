@@ -33,7 +33,7 @@ BOOL TMario::startJumpWall()
 
 void TMario::checkJumpingThrowStart()
 {
-	if (mHeldObject != nullptr)
+	if (getHeldObject() != nullptr)
 		if (mInput & INPUT_B_PRESSED ? true : false)
 			changePlayerStatus(MARIO_STATUS_JUMP_THROW, 0, 0);
 }
@@ -62,7 +62,27 @@ void TMario::doSlipJumping()
 	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
 }
 
-void TMario::doSpinJumping() { }
+void TMario::doSpinJumping()
+{
+	if (mInput & INPUT_STICK_ACTIVE) {
+		u16 angleDiff = mIntendedYaw - mFaceAngle.y;
+		f32 velIncrement
+		    = 0.03125f * mIntendedMag * mJumpParams.mFireDownControl.get();
+
+		mForwardVel += velIncrement * JMASCos(angleDiff);
+		mFaceAngle.y += 1024.0f * (velIncrement * JMASSin(angleDiff));
+
+		if (mForwardVel < 0.0f) {
+			mFaceAngle.y += 0x8000;
+			mForwardVel *= -1.0f;
+		}
+		if (mForwardVel > 32.0f)
+			mForwardVel -= 2.0f;
+	}
+
+	mVel.x = mSlideVelX = mForwardVel * JMASSin(mFaceAngle.y);
+	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
+}
 
 void TMario::setJumpingAttackArea()
 {
@@ -329,11 +349,7 @@ BOOL TMario::jumping()
 		jumpingBasic(MARIO_STATUS_THROWN_DOWN, ANIM_THROWN, 0);
 		break;
 	case MARIO_STATUS_FORCE_JUMP: {
-		int anim;
-		if (mVel.y >= 0.0f)
-			anim = ANIM_2JMP1;
-		else
-			anim = ANIM_2JMP2;
+		int anim = mVel.y >= 0.0f ? ANIM_2JMP1 : ANIM_2JMP2;
 		jumpingBasic(MARIO_STATUS_JUMP_SLIP, anim, 3);
 		break;
 	}
@@ -351,11 +367,7 @@ BOOL TMario::secJumping()
 		rumbleStart(0x14, mMotorParams.mMotorWall.get());
 	}
 
-	int anim;
-	if (mVel.y >= 0.0f)
-		anim = ANIM_2JMP1;
-	else
-		anim = ANIM_2JMP2;
+	int anim = mVel.y >= 0.0f ? ANIM_2JMP1 : ANIM_2JMP2;
 
 	if (jumpingCommonEvents())
 		return 1;
@@ -676,8 +688,11 @@ BOOL TMario::catchStop()
 BOOL TMario::slipFalling()
 {
 	mStatusTimer += 1;
-	if (mStatusTimer > 120 && mPosition.y - mGroundHeight > 500.0f)
-		return changePlayerStatus(MARIO_STATUS_LANDING, 1, false);
+	if (mStatusTimer > 120) {
+		f32 height = mPosition.y - mGroundHeight;
+		if (height > 500.0f)
+			return changePlayerStatus(MARIO_STATUS_LANDING, 1, false);
+	}
 
 	doSlipJumping();
 
@@ -712,24 +727,7 @@ BOOL TMario::fireDowning()
 	if (!(mInput & INPUT_STICK_ACTIVE))
 		mForwardVel = FConverge(mForwardVel, 0.0f, 0.35f, 0.35f);
 
-	if (mInput & INPUT_STICK_ACTIVE) {
-		u16 angleDiff = mIntendedYaw - mFaceAngle.y;
-		f32 velIncrement
-		    = 0.03125f * mIntendedMag * mJumpParams.mFireDownControl.get();
-
-		mForwardVel += velIncrement * JMASCos(angleDiff);
-		mFaceAngle.y += 1024.0f * (velIncrement * JMASSin(angleDiff));
-
-		if (mForwardVel < 0.0f) {
-			mFaceAngle.y += 0x8000;
-			mForwardVel *= -1.0f;
-		}
-		if (mForwardVel > 32.0f)
-			mForwardVel -= 2.0f;
-	}
-
-	mVel.x = mSlideVelX = mForwardVel * JMASSin(mFaceAngle.y);
-	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
+	doSpinJumping();
 
 	switch (jumpProcess(0)) {
 	case 1:
@@ -1164,26 +1162,26 @@ BOOL TMario::hipAttacking()
 				}
 			}
 
-			if (mGroundPlane->mActor != nullptr) {
+			if (mGroundPlane->getActor() != nullptr) {
 				if (!onYoshi()
-				    && mGroundPlane->mActor->mActorType
+				    && mGroundPlane->getActor()->getActorType()
 				           == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
 					emitParticle(PARTICLE_MS_M_AMIATTACK, &mPosition);
 					f32 oldY    = mPosition.y;
 					mPosition.y = oldY - 160.0f;
-					((THitActor*)mGroundPlane->mActor)
+					((THitActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
 					startVoice(MSD_SE_MV28_SPRISE_SMALL_01);
 					return changePlayerStatus(MARIO_STATUS_KICK_ROOF_ROLL_DOWN,
 					                          0, 0);
 				}
 				if (mStatusState == 2) {
-					((THitActor*)mGroundPlane->mActor)
+					((THitActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				} else {
-					((THitActor*)mGroundPlane->mActor)
+					((THitActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
-					((THitActor*)mGroundPlane->mActor)
+					((THitActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				}
 			}

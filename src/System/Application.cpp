@@ -209,7 +209,9 @@ void SMSMountAramArchive(JKRMemArchive* archive, TARAMBlock& block)
 		    block.mBlock, (u8*)SMSGetMarDirector()->get2DArchiveBuffer(), 0, 0,
 		    EXPAND_SWITCH_DEFAULT, 0, nullptr, -1, nullptr);
 	}
-	archive->mountFixed(SMSGetMarDirector()->get2DArchiveBuffer(), MBF_0);
+
+	void* archBlob = SMSGetMarDirector()->get2DArchiveBuffer();
+	archive->mountFixed(archBlob, MBF_0);
 }
 
 JKRArchive* SMSSwitch2DArchive(const char* arc_path, TARAMBlock& block)
@@ -394,7 +396,7 @@ void* TApplication::setupThreadFuncLogo()
 	arcBufCmn
 	    = SMSLoadArchive("/data/common.arc", nullptr, 0, JKRGetRootHeap());
 
-	bufStageArcBin = JKRDvdToMainRam(
+	bufStageArcBin = JKRDvdRipper::loadToMainRAM(
 	    "/data/stageArc.bin", nullptr, EXPAND_SWITCH_DEFAULT, 0, mHeap,
 	    JKRDvdRipper::ALLOC_DIRECTION_FORWARD, 0, nullptr);
 
@@ -517,7 +519,7 @@ void TApplication::initialize_nlogoAfter()
 		    TNameRefPtrAryT<TNameRefAryT<TScenarioArchiveName> >*>(
 		    JDrama::TNameRefGen::search("ステージ毎シナリオアーカイブ名群"));
 
-		delete JDrama::TNameRefGen::instance;
+		delete JDrama::TNameRefGen::getInstance();
 		JDrama::TNameRefGen::instance = nullptr;
 	}
 
@@ -811,7 +813,7 @@ int TApplication::gameLoop()
 		TMarioGamePad::read();
 		for (int i = 0; i < 4; i++) {
 			mGamePads[i]->updateMeaning();
-			mGamePads[i]->onFlag(TMarioGamePad::PAD_FLAG_0x40);
+			mGamePads[i]->getFlags().on(TMarioGamePad::PAD_FLAG_0x40);
 		}
 
 		if (int dvderr = drawDVDErr()) {
@@ -852,7 +854,7 @@ int TApplication::gameLoop()
 			graphics.unkFE = 0;
 
 			const GXRenderModeObj& rmode
-			    = mDisplay->getVideo()->mNextRenderMode;
+			    = mDisplay->getVideo()->getNextRenderMode();
 			GXSetViewport(0.0f, 0.0f, rmode.fbWidth, rmode.efbHeight, 0.0f,
 			              1.0f);
 			GXSetScissor(0, 0, rmode.fbWidth, rmode.efbHeight);
@@ -862,8 +864,10 @@ int TApplication::gameLoop()
 			GXSetProjection(afStack_1ac, GX_ORTHOGRAPHIC);
 			mFader->update();
 			mFader->draw(JDrama::TRect(0, 0, rmode.fbWidth, rmode.efbHeight));
-			if (gpMSound != nullptr)
-				gpMSound->mainLoop();
+			if (gpMSound != nullptr) {
+				MSound* sound = SMSGetMSound();
+				sound->mainLoop();
+			}
 		}
 
 		TTimeRec::snapCPUTime(0);
@@ -871,8 +875,8 @@ int TApplication::gameLoop()
 		THPPlayerDrawDone();
 		mDisplay->endRendering();
 
-		if (TTimeRec::_instance)
-			TTimeRec::_instance->flip();
+		if (TTimeRec::instance())
+			TTimeRec::instance()->flip();
 
 		JDrama::TVideo* video = mDisplay->unk60;
 		if (video->mCurFrameBuffer) {
@@ -1093,7 +1097,8 @@ int TApplication::drawDVDErr()
 	if (error != 0) {
 		ReInitializeGX();
 		SMS_DrawInit();
-		const GXRenderModeObj& rmode = mDisplay->getVideo()->mNextRenderMode;
+		const GXRenderModeObj& rmode
+		    = mDisplay->getVideo()->getNextRenderMode();
 
 		GXSetViewport(0.0f, 0.0f, rmode.fbWidth, rmode.efbHeight, 0.0f, 1.0f);
 		Mtx44 afStack_260;
@@ -1136,8 +1141,8 @@ int TApplication::drawDVDErr()
 		if (gpSystemFont != nullptr)
 			font = gpSystemFont;
 		J2DPrint print(font, 0);
-		print.setCharColor((GXColor) { 0xff, 0xff, 0, 0xff });
-		print.setGradColor((GXColor) { 0xff, 0xff, 0, 0xff });
+		J2DPrint::TFontColor fontColor = { 0xffff00ff, 0xffff00ff };
+		print.setFontColor(fontColor);
 		f32 msgWidth = print.getWidth(message);
 		print.print(0.5f * (600.0f - msgWidth), 230, message);
 	}
@@ -1149,10 +1154,9 @@ JKRMemArchive* TApplication::mountStageArchive()
 {
 	JKRMemArchive* result = nullptr;
 
-	TNameRefPtrAryT<TNameRefAryT<TScenarioArchiveName> >& tmp = *unk30;
-	if (mCurrArea.getStage() < tmp.getChildren().size()) {
+	if (mCurrArea.getStage() < unk30->size()) {
 		TNameRefAryT<TScenarioArchiveName>& scenarios
-		    = tmp[mCurrArea.getStage()];
+		    = (*unk30)[mCurrArea.getStage()];
 		if (mCurrArea.getScenario() < scenarios.size()) {
 			const char* scenarioArcName
 			    = scenarios.getChildren()[mCurrArea.getScenario()].getArcName();

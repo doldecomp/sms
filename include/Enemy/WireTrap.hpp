@@ -76,6 +76,9 @@ public:
 	bool isEndWire() const;   // UNUSED
 
 	// fabricated
+	bool isHitCooldownActive() const { return mHitCooldownTimer > 0; }
+
+	// fabricated
 	TWireTrapParams* getDataParams() const
 	{
 		return (TWireTrapParams*)getSaveParam();

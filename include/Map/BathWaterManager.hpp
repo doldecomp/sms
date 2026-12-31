@@ -11,16 +11,31 @@ class JUTTexture;
 class J3DModelData;
 class J3DModel;
 
-class TBathtubData {
+struct TBathtubPose {
+	void setFromMtx(const TPosition3f& mtx)
+	{
+		mtx.getXDir(unk18.mXDir);
+		mtx.getYDir(unk18.mYDir);
+		mtx.getZDir(unk18.mZDir);
+		mtx.getTrans(mPos);
+	}
+
+	/* 0x00 */ JGeometry::TVec3<f32> mPos;
+	/* 0x0C */ JGeometry::TVec3<f32> unk0C;
+	/* 0x18 */ JGeometry::TRotation3<
+	    JGeometry::TMatrix33<JGeometry::SMatrix33R<f32> > >
+	    unk18;
+};
+
+class TBathtubData : public TBathtubPose {
 public:
 	JGeometry::TVec3<f32> getGravityDir(f32 amount) const
 	{
-		(void)0;
 		if (!unk65) {
 			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 			JGeometry::TQuat4<f32> q;
 			q.setRotate(unk0C, up, amount);
-			q.rotate(up, up);
+			q.transform(up, up);
 			return up;
 		} else {
 			return JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f);
@@ -37,21 +52,27 @@ public:
 		result = mPos;
 
 		f32 s = amp * sinf(angle);
-		result.x += unk18.mMtx[0][0] * s;
-		result.y += unk18.mMtx[0][1] * s;
-		result.z += unk18.mMtx[0][2] * s;
+		result.x += unk18.mXDir.x * s;
+		result.y += unk18.mXDir.y * s;
+		result.z += unk18.mXDir.z * s;
 
 		f32 c = amp * cosf(angle);
-		result.x += unk18.mMtx[2][0] * c;
-		result.y += unk18.mMtx[2][1] * c;
-		result.z += unk18.mMtx[2][2] * c;
+		result.x += unk18.mZDir.x * c;
+		result.y += unk18.mZDir.y * c;
+		result.z += unk18.mZDir.z * c;
 
 		f32 yScale = (1.0f - t) * -(unk44 - h);
-		result.x += unk18.mMtx[1][0] * yScale;
-		result.y += unk18.mMtx[1][1] * yScale;
-		result.z += unk18.mMtx[1][2] * yScale;
+		result.x += unk18.mYDir.x * yScale;
+		result.y += unk18.mYDir.y * yScale;
+		result.z += unk18.mYDir.z * yScale;
 
 		return result;
+	}
+
+	// fabricated
+	f32 getWaterRadius() const
+	{
+		return JGeometry::TUtil<f32>::sqrt(unk3C * unk3C - unk44 * unk44);
 	}
 
 	// fabricated
@@ -60,12 +81,18 @@ public:
 		return JGeometry::TVec3<f32>(mPos.x, mPos.y - unk44, mPos.z);
 	}
 
+	// fabricated, converts a world position to bathtub space
+	JGeometry::TVec3<f32> getLocalPos(const JGeometry::TVec3<f32>& pos) const
+	{
+		JGeometry::TVec3<f32> diff;
+		diff.sub(pos, mPos);
+
+		return JGeometry::TVec3<f32>(unk18.mXDir.dot(diff),
+		                             unk18.mYDir.dot(diff),
+		                             unk18.mZDir.dot(diff));
+	}
+
 public:
-	/* 0x00 */ JGeometry::TVec3<f32> mPos;
-	/* 0x0C */ JGeometry::TVec3<f32> unk0C;
-	/* 0x18 */ JGeometry::TRotation3<
-	    JGeometry::TMatrix33<JGeometry::SMatrix33R<f32> > >
-	    unk18;
 	/* 0x3C */ f32 unk3C;
 	/* 0x40 */ f32 unk40;
 	/* 0x44 */ f32 unk44;
@@ -81,6 +108,10 @@ public:
 class TBathWaterParams : public TParams {
 public:
 	TBathWaterParams(const char*);
+
+	// fabricated
+	f32 getDropRadius() const { return dropRadius.get(); }
+	f32 getHitScale() const { return hitScale.get(); }
 
 	/* 0x08 */ TParamRT<u8> suppliesDrops;
 	/* 0x1C */ TParamRT<u8> bathtubGravity;
@@ -107,6 +138,13 @@ public:
 class TBathWaterGlobalParams : public TParams {
 public:
 	TBathWaterGlobalParams();
+
+	// fabricated
+	u8 getRegR() const { return regR.get(); }
+	u8 getKRegR() const { return kRegR.get(); }
+	u8 getPolygonR() const { return polygonR.get(); }
+	u8 getMask() const { return mask.get(); }
+	f32 getMeshWidth() const { return meshWidth.get(); }
 
 	/* 0x08 */ TParamRT<u8> regR;
 	/* 0x1C */ TParamRT<u8> regG;

@@ -12,13 +12,14 @@ public:
 	{
 	}
 
-	TFlagT& operator=(TFlagT<T> other)
+	TFlagT& operator=(TFlagT<T> other) { return set(other.mValue); }
+
+	TFlagT& set(T v)
 	{
-		set(other.mValue);
+		mValue = v;
 		return *this;
 	}
 
-	void set(T v) { mValue = v; }
 	T get() const { return mValue; }
 
 	void setBit(T bit, bool on)
