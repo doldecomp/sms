@@ -52,37 +52,42 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 		*it++ = nullptr;
 
 	for (int i = 0; i < 12; ++i) {
-		if (initInfo->unk4[i] == nullptr || !(param_1 & (1 << i)))
+		if (initInfo->mPartsModelData[i] == nullptr || !(param_1 & (1 << i)))
 			continue;
 
-		u32 param3 = (&param_2->color.r)[initInfo->unk4[i]->unk28];
+		u32 param3
+		    = (&param_2->color
+		            .r)[initInfo->mPartsModelData[i]->mPaletteIndexChannel];
 
-		const GXColor* param4 = nullptr;
-		if (initInfo->unk4[i]->unk2A)
-			param4 = unk60->getPtrInitPollutionColor();
+		const GXColor* pollutionColor = nullptr;
+		if (initInfo->mPartsModelData[i]->mUsePollutionMaterial)
+			pollutionColor = unk60->getPtrInitPollutionColor();
 
 		for (int j = 0; j < 2; ++j) {
 			if (j >= unk60->getManager()->getModelDataNum())
 				break;
 
-			const char* puVar3 = initInfo->unk4[i]->unk8[j];
+			const char* puVar3
+			    = initInfo->mPartsModelData[i]->mModelFileNames[j];
 			if (puVar3 == nullptr)
 				continue;
 
 			int iVar6
-			    = strcmp(initInfo->unk4[i]->unk0[j], cNpcPartsNameRootJoint)
+			    = strcmp(initInfo->mPartsModelData[i]->mAttachJointNames[j],
+			             cNpcPartsNameRootJoint)
 			              == 0
 			          ? -1
 			          : unk60->mMActorKeeper->getMActor(j)
 			                ->getModel()
 			                ->getModelData()
 			                ->getJointName()
-			                ->getIndex(initInfo->unk4[i]->unk0[j]);
+			                ->getIndex(initInfo->mPartsModelData[i]
+			                               ->mAttachJointNames[j]);
 
 			TNPCManager* manager    = (TNPCManager*)unk60->getManager();
 			SDLModelData* modelData = manager->getPartsSDLModelData(puVar3);
 			unk0[j][i] = new TSharedParts(unk60, iVar6, modelData, 3);
-			if (initInfo->unk4[i]->unk2B)
+			if (initInfo->mPartsModelData[i]->mUseSharedMaterial)
 				SMS_UnifyMaterial(unk0[j][i]->getMActor()->getModel());
 
 			switch (unk60->getActorType()) {
@@ -135,14 +140,15 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 			}
 
 			for (int k = 0; k < 3; ++k) {
-				const TColorChangeInfo* ccInfo
-				    = initInfo->unk4[i]->unk10[k].unk0[j];
+				const TColorChangeInfo* ccInfo = initInfo->mPartsModelData[i]
+				                                     ->mColorChanges[k]
+				                                     .mColorChangeByLod[j];
 				if (ccInfo != nullptr)
 					SMS_InitChangeNpcColor(unk0[j][i]->getMActor(), ccInfo,
-					                       param3, param4);
+					                       param3, pollutionColor);
 			}
 
-			if (param4 != nullptr) {
+			if (pollutionColor != nullptr) {
 				J3DModel* pJVar18     = unk0[j][i]->getMActor()->getModel();
 				J3DModelData* pJVar15 = pJVar18->getModelData();
 				u16 matNum            = pJVar15->getMaterialNum();
@@ -152,7 +158,7 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 					                   ->getIndex();
 					if (!pJVar18->getShapePacket(shapeIdx)->getUserArea()) {
 						SMS_InitPacket_OneTevKColor(pJVar18, k, GX_KCOLOR0,
-						                            param4);
+						                            pollutionColor);
 					}
 				}
 			}

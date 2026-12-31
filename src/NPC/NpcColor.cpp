@@ -27,39 +27,49 @@ static void InitChangeTwoColor_Base(J3DModel* model, u16 mat_idx,
 		                           GX_TEVREG2, color2);
 }
 
-void SMS_InitChangeNpcColor(const MActor* param1,
-                            const TColorChangeInfo* param2, s16 param3,
-                            const GXColor* param4)
+void SMS_InitChangeNpcColor(const MActor* actor,
+                            const TColorChangeInfo* color_change,
+                            s16 palette_index, const GXColor* pollution_color)
 {
-	J3DModel* model = param1->getModel();
+	J3DModel* model         = actor->getModel();
+	J3DModelData* modelData = model->getModelData();
 	s32 matIdx
-	    = model->getModelData()->getMaterialName()->getIndex(param2->unk4);
-	switch (param2->unk0) {
-	case 0:
-		if (param2->unk8 != nullptr) {
-			GXColor* matColor = new GXColor();
-			matColor->r       = param2->unk8[param3].r;
-			matColor->g       = param2->unk8[param3].g;
-			matColor->b       = param2->unk8[param3].b;
+	    = modelData->getMaterialName()->getIndex(color_change->mMaterialName);
+	switch (color_change->mColorMode) {
+	case NPC_COLOR_MATERIAL:
+		if (color_change->mPrimaryPalette != nullptr) {
+			GXColor* matColor = new GXColor;
+			matColor->r       = color_change->mPrimaryPalette[palette_index].r;
+			matColor->g       = color_change->mPrimaryPalette[palette_index].g;
+			matColor->b       = color_change->mPrimaryPalette[palette_index].b;
 			matColor->a       = 0xff;
 			SMS_InitPacket_MatColor(model, matIdx, GX_COLOR0, matColor);
 		}
 		break;
-	case 1:
-		if (param2->unk8 != nullptr)
-			InitChangeOneColor_Base(model, matIdx, GX_TEVREG0,
-			                        &param2->unk8[param3], param4);
+	case NPC_COLOR_TEV_REG0:
+		if (color_change->mPrimaryPalette != nullptr)
+			InitChangeOneColor_Base(
+			    model, matIdx, GX_TEVREG0,
+			    &color_change->mPrimaryPalette[palette_index], pollution_color);
 		break;
-	case 2:
-		if (param2->unk8 != nullptr && param2->unkC != nullptr) {
-			InitChangeTwoColor_Base(model, matIdx, &param2->unk8[param3],
-			                        &param2->unkC[param3], param4);
-		} else if (param2->unk8 != nullptr && param2->unkC == nullptr) {
-			InitChangeOneColor_Base(model, matIdx, GX_TEVREG1,
-			                        &param2->unk8[param3], param4);
-		} else if (param2->unk8 == nullptr && param2->unkC != nullptr) {
-			InitChangeOneColor_Base(model, matIdx, GX_TEVREG2,
-			                        &param2->unkC[param3], param4);
+	case NPC_COLOR_TEV_REG1_2:
+		if (color_change->mPrimaryPalette != nullptr
+		    && color_change->mSecondaryPalette != nullptr) {
+			InitChangeTwoColor_Base(
+			    model, matIdx, &color_change->mPrimaryPalette[palette_index],
+			    &color_change->mSecondaryPalette[palette_index],
+			    pollution_color);
+		} else if (color_change->mPrimaryPalette != nullptr
+		           && color_change->mSecondaryPalette == nullptr) {
+			InitChangeOneColor_Base(
+			    model, matIdx, GX_TEVREG1,
+			    &color_change->mPrimaryPalette[palette_index], pollution_color);
+		} else if (color_change->mPrimaryPalette == nullptr
+		           && color_change->mSecondaryPalette != nullptr) {
+			InitChangeOneColor_Base(
+			    model, matIdx, GX_TEVREG2,
+			    &color_change->mSecondaryPalette[palette_index],
+			    pollution_color);
 		}
 		break;
 	}
