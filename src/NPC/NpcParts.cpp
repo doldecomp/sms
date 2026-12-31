@@ -82,7 +82,8 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 
 			int jointIndex;
 			if (strcmp(initInfo->mPartsModelData[i]->mAttachJointNames[j],
-			           cNpcPartsNameRootJoint) == 0)
+			           cNpcPartsNameRootJoint)
+			    == 0)
 				jointIndex = -1;
 			else
 				jointIndex = unk60->getActorKeeper()
@@ -91,7 +92,7 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 				                 ->getModelData()
 				                 ->getJointName()
 				                 ->getIndex(initInfo->mPartsModelData[i]
-			                                ->mAttachJointNames[j]);
+				                                ->mAttachJointNames[j]);
 
 			TNPCManager* manager    = (TNPCManager*)unk60->getManager();
 			SDLModelData* modelData = manager->getPartsSDLModelData(puVar3);
@@ -139,8 +140,10 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 			}
 
 			for (int k = 0; k < 3; ++k) {
-				if (initInfo->mPartsModelData[i]->mColorChanges[k]
-				        .mColorChangeByLod[j] != nullptr)
+				if (initInfo->mPartsModelData[i]
+				        ->mColorChanges[k]
+				        .mColorChangeByLod[j]
+				    != nullptr)
 					SMS_InitChangeNpcColor(unk0[j][i]->getMActor(),
 					                       initInfo->mPartsModelData[i]
 					                           ->mColorChanges[k]
