@@ -60,25 +60,29 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 		*it++ = nullptr;
 
 	for (int i = 0; i < 12; ++i) {
-		if (initInfo->unk4[i] == nullptr || !(param_1 & (1 << i)))
+		if (initInfo->mPartsModelData[i] == nullptr || !(param_1 & (1 << i)))
 			continue;
 
-		s16 colorIndex = (&param_2->color.r)[initInfo->unk4[i]->unk28];
+		s16 colorIndex
+		    = (&param_2->color
+		            .r)[initInfo->mPartsModelData[i]->mPaletteIndexChannel];
 
 		const GXColor* pollutionColor = nullptr;
-		if (initInfo->unk4[i]->unk2A)
+		if (initInfo->mPartsModelData[i]->mUsePollutionMaterial)
 			pollutionColor = unk60->getPtrInitPollutionColor();
 
 		for (int j = 0; j < 2; ++j) {
 			if (j >= unk60->getManager()->getModelDataNum())
 				break;
 
-			const char* puVar3 = initInfo->unk4[i]->unk8[j];
+			const char* puVar3
+			    = initInfo->mPartsModelData[i]->mModelFileNames[j];
 			if (puVar3 == nullptr)
 				continue;
 
 			int jointIndex;
-			if (strcmp(initInfo->unk4[i]->unk0[j], cNpcPartsNameRootJoint) == 0)
+			if (strcmp(initInfo->mPartsModelData[i]->mAttachJointNames[j],
+			           cNpcPartsNameRootJoint) == 0)
 				jointIndex = -1;
 			else
 				jointIndex = unk60->getActorKeeper()
@@ -86,12 +90,13 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 				                 ->getModel()
 				                 ->getModelData()
 				                 ->getJointName()
-				                 ->getIndex(initInfo->unk4[i]->unk0[j]);
+				                 ->getIndex(initInfo->mPartsModelData[i]
+			                                ->mAttachJointNames[j]);
 
 			TNPCManager* manager    = (TNPCManager*)unk60->getManager();
 			SDLModelData* modelData = manager->getPartsSDLModelData(puVar3);
 			unk0[j][i] = new TSharedParts(unk60, jointIndex, modelData, 3);
-			if (initInfo->unk4[i]->unk2B)
+			if (initInfo->mPartsModelData[i]->mUseSharedMaterial)
 				SMS_UnifyMaterial(unk0[j][i]->getMActor()->getModel());
 
 			switch (unk60->getActorType()) {
@@ -134,9 +139,12 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 			}
 
 			for (int k = 0; k < 3; ++k) {
-				if (initInfo->unk4[i]->unk10[k].unk0[j] != nullptr)
+				if (initInfo->mPartsModelData[i]->mColorChanges[k]
+				        .mColorChangeByLod[j] != nullptr)
 					SMS_InitChangeNpcColor(unk0[j][i]->getMActor(),
-					                       initInfo->unk4[i]->unk10[k].unk0[j],
+					                       initInfo->mPartsModelData[i]
+					                           ->mColorChanges[k]
+					                           .mColorChangeByLod[j],
 					                       colorIndex, pollutionColor);
 			}
 

@@ -5,8 +5,8 @@
 
 // fabricated
 struct TNpcInitAnmInfo {
-	/* 0x0 */ const TLodAnmIndex* unk0;
-	/* 0x4 */ const TAnmBtpMapping* unk4;
+	/* 0x0 */ const TLodAnmIndex* mLodAnmIndexTable;
+	/* 0x4 */ const TAnmBtpMapping* mIndividualBtp;
 };
 
 const TNpcInitAnmInfo* SMSGetNpcInitAnmData(u32 index);

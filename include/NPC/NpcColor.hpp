@@ -5,7 +5,8 @@
 
 class MActor;
 
-void SMS_InitChangeNpcColor(const MActor*, const TColorChangeInfo*, s16 param3,
-                            const GXColor*);
+void SMS_InitChangeNpcColor(const MActor* actor,
+                            const TColorChangeInfo* color_change,
+                            s16 palette_index, const GXColor* pollution_color);
 
 #endif

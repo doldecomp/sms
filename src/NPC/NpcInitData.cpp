@@ -25,7 +25,7 @@ static const GXColorS10 sMonteM_HatAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatAColorChange
-    = { 0x00000002, "_boushi_mat", sMonteM_HatAColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_boushi_mat", sMonteM_HatAColorBuf0,
 	    sMonteM_HatAColorBuf1 };
 
 static const GXColorS10 sMonteM_HatABeltColorBuf[] = {
@@ -35,7 +35,7 @@ static const GXColorS10 sMonteM_HatABeltColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatABeltColorChange
-    = { 0x00000001, "_obi_mat", sMonteM_HatABeltColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_obi_mat", sMonteM_HatABeltColorBuf, nullptr };
 
 static const TNpcModelData sMonteM_HatAData = {
 	"kubi",
@@ -46,8 +46,8 @@ static const TNpcModelData sMonteM_HatAData = {
 	    { &sMonteM_HatABeltColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_HatBColorBuf[] = {
@@ -57,7 +57,7 @@ static const GXColorS10 sMonteM_HatBColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatBColorChange
-    = { 0x00000000, "_boushi_mat", sMonteM_HatBColorBuf, nullptr };
+    = { NPC_COLOR_MATERIAL, "_boushi_mat", sMonteM_HatBColorBuf, nullptr };
 
 static const GXColorS10 sMonteM_HatBBeltColorBuf[] = {
 	{ 100, 70, 50, 255 },
@@ -66,7 +66,7 @@ static const GXColorS10 sMonteM_HatBBeltColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatBBeltColorChange
-    = { 0x00000001, "_obi_mat", sMonteM_HatBBeltColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_obi_mat", sMonteM_HatBBeltColorBuf, nullptr };
 
 static const TNpcModelData sMonteM_HatBData = {
 	"kubi",
@@ -77,8 +77,8 @@ static const TNpcModelData sMonteM_HatBData = {
 	    { &sMonteM_HatBBeltColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_HatDColorBuf[] = {
@@ -87,7 +87,7 @@ static const GXColorS10 sMonteM_HatDColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatDColorChange
-    = { 0x00000001, "_obi_mat", sMonteM_HatDColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_obi_mat", sMonteM_HatDColorBuf, nullptr };
 
 static const TNpcModelData sMonteM_HatDData = {
 	"kubi",
@@ -97,8 +97,8 @@ static const TNpcModelData sMonteM_HatDData = {
 	    { &sMonteM_HatDColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_HatEColorBuf0[] = {
@@ -112,7 +112,7 @@ static const GXColorS10 sMonteM_HatEColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatEColorChange
-    = { 0x00000002, "_boushi_mat", sMonteM_HatEColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_boushi_mat", sMonteM_HatEColorBuf0,
 	    sMonteM_HatEColorBuf1 };
 
 static const TNpcModelData sMonteM_HatEData = {
@@ -123,8 +123,8 @@ static const TNpcModelData sMonteM_HatEData = {
 	    { &sMonteM_HatEColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_HatFColorBuf0[] = {
@@ -138,7 +138,7 @@ static const GXColorS10 sMonteM_HatFColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatFColorChange
-    = { 0x00000002, "_boushi_mat", sMonteM_HatFColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_boushi_mat", sMonteM_HatFColorBuf0,
 	    sMonteM_HatFColorBuf1 };
 
 static const TNpcModelData sMonteM_HatFData = {
@@ -149,8 +149,8 @@ static const TNpcModelData sMonteM_HatFData = {
 	    { &sMonteM_HatFColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_HatGColorBuf0[] = {
@@ -164,7 +164,7 @@ static const GXColorS10 sMonteM_HatGColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_HatGColorChange
-    = { 0x00000002, "_boushi_mat", sMonteM_HatGColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_boushi_mat", sMonteM_HatGColorBuf0,
 	    sMonteM_HatGColorBuf1 };
 
 static const TNpcModelData sMonteM_HatGData = {
@@ -175,8 +175,8 @@ static const TNpcModelData sMonteM_HatGData = {
 	    { &sMonteM_HatGColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_MustacheAColorBuf0[] = {
@@ -187,7 +187,7 @@ static const GXColorS10 sMonteM_MustacheAColorBuf0[] = {
 };
 
 static const TColorChangeInfo sMonteM_MustacheAColorChange
-    = { 0x00000001, "_hige_mat", sMonteM_MustacheAColorBuf0, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_hige_mat", sMonteM_MustacheAColorBuf0, nullptr };
 
 static const TNpcModelData sMonteM_MustacheAData = {
 	"kubi",
@@ -197,8 +197,8 @@ static const TNpcModelData sMonteM_MustacheAData = {
 	    { &sMonteM_MustacheAColorChange, 0 },
 	},
 	1,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteM_GlassesAData = {
@@ -209,8 +209,8 @@ static const TNpcModelData sMonteM_GlassesAData = {
 	    { nullptr, 0 },
 	},
 	2,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_GlassesBColorBuf0[] = {
@@ -220,7 +220,7 @@ static const GXColorS10 sMonteM_GlassesBColorBuf0[] = {
 };
 
 static const TColorChangeInfo sMonteM_GlassesBColorChange
-    = { 0x00000000, "_megane_mat", sMonteM_GlassesBColorBuf0, nullptr };
+    = { NPC_COLOR_MATERIAL, "_megane_mat", sMonteM_GlassesBColorBuf0, nullptr };
 
 static const TNpcModelData sMonteM_GlassesBData = {
 	"kubi",
@@ -230,8 +230,8 @@ static const TNpcModelData sMonteM_GlassesBData = {
 	    { &sMonteM_GlassesBColorChange, 0 },
 	},
 	2,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_LapelAColorBuf0[] = {
@@ -245,7 +245,7 @@ static const GXColorS10 sMonteM_LapelAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_LapelAColorChange
-    = { 0x00000002, "_eri_mat", sMonteM_LapelAColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_eri_mat", sMonteM_LapelAColorBuf0,
 	    sMonteM_LapelAColorBuf1 };
 
 static const TNpcModelData sMonteM_LapelAData = {
@@ -256,8 +256,8 @@ static const TNpcModelData sMonteM_LapelAData = {
 	    { &sMonteM_LapelAColorChange, 0 },
 	},
 	1,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_TieBColorBuf0[] = {
@@ -269,7 +269,8 @@ static const GXColorS10 sMonteM_TieBColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteM_TieBColorChange
-    = { 0x00000002, "_tie_mat", sMonteM_TieBColorBuf0, sMonteM_TieBColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_tie_mat", sMonteM_TieBColorBuf0,
+	    sMonteM_TieBColorBuf1 };
 
 static const TNpcModelData sMonteM_TieBData = {
 	"body_jnt",
@@ -279,8 +280,8 @@ static const TNpcModelData sMonteM_TieBData = {
 	    { &sMonteM_TieBColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteM_LuggageData = {
@@ -291,8 +292,8 @@ static const TNpcModelData sMonteM_LuggageData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteMF_TubeData = {
@@ -303,8 +304,8 @@ static const TNpcModelData sMonteMF_TubeData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteMG_MopData = {
@@ -315,8 +316,8 @@ static const TNpcModelData sMonteMG_MopData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteMH_UkleleData = {
@@ -327,8 +328,8 @@ static const TNpcModelData sMonteMH_UkleleData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteW_FlowerInColorBuf[] = {
@@ -338,7 +339,7 @@ static const GXColorS10 sMonteW_FlowerInColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteW_FlowerInColorChange
-    = { 0x00000001, "_naka_mat", sMonteW_FlowerInColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_naka_mat", sMonteW_FlowerInColorBuf, nullptr };
 
 static const GXColorS10 sMonteW_FlowerOutColorBuf[] = {
 	{ 220, 40, 120, 255 },
@@ -347,7 +348,7 @@ static const GXColorS10 sMonteW_FlowerOutColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteW_FlowerOutColorChange
-    = { 0x00000000, "_hana_mat", sMonteW_FlowerOutColorBuf, nullptr };
+    = { NPC_COLOR_MATERIAL, "_hana_mat", sMonteW_FlowerOutColorBuf, nullptr };
 
 static const TNpcModelData sMonteW_FlowerData = {
 	"yashi_jnt",
@@ -358,8 +359,8 @@ static const TNpcModelData sMonteW_FlowerData = {
 	    { &sMonteW_FlowerOutColorChange, 0 },
 	},
 	1,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteW_HatAMainColorBuf0[] = {
@@ -377,7 +378,7 @@ static const GXColorS10 sMonteW_HatAMainColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteW_HatAMainColorChange
-    = { 0x00000002, "_boushi_mat", sMonteW_HatAMainColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_boushi_mat", sMonteW_HatAMainColorBuf0,
 	    sMonteW_HatAMainColorBuf1 };
 
 static const GXColorS10 sMonteW_HatABeltColorBuf[] = {
@@ -388,7 +389,7 @@ static const GXColorS10 sMonteW_HatABeltColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteW_HatABeltColorChange
-    = { 0x00000001, "_obi_mat", sMonteW_HatABeltColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_obi_mat", sMonteW_HatABeltColorBuf, nullptr };
 
 static const TNpcModelData sMonteW_HatAData = {
 	"kubi",
@@ -399,8 +400,8 @@ static const TNpcModelData sMonteW_HatAData = {
 	    { &sMonteW_HatABeltColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteW_GlassBColorBuf[] = {
@@ -410,7 +411,7 @@ static const GXColorS10 sMonteW_GlassBColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteW_GlassBColorChange
-    = { 0x00000000, "_megane_mat", sMonteW_GlassBColorBuf, nullptr };
+    = { NPC_COLOR_MATERIAL, "_megane_mat", sMonteW_GlassBColorBuf, nullptr };
 
 static const TNpcModelData sMonteW_GlassBData = {
 	"kubi",
@@ -420,8 +421,8 @@ static const TNpcModelData sMonteW_GlassBData = {
 	    { &sMonteW_GlassBColorChange, 0 },
 	},
 	2,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteW_ArrowRData = {
@@ -432,8 +433,8 @@ static const TNpcModelData sMonteW_ArrowRData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteW_ArrowLData = {
@@ -444,8 +445,8 @@ static const TNpcModelData sMonteW_ArrowLData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteWC_HatCData = {
@@ -456,8 +457,8 @@ static const TNpcModelData sMonteWC_HatCData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteWC_BraceletRData = {
@@ -468,8 +469,8 @@ static const TNpcModelData sMonteWC_BraceletRData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sMonteWC_BraceletLData = {
@@ -480,8 +481,8 @@ static const TNpcModelData sMonteWC_BraceletLData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMareM_HatAColorBuf0[] = {
@@ -497,7 +498,8 @@ static const GXColorS10 sMareM_HatAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_HatAColorChange
-    = { 0x00000002, "_mat1", sMareM_HatAColorBuf0, sMareM_HatAColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_HatAColorBuf0,
+	    sMareM_HatAColorBuf1 };
 
 static const TNpcModelData sMareM_HatAData = {
 	"kubi",
@@ -507,8 +509,8 @@ static const TNpcModelData sMareM_HatAData = {
 	    { &sMareM_HatAColorChange, 0 },
 	},
 	0,
-	1,
-	1,
+	true,
+	true,
 };
 
 static const GXColorS10 sMareM_HatBColorBuf0[] = {
@@ -522,7 +524,8 @@ static const GXColorS10 sMareM_HatBColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_HatBColorChange
-    = { 0x00000002, "_mat1", sMareM_HatBColorBuf0, sMareM_HatBColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_HatBColorBuf0,
+	    sMareM_HatBColorBuf1 };
 
 static const TNpcModelData sMareM_HatBData = {
 	"kubi",
@@ -532,8 +535,8 @@ static const TNpcModelData sMareM_HatBData = {
 	    { &sMareM_HatBColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareM_HatEColorBuf0[] = {
@@ -551,7 +554,8 @@ static const GXColorS10 sMareM_HatEColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_HatEColorChange
-    = { 0x00000002, "_mat1", sMareM_HatEColorBuf0, sMareM_HatEColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_HatEColorBuf0,
+	    sMareM_HatEColorBuf1 };
 
 static const TNpcModelData sMareM_HatEData = {
 	"kubi",
@@ -561,8 +565,8 @@ static const TNpcModelData sMareM_HatEData = {
 	    { &sMareM_HatEColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareM_ShellAColorBuf0[] = {
@@ -580,7 +584,8 @@ static const GXColorS10 sMareM_ShellAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_ShellAColorChange
-    = { 0x00000002, "_mat1", sMareM_ShellAColorBuf0, sMareM_ShellAColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_ShellAColorBuf0,
+	    sMareM_ShellAColorBuf1 };
 
 static const TNpcModelData sMareM_ShellAData = {
 	"koshi",
@@ -590,8 +595,8 @@ static const TNpcModelData sMareM_ShellAData = {
 	    { &sMareM_ShellAColorChange, 0 },
 	},
 	1,
-	1,
-	1,
+	true,
+	true,
 };
 
 static const GXColorS10 sMareM_ShellBColorBuf0[] = {
@@ -610,7 +615,8 @@ static const GXColorS10 sMareM_ShellBColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_ShellBColorChange
-    = { 0x00000002, "_mat1", sMareM_ShellBColorBuf0, sMareM_ShellBColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_ShellBColorBuf0,
+	    sMareM_ShellBColorBuf1 };
 
 static const TNpcModelData sMareM_ShellBData = {
 	"koshi",
@@ -620,8 +626,8 @@ static const TNpcModelData sMareM_ShellBData = {
 	    { &sMareM_ShellBColorChange, 0 },
 	},
 	1,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareM_BivalveBColorBuf0[] = {
@@ -635,7 +641,7 @@ static const GXColorS10 sMareM_BivalveBColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_BivalveBColorChange
-    = { 0x00000002, "_mat1", sMareM_BivalveBColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareM_BivalveBColorBuf0,
 	    sMareM_BivalveBColorBuf1 };
 
 static const TNpcModelData sMareM_BivalveBData = {
@@ -646,8 +652,8 @@ static const TNpcModelData sMareM_BivalveBData = {
 	    { &sMareM_BivalveBColorChange, 0 },
 	},
 	1,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareM_GlassColorBuf0[] = {
@@ -663,7 +669,8 @@ static const GXColorS10 sMareM_GlassColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareM_GlassColorChange
-    = { 0x00000002, "_matgrass", sMareM_GlassColorBuf0, sMareM_GlassColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_matgrass", sMareM_GlassColorBuf0,
+	    sMareM_GlassColorBuf1 };
 
 static const TNpcModelData sMareM_GlassData = {
 	"kubi",
@@ -673,8 +680,8 @@ static const TNpcModelData sMareM_GlassData = {
 	    { &sMareM_GlassColorChange, 0 },
 	},
 	2,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMareMB_ElderMat1ColorBuf0[] = {
@@ -686,7 +693,7 @@ static const GXColorS10 sMareMB_ElderMat1ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_ElderMat1ColorChange
-    = { 0x00000002, "_mat1", sMareMB_ElderMat1ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMB_ElderMat1ColorBuf0,
 	    sMareMB_ElderMat1ColorBuf1 };
 
 static const GXColorS10 sMareMB_ElderMat2ColorBuf0[] = {
@@ -698,7 +705,7 @@ static const GXColorS10 sMareMB_ElderMat2ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_ElderMat2ColorChange
-    = { 0x00000002, "_mat2", sMareMB_ElderMat2ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat2", sMareMB_ElderMat2ColorBuf0,
 	    sMareMB_ElderMat2ColorBuf1 };
 
 static const GXColorS10 sMareMB_ElderMat3ColorBuf0[] = {
@@ -710,7 +717,7 @@ static const GXColorS10 sMareMB_ElderMat3ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_ElderMat3ColorChange
-    = { 0x00000002, "_mat3", sMareMB_ElderMat3ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat3", sMareMB_ElderMat3ColorBuf0,
 	    sMareMB_ElderMat3ColorBuf1 };
 
 static const TNpcModelData sMareMB_ElderData = {
@@ -723,8 +730,8 @@ static const TNpcModelData sMareMB_ElderData = {
 	    { &sMareMB_ElderMat3ColorChange, 0 },
 	},
 	2,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareMB_FishingRodMat1ColorBuf0[] = {
@@ -736,7 +743,7 @@ static const GXColorS10 sMareMB_FishingRodMat1ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_FishingRodMat1ColorChange
-    = { 0x00000002, "_mat1", sMareMB_FishingRodMat1ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMB_FishingRodMat1ColorBuf0,
 	    sMareMB_FishingRodMat1ColorBuf1 };
 
 static const GXColorS10 sMareMB_FishingRodMat2ColorBuf0[] = {
@@ -748,7 +755,7 @@ static const GXColorS10 sMareMB_FishingRodMat2ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_FishingRodMat2ColorChange
-    = { 0x00000002, "_mat2", sMareMB_FishingRodMat2ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat2", sMareMB_FishingRodMat2ColorBuf0,
 	    sMareMB_FishingRodMat2ColorBuf1 };
 
 static const GXColorS10 sMareMB_FishingRodMat3ColorBuf0[] = {
@@ -760,7 +767,7 @@ static const GXColorS10 sMareMB_FishingRodMat3ColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMB_FishingRodMat3ColorChange
-    = { 0x00000002, "_mat3", sMareMB_FishingRodMat3ColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat3", sMareMB_FishingRodMat3ColorBuf0,
 	    sMareMB_FishingRodMat3ColorBuf1 };
 
 static TNpcModelData sMareMB_FishingRodData = {
@@ -773,8 +780,8 @@ static TNpcModelData sMareMB_FishingRodData = {
 	    { &sMareMB_FishingRodMat3ColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareMC_HatFColorBuf0[] = {
@@ -786,7 +793,8 @@ static const GXColorS10 sMareMC_HatFColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMC_HatFColorChange
-    = { 0x00000002, "_mat1", sMareMC_HatFColorBuf0, sMareMC_HatFColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMC_HatFColorBuf0,
+	    sMareMC_HatFColorBuf1 };
 
 static const TNpcModelData sMareMC_HatFData = {
 	"kubi",
@@ -796,8 +804,8 @@ static const TNpcModelData sMareMC_HatFData = {
 	    { &sMareMC_HatFColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareMC_BeardColorBuf0[] = {
@@ -809,7 +817,8 @@ static const GXColorS10 sMareMC_BeardColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMC_BeardColorChange
-    = { 0x00000002, "_mat1", sMareMC_BeardColorBuf0, sMareMC_BeardColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMC_BeardColorBuf0,
+	    sMareMC_BeardColorBuf1 };
 
 static const TNpcModelData sMareMC_BeardData = {
 	"kubi",
@@ -819,8 +828,8 @@ static const TNpcModelData sMareMC_BeardData = {
 	    { &sMareMC_BeardColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareMC_MustacheColorBuf0[] = {
@@ -832,7 +841,7 @@ static const GXColorS10 sMareMC_MustacheColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMC_MustacheColorChange
-    = { 0x00000002, "_mat1", sMareMC_MustacheColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMC_MustacheColorBuf0,
 	    sMareMC_MustacheColorBuf1 };
 
 static const TNpcModelData sMareMC_MustacheData = {
@@ -843,8 +852,8 @@ static const TNpcModelData sMareMC_MustacheData = {
 	    { &sMareMC_MustacheColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareMD_PipeColorBuf0[] = {
@@ -856,7 +865,8 @@ static const GXColorS10 sMareMD_PipeColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareMD_PipeColorChange
-    = { 0x00000002, "_mat1", sMareMD_PipeColorBuf0, sMareMD_PipeColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareMD_PipeColorBuf0,
+	    sMareMD_PipeColorBuf1 };
 
 static const TNpcModelData sMareMD_PipeData = {
 	"migite",
@@ -866,8 +876,8 @@ static const TNpcModelData sMareMD_PipeData = {
 	    { &sMareMD_PipeColorChange, 0 },
 	},
 	2,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareW_PearlAColorBuf0[] = {
@@ -881,7 +891,8 @@ static const GXColorS10 sMareW_PearlAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_PearlAColorChange
-    = { 0x00000002, "_mat1", sMareW_PearlAColorBuf0, sMareW_PearlAColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_PearlAColorBuf0,
+	    sMareW_PearlAColorBuf1 };
 
 static const TNpcModelData sMareW_PearlAData = {
 	"kubi",
@@ -891,8 +902,8 @@ static const TNpcModelData sMareW_PearlAData = {
 	    { &sMareW_PearlAColorChange, 0 },
 	},
 	0,
-	1,
-	1,
+	true,
+	true,
 };
 
 static const GXColorS10 sMareW_HatAColorBuf0[] = {
@@ -906,7 +917,8 @@ static const GXColorS10 sMareW_HatAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_HatAColorChange
-    = { 0x00000002, "_mat1", sMareW_HatAColorBuf0, sMareW_HatAColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_HatAColorBuf0,
+	    sMareW_HatAColorBuf1 };
 
 static const TNpcModelData sMareW_HatAData = {
 	"kubi",
@@ -916,8 +928,8 @@ static const TNpcModelData sMareW_HatAData = {
 	    { &sMareW_HatAColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareW_HatDColorBuf0[] = {
@@ -935,7 +947,8 @@ static const GXColorS10 sMareW_HatDColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_HatDColorChange
-    = { 0x00000002, "_mat1", sMareW_HatDColorBuf0, sMareW_HatDColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_HatDColorBuf0,
+	    sMareW_HatDColorBuf1 };
 
 static const TNpcModelData sMareW_HatDData = {
 	"kubi",
@@ -945,8 +958,8 @@ static const TNpcModelData sMareW_HatDData = {
 	    { &sMareW_HatDColorChange, 0 },
 	},
 	0,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareW_ShellAColorBuf0[] = {
@@ -960,7 +973,8 @@ static const GXColorS10 sMareW_ShellAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_ShellAColorChange
-    = { 0x00000002, "_mat1", sMareW_ShellAColorBuf0, sMareW_ShellAColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_ShellAColorBuf0,
+	    sMareW_ShellAColorBuf1 };
 
 static const TNpcModelData sMareW_ShellAData = {
 	"koshi",
@@ -970,8 +984,8 @@ static const TNpcModelData sMareW_ShellAData = {
 	    { &sMareW_ShellAColorChange, 0 },
 	},
 	1,
-	1,
-	1,
+	true,
+	true,
 };
 
 static const GXColorS10 sMareW_ShellBColorBuf0[] = {
@@ -987,7 +1001,8 @@ static const GXColorS10 sMareW_ShellBColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_ShellBColorChange
-    = { 0x00000002, "_mat1", sMareW_ShellBColorBuf0, sMareW_ShellBColorBuf1 };
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_ShellBColorBuf0,
+	    sMareW_ShellBColorBuf1 };
 
 static const TNpcModelData sMareW_ShellBData = {
 	"koshi",
@@ -997,8 +1012,8 @@ static const TNpcModelData sMareW_ShellBData = {
 	    { &sMareW_ShellBColorChange, 0 },
 	},
 	1,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareW_BivalveAColorBuf0[] = {
@@ -1012,7 +1027,7 @@ static const GXColorS10 sMareW_BivalveAColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareW_BivalveAColorChange
-    = { 0x00000002, "_mat1", sMareW_BivalveAColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat1", sMareW_BivalveAColorBuf0,
 	    sMareW_BivalveAColorBuf1 };
 
 static const TNpcModelData sMareW_BivalveAData = {
@@ -1023,8 +1038,8 @@ static const TNpcModelData sMareW_BivalveAData = {
 	    { &sMareW_BivalveAColorChange, 0 },
 	},
 	1,
-	0,
-	1,
+	false,
+	true,
 };
 
 static const GXColorS10 sMareWB_BabyBodyColorBuf0[] = {
@@ -1032,7 +1047,7 @@ static const GXColorS10 sMareWB_BabyBodyColorBuf0[] = {
 };
 
 static const TColorChangeInfo sMareWB_BabyBodyColorChange
-    = { 0x00000001, "_body", sMareWB_BabyBodyColorBuf0, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_body", sMareWB_BabyBodyColorBuf0, nullptr };
 
 static const GXColorS10 sMareWB_BabyHatColorBuf0[] = {
 	{ 70, 0, 0, 255 },
@@ -1043,7 +1058,7 @@ static const GXColorS10 sMareWB_BabyHatColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareWB_BabyHatColorChange
-    = { 0x00000002, "_baby_hat", sMareWB_BabyHatColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_baby_hat", sMareWB_BabyHatColorBuf0,
 	    sMareWB_BabyHatColorBuf1 };
 
 static const GXColorS10 sMareWB_BabyBedColorBuf0[] = {
@@ -1055,7 +1070,7 @@ static const GXColorS10 sMareWB_BabyBedColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMareWB_BabyBedColorChange
-    = { 0x00000002, "_baby_bed", sMareWB_BabyBedColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_baby_bed", sMareWB_BabyBedColorBuf0,
 	    sMareWB_BabyBedColorBuf1 };
 
 static TNpcModelData sMareWB_BabyData = {
@@ -1068,8 +1083,8 @@ static TNpcModelData sMareWB_BabyData = {
 	    { &sMareWB_BabyBedColorChange, 0 },
 	},
 	2,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sKinopio_SunGlassesData = {
@@ -1080,8 +1095,8 @@ static const TNpcModelData sKinopio_SunGlassesData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sKinojii_StickData = {
@@ -1092,8 +1107,8 @@ static const TNpcModelData sKinojii_StickData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_HairNormalData = {
@@ -1104,8 +1119,8 @@ static const TNpcModelData sPeach_HairNormalData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_Hand1LData = {
@@ -1116,8 +1131,8 @@ static const TNpcModelData sPeach_Hand1LData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_Hand1RData = {
@@ -1128,8 +1143,8 @@ static const TNpcModelData sPeach_Hand1RData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_HairPonytailData = {
@@ -1140,8 +1155,8 @@ static const TNpcModelData sPeach_HairPonytailData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_ParasolData = {
@@ -1152,8 +1167,8 @@ static const TNpcModelData sPeach_ParasolData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_Hand2LData = {
@@ -1164,8 +1179,8 @@ static const TNpcModelData sPeach_Hand2LData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const TNpcModelData sPeach_Hand2RData = {
@@ -1176,8 +1191,8 @@ static const TNpcModelData sPeach_Hand2RData = {
 	    { nullptr, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sRaccoonDog_TubeColorBuf0[] = {
@@ -1191,7 +1206,7 @@ static const GXColorS10 sRaccoonDog_TubeColorBuf1[] = {
 };
 
 static const TColorChangeInfo sRaccoonDog_TubeColorChange
-    = { 0x00000002, "_ukiwa", sRaccoonDog_TubeColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_ukiwa", sRaccoonDog_TubeColorBuf0,
 	    sRaccoonDog_TubeColorBuf1 };
 
 static const TNpcModelData sRaccoonDog_TubeData = {
@@ -1202,8 +1217,8 @@ static const TNpcModelData sRaccoonDog_TubeData = {
 	    { &sRaccoonDog_TubeColorChange, 0 },
 	},
 	0,
-	0,
-	0,
+	false,
+	false,
 };
 
 static const GXColorS10 sMonteM_BodyColorBuf[] = {
@@ -1214,7 +1229,7 @@ static const GXColorS10 sMonteM_BodyColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteM_BodyColor
-    = { 0x00000001, "_hand_mat", sMonteM_BodyColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_hand_mat", sMonteM_BodyColorBuf, nullptr };
 
 static const GXColorS10 sMonteMA_ClothColorBuf0[] = {
 	{ 255, 255, 255, 255 }, { 255, 255, 255, 255 }, { 255, 255, 255, 255 },
@@ -1231,7 +1246,7 @@ static const GXColorS10 sMonteMA_ClothColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteMA_ClothColor
-    = { 0x00000002, "_fuku_mat", sMonteMA_ClothColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_fuku_mat", sMonteMA_ClothColorBuf0,
 	    sMonteMA_ClothColorBuf1 };
 
 static const GXColorS10 sMonteMB_BodyColorBuf[] = {
@@ -1242,7 +1257,7 @@ static const GXColorS10 sMonteMB_BodyColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteMB_BodyColor
-    = { 0x00000001, "_hand_mat", sMonteMB_BodyColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_hand_mat", sMonteMB_BodyColorBuf, nullptr };
 
 static const GXColorS10 sMonteMB_ClothColorBuf[] = {
 	{ 70, 130, 200, 255 }, { 200, 20, 20, 255 },  { 130, 30, 80, 255 },
@@ -1250,7 +1265,7 @@ static const GXColorS10 sMonteMB_ClothColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteMB_ClothColor
-    = { 0x00000001, "_fuku_mat", sMonteMB_ClothColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_fuku_mat", sMonteMB_ClothColorBuf, nullptr };
 
 static const GXColorS10 sMonteMC_ClothColorBuf0[] = {
 	{ 230, 230, 210, 255 }, { 150, 70, 0, 255 },   { 230, 230, 210, 255 },
@@ -1267,7 +1282,7 @@ static const GXColorS10 sMonteMC_ClothColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteMC_ClothColor
-    = { 0x00000002, "_fuku_mat", sMonteMC_ClothColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_fuku_mat", sMonteMC_ClothColorBuf0,
 	    sMonteMC_ClothColorBuf1 };
 
 static const GXColorS10 sMonteMD_ClothColorBuf[] = {
@@ -1276,7 +1291,7 @@ static const GXColorS10 sMonteMD_ClothColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteMD_ClothColor
-    = { 0x00000001, "_fuku_mat", sMonteMD_ClothColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_fuku_mat", sMonteMD_ClothColorBuf, nullptr };
 
 static const GXColorS10 sMonteW_ColorBuf[] = {
 	{ 300, 100, 200, 255 }, { 400, 150, 0, 255 }, { 300, 330, 0, 255 },
@@ -1284,7 +1299,7 @@ static const GXColorS10 sMonteW_ColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteW_BodyColor
-    = { 0x00000001, "_hand_mat", sMonteW_ColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_hand_mat", sMonteW_ColorBuf, nullptr };
 
 static const GXColorS10 sMonteWA_ClothColorBuf[] = {
 	{ 380, 330, 150, 255 }, { 300, 100, 200, 255 }, { 360, 350, 300, 255 },
@@ -1292,7 +1307,7 @@ static const GXColorS10 sMonteWA_ClothColorBuf[] = {
 };
 
 static const TColorChangeInfo sMonteWA_ClothColor
-    = { 0x00000001, "_fuku_mat", sMonteWA_ClothColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_fuku_mat", sMonteWA_ClothColorBuf, nullptr };
 
 static const GXColorS10 sMonteWB_ClothColorBuf0[] = {
 	{ 220, 200, 220, 255 }, { 200, 220, 220, 255 }, { 255, 255, 255, 255 },
@@ -1307,7 +1322,7 @@ static const GXColorS10 sMonteWB_ClothColorBuf1[] = {
 };
 
 static const TColorChangeInfo sMonteWB_ClothColor
-    = { 0x00000002, "_fuku_mat", sMonteWB_ClothColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_fuku_mat", sMonteWB_ClothColorBuf0,
 	    sMonteWB_ClothColorBuf1 };
 
 static const GXColorS10 sMareM_ColorBuf[] = {
@@ -1316,7 +1331,7 @@ static const GXColorS10 sMareM_ColorBuf[] = {
 };
 
 static const TColorChangeInfo sMareM_BodyColor
-    = { 0x00000001, "_body", sMareM_ColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_body", sMareM_ColorBuf, nullptr };
 
 static const GXColorS10 sMareW_ColorBuf[] = {
 	{ 410, 255, 280, 255 }, { 430, 330, 150, 255 }, { 440, 330, 255, 255 },
@@ -1324,7 +1339,7 @@ static const GXColorS10 sMareW_ColorBuf[] = {
 };
 
 static const TColorChangeInfo sMareW_BodyColor
-    = { 0x00000001, "_body", sMareW_ColorBuf, nullptr };
+    = { NPC_COLOR_TEV_REG0, "_body", sMareW_ColorBuf, nullptr };
 
 static const GXColorS10 sKinopio_BodyColorData0[] = {
 	{ 30, 30, 200, 255 },  { 230, 0, 0, 255 },   { 30, 120, 30, 255 },
@@ -1337,7 +1352,7 @@ static const GXColorS10 sKinopio_BodyColorData1[] = {
 };
 
 static const TColorChangeInfo sKinopio_BodyColor
-    = { 0x00000002, "_mat_cap", sKinopio_BodyColorData0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat_cap", sKinopio_BodyColorData0,
 	    sKinopio_BodyColorData1 };
 
 static const GXColorS10 sKinopio_ClothColorData0[] = {
@@ -1351,7 +1366,7 @@ static const GXColorS10 sKinopio_ClothColorData1[] = {
 };
 
 static const TColorChangeInfo sKinopio_ClothColor
-    = { 0x00000002, "_mat_cloth", sKinopio_ClothColorData0,
+    = { NPC_COLOR_TEV_REG1_2, "_mat_cloth", sKinopio_ClothColorData0,
 	    sKinopio_ClothColorData1 };
 
 static const GXColorS10 sRaccoonDog_ClothColorBuf0[] = {
@@ -1365,7 +1380,7 @@ static const GXColorS10 sRaccoonDog_ClothColorBuf1[] = {
 };
 
 static const TColorChangeInfo sRaccoonDog_ClothColor
-    = { 0x00000002, "_pants", sRaccoonDog_ClothColorBuf0,
+    = { NPC_COLOR_TEV_REG1_2, "_pants", sRaccoonDog_ClothColorBuf0,
 	    sRaccoonDog_ClothColorBuf1 };
 
 static const TNpcInitInfo sMonteM_InitData = {

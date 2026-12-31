@@ -193,39 +193,40 @@ void TNPCManager::makePartsModelData_(u32 npc_type, u32 flags,
 	u32 loadFlags;
 
 	for (int i = 0; i < 12; ++i) {
-		const TNpcModelData* modelData = initInfo->unk4[i];
+		const TNpcModelData* modelData = initInfo->mPartsModelData[i];
 		if (modelData == nullptr)
 			continue;
 
 		loadFlags = flags;
-		if (modelData->unk2A != 0) {
+		if (modelData->mUsePollutionMaterial) {
 			loadFlags &= ~(7 << J3DMLF_TevStageNumShift);
 			loadFlags |= 16 << J3DMLF_TevStageNumShift;
 		}
 
 		for (int j = 0; j < 2; ++j) {
-			if (modelData->unk8[j] == nullptr)
+			if (modelData->mModelFileNames[j] == nullptr)
 				continue;
 
 			char path[0x100];
 			snprintf(path, sizeof(path), "%s/%s", keeper->getFolder(),
-			         modelData->unk8[j]);
+			         modelData->mModelFileNames[j]);
 			void* res = JKRGetResource(path);
 			if (res == nullptr)
 				continue;
 
-			SDLModelData* sdlModel
-			    = keeper->createAndKeepData(modelData->unk8[j], loadFlags);
+			SDLModelData* sdlModel = keeper->createAndKeepData(
+			    modelData->mModelFileNames[j], loadFlags);
 
-			if (modelData->unk2B != 0) {
-				J3DMaterialTable* bmt = getBmt_(modelData->unk2A);
+			if (modelData->mUseSharedMaterial) {
+				J3DMaterialTable* bmt
+				    = getBmt_(modelData->mUsePollutionMaterial);
 				if (bmt != nullptr) {
 					sdlModel->getModelData()->setMaterialTable(
 					    bmt, J3DMatCopyFlag_All);
 				}
 			}
 
-			if (modelData->unk2A)
+			if (modelData->mUsePollutionMaterial)
 				changeTextureToPollution_(sdlModel->getModelData());
 		}
 	}

@@ -220,10 +220,11 @@ void TBaseNPC::init(TLiveManager* manager)
 	if (isPollutionNpc())
 		setPollutionEffectMtxPtr_(jointNameTab);
 
-	if (initData->unk0 != nullptr) {
-		unk150  = SMS_CreateMinimumSDLModel(initData->unk0->unk0);
+	if (initData->mCarryOffsetData != nullptr) {
+		unk150
+		    = SMS_CreateMinimumSDLModel(initData->mCarryOffsetData->mModelPath);
 		u16 idx = unk150->getModelData()->getJointName()->getIndex(
-		    initData->unk0->unk4);
+		    initData->mCarryOffsetData->mOffsetJointName);
 		unk154 = unk150->getAnmMtx(idx);
 	}
 
@@ -232,7 +233,8 @@ void TBaseNPC::init(TLiveManager* manager)
 	    CLBPalFrame(mPtrSaveNormal->mPosInbetweenFrame.get()),
 	    CLBPalFrame(mPtrSaveNormal->mMotionBlendFrame.get()));
 	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(npcType);
-	initLodAnm(anmInitInfo->unk0, 0, mIndividualParams->mLodChangeDist.get());
+	initLodAnm(anmInitInfo->mLodAnmIndexTable, 0,
+	           mIndividualParams->mLodChangeDist.get());
 	initNpcLight_();
 }
 
@@ -372,8 +374,9 @@ inline void TBaseNPC::initBodyColor_(const TNpcInitInfo* initInfo,
 	const GXColor* pollutionColor = getPtrInitPollutionColor();
 	for (i = 0; i < modelDataNum; ++i) {
 		for (j = 0; j < 2; ++j) {
-			const TColorChangeInfo* const* ccInfos = initInfo->unk34[j];
-			s16 colorIndex                         = colorIndices[j];
+			const TColorChangeInfo* const* ccInfos
+			    = initInfo->mBodyAndClothColorChanges[j];
+			s16 colorIndex = colorIndices[j];
 			if (ccInfos[i]) {
 				const TColorChangeInfo* ccInfo = ccInfos[i];
 				SMS_InitChangeNpcColor(mMActorKeeper->getMActor(i), ccInfo,
@@ -451,8 +454,8 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 	if (partsFlag > 0)
 		unk168 = new TNpcParts(partsFlag, &colors[1], this);
 
-	if (anmInitInfo->unk4 != nullptr)
-		mLodAnm->setIndividualBtp(anmInitInfo->unk4);
+	if (anmInitInfo->mIndividualBtp != nullptr)
+		mLodAnm->setIndividualBtp(anmInitInfo->mIndividualBtp);
 
 	initBaseActionFlag_();
 	initIndividualAnm_();

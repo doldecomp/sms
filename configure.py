@@ -1023,7 +1023,7 @@ config.libs = [
             PCHObject(NonMatching, "NPC/NpcInitPrg.cpp"),
             Object(NonMatching, "NPC/NpcInbetween.cpp"),
             PCHObject(NonMatching, "NPC/NpcParts.cpp"),
-            Object(NonMatching, "NPC/NpcColor.cpp"),
+            Object(Matching, "NPC/NpcColor.cpp"),
             PCHObject(Matching, "NPC/NpcSound.cpp"),
             Object(NonMatching, "NPC/NpcChange.cpp"),
             Object(Matching, "NPC/NpcThrow.cpp"),
