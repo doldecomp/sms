@@ -68,7 +68,7 @@ void TJointCoin::control()
 
 		MtxPtr mtx = getModel()->getAnmMtx(jointIdx);
 		if (coin->getMActor())
-			coin->getModel()->setAnmMtx(0, mtx);
+			MTXCopy(mtx, coin->getModel()->getAnmMtx(0));
 
 		coin->mPosition.set(mtx[0][3],
 		                    mtx[1][3] + coin->getObjCollisionHeightOffset(),

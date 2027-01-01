@@ -79,11 +79,11 @@ void TTamaNokoFlower::perform(u32 cue, JDrama::TGraphics* graphics)
 
 					for (int i = 0; i < 5; ++i) {
 						JGeometry::TVec3<f32> local_88(0.0f, 0.0f, 350.0f);
-						Mtx local_b8;
+						TRotation3f rotation;
 
-						MsMtxSetRotY(local_b8, (i + 1) * 72.0f);
+						MsMtxSetRotY(rotation, (i + 1) * 72.0f);
 
-						MTXMultVec(local_b8, &local_88, &local_88);
+						MTXMultVec(rotation, &local_88, &local_88);
 
 						JGeometry::TVec3<f32> local_c4 = mActor->getPosition();
 						if (TMapObjBase* mapObj = gpItemManager->makeObjAppear(
@@ -292,22 +292,25 @@ void TTamaNoko::behaveToWater(THitActor*)
 // TODO: fake
 static inline JGeometry::TVec3<f32> fromPolar(f32 theta, f32 radius)
 {
-	return JGeometry::TVec3<f32>(radius * JMASSin(theta * (65536.0f / 360.0f)),
-	                             0.0f,
-	                             radius * JMASCos(theta * (65536.0f / 360.0f)));
+	f32 c = radius * MsCos(theta);
+	f32 s = radius * MsSin(theta);
+	return JGeometry::TVec3<f32>(s, 0.0f, c);
 }
 
 void TTamaNoko::walkBehavior(int param_1, f32 param_2)
 {
-	mTurnSpeed  = getSaveParams2()->mSLTurnSpeedLow.get();
+	mTurnSpeed  = getSaveParams2()->getSLTurnSpeedLow();
 	mMarchSpeed = getSaveParams2()->mSLMarchSpeedLow.get();
 
-	JGeometry::TVec3<f32> local_34 = mCurrentTarget.getPoint();
-	local_34 -= mPosition;
-	VECMag(&local_34);
+	f32 diff;
+	{
+		JGeometry::TVec3<f32> toTarget = getCurrentTarget().getPoint();
+		toTarget -= mPosition;
+		VECMag(&toTarget);
 
-	f32 rot  = MsWrap(MsGetRotFromZaxisY(local_34), 0.0f, 360.0f);
-	f32 diff = MsAngleDiff(rot, mRotation.y);
+		f32 rot = MsWrap(MsGetRotFromZaxisY(toTarget), 0.0f, 360.0f);
+		diff    = MsAngleDiff(rot, mRotation.y);
+	}
 
 	f32 fVar3;
 	if (diff > 0.0f) {
@@ -319,9 +322,9 @@ void TTamaNoko::walkBehavior(int param_1, f32 param_2)
 	mRotation.y = MsWrap(mRotation.y + fVar3, 0.0f, 360.0f);
 
 	if (param_1 != 5 && param_1 != 3) {
-		JGeometry::TVec3<f32> local_40 = mPositionDelta;
-		local_40 += fromPolar(mRotation.y, mMarchSpeed * param_2);
-		mPositionDelta = local_40;
+		JGeometry::TVec3<f32> posDelta = mPositionDelta;
+		posDelta += fromPolar(mRotation.y, mMarchSpeed * param_2);
+		mPositionDelta = posDelta;
 	}
 
 	if (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
@@ -451,15 +454,14 @@ void TTamaNoko::calcRootMatrix()
 				gpCameraShake->startShake(CAM_SHAKE_MODE_UNK7, 1.0f);
 				SMSRumbleMgr->start(8, 1, (float*)nullptr);
 
+				JGeometry::TVec3<f32> impactScale(2.0f);
 				if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
 				        PARTICLE_MS_SMB_AP_ROCK, &mPosition, 0, nullptr)) {
-					emitter->setGlobalScale(
-					    JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+					emitter->setGlobalScale(impactScale);
 				}
 				if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
 				        PARTICLE_MS_SMB_AP_SMOKE, &mPosition, 0, nullptr)) {
-					emitter->setGlobalScale(
-					    JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+					emitter->setGlobalScale(impactScale);
 				}
 			}
 		}
@@ -495,34 +497,31 @@ void TTamaNoko::requestShadow()
 	                   | LIVE_FLAG_HIDDEN)) {
 		if (!checkLiveFlag(LIVE_FLAG_OUT_OF_AREA | LIVE_FLAG_CLIPPED_OUT)
 		    || checkLiveFlag(LIVE_FLAG_FORCE_SHADOW)) {
-			TCircleShadowRequest local_2c;
+			TCircleShadowRequest shadow;
 
-			JGeometry::TVec3<f32> local_38;
+			JGeometry::TVec3<f32> shadowPos;
 			if (!checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-				MActor* actor = getMActor();
-				// TODO: incorrect inlines used here!
-				local_38.x = actor->getModel()->getAnmMtx(1)[0][3];
-				local_38.y = mGroundHeight;
-				local_38.z = actor->getModel()->getAnmMtx(1)[2][3];
+				shadowPos.set(getMActor()->getModel()->getAnmMtx(1)[0][3],
+				              getGroundHeight(),
+				              getMActor()->getModel()->getAnmMtx(1)[2][3]);
 				if (!isAirborne())
-					local_2c.mNeedsGroundCheck = false;
+					shadow.mNeedsGroundCheck = false;
 			} else {
-				local_38 = mPosition;
+				shadowPos = mPosition;
 				if (!isAirborne()) {
-					local_2c.mNeedsGroundCheck = false;
-					local_38.y                 = mGroundHeight;
+					shadow.mNeedsGroundCheck = false;
+					shadowPos.y              = mGroundHeight;
 				}
 			}
 
-			local_2c.mPosition   = local_38;
-			local_2c.mRadiusX    = mScaledBodyRadius;
-			local_2c.mRadiusZ    = local_2c.mRadiusX;
-			local_2c.mShadowType = getShadowType();
-			local_2c.mRotationY  = mRotation.y;
+			shadow.mPosition = shadowPos;
+			shadow.mRadiusX = shadow.mRadiusZ = mScaledBodyRadius;
+			shadow.mShadowType                = getShadowType();
+			shadow.mRotationY                 = mRotation.y;
 			if (checkLiveFlag(LIVE_FLAG_FORCE_SHADOW)) {
-				gpBindShadowManager->forceRequest(local_2c, getActorType());
+				gpBindShadowManager->forceRequest(shadow, getActorType());
 			} else {
-				gpBindShadowManager->request(local_2c, getActorType());
+				gpBindShadowManager->request(shadow, getActorType());
 			}
 		}
 
@@ -572,7 +571,8 @@ void TTamaNoko::forceSleep()
 {
 	updateSquareToMario();
 	f32 giveUpLen = getSaveParams2()->mSLGiveUpLength.get();
-	if (mDistToMarioSquared > giveUpLen * giveUpLen) {
+	giveUpLen *= giveUpLen;
+	if (mDistToMarioSquared > giveUpLen) {
 		setBckAnm(11);
 		mSpine->reset();
 		mSpine->setNext(mSpine->getDefault());
@@ -595,10 +595,10 @@ const char** TTamaNoko::getBasNameTable() const { return tamaNoko_bastable; }
 
 f32 TTamaNoko::getGravityY() const
 {
-	if (mSpine->getCurrentNerve() == &TNerveTamaNokoAttack::theNerve())
+	if (getCurrentNerve() == &TNerveTamaNokoAttack::theNerve())
 		return unk198->mSLAttackGravityY.get();
 
-	if (mSpine->getCurrentNerve() == &TNerveTamaNokoThrown::theNerve())
+	if (getCurrentNerve() == &TNerveTamaNokoThrown::theNerve())
 		return unk198->mSLThrownGravityY.get();
 
 	return mGravity;
@@ -610,7 +610,8 @@ void TTamaNoko::setDeadAnm() { setBckAnm(3); }
 
 BOOL TTamaNoko::isReachedToGoal() const
 {
-	JGeometry::TVec3<f32> pos = mGoal.getPoint();
+	JGeometry::TVec3<f32> pos;
+	getGoal().getPoint(&pos);
 	pos -= mPosition;
 	pos.y = 0.0f;
 	if (pos.x == 0.0f && pos.z == 0.0f)
@@ -627,7 +628,7 @@ bool TTamaNoko::isCollidMove(THitActor* param_1)
 	if (param_1->getActorType() == getActorType())
 		return true;
 
-	if (mSpine->getCurrentNerve() == &TNerveTamaNokoSleep::theNerve()) {
+	if (mSpine->getCurrentNerve() == &TNerveTamaNokoDown::theNerve()) {
 		param_1->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 		return true;
 	}
@@ -662,8 +663,7 @@ DEFINE_NERVE(TNerveTamaNokoAttack, TLiveActor)
 		self->setGoal((THitActor*)gpMarioAddress);
 	}
 
-	JGeometry::TVec3<f32> local_48 = self->getVelocity();
-	if (local_48.y < -1.0f) {
+	if (self->getVelocity().y < -1.0f) {
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
 		        PARTICLE_MS_TAMA_BLUR,
@@ -682,8 +682,7 @@ DEFINE_NERVE(TNerveTamaNokoAttack, TLiveActor)
 			return true;
 		}
 
-		JGeometry::TVec3<f32> local_54 = self->getVelocity();
-		if (local_54.y < 0.0f) {
+		if (self->getVelocity().y < 0.0f) {
 			MtxPtr mtx = self->getMActor()->getModel()->getAnmMtx(1);
 			self->unk1AC.set(mtx[0][3], mtx[1][3] - 200.0f, mtx[2][3]);
 			if (JPABaseEmitter* emitter
@@ -703,8 +702,9 @@ DEFINE_NERVE(TNerveTamaNokoAttack, TLiveActor)
 
 				++self->mAirAttackTimer;
 			} else {
-				self->setVelocity(JGeometry::TVec3<f32>(
-				    0.0f, TTamaNoko::mDropVelocityY, 0.0f));
+				JGeometry::TVec3<f32> velocity(0.0f, TTamaNoko::mDropVelocityY,
+				                               0.0f);
+				self->setVelocity(velocity);
 				self->offLiveFlag(LIVE_FLAG_NO_BIND);
 			}
 		}
@@ -715,13 +715,16 @@ DEFINE_NERVE(TNerveTamaNokoAttack, TLiveActor)
 				self->setBckAnm(9);
 			} else if (self->isBckAnm(9)) {
 				self->updateSquareToMario();
-				f32 searchLen = self->getSaveParams2()->mSLSearchLength.get();
-				if (searchLen * searchLen < self->getDistToMarioSquared()) {
+				f32 searchLen = ((TTamaNokoSaveLoadParams*)self->getSaveParam())
+				                    ->mSLSearchLength.get();
+				searchLen *= searchLen;
+				if (self->getDistToMarioSquared() > searchLen) {
 					self->unk1B8 = true;
 					self->setBckAnm(8);
 				} else {
 					f32 jumpAttackDist
-					    = self->getSaveParams2()->mSLJumpAttackDist.get();
+					    = ((TTamaNokoSaveLoadParams*)self->getSaveParam())
+					          ->mSLJumpAttackDist.get();
 					if (!self->checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)
 					    && self->getDistToMarioSquared()
 					           < jumpAttackDist * jumpAttackDist)
@@ -758,7 +761,8 @@ DEFINE_NERVE(TNerveTamaNokoAttack, TLiveActor)
 				// ...and jump attack!
 				self->unk1A0 = self->calcVelocityToJumpToY(
 				    SMS_GetMarioPos(),
-				    self->getSaveParams2()->getJumpAttackSp(),
+				    ((TTamaNokoSaveLoadParams*)self->getSaveParam())
+				        ->getJumpAttackSp(),
 				    self->getGravityY());
 				self->unk1A0.x *= 2.0f;
 				self->unk1A0.z *= 2.0f;
@@ -784,7 +788,7 @@ DEFINE_NERVE(TNerveTamaNokoDown, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		// If hit sand -- we get stuck
-		if (self->getGroundPlane()->isSand()) {
+		if (self->mGroundPlane->isSand()) {
 			spine->pushAfterCurrent(&TNerveTamaNokoSink::theNerve());
 			if (TEffectColumSand* sand
 			    = (TEffectColumSand*)gpConductor->makeOneEnemyAppear(
@@ -877,7 +881,8 @@ DEFINE_NERVE(TNerveTamaNokoSink, TLiveActor)
 		if (self->isBckAnm(6))
 			self->setBckAnm(5);
 
-		int sinkTime              = self->getSaveParams2()->mSLSinkTime.get();
+		int sinkTime = ((TTamaNokoSaveLoadParams*)self->getSaveParam())
+		                   ->mSLSinkTime.get();
 		TTamaNokoManager* manager = (TTamaNokoManager*)self->mManager;
 
 		// The less tamanokos remain, the faster they get back up
@@ -908,7 +913,7 @@ DEFINE_NERVE(TNerveTamaNokoHitWater, TLiveActor)
 
 	if (spine->getTime() < 2) {
 		self->setBckAnm(15);
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+		self->getMActor()->resetFrameRate(ANM_TYPE_BCK);
 	}
 
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {

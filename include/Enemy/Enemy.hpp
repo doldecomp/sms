@@ -6,8 +6,8 @@
 #include <Strategic/LiveActor.hpp>
 #include <Strategic/SolidStack.hpp>
 #include <Enemy/PathNode.hpp>
+#include <Enemy/Graph.hpp>
 
-class TGraphTracer;
 class TSpineEnemyParams;
 class TEnemyManager;
 extern void* gpMarioAddress;
@@ -89,7 +89,7 @@ public:
 
 	u8 getMaxHitPoints() const
 	{
-		return getSaveParam() ? getSaveParam()->mSLHitPointMax.get() : 1;
+		return getSaveParam() ? getSaveParam()->mSLHitPointMax.get() : (u8)1;
 	}
 	void resetHitPoints() { mHitPoints = getMaxHitPoints(); }
 	void decHitPoints()
@@ -122,6 +122,14 @@ public:
 		delta -= mPosition;
 		return delta.length();
 	}
+	// fabricated
+	f32 getSquareToCurrentTargetXZ() const
+	{
+		JGeometry::TVec3<f32> goal = mCurrentTarget.getPoint();
+		JGeometry::TVec3<f32> delta(goal.x - mPosition.x, 0.0f,
+		                            goal.z - mPosition.z);
+		return delta.squared();
+	}
 	f32 getGoalDistance() const
 	{
 		JGeometry::TVec3<f32> delta = mGoal.getPoint();
@@ -130,6 +138,13 @@ public:
 	}
 
 	TGraphTracer* getTracer() { return unk124; }
+	// fabricated
+	TGraphWeb* getGraph() const { return unk124->getGraph(); }
+	f32 getJumpSpeed()
+	{
+		TGraphTracer* tracer = getTracer();
+		return tracer->unkC;
+	}
 
 	bool isJumping() const { return checkLiveFlag(LIVE_FLAG_JUMPING) ? 1 : 0; }
 

@@ -49,7 +49,18 @@
 #include <System/Params.hpp>
 #include <System/Particles.hpp>
 
-void createNokonokoThunder(JGeometry::TVec3<f32> param_1) { }
+// TODO: the three random angles are never used, and neither is the position.
+// mario.MAP lists this at 0x60 bytes and we get 0x50, so something small that
+// disappears when inlined (e.g. an offset added to the position) is missing.
+void createNokonokoThunder(JGeometry::TVec3<f32> param_1)
+{
+	TMsRange<s32> range(0, 360);
+	for (int i = 0; i < 5; ++i) {
+		s32 x = range.rand();
+		s32 y = range.rand();
+		s32 z = range.rand();
+	}
+}
 
 TElecNokonokoSaveLoadParams::TElecNokonokoSaveLoadParams(const char* param_1)
     : TWalkerEnemyParams(param_1)
@@ -157,7 +168,8 @@ void TElecNokonokoManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TEnemyManager::perform(cue, graphics);
 	for (int i = 0; i < getActiveObjNum(); ++i) {
-		((TElecNokonoko*)getObj(i))->unk194->perform(cue, graphics);
+		TElecNokonoko* nokonoko = (TElecNokonoko*)getObj(i);
+		nokonoko->unk194->perform(cue, graphics);
 	}
 }
 
@@ -255,35 +267,35 @@ void TElecNokonoko::calcRootMatrix()
 			                                &mPosition, 0, nullptr, 0, 4);
 			JPABaseEmitter* emitter
 			    = gpMarioParticleManager->emitAndBindToMtxPtr(
-			        PARTICLE_MS_DNK_BIRI, mMActor->getModel()->getAnmMtx(7), 1,
-			        this);
+			        PARTICLE_MS_DNK_BIRI, getMActor()->getModel()->getAnmMtx(7),
+			        1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_DNK_SPARK_L, mMActor->getModel()->getAnmMtx(7), 1,
-			    this);
+			    PARTICLE_MS_DNK_SPARK_L, getMActor()->getModel()->getAnmMtx(7),
+			    1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_DNK_SPARK_R, mMActor->getModel()->getAnmMtx(7), 1,
-			    this);
+			    PARTICLE_MS_DNK_SPARK_R, getMActor()->getModel()->getAnmMtx(7),
+			    1, this);
 			if (emitter)
 				emitter->setGlobalScale(mScaling);
 		}
 	}
 	if (mCurrentBckAnm == 2) {
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_DNK_SHIBIRE_A, mMActor->getModel()->getAnmMtx(0), 1,
+		    PARTICLE_MS_DNK_SHIBIRE_A, getMActor()->getModel()->getAnmMtx(0), 1,
 		    this);
 		if (emitter)
 			emitter->setGlobalScale(mScaling);
-		MtxPtr mtx = mMActor->getModel()->getAnmMtx(8);
+		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(8);
 		unk1A8.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_DNK_HIBANA, &unk1A8, 1, this);
 		if (emitter)
 			emitter->setGlobalScale(mScaling);
-		if (mMActor->getFrameCtrl(0)->checkPass(72.0f)) {
+		if (getMActor()->getFrameCtrl(0)->checkPass(72.0f)) {
 			emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 			    PARTICLE_MS_BOMB_LIMIT, &unk1A8, 1, this);
 			if (emitter)
@@ -451,23 +463,23 @@ bool TElecNokonoko::isShootReady() { return false; }
 
 bool TElecNokonoko::isCatchReady()
 {
-	if (mSpine->getCurrentNerve() == &TNerveElecNokonokoCollect::theNerve())
+	if (getCurrentNerve() == &TNerveElecNokonokoCollect::theNerve())
 		return true;
 	return false;
 }
 
 void TElecNokonoko::forceCatchReady()
 {
-	if (mSpine->getCurrentNerve() != &TNerveSmallEnemyDie::theNerve()
-	    && mSpine->getCurrentNerve() != &TNerveElecNokonokoFreeze::theNerve()
-	    && mSpine->getCurrentNerve() != &TNerveElecNokonokoCollect::theNerve())
+	if (getCurrentNerve() != &TNerveSmallEnemyDie::theNerve()
+	    && getCurrentNerve() != &TNerveElecNokonokoFreeze::theNerve()
+	    && getCurrentNerve() != &TNerveElecNokonokoCollect::theNerve())
 		mSpine->setNext(&TNerveElecNokonokoCollect::theNerve());
 }
 
 bool TElecNokonoko::isDeadByThunder()
 {
 	if (mSpine->getCurrentNerve() == &TNerveElecNokonokoFreeze::theNerve()) {
-		JGeometry::TVec3<f32> toCarapace = mPosition - unk194->mPosition;
+		JGeometry::TVec3<f32> toCarapace = mPosition - unk194->getPosition();
 		if (VECMag(&toCarapace) < 200.0f)
 			return true;
 	}
@@ -505,7 +517,8 @@ void TElecCarapace::loadInit(TSpineEnemy* param_1, const char* param_2)
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk150 = 0;
 	mSpine->initWith(&TNerveElecCarapaceMove::theNerve());
-	if (TMsRange<s32>(0, 300).rand() < 150)
+	s32 phaseRoll = TMsRange<s32>(0, 300).rand();
+	if (phaseRoll < 150)
 		unk174 = 0;
 	mHeadHeight = 80.0f;
 }
@@ -646,30 +659,32 @@ void TElecCarapace::bind()
 
 void TElecCarapace::calcRootMatrix()
 {
-	MsMtxSetXYZRPH(mMActor->getModel()->getBaseTRMtx(), mPosition.x,
+	MsMtxSetXYZRPH(getMActor()->getModel()->getBaseTRMtx(), mPosition.x,
 	               mPosition.y, mPosition.z, mRotation.x, mRotation.y + unk188,
 	               mRotation.z);
-	mMActor->getModel()->setBaseScale(mScaling);
+	getMActor()->getModel()->setBaseScale(mScaling);
 	SMSGetMSound()->startSoundActor(MSD_SE_EN_DENNOKO_SPARK2, &mPosition, 0,
 	                                nullptr, 0, 4);
 
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_BIRI, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_BIRI, getMActor()->getModel()->getAnmMtx(2), 1, this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 	emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_SPARK_L, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_SPARK_L, getMActor()->getModel()->getAnmMtx(2), 1,
+	    this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 	emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_DNK_SPARK_R, mMActor->getModel()->getAnmMtx(2), 1, this);
+	    PARTICLE_MS_DNK_SPARK_R, getMActor()->getModel()->getAnmMtx(2), 1,
+	    this);
 	if (emitter)
 		emitter->setGlobalScale(unk16C->mScaling);
 }
 
 void TElecCarapace::sendMessage()
 {
-	for (int i = 0; i < getColNum(); ++i) {
+	for (int i = 0; i < mColCount; ++i) {
 		THitActor* actor = mCollisions[i];
 		if (actor->isActorType(ACTOR_TYPE_MARIO)) {
 			if (SMS_SendMessageToMario(this, HIT_MESSAGE_ELECTRIC_SHOCK)) {
@@ -681,13 +696,7 @@ void TElecCarapace::sendMessage()
 		} else if (actor == unk16C) {
 			offHitFilter(HIT_FILTER_NO_COLLISION);
 		} else if (actor->isActorType(ACTOR_TYPE_WATER)) {
-			// TODO: the three random angles are never used
-			TMsRange<s32> range(0, 360);
-			for (int j = 0; j < 5; ++j) {
-				s32 x = range.rand();
-				s32 y = range.rand();
-				s32 z = range.rand();
-			}
+			createNokonokoThunder(mPosition);
 		} else if (TElecNokonoko::mReflectSw) {
 			reflect(actor);
 		}
@@ -723,8 +732,10 @@ void TElecCarapace::reflect(THitActor* param_1)
 	if (0.0f == direction.x && 0.0f == direction.y && 0.0f == direction.z)
 		direction.x += 1.0f;
 	MsVECNormalize(&direction, &direction);
+	f32 slope = direction.z / direction.x;
+
 	JGeometry::TVec3<f32> normal(0.0f, 0.0f, 0.0f);
-	if (fabsf(direction.z / direction.x) > 1.0f) {
+	if (fabsf(slope) > 1.0f) {
 		if (param_1->mPosition.z > mPosition.z)
 			normal.z = 1.0f;
 		else
@@ -753,7 +764,8 @@ void TElecCarapace::move()
 	f32 spin                            = params->mSLCarapaceSpinSpeed.get();
 	f32 speed                           = params->mSLCarapaceSpeed.get();
 	f32 turn                            = params->mSLCarapaceTurnSpeed.get();
-	if (unk175 != 0)
+	bool straight                       = unk175 != 0;
+	if (straight)
 		walkToCurPathNode(speed, turn, 0.0f);
 	else
 		zigzagToCurPathNode(speed, turn, unk178, unk17C);
@@ -764,7 +776,9 @@ void TElecCarapace::move()
 
 bool TElecCarapace::isMove()
 {
-	if (mSpine->getCurrentNerve() == &TNerveElecCarapaceWait::theNerve())
+	const TNerveBase<TLiveActor>* waitNerve
+	    = &TNerveElecCarapaceWait::theNerve();
+	if (mSpine->getCurrentNerve() == waitNerve)
 		return false;
 	return true;
 }
@@ -798,15 +812,23 @@ DEFINE_NERVE(TNerveElecNokonokoCollect, TLiveActor)
 {
 	TElecNokonoko* self = (TElecNokonoko*)spine->getBody();
 	if (spine->getTime() == 0) {
-		if (!self->isBckAnm(0))
+		bool alreadyCatching = self->isBckAnm(0);
+		if (!alreadyCatching)
 			self->setBckAnm(8);
 		self->setGoal(self->unk194);
 	}
-	if (self->unk194->isMove())
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), 0);
-	else
-		self->getMActor()->setFrameRate(0.0f, 0);
-	if (self->isBckAnm(0)) {
+
+	bool moving = self->unk194->isMove();
+	if (moving) {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+	} else {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(0.0f, ANM_TYPE_BCK);
+	}
+
+	bool catching = self->isBckAnm(0);
+	if (catching) {
 		int frame = self->getCurAnmFrameNo(ANM_TYPE_BCK);
 		if (frame > 20)
 			self->unk194->onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -821,7 +843,9 @@ DEFINE_NERVE(TNerveElecNokonokoCollect, TLiveActor)
 		spine->pushAfterCurrent(&TNerveElecNokonokoRebirth::theNerve());
 		return true;
 	}
-	self->walkToCurPathNode(0.0f, self->getTurnSpeed(), 0.0f);
+
+	f32 turn = self->getTurnSpeed();
+	self->walkToCurPathNode(0.0f, turn, 0.0f);
 	return false;
 }
 
@@ -876,7 +900,8 @@ DEFINE_NERVE(TNerveElecNokonokoFreeze, TLiveActor)
 		if (self->isBckAnm(7)) {
 			self->setBckAnm(6);
 		} else if (self->isBckAnm(6)) {
-			if (!self->unsetUnk165() && self->hasCarapace())
+			bool sprayed = self->unsetUnk165();
+			if (!sprayed && self->hasCarapace())
 				self->setBckAnm(5);
 			else
 				self->setBckAnm(6);
@@ -930,8 +955,10 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 	TElecCarapace* self = (TElecCarapace*)spine->getBody();
 	self->move();
 	if (self->unk184 != 0) {
-		f32 range = 64.0f * self->unk16C->unk1A0->mSLCarapaceSpeed.get();
-		if (self->getGoalDistance() < range) {
+		f32 speed        = self->unk16C->unk1A0->mSLCarapaceSpeed.get();
+		f32 range        = 64.0f * speed;
+		f32 goalDistance = self->getGoalDistance();
+		if (goalDistance < range) {
 			if (!self->unk16C->isCatchReady()) {
 				self->unk16C->forceCatchReady();
 			}
@@ -940,7 +967,7 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 		}
 	}
 	JGeometry::TVec3<f32> diff = self->getGoal().getPoint();
-	diff -= self->mPosition;
+	diff -= self->getPosition();
 	diff.y = 0.0f;
 	if (self->unk176 == 0 && MsVECMag2(&diff) < 100.0f) {
 		if (self->unk184 != 0) {
@@ -948,7 +975,7 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 			return true;
 		}
 		self->unk184 = 1;
-		self->setGoal(self->unk16C->mPosition);
+		self->setGoal(self->unk16C->getPosition());
 	}
 	return false;
 }
@@ -964,10 +991,11 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 {
 	TElecCarapace* self = (TElecCarapace*)spine->getBody();
 	if (spine->getTime() == 0) {
-		JGeometry::TVec3<f32> hostPos = self->unk16C->mPosition;
-		self->unk18C.set((hostPos.x - self->mPosition.x) * 0.015625f,
-		                 (hostPos.y - self->mPosition.y) * 0.015625f,
-		                 (hostPos.z - self->mPosition.z) * 0.015625f);
+		JGeometry::TVec3<f32> hostPos = self->unk16C->getPosition();
+		f32 rate                      = 1.0f / 64.0f;
+		self->unk18C.set((hostPos.x - self->mPosition.x) * rate,
+		                 (hostPos.y - self->mPosition.y) * rate,
+		                 (hostPos.z - self->mPosition.z) * rate);
 		self->unk16C->catchIn();
 	}
 	if (spine->getTime() < 20) {
@@ -979,11 +1007,12 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_TLS_CHANGE, &self->mPosition, 0, nullptr);
 	}
-	self->unk188 += self->unk16C->unk1A0->mSLCarapaceSpinSpeed.get();
+	f32 spin = self->unk16C->unk1A0->mSLCarapaceSpinSpeed.get();
+	self->unk188 += spin;
 	if (self->unk188 > 360.0f)
 		self->unk188 -= 360.0f;
 	self->mPosition += self->unk18C;
-	JGeometry::TVec3<f32> hostPos = self->unk16C->mPosition;
+	JGeometry::TVec3<f32> hostPos = self->unk16C->getPosition();
 	if (self->unk18C.x > 0.0f) {
 		if (self->mPosition.x > hostPos.x)
 			self->mPosition.x = hostPos.x;
@@ -1005,7 +1034,7 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 		if (self->mPosition.z < hostPos.z)
 			self->mPosition.z = hostPos.z;
 	}
-	if (self->unk16C->checkLiveFlag(LIVE_FLAG_DEAD)) {
+	if (self->unk16C->mLiveFlag & LIVE_FLAG_DEAD) {
 		self->mScaling.y *= 0.8f;
 		if (self->mScaling.y < 0.01f)
 			self->kill();

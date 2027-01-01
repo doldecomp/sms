@@ -34,4 +34,8 @@ void TFrmGXSet::perform(u32 cue, TGraphics* graphics)
 		graphics->mClearColor = unk10->getClearColor();
 		graphics->mClearZ     = unk10->getClearZ();
 	}
+
+	if (cue & CUE_DRAW_STAGE_END) {
+		// no-op
+	}
 }

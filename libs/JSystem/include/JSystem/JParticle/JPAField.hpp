@@ -107,6 +107,16 @@ class JPAVortexField : public JPABaseField {
 public:
 	JPAVortexField();
 
+	// fabricated
+	// Blends from unk10 at the axis to unk14 at the vortex radius and beyond
+	f32 calcVortexScale(f32 distSq)
+	{
+		if (distSq > unk30)
+			distSq = unk30;
+		f32 ratio = distSq * unk34;
+		return (1.0f - ratio) * unk10 + ratio * unk14;
+	}
+
 	virtual ~JPAVortexField();
 	virtual void set();
 	virtual void affect(JPAParticle*);

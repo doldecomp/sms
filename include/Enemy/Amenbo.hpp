@@ -37,7 +37,7 @@ public:
 	void changeBck(const char*, f32);
 	void prepareWalk();
 	bool doWalk();
-	void doAdjustTarget();
+	bool doAdjustTarget();
 	void doChangeWaitAnm();
 	void decideTarget();
 	void decideTargetOnFingingMario();
@@ -62,6 +62,12 @@ public:
 	{
 		return (TAmenboParams*)getSaveParam();
 	}
+
+	// fabricated
+	bool canTakeWaterHit() const { return mWaterGunHitCooldown <= 0; }
+
+	// fabricated
+	bool isSearchDisabled() const { return mSearchDisableCooldown > 0; }
 
 public:
 	struct EffectOnJoint {

@@ -16,6 +16,7 @@
 #include <System/MarioGamePad.hpp>
 #include <System/Application.hpp>
 #include <System/StageUtil.hpp>
+#include <GC2D/ShineTable.hpp>
 #include <System/MarDirector.hpp>
 #include <System/FlagManager.hpp>
 #include <System/Particles.hpp>
@@ -23,6 +24,7 @@
 #include <GC2D/Option.hpp>
 #include <GC2D/ExPane.hpp>
 #include <GC2D/MessageUtil.hpp>
+#include <GC2D/ResourceTexture.hpp>
 #include <MoveBG/MapObjOption.hpp>
 #include <Player/Mario.hpp>
 #include <Camera/CameraOption.hpp>
@@ -293,8 +295,7 @@ void TCardLoad::load(JSUMemoryInputStream& stream)
 	for (int i = 0; i < 10; ++i) {
 		char buffer[0x28];
 		snprintf(buffer, 0x28, "/option/timg/coin_number_%d_min.bti", i);
-		mDigitTextures[i]
-		    = new JUTTexture((const ResTIMG*)JKRGetResource(buffer));
+		mDigitTextures[i] = new TResourceTexture(buffer);
 	}
 
 	setupTitleScreen();
@@ -390,11 +391,9 @@ void TCardLoad::load(JSUMemoryInputStream& stream)
 		mSaveManageOptionsWindow[i] = new TExPane(mLoadScreen, '\0w_4' + i);
 		mSaveManageOptionsWindowInitialBounds[i]
 		    = mSaveManageOptionsWindow[i]->getPane()->getBounds();
-
-		u32 key = 's_2a' + i;
 		for (int j = 0; j < 4; ++j) {
 			mSaveManageOptionsEntries[i][j]
-			    = new TExPane(mLoadScreen, key + (j << 8));
+			    = new TExPane(mLoadScreen, 's_2a' + i + (j << 8));
 			mSaveManageOptionsEntriesInitialBounds[i][j]
 			    = mSaveManageOptionsEntries[i][j]->getPane()->getBounds();
 		}
@@ -1013,7 +1012,7 @@ void TCardLoad::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		case SCREEN_ENTER_OPTIONS:
 			if (unk754->movementCard2Option()) {
-				mGamePad->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+				mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 				mScreenState = SCREEN_OPTIONS;
 			} else if (gpCameraOption->unk0 & 1) {
 				mScreenState = SCREEN_EXIT_OPTIONS;
@@ -1037,7 +1036,7 @@ void TCardLoad::perform(u32 cue, JDrama::TGraphics* graphics)
 				if (unk754->movementOption2Card()) {
 					unk284->onCollision();
 					mScreenState = SCREEN_FILE_SELECT;
-					mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+					mGamePad->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 					if (unk754->isChangedSetting()) {
 						gpCardManager->getBookmarkInfos(unk40);
 						unk1C       = PROGRESS_UNK32;
@@ -1130,7 +1129,7 @@ void TCardLoad::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		case SCREEN_INIT_TITLE:
 			MSBgm::startBGM(MSD_BGM_MAIN_TITLE);
-			mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+			mGamePad->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 			gpMarioOriginal->offFlag(MARIO_FLAG_HAS_FLUDD);
 			mScreenState = SCREEN_ENTER_TITLE;
 			unk18        = 1;
@@ -1374,8 +1373,8 @@ TEProgress TCardLoad::changeMode(s32 param_1)
 
 void TCardLoad::setMessage(J2DTextBox* text_box, s32 param_2, int param_3)
 {
-	strncpy(text_box->getStringPtr(), SMSGetMessageData(unkA0, param_3),
-	        param_2);
+	strncpy(text_box->getStringPtr(),
+	        SMSGetMessageData(unkA0, param_3 & 0xFFFF), param_2);
 }
 
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
@@ -1408,12 +1407,13 @@ void TCardLoad::resizeBox(J2DWindow* window, J2DTextBox* text,
 
 s8 TCardLoad::waitForChoice(TEProgress param_1, TEProgress param_2, int param_3)
 {
+	s8 old;
 	s8 result = -1;
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(unk47C, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(unk480, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(unk47C, 0x400, cMessageID[unk1C]);
+		setMessage(unk480, 0x400, cMessageID[unk1C]);
 
 		unk468->getPane()->show();
 
@@ -1445,7 +1445,7 @@ s8 TCardLoad::waitForChoice(TEProgress param_1, TEProgress param_2, int param_3)
 		break;
 
 	case WINDOW_SHOWN: {
-		s8 old = unkB7;
+		old = unkB7;
 		if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_LEFT)) {
 			unkB7 = 0;
 		} else if (mGamePad->checkFrameMeaning(
@@ -1467,25 +1467,24 @@ s8 TCardLoad::waitForChoice(TEProgress param_1, TEProgress param_2, int param_3)
 		}
 
 		if (unkC4 == 4) {
-			unk484[unkB7]->setCenteredSize(20, unk48C[unkB7].getWidth() * 0.5f,
-			                               unk48C[unkB7].getHeight() * 0.5f,
+			unk484[unkB7]->setCenteredSize(40, unk48C[unkB7].getWidth() * 1.5f,
+			                               unk48C[unkB7].getHeight() * 1.5f,
 			                               unk48C[unkB7].getWidth(),
 			                               unk48C[unkB7].getHeight());
 			JUTRect bounds = unk484[unkB7]->getPane()->getGlbBounds();
-			JGeometry::TVec3<f32> local_108;
-			local_108.x = bounds.x1 + bounds.getWidth() * 0.5f;
-			local_108.y = bounds.y1 + bounds.getHeight() * 0.5f;
-			local_108.z = 0.0f;
-			gpEmitterManager4D2->createEmitter(
-			    local_108, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
-			unkAC = gpEmitterManager4D2->unkC8[0][0];
+			JGeometry::TVec3<f32> pos;
+			pos.x = bounds.x1 + bounds.getWidth() * 0.5f;
+			pos.y = bounds.y1 + bounds.getHeight() * 0.5f;
+			pos.z = 0.0f;
+			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_PAUSE_SEL);
+			unkAC = gpEmitterManager4D2->unkC8[0];
 			unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
 			unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));
 		} else if (unkC4 == 44) {
-			unk484[unkB7]->setCenteredSize(20, unk48C[unkB7].getWidth(),
+			unk484[unkB7]->setCenteredSize(40, unk48C[unkB7].getWidth(),
 			                               unk48C[unkB7].getHeight(),
-			                               unk48C[unkB7].getWidth() * 0.5f,
-			                               unk48C[unkB7].getHeight() * 0.5f);
+			                               unk48C[unkB7].getWidth() * 1.5f,
+			                               unk48C[unkB7].getHeight() * 1.5f);
 		}
 
 		int thing = unkC4 < 40 ? unkC4 : 80 - unkC4;
@@ -1550,8 +1549,8 @@ s8 TCardLoad::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(mConfirmationText, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(mConfirmationTextShadow, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(mConfirmationText, 0x400, cMessageID[unk1C]);
+		setMessage(mConfirmationTextShadow, 0x400, cMessageID[unk1C]);
 
 		mConfirmationWindow->getPane()->show();
 
@@ -1620,7 +1619,8 @@ s8 TCardLoad::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 				mConfirmationShineCountUnder100->hide();
 			} else {
 				mConfirmationNewSaveTextShadow->hide();
-				u16 score = unk40[unkB0].unk1C;
+				TCardBookmarkInfo* bm = &unk40[unkB0];
+				u16 score             = bm->unk1C;
 				if (score > 999)
 					score = 999;
 				if (score < 100) {
@@ -1635,7 +1635,7 @@ s8 TCardLoad::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 					mConfirmationShineCountUnder100->hide();
 					mConfirmationShineCountDigitsOver100[0]->changeTexture(
 					    mDigitTextures[score / 100]->getTexInfo(), 0);
-					score -= int(score * 0.01f) * 100;
+					score = score - int(score * 0.01f) * 100;
 					mConfirmationShineCountDigitsOver100[1]->changeTexture(
 					    mDigitTextures[score / 10]->getTexInfo(), 0);
 					mConfirmationShineCountDigitsOver100[2]->changeTexture(
@@ -1677,9 +1677,9 @@ s8 TCardLoad::waitForChoiceBM(TEProgress param_1, TEProgress param_2,
 			local_108.x = bounds.x1 + bounds.getWidth() * 0.5f;
 			local_108.y = bounds.y1 + bounds.getHeight() * 0.5f;
 			local_108.z = 0.0f;
-			gpEmitterManager4D2->createEmitter(
-			    local_108, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
-			unkAC = gpEmitterManager4D2->unkC8[0][0];
+			gpEmitterManager4D2->createEmitter(local_108,
+			                                   PARTICLE_MS_2D_PAUSE_SEL);
+			unkAC = gpEmitterManager4D2->unkC8[0];
 			unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
 			unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));
 		} else if (unkC4 == 44) {
@@ -1759,8 +1759,8 @@ s8 TCardLoad::waitForAnyKey(TEProgress progress)
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN: {
-		setMessage(mErasedText, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(mErasedTextShadow, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(mErasedText, 0x400, cMessageID[unk1C]);
+		setMessage(mErasedTextShadow, 0x400, cMessageID[unk1C]);
 #if defined(VERSION_GMSP01_NX)
 		if (TFlagManager::getInstance()->getFlag(MSF_LANGUAGE)
 		    != MSLANG_NX_JAPANESE)
@@ -1868,8 +1868,8 @@ s8 TCardLoad::waitForAnyKeyBM(TEProgress param_1)
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(mConfirmationText, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(mConfirmationTextShadow, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(mConfirmationText, 0x400, cMessageID[unk1C]);
+		setMessage(mConfirmationTextShadow, 0x400, cMessageID[unk1C]);
 
 		mConfirmationWindow->getPane()->show();
 		mConfirmationShineCountOver100->hide();
@@ -1922,26 +1922,31 @@ s8 TCardLoad::waitForAnyKeyBM(TEProgress param_1)
 			} else {
 				mConfirmationShineCountOver100->show();
 				mConfirmationNewSaveTextShadow->hide();
-				u16 score = unk40[unkB0].unk1C;
+				u16 score = unk40[unkB0].getShineCount();
 				if (score > 999)
 					score = 999;
 				if (score < 100) {
 					mConfirmationShineCountOver100->hide();
 					mConfirmationShineCountUnder100->show();
+					int tens = score / 10;
 					mConfirmationShineCountDigitsUnder100[0]->changeTexture(
-					    mDigitTextures[score / 10]->getTexInfo(), 0);
+					    mDigitTextures[tens]->getTexInfo(), 0);
+					int ones = score % 10;
 					mConfirmationShineCountDigitsUnder100[1]->changeTexture(
-					    mDigitTextures[score % 10]->getTexInfo(), 0);
+					    mDigitTextures[ones]->getTexInfo(), 0);
 				} else {
 					mConfirmationShineCountOver100->show();
 					mConfirmationShineCountUnder100->hide();
+					int hundreds = score / 100;
 					mConfirmationShineCountDigitsOver100[0]->changeTexture(
-					    mDigitTextures[score / 100]->getTexInfo(), 0);
-					score -= int(score * 0.01f) * 100;
+					    mDigitTextures[hundreds]->getTexInfo(), 0);
+					score    = score - int(score * 0.01f) * 100;
+					int tens = score / 10;
 					mConfirmationShineCountDigitsOver100[1]->changeTexture(
-					    mDigitTextures[score / 10]->getTexInfo(), 0);
+					    mDigitTextures[tens]->getTexInfo(), 0);
+					int ones = score % 10;
 					mConfirmationShineCountDigitsOver100[2]->changeTexture(
-					    mDigitTextures[score % 10]->getTexInfo(), 0);
+					    mDigitTextures[ones]->getTexInfo(), 0);
 				}
 			}
 			unkB4       = 0;
@@ -1996,8 +2001,8 @@ s8 TCardLoad::waitForStart(TEProgress param_1)
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(unk538, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(unk53C, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(unk538, 0x400, cMessageID[unk1C]);
+		setMessage(unk53C, 0x400, cMessageID[unk1C]);
 		setMessage(unk560, 0x400, 12);
 		setMessage(unk564, 0x400, 12);
 #if defined(VERSION_GMSP01_NX)
@@ -2113,8 +2118,8 @@ s8 TCardLoad::drawMessage(TEProgress param_1)
 {
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(mErasedText, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(mErasedTextShadow, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(mErasedText, 0x400, cMessageID[unk1C]);
+		setMessage(mErasedTextShadow, 0x400, cMessageID[unk1C]);
 #if defined(VERSION_GMSP01_NX)
 		if (TFlagManager::getInstance()->getFlag(MSF_LANGUAGE)
 		    != MSLANG_NX_JAPANESE)
@@ -2212,8 +2217,8 @@ s8 TCardLoad::drawMessageBM(TEProgress param_1)
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN:
-		setMessage(mConfirmationText, 0x400, (u16)cMessageID[unk1C]);
-		setMessage(mConfirmationTextShadow, 0x400, (u16)cMessageID[unk1C]);
+		setMessage(mConfirmationText, 0x400, cMessageID[unk1C]);
+		setMessage(mConfirmationTextShadow, 0x400, cMessageID[unk1C]);
 
 		mConfirmationWindow->getPane()->show();
 		mConfirmationShineCountOver100->hide();
@@ -2261,28 +2266,31 @@ s8 TCardLoad::drawMessageBM(TEProgress param_1)
 				mConfirmationShineCountOver100->hide();
 			} else {
 				mConfirmationNewSaveTextShadow->hide();
-				TCardBookmarkInfo* bm2 = &unk40[unkB0];
-				u16 score              = bm2->unk1C;
-				(void)score; // TODO: hack, regswap
+				u16 score = unk40[unkB0].getShineCount();
 				if (score > 999)
 					score = 999;
 				if (score < 100) {
 					mConfirmationShineCountOver100->hide();
 					mConfirmationShineCountUnder100->show();
+					int tens = score / 10;
 					mConfirmationShineCountDigitsUnder100[0]->changeTexture(
-					    mDigitTextures[score / 10]->getTexInfo(), 0);
+					    mDigitTextures[tens]->getTexInfo(), 0);
+					int ones = score % 10;
 					mConfirmationShineCountDigitsUnder100[1]->changeTexture(
-					    mDigitTextures[score % 10]->getTexInfo(), 0);
+					    mDigitTextures[ones]->getTexInfo(), 0);
 				} else {
 					mConfirmationShineCountOver100->show();
 					mConfirmationShineCountUnder100->hide();
+					int hundreds = score / 100;
 					mConfirmationShineCountDigitsOver100[0]->changeTexture(
-					    mDigitTextures[score / 100]->getTexInfo(), 0);
-					score -= int(score * 0.01f) * 100;
+					    mDigitTextures[hundreds]->getTexInfo(), 0);
+					score    = score - int(score * 0.01f) * 100;
+					int tens = score / 10;
 					mConfirmationShineCountDigitsOver100[1]->changeTexture(
-					    mDigitTextures[score / 10]->getTexInfo(), 0);
+					    mDigitTextures[tens]->getTexInfo(), 0);
+					int ones = score % 10;
 					mConfirmationShineCountDigitsOver100[2]->changeTexture(
-					    mDigitTextures[score % 10]->getTexInfo(), 0);
+					    mDigitTextures[ones]->getTexInfo(), 0);
 				}
 			}
 			unkB4       = 0;
@@ -2394,27 +2402,34 @@ s8 TCardLoad::selectBookmark(TEProgress param_1, TEProgress param_2,
 					unk2CC[i]->show();
 					mSaveShineIconsUnder100[i]->hide();
 				} else {
-					if (unk40[i].unk1C >= 120)
+					if (unk40[i].getShineCount() >= 120)
 						unk32C[i]->show();
 
 					unk2CC[i]->hide();
 
-					u16 score = unk40[i].unk1C > 999 ? 999 : unk40[i].unk1C;
+					u16 score = unk40[i].getShineCount();
+					if (score > 999)
+						score = 999;
 					if (score < 100) {
+						int tens = score / 10;
 						mSaveShineCountTensUnder100[i]->changeTexture(
-						    mDigitTextures[score / 10]->getTexInfo(), 0);
+						    mDigitTextures[tens]->getTexInfo(), 0);
+						int ones = score % 10;
 						mSaveShineCountOnesUnder100[i]->changeTexture(
-						    mDigitTextures[score % 10]->getTexInfo(), 0);
+						    mDigitTextures[ones]->getTexInfo(), 0);
 						mSaveShineIconsUnder100[i]->show();
 						mSaveShineIconsOver100[i]->hide();
 					} else {
+						int hundreds = score / 100;
 						mSaveShineCountHundredsOver100[i]->changeTexture(
-						    mDigitTextures[score / 100]->getTexInfo(), 0);
-						score -= int(score * 0.01f) * 100;
+						    mDigitTextures[hundreds]->getTexInfo(), 0);
+						score    = score - int(score * 0.01f) * 100;
+						int tens = score / 10;
 						mSaveShineCountTensOver100[i]->changeTexture(
-						    mDigitTextures[score / 10]->getTexInfo(), 0);
+						    mDigitTextures[tens]->getTexInfo(), 0);
+						int ones = score % 10;
 						mSaveShineCountOnesOver100[i]->changeTexture(
-						    mDigitTextures[score % 10]->getTexInfo(), 0);
+						    mDigitTextures[ones]->getTexInfo(), 0);
 						mSaveShineIconsOver100[i]->show();
 						mSaveShineIconsUnder100[i]->hide();
 					}
@@ -2433,7 +2448,7 @@ s8 TCardLoad::selectBookmark(TEProgress param_1, TEProgress param_2,
 		break;
 
 	case WINDOW_CLOSE:
-		mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePad->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		mChoseSaveTextShadow->hide();
 		mChoseSaveWindow->setCenteredSize(
 		    30, 0, 0, mChoseSaveWindowInitialBounds.getWidth(),
@@ -2475,7 +2490,7 @@ s8 TCardLoad::selectBookmark(TEProgress param_1, TEProgress param_2,
 			unk278[unkB1]->makeBlockNormal();
 		result = unkB0;
 		if (mScreenState == SCREEN_FILE_SELECT)
-			mGamePad->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+			mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		if (unkB0 != -1)
 			unk1C = param_1;
 		else
@@ -2498,12 +2513,15 @@ s8 TCardLoad::selectFunction()
 {
 	s8 result = -1;
 	s8 bVar1  = unkB6;
+	const TCardBookmarkInfo* bm;
 
 	switch (mWindowStep) {
 	case WINDOW_OPEN: {
 		mSaveManageOptionsWindow[unkB0]->getPane()->show();
-		for (int i = 0; i < 4; ++i)
-			mSaveManageOptionsEntries[unkB0][i]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][0]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][1]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][2]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][3]->getPane()->hide();
 		JUTRect rect = mSaveManageOptionsWindowInitialBounds[unkB0];
 		mSaveManageOptionsWindow[unkB0]->setPaneSize(
 		    30, rect.getWidth(), rect.getHeight(), rect.getWidth(), 0);
@@ -2541,7 +2559,8 @@ s8 TCardLoad::selectFunction()
 				        .getHeight());
 
 				mSaveManageOptionsEntries[unkB0][i]->update();
-				if (unk40[unkB0].unk18 == 0) {
+				bm = &unk40[unkB0];
+				if (bm->unk18 == 0) {
 					if (i > 0)
 						((J2DPicture*)mSaveManageOptionsEntries[unkB0][i]
 						     ->getPane())
@@ -2579,7 +2598,7 @@ s8 TCardLoad::selectFunction()
 				} else {
 					unk2CC[i]->hide();
 
-					u16 score = unk40[i].unk1C;
+					u16 score = unk40[i].getShineCount();
 
 					if (score < 100) {
 						mSaveShineCountTensUnder100[i]->changeTexture(
@@ -2598,8 +2617,9 @@ s8 TCardLoad::selectFunction()
 		}
 	} break;
 
-	case WINDOW_SHOWN:
-		if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A)) {
+	case WINDOW_SHOWN: {
+		u32 input = mGamePad->mEnabledFrameMeaning;
+		if (input & TMarioGamePad::MEANING_MENU_A) {
 			if (bVar1 == 0)
 				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_DECIDE_COMMON, 0,
 				                                   nullptr, 0);
@@ -2607,25 +2627,23 @@ s8 TCardLoad::selectFunction()
 				SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_SELECT_COMMON, 0,
 				                                   nullptr, 0);
 			mWindowStep = WINDOW_CLOSE;
-		} else if (mGamePad->checkFrameMeaning(
-		               TMarioGamePad::MEANING_MENU_DOWN)) {
-			TCardBookmarkInfo* bm = &unk40[unkB0];
+		} else if (input & TMarioGamePad::MEANING_MENU_DOWN) {
+			bm = &unk40[unkB0];
 			if (bm->unk18 == 0)
 				unkB6 = 0;
 			else
 				unkB6 = bVar1 + 1;
 			if (unkB6 > 3)
 				unkB6 = 0;
-		} else if (mGamePad->checkFrameMeaning(
-		               TMarioGamePad::MEANING_MENU_UP)) {
-			TCardBookmarkInfo* bm = &unk40[unkB0];
+		} else if (input & TMarioGamePad::MEANING_MENU_UP) {
+			bm = &unk40[unkB0];
 			if (bm->unk18 == 0)
 				unkB6 = 0;
 			else
 				unkB6 = bVar1 - 1;
 			if (unkB6 < 0)
 				unkB6 = 3;
-		} else if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_B)) {
+		} else if (input & TMarioGamePad::MEANING_MENU_B) {
 			unkB6 = -1;
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CANCEL_COMMON, 0,
 			                                   nullptr, 0);
@@ -2650,13 +2668,14 @@ s8 TCardLoad::selectFunction()
 				JUTRect rect = mSaveManageOptionsEntries[unkB0][unkB6]
 				                   ->getPane()
 				                   ->getGlbBounds();
-				JGeometry::TVec3<f32> pos(rect.x1 + rect.getWidth() / 2.0f,
-				                          rect.y1 + rect.getHeight() / 2.0f,
+				JGeometry::TVec3<f32> pos(rect.x1 + rect.getWidth() * 0.5f,
+				                          rect.y1 + rect.getHeight() * 0.5f,
 				                          0.0f);
-				gpEmitterManager4D2->createEmitter(
-				    pos, PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
-				unkAC = gpEmitterManager4D2->unkC8[0][0];
-				unkAC->setRotation(0, 0, DEG2SHORTANGLE(12));
+				gpEmitterManager4D2->createEmitter(pos,
+				                                   PARTICLE_MS_2D_PAUSE_SEL);
+				unkAC = gpEmitterManager4D2->unkC8[0];
+				unkAC->setRotation(
+				    JGeometry::TVec3<s16>(0, 0, DEG2SHORTANGLE(12)));
 				unkAC->setEmitterScale(JGeometry::TVec3<f32>(0.9f, 1.0f, 0.1f));
 			} else if (unkC4 == 44) {
 				mSaveManageOptionsEntries[unkB0][unkB6]->setCenteredSize(
@@ -2673,9 +2692,8 @@ s8 TCardLoad::selectFunction()
 				        * 1.5f);
 			}
 
-			int r = unkC4;
-			r     = r < 40 ? r : 80 - r;
-			r     = (r * 255.0f) / 40.0f;
+			int frame = unkC4 < 40 ? unkC4 : 80 - unkC4;
+			int r     = (frame * 255.0f) / 40.0f;
 			((J2DPicture*)mSaveManageOptionsEntries[unkB0][unkB6]->getPane())
 			    ->setWhite((r << 24) + 0xFF00FF);
 			mSaveManageOptionsEntries[unkB0][unkB6]->update();
@@ -2692,19 +2710,22 @@ s8 TCardLoad::selectFunction()
 
 			unkC4 = 0;
 
-			mSaveManageOptionsEntries[unkB0][bVar1]->getPane()->place(
-			    mSaveManageOptionsEntriesInitialBounds[unkB0][bVar1]);
+			const JUTRect& bounds
+			    = mSaveManageOptionsEntriesInitialBounds[unkB0][bVar1];
+			mSaveManageOptionsEntries[unkB0][bVar1]->getPane()->place(bounds);
 
 			((J2DPicture*)mSaveManageOptionsEntries[unkB0][bVar1]->getPane())
 			    ->setWhite(0xFFFFFFFF);
 			((J2DPicture*)mSaveManageOptionsEntries[unkB0][unkB6]->getPane())
 			    ->setWhite(0x00FF00FF);
 		}
-		break;
+	} break;
 
 	case WINDOW_CLOSE: {
-		for (int i = 0; i < 4; ++i)
-			mSaveManageOptionsEntries[unkB0][i]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][0]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][1]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][2]->getPane()->hide();
+		mSaveManageOptionsEntries[unkB0][3]->getPane()->hide();
 		JUTRect rect = mSaveManageOptionsWindowInitialBounds[unkB0];
 		mSaveManageOptionsWindow[unkB0]->updatePaneSize(30, rect.getWidth(), 0);
 		mSaveManageOptionsWindow[unkB0]->updatePaneOffset(30, 0,
@@ -2730,7 +2751,7 @@ s8 TCardLoad::selectFunction()
 		if (done) {
 			mSaveManageOptionsWindow[unkB0]->getPane()->hide();
 			for (int i = 0; i < 3; ++i)
-				if (unkB0 == i && unkB6 != -1 && unkB6 != 1)
+				if (i == unkB0 && unkB6 != -1 && unkB6 != 1)
 					mSaveWindows[i]->getPane()->hide();
 			mWindowStep = WINDOW_DONE;
 		}
@@ -2763,6 +2784,9 @@ void TCardLoad::changeScene()
 {
 	TEProgress prevUnk1C      = unk1C;
 	WindowStep prevWindowStep = mWindowStep;
+	const TCardBookmarkInfo* info;
+	J2DPane* pane;
+
 	switch (prevUnk1C) {
 	case PROGRESS_UNK30:
 		gpCardManager->readOptionBlock();
@@ -2785,11 +2809,12 @@ void TCardLoad::changeScene()
 		}
 	} break;
 
-	case PROGRESS_UNK0:
-		mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+	case PROGRESS_UNK0: {
+		JDrama::TFlagT<u16>& flags = mGamePad->getFlags();
+		flags.on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		gpCardManager->getBookmarkInfos(unk40);
 		unk1C = PROGRESS_UNK2;
-		break;
+	} break;
 
 	case PROGRESS_UNK1:
 		gpCardManager->unmount();
@@ -3003,12 +3028,12 @@ void TCardLoad::changeScene()
 			if (choice != -1) {
 				unkB2 = choice;
 
-				TCardBookmarkInfo* bm = &unk40[unkB2];
-				if (bm->unk0 == 1) {
+				info = &unk40[unkB2];
+				if (info->unk0 == 1) {
 					unk1C = PROGRESS_UNK22;
 				}
 #if !defined(VERSION_GMSJ01) && !defined(VERSION_GMSE01)
-				else if (bm->unk18 == 0) {
+				else if (info->unk18 == 0) {
 					gpCardManager->readBlock(unkB1);
 					unk1C = PROGRESS_COPY_READING;
 				}
@@ -3032,8 +3057,8 @@ void TCardLoad::changeScene()
 			switch (c) {
 			case 0: {
 				SMSGetApplication()->setSaveFile(unkB0);
-				TCardBookmarkInfo* bm = &unk40[unkB0];
-				if (bm->unk18 == 0) {
+				info = &unk40[unkB0];
+				if (info->unk18 == 0) {
 					TFlagManager::getInstance()->firstStart();
 					unk1C = PROGRESS_UNK29;
 				} else {
@@ -3057,7 +3082,8 @@ void TCardLoad::changeScene()
 						mScoreTableWhichSaveABC[i]->show();
 					else
 						mScoreTableWhichSaveABC[i]->hide();
-				mScoreScreen->search('ROOT')->setAlpha(0);
+				pane = mScoreScreen->search('ROOT');
+				pane->setAlpha(0);
 				gpCameraOption->moveToUp();
 				gpCardManager->readBlock(unkB0);
 				mScreenState = SCREEN_ENTER_SCORE;
@@ -3065,9 +3091,12 @@ void TCardLoad::changeScene()
 				break;
 			}
 		} else if (rc != CARD_RESULT_BUSY) {
-			if (mSaveManageOptionsEntries[unkB0][0]->getPane()->isVisible()) {
-				for (int i = 0; i < 4; ++i)
-					mSaveManageOptionsEntries[unkB0][i]->getPane()->hide();
+			pane = mSaveManageOptionsEntries[unkB0][0]->getPane();
+			if (pane->isVisible()) {
+				pane->hide();
+				mSaveManageOptionsEntries[unkB0][1]->getPane()->hide();
+				mSaveManageOptionsEntries[unkB0][2]->getPane()->hide();
+				mSaveManageOptionsEntries[unkB0][3]->getPane()->hide();
 				JUTRect local_6c = mSaveManageOptionsWindowInitialBounds[unkB0];
 				mSaveManageOptionsWindow[unkB0]->updatePaneSize(
 				    30, local_6c.getWidth(), 0);
@@ -3339,7 +3368,7 @@ void TCardLoad::changeScene()
 #if !defined(VERSION_GMSJ01)
 		case PROGRESS_CONTINUE_WITHOUT_SAVING:
 #endif
-			mGamePad->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+			mGamePad->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 			unk275 = 0;
 			break;
 		}
@@ -3348,7 +3377,7 @@ void TCardLoad::changeScene()
 		case PROGRESS_SELECT_COPY_DEST:
 			unk284->onCollision();
 			unk275 = 0;
-			mGamePad->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+			mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 			break;
 
 		case PROGRESS_SELECT_FILE:
@@ -3363,7 +3392,7 @@ void TCardLoad::changeScene()
 		case PROGRESS_CONTINUE_WITHOUT_SAVING:
 #endif
 			unk275 = 1;
-			mGamePad->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+			mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 			break;
 		}
 

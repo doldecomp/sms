@@ -66,7 +66,8 @@ void TSleepBossHanachan::startFall(f32 shine_x, f32 shine_y, f32 shine_z)
 {
 	TFlagManager::getInstance()->setBool(true, MSF_WIGGLER_FALLING);
 	mShinePosition.set(shine_x, shine_y, shine_z);
-	getMActor()->setBckFromIndex(0);
+	MActor* actor = getMActor();
+	actor->setBckFromIndex(0);
 	setCurAnmSound();
 	mSpine->setNext(&TNerveSBH_Fall::theNerve());
 }
@@ -76,8 +77,10 @@ DEFINE_NERVE(TNerveSBH_SleepContinue, TLiveActor) { return false; }
 DEFINE_NERVE(TNerveSBH_Fall, TLiveActor)
 {
 	TSleepBossHanachan* self = (TSleepBossHanachan*)spine->getBody();
-	if (self->getMActor()->curAnmEndsNext()) {
-		JGeometry::TVec3<f32> pos = self->mShinePosition;
+	JGeometry::TVec3<f32> pos;
+	const BOOL fallEnds = self->getMActor()->curAnmEndsNext();
+	if (fallEnds) {
+		pos = self->mShinePosition;
 
 		TShine* shine = gpItemManager->makeShineAppearWithDemo(
 		    "シャイン（ボス用）", "ボスシャインカメラ", pos.x, pos.y, pos.z);
@@ -85,7 +88,7 @@ DEFINE_NERVE(TNerveSBH_Fall, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_DEAD);
 		TMirrorActor* mirror = self->unk15C;
 		mirror->onFlag(TMirrorActor::MIRROR_ACTOR_FLAG_HIDDEN);
-		SMS_HideAllShapePacket(mirror->mMirrorModel);
+		SMS_HideAllShapePacket(mirror->getMirrorModel());
 		spine->pushAfterCurrent(&TNerveSBH_SleepContinue::theNerve());
 		return true;
 	}

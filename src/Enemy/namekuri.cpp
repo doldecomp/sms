@@ -53,11 +53,11 @@ void TNameKuriLauncher::stateLaunch()
 	if (mTicksSpentInCurState == 0) {
 		TSpineEnemy* enemy = getProperEnemy("ナメクリマネージャー");
 		if (enemy) {
-			Mtx mtx;
-			MsMtxSetRotRPH(mtx, mRotation.x, mRotation.y, mRotation.z);
-
 			JGeometry::TVec3<f32> local_14;
 			JGeometry::TVec3<f32> local_20;
+
+			Mtx mtx;
+			MsMtxSetRotRPH(mtx, mRotation.x, mRotation.y, mRotation.z);
 
 			local_20.set(0.0f, 4.0f, 0.0f);
 			local_14.set(0.0f, 0.0f, 0.0f);
@@ -67,7 +67,7 @@ void TNameKuriLauncher::stateLaunch()
 		}
 	}
 
-	if (mMActor->curAnmEndsNext()) {
+	if (getMActor()->curAnmEndsNext()) {
 		resetLaunchTimer();
 		changeState(STATE_NORMAL);
 	}
@@ -125,19 +125,17 @@ void TNameKuriManager::initSetEnemies()
 	    brainBmd, J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
 	                  | (1 << J3DMLF_TevStageNumShift)));
 
-	if (unk18[0] != nullptr) {
-		s32 idx = ((TNameKuri*)unk18[0])
-		              ->getModel()
-		              ->getModelData()
-		              ->getMaterialName()
-		              ->getIndex("_mat_body");
+	if (TSpineEnemy* first = getObj(0)) {
+		s32 idx
+		    = first->getModel()->getModelData()->getMaterialName()->getIndex(
+		        "_mat_body");
 
 		const ResTIMG* pollutionMark = (const ResTIMG*)JKRGetResource(
 		    "/scene/map/pollution/H_ma_rak.bti");
 
 		int colorIdx = 0;
-		for (int i = 0; i < mObjNum; ++i) {
-			TNameKuri* nameKuri = (TNameKuri*)unk18[i];
+		for (int i = 0; i < getObjNum(); ++i) {
+			TNameKuri* nameKuri = (TNameKuri*)getObj(i);
 
 			nameKuri->unk1C4 = nameKuriTevColorData[colorIdx];
 
@@ -185,37 +183,45 @@ TNameIndParCallback::TNameIndParCallback(TNameKuri* owner)
 {
 }
 
-void TNameIndParCallback::execute(JPABaseEmitter* param_1,
+void TNameIndParCallback::execute(JPABaseEmitter* emitter,
                                   JPABaseParticle* param_2)
 {
-	if (mOwner->checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-		MtxPtr mA = mOwner->getMActor()->getModel()->getAnmMtx(1);
+	if (!(mOwner->mLiveFlag & LIVE_FLAG_CLIPPED_OUT)) {
+		MtxPtr jointMtx = mOwner->getMActor()->getModel()->getAnmMtx(4);
+		MtxPtr rootMtx  = mOwner->getMActor()->getModel()->getAnmMtx(0);
 
-		Mtx local_4c;
-		MsMtxSetRotX(local_4c, mOwner->unk1AC);
+		f32 jumpAngle = mOwner->unk1AC;
+		TRotation3f rotation;
+		MsMtxSetRotX(rotation, jumpAngle);
 
-		MTXConcat(mA, local_4c, mA);
+		MTXConcat(jointMtx, rotation, jointMtx);
 
-		// TODO: definitely some inlines missing. Row/column extract func?
-		// Maybe a function to extract the scale vector from a matrix?
-		JGeometry::TVec3<f32> local_7c;
+		JGeometry::TVec3<f32> axis[3];
+		JGeometry::TVec3<f32> scale;
 
-		JGeometry::TVec3<f32> tmp1(mA[0][0], mA[1][0], mA[2][0]);
-		local_7c.y = tmp1.length();
-		JGeometry::TVec3<f32> tmp2(mA[0][1], mA[1][1], mA[2][1]);
-		local_7c.z = tmp2.length();
-		JGeometry::TVec3<f32> tmp3(mA[0][2], mA[1][2], mA[2][2]);
-		local_7c.x = tmp3.length();
+		// The joint's X, Y and Z axes map to the emitter's Y, Z and X.
+		axis[0].x = jointMtx[0][0];
+		axis[0].y = jointMtx[1][0];
+		axis[0].z = jointMtx[2][0];
+		scale.y   = axis[0].length();
+		axis[1].x = jointMtx[0][1];
+		axis[1].y = jointMtx[1][1];
+		axis[1].z = jointMtx[2][1];
+		scale.z   = axis[1].length();
+		axis[2].x = jointMtx[0][2];
+		axis[2].y = jointMtx[1][2];
+		axis[2].z = jointMtx[2][2];
+		scale.x   = axis[2].length();
 
-		param_1->setGlobalRTMatrix(mA);
+		emitter->setGlobalRTMatrix(rootMtx);
 
 		if (mOwner->unk1A8) {
-			param_1->setGlobalScale(mOwner->mScaling);
+			emitter->setGlobalScale(mOwner->getScaling());
 		} else {
 			if (mOwner->isAttackJump())
-				param_1->setGlobalScale(local_7c * 0.5f);
+				emitter->setGlobalScale(scale * 0.5f);
 			else
-				param_1->setGlobalScale(local_7c);
+				emitter->setGlobalScale(scale);
 		}
 	}
 }
@@ -231,11 +237,12 @@ BOOL NameKuriAttackCallback(J3DNode* param_1, int param_2)
 		MtxPtr mA = gpCurNameKuri->getMActor()->getModel()->getAnmMtx(
 		    ((J3DJoint*)param_1)->getJntNo());
 
-		Mtx local_48;
-		MsMtxSetRotX(local_48, gpCurNameKuri->unk1AC);
+		f32 jumpAngle = gpCurNameKuri->unk1AC;
+		TRotation3f rotation;
+		MsMtxSetRotX(rotation, jumpAngle);
 
-		MTXConcat(mA, local_48, mA);
-		MTXConcat(J3DSys::mCurrentMtx, local_48, J3DSys::mCurrentMtx);
+		MTXConcat(mA, rotation, mA);
+		MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
 	}
 
 	return true;
@@ -247,28 +254,15 @@ BOOL NameKuriScaleCallback(J3DNode* param_1, int param_2)
 		if (gpCurNameKuri == nullptr || !gpCurNameKuri->isHitWaterJump())
 			return true;
 
-		MtxPtr mA = gpCurNameKuri->getMActor()->getModel()->getAnmMtx(
-		    ((J3DJoint*)param_1)->getJntNo());
+		u16 jntNo = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mA = gpCurNameKuri->getMActor()->getModel()->getAnmMtx(jntNo);
 
-		Mtx local_3c;
+		TPosition3f scale;
+		scale.setTrans(0.0f, 0.0f, 0.0f);
+		scale.setScale(0.4f, 4.0f, 0.4f);
 
-		local_3c[0][0] = 0.4;
-		local_3c[0][1] = 0.0;
-		local_3c[0][2] = 0.0;
-		local_3c[0][3] = 0.0;
-
-		local_3c[1][0] = 0.0;
-		local_3c[1][1] = 4.0;
-		local_3c[1][2] = 0.0;
-		local_3c[1][3] = 0.0;
-
-		local_3c[2][0] = 0.0;
-		local_3c[2][1] = 0.0;
-		local_3c[2][2] = 0.4;
-		local_3c[2][3] = 0.0;
-
-		MTXConcat(mA, local_3c, mA);
-		MTXConcat(J3DSys::mCurrentMtx, local_3c, J3DSys::mCurrentMtx);
+		MTXConcat(mA, scale, mA);
+		MTXConcat(J3DSys::mCurrentMtx, scale, J3DSys::mCurrentMtx);
 	}
 
 	return true;
@@ -307,19 +301,21 @@ void TNameKuri::init(TLiveManager* manager)
 	getMActor()->setJointCallback(1, &NameKuriScaleCallback);
 	getMActor()->resetDL();
 	getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
+
 	TScreenTexture* tex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
-
-	SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(),
-	                     "H_ma_rak_dummy", *tex->getTexture()->getTexInfo());
+	const ResTIMG* img      = tex->getTexture()->getTexInfo();
+	J3DModelData* modelData = getMActor()->getModel()->getModelData();
+	SMS_ChangeTextureAll(modelData, "H_ma_rak_dummy", *img);
 
 	unk1BC.b = 0;
 	unk1BC.g = 0;
 	unk1BC.r = 0;
 	unk1BC.a = 168;
 
-	if (unk124->unk0 == nullptr || unk124->unk0->isDummy()) {
-		unk124->unk0 = gpConductor->getGraphByName("main");
+	if (getTracer()->getGraph() == nullptr
+	    || getTracer()->getGraph()->isDummy()) {
+		getTracer()->setGraph(gpConductor->getGraphByName("main"));
 	}
 }
 
@@ -344,10 +340,10 @@ void TNameKuri::calcRootMatrix()
 		JGeometry::TVec3<f32> normal = unk138->getNormal();
 
 		JGeometry::TVec3<f32> local_a0;
-		local_a0.cross(normal, local_30);
+		local_a0.cross2(normal, local_30);
 		MsVECNormalize(&local_a0, &local_a0);
 
-		local_30.cross(local_a0, normal);
+		local_30.cross2(local_a0, normal);
 		MsVECNormalize(&local_30, &local_30);
 
 		anmMtx[0][0] = local_a0.x;
@@ -380,10 +376,10 @@ void TNameKuri::calcRootMatrix()
 		JGeometry::TVec3<f32> normal = mGroundPlane->getNormal();
 
 		JGeometry::TVec3<f32> local_a0;
-		local_a0.cross(normal, local_88);
+		local_a0.cross2(normal, local_88);
 		MsVECNormalize(&local_a0, &local_a0);
 
-		local_88.cross(local_a0, normal);
+		local_88.cross2(local_a0, normal);
 		MsVECNormalize(&local_88, &local_88);
 
 		anmMtx[0][0] = local_a0.x;
@@ -564,7 +560,7 @@ void TNameKuri::reset()
 	unk194 = 0;
 	unk198 = 0;
 	setVelocity(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
-	mScaling.setAll(mBodyScale);
+	mScaling.set(mBodyScale, mBodyScale, mBodyScale);
 
 	unk1BC.a = 0;
 	unk1BC.b = 0;
@@ -689,13 +685,14 @@ DEFINE_NERVE(TNerveNameKuriJumpAttack, TLiveActor)
 		self->unk1AC = 0.0f;
 		self->unk1B8 = 0.0f;
 	} else {
-		TNameKuriSaveLoadParams* params = self->unk1A4;
+		const TNameKuriSaveLoadParams* params = self->getSaveParams();
 		if (self->isBckAnm(6)) {
 			if (spine->getTime() > 0) {
 				self->setBckAnm(3);
 			} else {
+				f32 marchSpeed       = 0.0f;
 				f32 jumpAttackTurnSp = params->mSLJumpAttackTurnSp.get();
-				self->walkToCurPathNode(0.0f, jumpAttackTurnSp, 0.0f);
+				self->walkToCurPathNode(marchSpeed, jumpAttackTurnSp, 0.0f);
 			}
 		} else if (self->isBckAnm(3)) {
 			if (self->getMActor()
@@ -723,9 +720,8 @@ DEFINE_NERVE(TNerveNameKuriJumpAttack, TLiveActor)
 				    = MsClamp<s16>(self->unk1BC.r - colorChangeRate, 0, 255);
 				self->unk1BC.r = self->unk1BC.g = self->unk1BC.b = sVar5;
 			} else {
-				s16 col
+				self->unk1BC.r = self->unk1BC.g = self->unk1BC.b
 				    = abs(MsSin(colorChangeRate * spine->getTime())) * 255.0f;
-				self->unk1BC.r = self->unk1BC.g = self->unk1BC.b = col;
 			}
 
 			if (self->isAirborne())

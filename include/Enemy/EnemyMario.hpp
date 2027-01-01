@@ -126,6 +126,8 @@ public:
 	void changeEMWalkGraph();
 	void changeEMJumping();
 	void changeEMDoing(u16);
+	// fabricated
+	void changeEMWaitingMario() { changeEMDoing(EM_DOING_WAITING_MARIO); }
 	void startMonteReplay(u32);
 	void resetReplayStatus();
 	void setStickToAngle(s16, f32);
@@ -134,7 +136,7 @@ public:
 	void kill();
 	void initEnemyValues();
 	bool isDispPencil() const;
-	BOOL canJumpToNode() const;
+	bool canJumpToNode() const;
 
 	bool checkEMFlag(u32 flag) const { return mEMFlags & flag ? true : false; }
 	void onEMFlag(u32 flag) { mEMFlags |= flag; }

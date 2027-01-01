@@ -173,15 +173,18 @@ public:
 	virtual void initSetEnemies();
 
 public:
+	enum MirrorSize {
+		MIRROR_SMALL,
+		MIRROR_MEDIUM,
+		MIRROR_LARGE,
+		MIRROR_COUNT,
+	};
+
 #ifdef VERSION_GMSJ01
-	/* 0x60 */ bool mSmallMirrorAttackFlag;
-	/* 0x61 */ bool mMediumMirrorAttackFlag;
-	/* 0x62 */ bool mLargeMirrorAttackFlag;
+	/* 0x60 */ bool mMirrorAttackFlags[MIRROR_COUNT];
 #else
 	/* 0x60 */ s32 mHintTimer;
-	/* 0x64 */ bool mSmallMirrorAttackFlag;
-	/* 0x65 */ bool mMediumMirrorAttackFlag;
-	/* 0x66 */ bool mLargeMirrorAttackFlag;
+	/* 0x64 */ bool mMirrorAttackFlags[MIRROR_COUNT];
 	/* 0x68 */ s32 mWaterHitCount;
 	/* 0x6C */ s32 mStretchCheckCount;
 	/* 0x70 */ s32 mKeepBalanceCount;

@@ -47,16 +47,15 @@ void TBossHanachan::staticLoadParticle()
 	SMS_LoadParticle("ms_boha_kizetsu.jpa", PARTICLE_MS_BOHA_KIZETSU);
 }
 
-// TODO: counter test, register allocation and stack frame still differ.
 void TBossHanachan::emitParticle_()
 {
 	JGeometry::TVec3<f32> position;
-	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+	const TNerveBase<TLiveActor>* nerve = getLatestNerve();
 	if (nerve == &TNerveBossHanachanDead::theNerve())
 		return;
 	f32 sandHeight = gpSunMgr->unk20;
 	if (nerve != &TNerveBossHanachanSnort::theNerve()) {
-		if (mHead->unk100->mWaterHitCounter > 0) {
+		if (mHead->unk100->getWaterHitCounter() > 0) {
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    PARTICLE_MS_BOHA_JOUKI2_R_A, mHead->unk114[1], 1, mHead);
 			gpMarioParticleManager->emitAndBindToMtxPtr(
@@ -87,18 +86,19 @@ void TBossHanachan::emitParticle_()
 	}
 	if (nerve == &TNerveBossHanachanGraphWander::theNerve()) {
 		for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
-			J3DFrameCtrl* frameCtrl
-			    = mBodyParts[i]->getMActor()->getFrameCtrl(0);
+			J3DFrameCtrl* frameCtrl = mBodyParts[i]->getBckFrameCtrl();
 			for (int j = 0; j < ARRAY_COUNT(sEmitSandFrameFoot); ++j) {
 				if (frameCtrl->checkPass(sEmitSandFrameFoot[j])) {
-					MtxPtr footMtx = mBodyParts[i]->unk118[j]->unk6C;
+					MtxPtr footMtx = mBodyParts[i]->unk118[j]->getMtx();
 					const f32& probability
 					    = unk1C0->mSLParticleProbability.get();
 					if (MsRandF() < probability) {
-						if (footMtx[1][3] < sandHeight) {
-							MtxPtr surfaceMtx = mBodyParts[i]->unk14C[j];
-							position.set(surfaceMtx[0][3], sandHeight,
-							             surfaceMtx[2][3]);
+						if (((const TPosition3f*)footMtx)->at(1, 3)
+						    < sandHeight) {
+							const TPosition3f* surfaceMtx
+							    = (const TPosition3f*)mBodyParts[i]->unk14C[j];
+							position.set(surfaceMtx->at(0, 3), sandHeight,
+							             surfaceMtx->at(2, 3));
 							gpMarioParticleManager->emit(
 							    PARTICLE_MS_BOHA_HAMON_A, &position, 0,
 							    nullptr);
@@ -106,8 +106,7 @@ void TBossHanachan::emitParticle_()
 							    PARTICLE_MS_BOHA_HAMON_B, &position, 0,
 							    nullptr);
 						} else {
-							position.set(footMtx[0][3], footMtx[1][3],
-							             footMtx[2][3]);
+							((const TPosition3f*)footMtx)->getTrans(position);
 							gpMarioParticleManager->emit(PARTICLE_MS_BOHA_SAND,
 							                             &position, 0, nullptr);
 							gpMarioParticleManager->emit(
@@ -161,11 +160,11 @@ void TBossHanachan::emitOneTimeSandPillar_(TBossHanachanPartsBody* body)
 
 void TBossHanachan::emitCamShake_()
 {
-	if (gpMarDirector->getState() == TMarDirector::STATE_UNK1)
+	if (SMSGetMarDirector()->getState() == TMarDirector::STATE_UNK1)
 		return;
 	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
-	J3DFrameCtrl* frameCtrl = mBodyParts[0]->getMActor()->getFrameCtrl(0);
-	bool marioOnGround      = SMS_IsMarioTouchGround4cm();
+	J3DFrameCtrl* frameCtrl             = mBodyParts[0]->getBckFrameCtrl();
+	bool marioOnGround                  = SMS_IsMarioTouchGround4cm();
 	if (nerve == &TNerveBossHanachanGraphWander::theNerve()) {
 		f32 distance = MsSqrtf(mDistToMarioSquared);
 		f32 strength;
@@ -178,12 +177,13 @@ void TBossHanachan::emitCamShake_()
 			                                unk1BC->mSLCamShakeMaxDist.get(),
 			                                distance),
 			                   0.0f, 1.0f);
-		for (int i = 0; i < ARRAY_COUNT(sEmitSandFrameFoot); ++i) {
-			if (frameCtrl->checkPass(sEmitSandFrameFoot[i])) {
+		int i, j;
+		for (j = 0; j < ARRAY_COUNT(sEmitSandFrameFoot); ++j) {
+			if (frameCtrl->checkPass(sEmitSandFrameFoot[j])) {
 				gpCameraShake->startShake(CAM_SHAKE_MODE_UNKB, strength);
 				if (marioOnGround)
-					for (int j = 0; j < ARRAY_COUNT(mBodyParts); ++j)
-						SMSRumbleMgr->start(8, (Vec*)&mBodyParts[j]->unk154);
+					for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
+						SMSRumbleMgr->start(8, (Vec*)&mBodyParts[i]->unk154);
 			}
 		}
 	} else if (nerve == &TNerveBossHanachanSnort::theNerve()) {

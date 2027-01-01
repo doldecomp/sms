@@ -220,7 +220,7 @@ void TTrembleModelEffect::init(J3DModel* model)
 	unk10     = 0;
 
 	GXVtxAttrFmtList* fmt
-	    = model->getModelData()->getVertexData().getVtxAttrFmtList();
+	    = model->getModelData()->mVertexData.getVtxAttrFmtList();
 	while (fmt->attr != GX_VA_NULL) {
 		if (fmt->attr == GX_VA_POS) {
 			if (fmt->type == GX_S16) {
@@ -241,7 +241,7 @@ void TTrembleModelEffect::init(J3DModel* model)
 
 	if (found == 1) {
 		unk4  = unk0->getModelData()->getVtxPosArray();
-		u32 n = unk0->getModelData()->getVertexData().getVtxNum();
+		u32 n = unk0->getModelData()->getVtxNum();
 		unk9  = 0;
 		switch (unk8 & 2) {
 		case 0: {
@@ -289,8 +289,7 @@ void TTrembleModelEffect::tremble(f32 magnitude, f32 spring, f32 damping,
 		unk26                      = (s16)(spring * unkC);
 		unk24                      = (s16)(damping * unkC);
 		JGeometry::TVec3<s16>* src = (JGeometry::TVec3<s16>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			unk20[i].x  = (s16)(unkC * (magnitude * (2.0f * MsRandF() - 1.0f)));
 			unk20[i].y  = (s16)(unkC * (magnitude * (2.0f * MsRandF() - 1.0f)));
 			unk20[i].z  = (s16)(unkC * (magnitude * (2.0f * MsRandF() - 1.0f)));
@@ -304,8 +303,7 @@ void TTrembleModelEffect::tremble(f32 magnitude, f32 spring, f32 damping,
 		unk3C                      = spring;
 		unk38                      = damping;
 		JGeometry::TVec3<f32>* src = (JGeometry::TVec3<f32>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			unk34[i].x  = magnitude * (2.0f * MsRandF() - 1.0f);
 			unk34[i].y  = magnitude * (2.0f * MsRandF() - 1.0f);
 			unk34[i].z  = magnitude * (2.0f * MsRandF() - 1.0f);
@@ -325,8 +323,7 @@ void TTrembleModelEffect::clash(f32 magnitude)
 	tremble(magnitude, 0.0f, 0.0f, 0);
 	switch (unk8 & 2) {
 	case 0:
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			JGeometry::TVec3<s16> t = unk14[i] + unk20[i];
 			unk14[i]                = t;
 			unk18[0][i]             = t;
@@ -335,8 +332,7 @@ void TTrembleModelEffect::clash(f32 magnitude)
 		break;
 
 	case 2:
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			JGeometry::TVec3<f32> t = unk28[i] + unk34[i];
 			unk28[i]                = t;
 			unk2C[0][i]             = t;
@@ -363,8 +359,7 @@ void TTrembleModelEffect::movement()
 	switch (unk8 & 2) {
 	case 0: {
 		JGeometry::TVec3<s16>* src = (JGeometry::TVec3<s16>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			JGeometry::TVec3<s16> diff = src[i] - unk14[i];
 			unk20[i].x += (s16)((diff.x * unk26) >> unkA);
 			unk20[i].y += (s16)((diff.y * unk26) >> unkA);
@@ -375,8 +370,9 @@ void TTrembleModelEffect::movement()
 			unk14[i] += unk20[i];
 			unk18[unk9][i] = unk14[i];
 		}
-		DCFlushRange(unk18[unk9],
-		             unk0->getModelData()->getVertexData().getVtxNum() * 6);
+		u32 size
+		    = unk0->getModelData()->getVtxNum() * sizeof(JGeometry::TVec3<s16>);
+		DCFlushRange(unk18[unk9], size);
 		unk0->getVertexBuffer()->setVtxPosArrayPointer(0, unk18[unk9]);
 		for (int j = 0; j < unk0->getModelData()->getShapeNum(); ++j)
 			unk0->getShapePacket(0)->setVtxPos(unk18[unk9]);
@@ -384,8 +380,7 @@ void TTrembleModelEffect::movement()
 	}
 	case 2: {
 		JGeometry::TVec3<f32>* src = (JGeometry::TVec3<f32>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     ++i) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); ++i) {
 			JGeometry::TVec3<f32> diff = src[i] - unk28[i];
 			unk34[i].x += diff.x * unk3C;
 			unk34[i].y += diff.y * unk3C;
@@ -396,8 +391,9 @@ void TTrembleModelEffect::movement()
 			unk28[i] += unk34[i];
 			unk2C[unk9][i] = unk28[i];
 		}
-		DCFlushRange(unk2C[unk9],
-		             unk0->getModelData()->getVertexData().getVtxNum() * 12);
+		u32 size
+		    = unk0->getModelData()->getVtxNum() * sizeof(JGeometry::TVec3<f32>);
+		DCFlushRange(unk2C[unk9], size);
 		unk0->getVertexBuffer()->setVtxPosArrayPointer(0, unk2C[unk9]);
 		for (int j = 0; j < unk0->getModelData()->getShapeNum(); ++j)
 			unk0->getShapePacket(0)->setVtxPos(unk2C[unk9]);
@@ -413,8 +409,7 @@ void TTrembleModelEffect::reset()
 	switch (unk8 & 2) {
 	case 0: {
 		JGeometry::TVec3<s16>* src = (JGeometry::TVec3<s16>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     i++) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); i++) {
 			unk20[i].set(0, 0, 0);
 			unk14[i]    = src[i];
 			unk18[0][i] = src[i];
@@ -424,8 +419,7 @@ void TTrembleModelEffect::reset()
 	}
 	case 2: {
 		JGeometry::TVec3<f32>* src = (JGeometry::TVec3<f32>*)unk4;
-		for (u32 i = 0; i < unk0->getModelData()->getVertexData().getVtxNum();
-		     i++) {
+		for (u32 i = 0; i < unk0->getModelData()->getVtxNum(); i++) {
 			unk34[i].set(0.0f, 0.0f, 0.0f);
 			unk28[i]    = src[i];
 			unk2C[0][i] = src[i];
@@ -438,8 +432,8 @@ void TTrembleModelEffect::reset()
 	unk8 &= ~1;
 	GXInvalidateVtxCache();
 	unk0->getModelData()->getVertexData().setVtxPosArray(unk4);
-	unk0->getVertexBuffer()->setVtxPosArrayPointer(0, unk4);
-	unk0->getVertexBuffer()->setVtxPosArrayPointer(1, unk4);
+	for (u8 i = 0; i < 2; ++i)
+		unk0->getVertexBuffer()->setVtxPosArrayPointer(i, unk4);
 	unk0->getVertexBuffer()->setCurrentVtxPos(unk4);
 }
 
@@ -450,38 +444,44 @@ void SMS_AddDamageFogEffect(J3DModelData* model_data,
 	Vec viewPosition;
 	MTXMultVec(graphics->getViewMtx(), position, &viewPosition);
 
-	f32 startBase  = -700.0f;
-	f32 endBase    = 500.0f;
-	f32 startRange = -400.0f;
-	f32 endRange   = 800.0f;
-	startRange -= startBase;
-	endRange -= endBase;
+	// The fog band keeps its size while its center moves between two offsets
+	// from the model
+	f32 radius     = 600.0f;
+	f32 baseCenter = -100.0f;
+	f32 peakCenter = 200.0f;
+
+	f32 startBase  = baseCenter - radius;
+	f32 endBase    = baseCenter + radius;
+	f32 startPeak  = peakCenter - radius;
+	f32 endPeak    = peakCenter + radius;
+	f32 startRange = startPeak - startBase;
+	f32 endRange   = endPeak - endBase;
+
 	f32 pulse = JMASSin((s16)(SMSGetMarDirector()->getMoveTickCount() * 0x888));
-	f32 startOsc = startRange * pulse;
-	f32 endOsc   = endRange * pulse;
 
 	for (u16 i = 0; i < model_data->getMaterialNum(); i++) {
 		J3DFog* fog
 		    = model_data->getMaterialNodePointer(i)->getPEBlock()->getFog();
-		f32 startZ = -viewPosition.z + startBase;
-		startZ += startOsc;
-		fog->mStartZ = startZ;
-		f32 endZ     = -viewPosition.z + endBase;
-		endZ += endOsc;
-		fog->mEndZ  = endZ;
-		fog->mNearZ = gpCamera->getNear();
-		fog->mFarZ  = gpCamera->getFar();
+		J3DFogInfo* info = fog;
+
+		info->mStartZ = -viewPosition.z + startBase + startRange * pulse;
+		info->mEndZ   = -viewPosition.z + endBase + endRange * pulse;
+		info->mNearZ  = gpCamera->getNear();
+		info->mFarZ   = gpCamera->getFar();
 	}
 }
 
 void SMS_ResetDamageFogEffect(J3DModelData* model_data)
 {
 	for (u16 i = 0; i < model_data->getMaterialNum(); i++) {
-		J3DFog* fog  = model_data->getMaterialNodePointer(i)->getFog();
-		fog->mNearZ  = gpCamera->getNear();
-		fog->mFarZ   = gpCamera->getFar();
-		fog->mEndZ   = fog->mFarZ;
-		fog->mStartZ = fog->mEndZ - 1.0f;
+		J3DFog* fog
+		    = model_data->getMaterialNodePointer(i)->getPEBlock()->getFog();
+		J3DFogInfo* info = fog;
+
+		info->mNearZ  = gpCamera->getNear();
+		info->mFarZ   = gpCamera->getFar();
+		info->mEndZ   = info->mFarZ;
+		info->mStartZ = info->mEndZ - 1.0f;
 	}
 }
 
@@ -536,10 +536,7 @@ Plane sViewPlane[6];
 static void SetViewFrustumClipCheck(f32 top, f32 bottom, f32 left, f32 right,
                                     f32 near, f32 far)
 {
-	f32 farTop    = top * (far / near);
-	f32 farBottom = bottom * (far / near);
-	f32 farLeft   = left * (far / near);
-	f32 farRight  = right * (far / near);
+	f32 scale = far / near;
 
 	Vec corner[8];
 
@@ -547,32 +544,32 @@ static void SetViewFrustumClipCheck(f32 top, f32 bottom, f32 left, f32 right,
 	corner[0].y = top;
 	corner[0].z = -near;
 
-	corner[1].x = farLeft;
-	corner[1].y = farTop;
+	corner[1].x = left * scale;
+	corner[1].y = top * scale;
 	corner[1].z = -far;
 
 	corner[2].x = right;
 	corner[2].y = top;
 	corner[2].z = -near;
 
-	corner[3].x = farRight;
-	corner[3].y = farTop;
+	corner[3].x = right * scale;
+	corner[3].y = top * scale;
 	corner[3].z = -far;
 
 	corner[4].x = left;
 	corner[4].y = bottom;
 	corner[4].z = -near;
 
-	corner[5].x = farLeft;
-	corner[5].y = farBottom;
+	corner[5].x = left * scale;
+	corner[5].y = bottom * scale;
 	corner[5].z = -far;
 
 	corner[6].x = right;
 	corner[6].y = bottom;
 	corner[6].z = -near;
 
-	corner[7].x = farRight;
-	corner[7].y = farBottom;
+	corner[7].x = right * scale;
+	corner[7].y = bottom * scale;
 	corner[7].z = -far;
 
 	Vec v1;
@@ -687,10 +684,10 @@ int SMS_CountPolygonNumInShape(J3DShape* shape)
 		while (p - dl < shape->getShapeDraw(i)->getDisplayListSize()) {
 			u8 op = *p;
 			if (op == GX_TRIANGLEFAN || op == GX_TRIANGLESTRIP) {
-				u16 n   = *(u16*)(p + 1);
-				polyNum = n + polyNum;
+				u16 n      = *(u16*)(p + 1);
+				int triNum = n - 2;
+				polyNum += triNum;
 				p += vtxSize * n;
-				polyNum -= 2;
 				p += 3;
 			} else {
 				break;
@@ -828,17 +825,20 @@ void SMS_CalcMatAnmAndMakeDL(J3DModel* model, u16 mat_idx)
 	mat->makeDisplayList();
 }
 
-void SMS_CopyMaterialToSort(J3DMaterial*, J3DModel*, u16) { }
+void SMS_CopyMaterialToSort(J3DMaterial* material, J3DModel* model, u16 mat_idx)
+{
+	J3DMaterial* mat = model->getModelData()->mMaterials[mat_idx];
+	u32 materialID   = material->getMaterialID();
+	mat->setMaterialID(materialID);
+	model->getMatPacket(mat_idx)->setMaterialID(materialID);
+	mat->setTexNo(0, material->getTevBlock()->getTexNo(0));
+}
 
 void SMS_UnifyMaterial(J3DModel* param_1)
 {
 	J3DModelData* modelData = param_1->getModelData();
 	J3DMaterial* unifier = param_1->getModelData()->getMaterialNodePointer(0);
 	for (u16 i = 0; i < modelData->getMaterialNum(); ++i) {
-		J3DMaterial* mat = param_1->getModelData()->getMaterialNodePointer(i);
-		u32 materialID   = unifier->getMaterialID();
-		mat->setMaterialID(materialID);
-		param_1->getMatPacket(i)->setMaterialID(materialID);
-		mat->setTexNo(0, unifier->getTevBlock()->getTexNo(0));
+		SMS_CopyMaterialToSort(unifier, param_1, i);
 	}
 }

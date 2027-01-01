@@ -18,6 +18,15 @@ public:
 	bool isMarioDoorDemoEnd() const;
 	bool isMarioClimb(u32) const;
 
+	// fabricated
+	bool isMarioMoving() const
+	{
+		bool result = true;
+		if (!(mFrameMoveDistHorizontal >= 0.05f
+		      || mFrameMoveDistVertical >= 0.05f))
+			result = false;
+		return result;
+	}
 	void addMoveCameraAndMario(const Vec& v) { unk0 += v; }
 
 public:

@@ -70,12 +70,11 @@ inline TPollutionManager* getPollution() { return gpPollution; }
 bool TAirportEventSink::watch()
 {
 	if (!mIsBuildingRecovered[0] && unk6C->checkLiveFlag(LIVE_FLAG_DEAD)) {
-		mRaisingBuildingIdx    = 0;
-		TMarDirector* director = SMSGetMarDirector();
+		mRaisingBuildingIdx = 0;
 
-		director->fireStartDemoCamera("空港坂上げカメラ", &unk6C->mPosition, -1,
-		                              0.0f, true, nullptr, 0, nullptr,
-		                              JDrama::TFlagT<u16>(0));
+		SMSGetMarDirector()->fireStartDemoCamera(
+		    "空港坂上げカメラ", &unk6C->mPosition, -1, 0.0f, true, nullptr, 0,
+		    nullptr, JDrama::TFlagT<u16>(0));
 		getPollution()->getLayer(0)->startDecay();
 #if !defined(VERSION_GMSJ01)
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_CLEAR_SIGN_BIG, 0, nullptr,

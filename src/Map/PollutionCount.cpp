@@ -316,15 +316,15 @@ void TPollutionCounterLayer::drawPollutionLayer(int layer_index) const
 	const TPollutionLayer* layer = mLayers[layer_index];
 	const ResTIMG* img           = layer->mPollutionImage;
 	drawBlack(img->width, img->height);
-	loadPollutionLayer((u8*)img + img->imageDataOffset, img->width, img->height,
-	                   GX_TEXMAP0);
-	initGXforPollutionLayer(layer->mPollutionType, layer->mFlags,
+	const u8* image = (const u8*)img + img->imageDataOffset;
+	loadPollutionLayer(image, img->width, img->height, GX_TEXMAP0);
+	initGXforPollutionLayer(layer->mPollutionType, layer->getFlags(),
 	                        layer->mPerFrameChangeThreshold,
 	                        layer->mPerFrameChangeDelta);
 
 	GXClearPixMetric();
-	drawTex(mLayers[layer_index]->mPollutionImage->width,
-	        mLayers[layer_index]->mPollutionImage->height);
+	drawTex(mLayers[layer_index]->getPollutionImage()->width,
+	        mLayers[layer_index]->getPollutionImage()->height);
 	setCallback(layer_index);
 }
 
@@ -354,7 +354,7 @@ void TPollutionCounterLayer::drawJointObjStamp(int layer_index) const
 		GXSetChanCtrl(GX_COLOR1A1, 0, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_NONE,
 		              GX_AF_NONE);
 
-		if (mJointObjStampTaskQueue[i].unk0 == 0) {
+		if (info.unk0 == 0) {
 			GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 0, 0, 0, 0xff });
 		} else {
 			GXSetChanMatColor(GX_COLOR0A0,
@@ -373,14 +373,14 @@ void TPollutionCounterLayer::drawJointObjStamp(int layer_index) const
 		                GX_TEVPREV);
 
 		TPosition3f local_6c;
-		makeWorldToPollutionMtx(layer->mPos.mInverseTexelScale, layer->mMinX,
-		                        layer->mMinZ, &local_6c);
+		makeWorldToPollutionMtx(layer->mPos.mInverseTexelScale,
+		                        layer->getMinX(), layer->mMinZ, &local_6c);
 		GXLoadPosMtxImm(local_6c, GX_PNMTX0);
 
-		j3dSys.setVtxPos(layer->getModelData()->getVtxPosArray());
-		for (int j = 0; j < mJointObjStampTaskQueue[i].mJointObj->getShapeNum();
-		     ++j)
-			drawShape(mJointObjStampTaskQueue[i].mJointObj->getShape(j));
+		j3dSys.setVtxPos(
+		    layer->getModelData()->getVertexData().getVtxPosArray());
+		for (int j = 0; j < info.mJointObj->getShapeNum(); ++j)
+			drawShape(info.mJointObj->getShape(j));
 	}
 }
 
@@ -486,26 +486,24 @@ static void initGXforStamp(const u8* param_1, u16 param_2, u16 param_3,
 	GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
 }
 
-// TODO: size doesn't match MAP, may be wrong? Does it really draw a tex stamp?
 void TPollutionCounterLayer::drawTexStamp(int target_layer) const
 {
 	const TPollutionLayer* layer2 = mLayers[target_layer];
 
-	int frac = layer2->mPos.mLog2Width >= layer2->mPos.mLog2Height
-	               ? frac = layer2->mPos.mLog2Width
-	               : layer2->mPos.mLog2Height;
-
-	initGXforStamp(layer2->mPos.mHeightMap, layer2->mPollutionImage->width,
-	               layer2->mPollutionImage->height, frac);
+	initGXforStamp(layer2->mPos.mHeightMap, layer2->getPollutionImage()->width,
+	               layer2->getPollutionImage()->height,
+	               layer2->getPos().mLog2Width >= layer2->getPos().mLog2Height
+	                   ? layer2->getPos().mLog2Width
+	                   : layer2->getPos().mLog2Height);
 
 	for (int i = 0; i < mTexStampNum; ++i) {
 		TPollutionTexStamp& stamp = mTexStamps[i];
-		setTevColorInByStampType(mTexStamps[i].mStampType);
+		setTevColorInByStampType(stamp.mStampType);
+		const TPollutionLayer* layer = mLayers[target_layer];
+		const ResTIMG* img           = layer->getPollutionImage();
 		doTask(target_layer, stamp.mTaskNum, stamp.mTaskQueue,
-		       stamp.mStampShapeTex,
-		       mLayers[target_layer]->getPollutionImage()->width,
-		       mLayers[target_layer]->getPollutionImage()->height,
-		       mLayers[target_layer]->getUnk48());
+		       stamp.mStampShapeTex, img->width, img->height,
+		       layer->getUnk48());
 	}
 }
 
@@ -554,7 +552,8 @@ void TPollutionCounterLayer::drawRevivalTexStamp(int layer_index) const
 		if (stamp.mTargetLayer != layer_index)
 			continue;
 
-		if (!stamp.isThing())
+		bool active = stamp.isThing();
+		if (!active)
 			continue;
 
 		JUTTexture texture(stamp.mStampShapeTex);
@@ -610,7 +609,12 @@ void TPollutionCounterLayer::cleanProhibitArea(int param_1) const
 	GXEnd();
 }
 
-void TPollutionCounterLayer::drawModelStamp(int) { }
+void TPollutionCounterLayer::drawModelStamp(int layer_index)
+{
+	j3dSys.setUnk4C(J3DMaterialMode_All);
+	mModelStampDrawBuffers[layer_index]->draw();
+	mModelStampDrawBuffers[layer_index]->frameInit();
+}
 
 void TPollutionCounterLayer::countTexDegree(int layer_index)
 {
@@ -619,11 +623,8 @@ void TPollutionCounterLayer::countTexDegree(int layer_index)
 
 	ReInitializeGX();
 	drawPollutionLayer(layer_index);
-	if (mModelStampTaskNum != 0) {
-		j3dSys.setUnk4C(J3DMaterialMode_All);
-		mModelStampDrawBuffers[layer_index]->draw();
-		mModelStampDrawBuffers[layer_index]->frameInit();
-	}
+	if (mModelStampTaskNum != 0)
+		drawModelStamp(layer_index);
 
 	ReInitializeGX();
 	drawJointObjStamp(layer_index);
@@ -677,21 +678,23 @@ void TPollutionCounterLayer::calcViewMtx()
 	J3DDrawBuffer* oldDbXlu = j3dSys.getDrawBuffer(J3DSysDrawBuf_Xlu);
 
 	for (int i = 0; i < mCounterNum; ++i) {
-		TPollutionLayer* layer = gpPollution->getLayer(i);
-
+		TPollutionManager* manager = gpPollution;
 		TPosition3f local_a4;
-		makeWorldToPollutionMtx(layer->mPos.mInverseTexelScale, layer->mMinX,
-		                        layer->mMinZ, &local_a4);
+		makeWorldToPollutionMtx(
+		    manager->getLayer(i)->getPos().mInverseTexelScale,
+		    manager->getLayer(i)->mMinX, manager->getLayer(i)->mMinZ,
+		    &local_a4);
 
 		j3dSys.setViewMtx(local_a4);
 		j3dSys.setDrawBuffer(mModelStampDrawBuffers[i], J3DSysDrawBuf_Opa);
 		j3dSys.setDrawBuffer(mModelStampDrawBuffers[i], J3DSysDrawBuf_Xlu);
 
 		for (int j = 0; j < mModelStampTaskNum; ++j) {
-			if (mModelStampTaskQueue[j].mLayerIdx != i)
-				continue;
-			mModelStampTaskQueue[j].mModel->viewCalc();
-			mModelStampTaskQueue[j].mModel->entry();
+			int target_layer = mModelStampTaskQueue[j].mLayerIdx;
+			if (target_layer == i) {
+				mModelStampTaskQueue[j].mModel->viewCalc();
+				mModelStampTaskQueue[j].mModel->entry();
+			}
 		}
 	}
 	j3dSys.setViewMtx(afStack_68);

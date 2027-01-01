@@ -97,6 +97,15 @@ struct TCardSector {
 	s32 read(CARDFileInfo* file, s32 index, TCardManager::TCriteria* criteria);
 
 	// fabricated
+	void updateCriteria(TCardManager::TCriteria* criteria) const
+	{
+		u32 writeCount   = mWriteCount;
+		const void* data = &mHeader;
+		criteria->set(isCheckSumValid()
+		                  ? TCardManager::TCriteria::STATE_VALID
+		                  : TCardManager::TCriteria::STATE_CHECKSUM_BAD,
+		              writeCount, data);
+	}
 	HeaderData* getHeader() { return &mHeader; }
 	void* getData() { return &mHeader; }
 	size_t getDataSize() const
@@ -129,14 +138,11 @@ s32 TCardSector::read(CARDFileInfo* file, s32 index,
 {
 	s32 errc = CARDRead(file, this, sizeof(TCardSector),
 	                    index * sizeof(TCardSector));
-	if (errc == CARD_RESULT_READY) {
-		u32 writeCount   = mWriteCount;
-		const void* data = &mHeader;
+	if (errc == CARD_RESULT_READY)
 		criteria->set(isCheckSumValid()
 		                  ? TCardManager::TCriteria::STATE_VALID
 		                  : TCardManager::TCriteria::STATE_CHECKSUM_BAD,
-		              writeCount, data);
-	}
+		              getWriteCount(), getData());
 	return errc;
 }
 
@@ -646,7 +652,8 @@ s32 TCardManager::getBookmarkInfos_()
 					    != TCriteria::STATE_UNREAD)
 						continue;
 
-					result = ((TCardSector*)mSector)
+					void* sector = mSector;
+					result       = ((TCardSector*)sector)
 					             ->read(&info, i, &mSectorCriteria[i]);
 					if (result != CARD_RESULT_READY)
 						break;
@@ -679,11 +686,11 @@ s32 TCardManager::readBlock_(u32 index)
 
 	u32 crit_idx = index * 2 + 1;
 
-	if (mSectorCriteria[crit_idx].mState == TCriteria::STATE_UNREAD)
+	if (mSectorCriteria[crit_idx].getState() == TCriteria::STATE_UNREAD)
 		result = sector->read(&info, crit_idx, mSectorCriteria + crit_idx);
 
 	if (result == CARD_RESULT_READY)
-		if (mSectorCriteria[crit_idx + 1].mState == TCriteria::STATE_UNREAD)
+		if (mSectorCriteria[crit_idx + 1].getState() == TCriteria::STATE_UNREAD)
 			result = sector->read(&info, crit_idx + 1,
 			                      mSectorCriteria + (crit_idx + 1));
 
@@ -713,7 +720,7 @@ s32 TCardManager::readOptionBlock_()
 	s32 result = open_(&info);
 	if (result == CARD_RESULT_READY) {
 		TCardSector* sector = (TCardSector*)mSector;
-		if (mSectorCriteria[0].mState == TCriteria::STATE_EMPTY) {
+		if (mSectorCriteria[0].getState() == TCriteria::STATE_EMPTY) {
 			sector->clearData();
 			sector->setCheckSum(0);
 		} else {
@@ -789,14 +796,17 @@ s32 TCardManager::writeCardSector_(CARDFileInfo* file, s32 index,
                                    TCardSector* sector,
                                    TCardManager::TCriteria* criteria)
 {
-	u32 offset = index * sizeof(TCardSector);
-	s32 errc   = CARDWrite(file, sector, sizeof(TCardSector), offset);
+	s32 errc = CARDWrite(file, sector, sizeof(TCardSector),
+	                     index * sizeof(TCardSector));
 
 	criteria->set(TCriteria::STATE_UNREAD, 0, nullptr);
-	if (errc != CARD_RESULT_READY)
-		return errc;
-
-	return sector->read(file, index, criteria);
+	bool failed = errc != CARD_RESULT_READY;
+	s32 result;
+	if (failed)
+		result = errc;
+	else
+		result = sector->read(file, index, criteria);
+	return result;
 }
 
 s32 TCardManager::cmdLoop()

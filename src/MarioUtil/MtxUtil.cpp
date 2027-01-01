@@ -57,8 +57,7 @@ void TMtxTimeLag::calc(MtxPtr mtx)
 {
 	if (checkFlag(2)) {
 		offFlag(2);
-		Vec v = { 0.0f, 0.0f, 0.0f };
-		unk08 = v;
+		unk08 = (Vec) { 0.0f, 0.0f, 0.0f };
 
 		Vec v2;
 		v2.x  = mtx[0][3];
@@ -73,6 +72,7 @@ void TMtxTimeLag::calc(MtxPtr mtx)
 		unk30 = q;
 	} else {
 		Vec trans;
+		Quaternion quat;
 
 		trans.x = mtx[0][3];
 		trans.y = mtx[1][3];
@@ -128,22 +128,22 @@ void TMtxTimeLag::calc(MtxPtr mtx)
 		rot[1][2] = mtx[1][2] * inv2;
 		rot[2][2] = mtx[2][2] * inv2;
 
-		Quaternion tmp;
-		MtxToQuat(rot, &tmp);
+		MtxToQuat(rot, &quat);
+
+		f32 dot = unk30.x * quat.x + unk30.y * quat.y + unk30.z * quat.z
+		          + unk30.w * quat.w;
 
 		Quaternion newQuat;
-		newQuat.x = tmp.x;
-		newQuat.y = tmp.y;
-		newQuat.z = tmp.z;
-		newQuat.w = tmp.w;
-
-		f32 dot = unk30.x * newQuat.x + unk30.y * newQuat.y
-		          + unk30.z * newQuat.z + unk30.w * newQuat.w;
 		if (dot < 0.0f) {
-			newQuat.x = -newQuat.x;
-			newQuat.y = -newQuat.y;
-			newQuat.z = -newQuat.z;
-			newQuat.w = -newQuat.w;
+			newQuat.x = -quat.x;
+			newQuat.y = -quat.y;
+			newQuat.z = -quat.z;
+			newQuat.w = -quat.w;
+		} else {
+			newQuat.x = quat.x;
+			newQuat.y = quat.y;
+			newQuat.z = quat.z;
+			newQuat.w = quat.w;
 		}
 
 		f32 quatAccel = mParams.mQuatAccel.get();
@@ -194,13 +194,10 @@ void TMtxSwingRZ::calcLocalXY(MtxPtr mtx, Vec* vecX, Vec* vecY)
 	if (checkFlag(2)) {
 		offFlag(2);
 
-		Vec v = { 0.0f, 0.0f, 0.0f };
-		unk14 = v;
+		unk14 = (Vec) { 0.0f, 0.0f, 0.0f };
 
-		Vec vec;
-		vec.x = mtx[0][3];
-		vec.y = mtx[1][3] - mParams.mL.get();
-		vec.z = mtx[2][3];
+		JGeometry::TVec3<f32> vec(mtx[0][3], mtx[1][3] - mParams.mL.value,
+		                          mtx[2][3]);
 		unk08 = vec;
 
 		vecX->x = mtx[0][0];
@@ -211,8 +208,8 @@ void TMtxSwingRZ::calcLocalXY(MtxPtr mtx, Vec* vecX, Vec* vecY)
 		vecY->y = mtx[1][1];
 		vecY->z = mtx[2][1];
 	} else {
-		VECAdd(&unk14, (Vec*)&mParams.mAcc.get(), &unk14);
-		VECScale(&unk14, &unk14, mParams.mBrake.get());
+		VECAdd(&unk14, mParams.mAcc.value, &unk14);
+		VECScale(&unk14, &unk14, mParams.mBrake.value);
 		VECAdd(&unk14, &unk08, &unk08);
 
 		Vec trans;
@@ -225,7 +222,7 @@ void TMtxSwingRZ::calcLocalXY(MtxPtr mtx, Vec* vecX, Vec* vecY)
 		diff.y = unk08.y - trans.y;
 		diff.z = unk08.z - trans.z;
 		VECNormalize(&diff, &diff);
-		VECScale(&diff, &diff, mParams.mL.get());
+		VECScale(&diff, &diff, mParams.mL.value);
 
 		Vec point;
 		point.x = trans.x + diff.x;
@@ -344,8 +341,7 @@ void TMultiMtxEffect::setup(J3DModel* model, const char* prmLocation)
 		}
 		}
 	}
-	for (int i = 0; i < mNumBones; ++i)
-		mMtxEffectTbl[i]->onFlag(2);
+	flagOn(2);
 }
 
 void TMultiMtxEffect::setUserArea()
@@ -369,7 +365,7 @@ void SMS_MakeJointsToArc(J3DModel* model, const JGeometry::TVec3<f32>& start,
 
 	JGeometry::TVec3<f32> dir = end - start;
 	f32 mag                   = VECMag(dir);
-	dir.scale(1.0f / mag);
+	dir.div(mag);
 
 	JGeometry::TVec3<f32> up = upDir;
 	up.normalize();
@@ -378,26 +374,31 @@ void SMS_MakeJointsToArc(J3DModel* model, const JGeometry::TVec3<f32>& start,
 	for (u16 i = 0; i < jointNum; ++i) {
 		f32 t = (f32)i / (f32)(jointNum - 1);
 
-		JGeometry::TVec3<f32> a = dir * t;
-		JGeometry::TVec3<f32> b = up * (1.0f - t);
-		JGeometry::TVec3<f32> c = b + a;
+		JGeometry::TVec3<f32> c = up * (1.0f - t) + dir * t;
 		c.normalize();
-
-		MtxPtr jm = model->getAnmMtx(i);
 
 		f32 dist = (f32)i * (mag / (f32)(jointNum - 1));
 
+		MtxPtr jm = model->getAnmMtx(i);
+
+		JGeometry::TVec3<f32> xAxis = c;
 		JGeometry::TVec3<f32> zAxis(jm[0][2], jm[1][2], jm[2][2]);
 		JGeometry::TVec3<f32> side;
-		side.cross(zAxis, c);
 		JGeometry::TVec3<f32> fwd;
-		fwd.cross(c, side);
+
+		JGeometry::TVec3<f32> cross;
+		cross.cross(zAxis, xAxis);
+		side.set(cross);
+
+		cross.cross(xAxis, side);
+		fwd.set(cross);
+
 		side.normalize();
 		fwd.normalize();
 
-		jm[0][0] = c.x;
-		jm[1][0] = c.y;
-		jm[2][0] = c.z;
+		jm[0][0] = xAxis.x;
+		jm[1][0] = xAxis.y;
+		jm[2][0] = xAxis.z;
 		jm[0][1] = side.x;
 		jm[1][1] = side.y;
 		jm[2][1] = side.z;
@@ -522,10 +523,8 @@ void TRope::moveHead(const JGeometry::TVec3<f32>& param)
 	}
 	constraintHead(param);
 	for (int i = 0; i < mNumPoints; ++i) {
-		f32 scale               = unk8;
-		JGeometry::TVec3<f32> v = mPoints[i].unkC - mPoints[i].unk0;
-		mPoints[i].unk18        = v * scale;
-		mPoints[i].unk0         = mPoints[i].unkC;
+		mPoints[i].unk18 = (mPoints[i].unkC - mPoints[i].unk0) * unk8;
+		mPoints[i].unk0  = mPoints[i].unkC;
 	}
 }
 

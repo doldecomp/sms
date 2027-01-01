@@ -59,23 +59,8 @@ JPAEmitterManager::JPAEmitterManager(JPAResourceManager* resMgr, s32 ptclNum,
 
 	unkC4 = 0;
 
-	for (int i = 0; i < 2; ++i) {
-		unkC8[i][0]  = nullptr;
-		unkC8[i][1]  = nullptr;
-		unkC8[i][2]  = nullptr;
-		unkC8[i][3]  = nullptr;
-		unkC8[i][4]  = nullptr;
-		unkC8[i][5]  = nullptr;
-		unkC8[i][6]  = nullptr;
-		unkC8[i][7]  = nullptr;
-		unkC8[i][8]  = nullptr;
-		unkC8[i][9]  = nullptr;
-		unkC8[i][10] = nullptr;
-		unkC8[i][11] = nullptr;
-		unkC8[i][12] = nullptr;
-		unkC8[i][13] = nullptr;
-		unkC8[i][14] = nullptr;
-		unkC8[i][15] = nullptr;
+	for (int i = 0; i < 32; ++i) {
+		unkC8[i] = nullptr;
 	}
 }
 
@@ -208,7 +193,7 @@ JPABaseEmitter* JPAEmitterManager::createVolumeEmitter(JPADataBlock* block,
 {
 	JPABaseEmitter* emitter = nullptr;
 
-	if (mEmitterList.getNumLinks()) {
+	if (mEmitterList.getNumLinks() != 0) {
 		emitter = (JPABaseEmitter*)mEmitterList.getFirst()->getObjectPtr();
 		mEmitterList.remove(emitter->getLinkBufferPtr());
 		new (emitter) JPABaseEmitter;
@@ -227,14 +212,14 @@ JPABaseEmitter* JPAEmitterManager::createEmitterBase(
 	if (group_id >= 8)
 		return nullptr;
 
-	if (getResourceManager(res_mgr_id)) {
+	if (getResourceManager(res_mgr_id) != nullptr) {
 		JPAEmitterData* emitterData = getResourceManager(res_mgr_id)
 		                                  ->getEmitterResource()
 		                                  ->getByUserIndex(user_index);
 		if (!emitterData)
 			return nullptr;
 
-		JPADataBlockLinkInfo* linkInfo = emitterData->getLinkInfo()[0];
+		JPADataBlockLinkInfo* linkInfo = emitterData->getLinkInfo();
 		JPADataBlock* block            = linkInfo->getBaseEmitterBlock();
 
 		JPABaseEmitter* emitter = createVolumeEmitter(block, group_id);
@@ -258,12 +243,14 @@ JPABaseEmitter* JPAEmitterManager::createEmitterBase(
 					field->loadFieldBlock(block);
 			}
 			emitter->mEmitterDataBlockInfo = linkInfo;
-			if (linkInfo->getSweepShape())
+			if (linkInfo->getSweepShape() != nullptr)
 				emitter->mParticlesCreateChildren = true;
 
 			emitter->calcCurrentRateTimerStep();
-			emitter->getDraw()->initialize(
-			    emitter, getResourceManager(res_mgr_id)->getTextureResource());
+
+			JPATextureResource* texResource
+			    = getResourceManager(res_mgr_id)->getTextureResource();
+			emitter->getDraw()->initialize(emitter, texResource);
 			emitter->setEmitterCallBackPtr(emitterCallback);
 			emitter->setParticleCallBackPtr(particleCallback);
 		}
@@ -306,8 +293,8 @@ bool JPAEmitterManager::createEmitter(
 	    position, user_index, 0, 0, emitterCallback, particleCallback);
 
 	if (result) {
-		unkC4       = 1;
-		unkC8[0][0] = result; // @NOTE: bug?
+		unkC4    = 1;
+		unkC8[0] = result; // @NOTE: bug?
 		return true;
 	}
 

@@ -8,6 +8,14 @@ class JSUMemoryInputStream;
 class TBGCheckData;
 class TMapCheckGroundPlane;
 
+// fabricated
+// Cross product of (x, y) -> (x1, y1) and (x1, y1) -> (x2, y2). The sign tells
+// which side of the edge the point is on.
+static inline f32 edgeCross(f32 x, f32 y, f32 x1, f32 y1, f32 x2, f32 y2)
+{
+	return (y1 - y) * (x2 - x1) - (x1 - x) * (y2 - y1);
+}
+
 class TBGCheckList {
 public:
 	TBGCheckList();
@@ -47,20 +55,6 @@ public:
 class TBGCheckListRoot {
 public:
 	TBGCheckListRoot() { }
-
-	// fabricated
-	const TBGCheckList* getGroundList() const
-	{
-		return unk0[BG_PLANE_TYPE_GROUND].getNext();
-	}
-	const TBGCheckList* getWallList() const
-	{
-		return unk0[BG_PLANE_TYPE_WALL].getNext();
-	}
-	const TBGCheckList* getRoofList() const
-	{
-		return unk0[BG_PLANE_TYPE_ROOF].getNext();
-	}
 
 public:
 	/* 0x0 */ TBGCheckList unk0[3];
@@ -190,7 +184,11 @@ public:
 	static TBGCheckData mIllegalCheckData;
 
 	// fabricated
-	u32 getEntrySize(u16 entry_id) const { return unk40 - unk42[entry_id]; }
+	u32 getEntrySize(u16 entry_id) const
+	{
+		u16 rangeStart = unk42[entry_id];
+		return unk40 - rangeStart;
+	}
 	int getCellIndex(int x, int z) const { return x + z * mGridSizeX; }
 	const TBGCheckListRoot& getStaticCheckList(int x, int z) const
 	{
@@ -203,8 +201,8 @@ public:
 	// fabricated
 	int worldToGridX(f32 x) const { return (x + mGridExtentX) * (1.0f / 1024); }
 	int worldToGridZ(f32 z) const { return (z + mGridExtentY) * (1.0f / 1024); }
-	int gridToWorldX(int x) const { return x * 1024.0f - mGridExtentX; }
-	int gridToWorldZ(int z) const { return z * 1024.0f - mGridExtentY; }
+	f32 gridToWorldX(int x) const { return (int)(x * 1024.0f - mGridExtentX); }
+	f32 gridToWorldZ(int z) const { return (int)(z * 1024.0f - mGridExtentY); }
 	void setGroundPlane(TMapCheckGroundPlane* plane) { mGroundPlane = plane; }
 
 	TBGCheckData* getCheckDataPoolTop() { return &unk28[unk34]; }

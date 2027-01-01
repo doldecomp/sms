@@ -17,11 +17,10 @@ TItemManager* gpItemManager;
 void TItemManager::resetNozzleBoxesModel(int nozzle_type)
 {
 	for (int i = 0; i < getObjNum(); ++i) {
-		THitActor* maybeBox = getObj(i);
-		if (!maybeBox->isActorType(ACTOR_TYPE_NOZZLE_BOX))
+		if (!getObj(i)->isActorType(ACTOR_TYPE_NOZZLE_BOX))
 			continue;
 
-		TNozzleBox* box = (TNozzleBox*)maybeBox;
+		TNozzleBox* box = static_cast<TNozzleBox*>(getObj(i));
 		if (nozzle_type != box->mContainedNozzleType)
 			continue;
 

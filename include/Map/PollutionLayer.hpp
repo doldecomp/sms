@@ -134,6 +134,7 @@ public:
 	u32 getPollutionDegree() const { return mCounter; }
 	TPollutionObj* getObj(int i) { return (TPollutionObj*)getChild(i); }
 	TPollutionPos& getPos() { return mPos; }
+	const TPollutionPos& getPos() const { return mPos; }
 	int getTexWidth() { return mPos.getWidth(); }
 	int getTexHeight() { return mPos.getHeight(); }
 	f32 getTexelSize() { return mPos.getTexelSize(); }
@@ -160,8 +161,14 @@ public:
 	};
 
 	/* 0x30 */ u16 mPollutionType;
+	// fabricated
+	u16 getFlags() const { return mFlags; }
+
 	/* 0x32 */ u16 mFlags;
 	/* 0x34 */ u32 mCounter;
+	// fabricated
+	f32 getMinX() const { return mMinX; }
+
 	/* 0x38 */ f32 mMinX;
 	/* 0x3C */ f32 mMaxX;
 	/* 0x40 */ f32 mMinZ;

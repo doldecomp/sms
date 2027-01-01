@@ -60,7 +60,8 @@ void TAmenbo::init(TLiveManager* manager)
 	mSearchDisableCooldown = 0;
 	mOutOfWaterDeathTimer  = 0;
 	for (int i = 0; i < 4; ++i) {
-		unk1EC[i].mJointIdx
+		EffectOnJoint* effect = &unk1EC[i];
+		effect->mJointIdx
 		    = getModel()->getModelData()->getJointName()->getIndex(
 		        cJointNames[i]);
 	}
@@ -138,10 +139,10 @@ void TAmenbo::bind()
 
 void TAmenbo::control()
 {
-	if (mWaterGunHitCooldown > 0)
+	if (!canTakeWaterHit())
 		mWaterGunHitCooldown--;
 
-	if (mSearchDisableCooldown > 0)
+	if (isSearchDisabled())
 		mSearchDisableCooldown--;
 
 	updateCollision();
@@ -226,7 +227,8 @@ void TAmenbo::calcRootMatrix()
 	mtx.setQT(mQuat, mPosition);
 	getModel()->setBaseScale(mScaling);
 	getModel()->setBaseTRMtx(mtx);
-	getModel()->getBaseTRMtx()[1][3] += mHeadHeight;
+	MtxPtr baseMtx = getModel()->getBaseTRMtx();
+	baseMtx[1][3] += mHeadHeight;
 
 	updateRipple();
 }
@@ -285,23 +287,24 @@ void TAmenbo::updateRipple()
 
 void TAmenbo::changeBck(const char* param_1, f32 param_2)
 {
-	mMActor->setBck(param_1);
+	getMActor()->setBck(param_1);
 	setCurAnmSound();
-	mMActor->getFrameCtrl(ANM_TYPE_BCK)
+	getMActor()
+	    ->getFrameCtrl(ANM_TYPE_BCK)
 	    ->setRate(SMSGetAnmFrameRate() * param_2);
 }
 
 void TAmenbo::prepareWalk()
 {
-	JGeometry::TQuat4<f32> q;
-	q.set(mQuat);
+	JGeometry::TVec3<f32> forward;
+	mQuat.getZDir(forward);
 
-	JGeometry::TVec3<f32> local;
-	q.getZDir(local);
-	local *= (mIsChasingMario ? getSaveParam2()->mAttackSpeed
-	                          : getSaveParam2()->mSpeed)
-	             .get();
-	mVelocity = local;
+	f32 speed = (mIsChasingMario ? getSaveParam2()->mAttackSpeed
+	                             : getSaveParam2()->mSpeed)
+	                .get();
+
+	forward *= speed;
+	mVelocity = forward;
 }
 
 bool TAmenbo::doWalk()
@@ -320,20 +323,18 @@ bool TAmenbo::doWalk()
 	return result;
 }
 
-// TODO: wrong size, why?
-void TAmenbo::doAdjustTarget()
+bool TAmenbo::doAdjustTarget()
 {
-	JGeometry::TVec3<f32> vel = mVelocity;
-	vel *= 0.9f;
-	mVelocity = vel;
-
-	unk1E0 = mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame() * (1.0f / 63.0f);
+	f32 frame = mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+	unk1E0    = frame * (1.0f / 63.0f);
 
 	if (1.0f <= unk1E0)
 		unk1E0 = 1.0f;
 
 	mQuat.slerp(unk1C0, unk1D0, unk1E0);
 	mQuat.normalize();
+
+	return isStartMoving();
 }
 
 void TAmenbo::doChangeWaitAnm()
@@ -367,7 +368,7 @@ void TAmenbo::decideTarget()
 
 	JGeometry::TQuat4<f32> q;
 	q.setRotate(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f),
-	            (1.5f - MsRandF()) * M_PI);
+	            (1.5f - MsRandF()) * JGeometry::TUtil<f32>::PI());
 	setWalkDir(q);
 }
 
@@ -433,22 +434,23 @@ bool TAmenbo::isOverTerritory(JGeometry::TVec3<f32>* param_1) const
 {
 	param_1->set(mInitialPosition);
 	*param_1 -= mPosition;
-	param_1->y = 0.0f;
-	f32 range  = getSaveParam2()->mTerritoryRange.get();
-	return range * range < param_1->squared();
+	param_1->y            = 0.0f;
+	TAmenboParams* params = (TAmenboParams*)getSaveParam();
+	return params->mTerritoryRange.get() * params->mTerritoryRange.get()
+	       < param_1->squared();
 }
 
 bool TAmenbo::isAttacking() const
 {
-	bool result;
-	if (mSpine->getLatestNerve() != &TNerveAmenboHitWater::theNerve())
-		result = true;
-	else if (mMActor->checkCurAnm("amenbo_hit1_end", ANM_TYPE_BCK))
-		result = true;
-	else
-		result = false;
+	const TNerveBase<TLiveActor>* latest   = mSpine->getLatestNerve();
+	const TNerveBase<TLiveActor>* hitWater = &TNerveAmenboHitWater::theNerve();
+	if (latest != hitWater)
+		return true;
 
-	return result;
+	if (mMActor->checkCurAnm("amenbo_hit1_end", ANM_TYPE_BCK))
+		return true;
+
+	return false;
 }
 
 bool TAmenbo::isFreeze() const
@@ -463,8 +465,8 @@ bool TAmenbo::isChangedBlock() const
 
 bool TAmenbo::isWaterFromWaterGun(THitActor* param_1)
 {
-	return gpModelWaterManager->getParticleFlag((TWaterHitActor*)param_1)
-	       & 0x40;
+	TWaterHitActor* water = (TWaterHitActor*)param_1;
+	return gpModelWaterManager->getParticleFlag(water) & 0x40;
 }
 
 void TAmenbo::activateJumpBase()
@@ -568,9 +570,11 @@ DEFINE_NERVE(TNerveAmenboTurn, TLiveActor)
 		self->changeBck("amenbo_run1", self->mIsChasingMario ? 3.0f : 1.0f);
 	}
 
-	self->doAdjustTarget();
+	JGeometry::TVec3<f32> vel = self->getVelocity();
+	vel *= 0.9f;
+	self->setVelocity(vel);
 
-	if (self->isStartMoving()) {
+	if (self->doAdjustTarget()) {
 		if (self->mIsChasingMario) {
 			spine->pushAfterCurrent(&TNerveAmenboPreAttack::theNerve());
 		} else {

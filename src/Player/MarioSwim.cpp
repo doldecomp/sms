@@ -23,7 +23,8 @@ void TMario::doSwimming()
 		return;
 	}
 
-	mForwardVel += mIntendedMag * mSwimParams.mMoveSp.get() * 0.03125f;
+	f32 velIncrement = mIntendedMag * mSwimParams.mMoveSp.get();
+	mForwardVel += 0.03125f * velIncrement;
 	mForwardVel *= mSwimParams.mMoveBrake.get();
 
 	f32 rotMinF, rotMaxF;
@@ -35,7 +36,10 @@ void TMario::doSwimming()
 		rotMaxF = (f32)mSwimParams.mSwimmingRotSpMax.get();
 	}
 
-	s16 rotSp    = mForwardVel * (rotMaxF - rotMinF) * (1.0f / 32.0f) + rotMinF;
+	f32 rotRange     = rotMaxF - rotMinF;
+	f32 rotIncrement = mForwardVel * rotRange;
+	s16 rotSp        = 0.03125f * rotIncrement + rotMinF;
+
 	s16 diff     = mIntendedYaw - mFaceAngle.y;
 	mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 
@@ -43,20 +47,21 @@ void TMario::doSwimming()
 
 	mVel.y -= mSwimParams.mGravity.get();
 
-	f32 depthRatio
-	    = (mWaterHeight - mPosition.y) / mSwimParams.mFloatHeight.get();
+	f32 depth      = mWaterHeight - mPosition.y;
+	f32 depthRatio = depth / mSwimParams.mFloatHeight.get();
 	if (depthRatio < 0.0f)
 		depthRatio = 0.0f;
 	if (depthRatio > 1.0f)
 		depthRatio = 1.0f;
 
+	f32 buoyancy;
 	if (mAnimationId == ANIM_SWIM_WAIT || mAnimationId == ANIM_SWIM_START
 	    || mStatus == MARIO_STATUS_SWIM_WAIT)
-		depthRatio *= mSwimParams.mWaitBouyancy.get();
+		buoyancy = depthRatio * mSwimParams.mWaitBouyancy.get();
 	else
-		depthRatio *= mSwimParams.mMoveBouyancy.get();
+		buoyancy = depthRatio * mSwimParams.mMoveBouyancy.get();
 
-	mVel.y += depthRatio;
+	mVel.y += buoyancy;
 	mVel.y *= mSwimParams.mUpDownBrake.get();
 
 	switch (jumpProcess(1)) {
@@ -101,7 +106,8 @@ BOOL TMario::checkSwimJump()
 			return changePlayerJumping(MARIO_STATUS_BROAD_JUMP, 0);
 		}
 
-		if (mWaterHeight - mSwimParams.mCanJumpDepth.get() < mPosition.y) {
+		f32 limit = mWaterHeight - mSwimParams.mCanJumpDepth.get();
+		if (limit < mPosition.y) {
 			bool doJump = false;
 			if (mIntendedMag == 0.0f)
 				doJump = true;
@@ -207,12 +213,14 @@ BOOL TMario::swimPaddleStart()
 
 BOOL TMario::swimPaddle()
 {
-	f32 anmRate = 0.5f;
-	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING))
+	f32 anmRate  = 0.5f;
+	BOOL dashing = checkFlag(MARIO_FLAG_FLUDD_EMITTING);
+	if (dashing)
 		anmRate = 5.0f;
 	setAnimation(ANIM_PADDLE_SWIM, anmRate);
 
-	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
+	dashing = checkFlag(MARIO_FLAG_FLUDD_EMITTING);
+	if (dashing) {
 		setPlayerVelocity(mDeParams.mDashMax.get());
 		startSoundActor(MSD_SE_PO_SPREAD);
 		startSoundActor(MSD_SE_MA_SURF_WATER);
@@ -226,7 +234,8 @@ BOOL TMario::swimPaddle()
 	if (!checkStatusType(MARIO_STATUS_FLAG_SWIMMING))
 		return 1;
 
-	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING) && !isUnderWater())
+	dashing = checkFlag(MARIO_FLAG_FLUDD_EMITTING);
+	if (dashing && !isUnderWater())
 		surfingEffect();
 
 	return 0;
@@ -333,7 +342,7 @@ BOOL TMario::swimPDown()
 
 BOOL TMario::swimMain()
 {
-	if (checkFlag(MARIO_FLAG_GAME_OVER))
+	if (checkFlag(MARIO_FLAG_GAME_OVER) != 0)
 		changePlayerStatus(MARIO_STATUS_SWIM_P_DOWN, 0, false);
 
 	if (checkSwimJump() == 1)
@@ -347,47 +356,59 @@ BOOL TMario::swimMain()
 
 	unk2A8.y = mWaterHeight;
 
-	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING))
+	if (checkFlag(MARIO_FLAG_FLUDD_EMITTING) != 0)
 		if (mStatus != MARIO_STATUS_SWIM_PADDLE_START
 		    && mStatus != MARIO_STATUS_SWIM_PADDLE)
 			return changePlayerStatus(MARIO_STATUS_SWIM_PADDLE_START, 0, false);
 
 	switch (mStatus) {
 	case MARIO_STATUS_SWIM_START:
-		return swimStart();
+		result = swimStart();
+		break;
 
 	case MARIO_STATUS_SWIM_WAIT:
-		return swimWait();
+		result = swimWait();
+		break;
 
 	case MARIO_STATUS_SWIM_WAIT_TO_PADDLE:
-		return swimWaitToPaddle();
+		result = swimWaitToPaddle();
+		break;
 
 	case MARIO_STATUS_SWIM_PADDLE_START:
-		return swimPaddleStart();
+		result = swimPaddleStart();
+		break;
 
 	case MARIO_STATUS_SWIM_PADDLE:
-		return swimPaddle();
+		result = swimPaddle();
+		break;
 
 	case MARIO_STATUS_SWIM_PADDLE_END:
-		return swimPaddleEnd();
+		result = swimPaddleEnd();
+		break;
 
 	case MARIO_STATUS_SWIM_PADDLE_END_TO_WAIT:
-		return swimPaddleEndToWait();
+		result = swimPaddleEndToWait();
+		break;
 
 	case MARIO_STATUS_SWIM_UP:
-		return swimUp();
+		result = swimUp();
+		break;
 
 	case MARIO_STATUS_SWIM_DIVE:
-		return swimDive();
+		result = swimDive();
+		break;
 
 	case MARIO_STATUS_SWIM_P_DAMAGE:
-		return swimPDamage();
+		result = swimPDamage();
+		break;
 
 	case MARIO_STATUS_SWIM_DOWN:
-		return swimDown();
+		result = swimDown();
+		break;
 
 	case MARIO_STATUS_SWIM_P_DOWN:
-		return swimPDown();
+		result = swimPDown();
+		break;
 	}
 
 	return result;

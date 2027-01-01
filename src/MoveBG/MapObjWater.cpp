@@ -40,18 +40,14 @@ TMapObjSeaIndirect::TMapObjSeaIndirect(const char* name)
 {
 }
 
-// fabricated
-static inline bool isAboveWave(const JGeometry::TVec3<f32>& pos)
-{
-	return pos.y >= gpMapObjWave->getHeight(pos.x, pos.y, pos.z);
-}
-
 void TMapObjWaterFilter::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (!unk44 || !SMSGetMarDirector()->isGameplayModeNow()
 	    || gpCamera->isDemoCamera()
 	    || (gpCamera->getUnk124().y > 0.0f
-	        && isAboveWave(gpCamera->getUnk124())))
+	        && gpCamera->getUnk124().y >= gpMapObjWave->getHeight(
+	               gpCamera->getUnk124().x, gpCamera->getUnk124().y,
+	               gpCamera->getUnk124().z)))
 		return;
 
 	if (cue & CUE_CALC_ANIM) {

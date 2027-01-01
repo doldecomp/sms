@@ -46,7 +46,7 @@ public:
 	void doEat(u32 fruitID);
 	void doSearch();
 	void entry();
-	void getEmitPosDir(JGeometry::TVec3<f32>*, JGeometry::TVec3<f32>*) const;
+	BOOL getEmitPosDir(JGeometry::TVec3<f32>*, JGeometry::TVec3<f32>*) const;
 	J3DFrameCtrl* getFrameCtrl() const;
 	MtxPtr getMtxPtrFootL() const;
 	MtxPtr getMtxPtrFootR() const;
@@ -83,6 +83,13 @@ public:
 	bool isFlutterState(u8 state) const
 	{
 		return mFlutterState == state ? true : false;
+	}
+
+	// fabricated
+	void readyFlutter()
+	{
+		mFlutterState = FLUTTER_STATE_READY;
+		mFlutterTimer = mMaxFlutterTimer;
 	}
 
 	// fabricated

@@ -21,14 +21,22 @@ public:
 		set(param_1, param_2);
 	}
 	// fabricated
+	TPartition3(const TVec3<T>& param_1, const TVec3<T>& param_2,
+	            const TVec3<T>& param_3)
+	{
+		set(param_1, param_2, param_3);
+	}
+	// fabricated
 	TPartition3(T x, T y, T z, T dist) { set(x, y, z, dist); }
 
 	void set(const TVec3<T>& param_1, const TVec3<f32>& param_2,
 	         const TVec3<f32>& param_3)
 	{
-		TVec3<f32> v1 = param_2 - param_1;
-		TVec3<f32> v2 = param_3 - param_2;
-		mNormal.cross(v1, v2);
+		TVec3<T> v1;
+		v1.sub(param_2, param_1);
+		TVec3<T> v2;
+		v2.sub(param_3, param_2);
+		mNormal.cross2(v2, v1);
 		mNormal.normalize();
 		mDist = mNormal.dot(param_1);
 	}

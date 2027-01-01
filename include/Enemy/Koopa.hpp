@@ -59,7 +59,6 @@ public:
 	}
 
 	// fabricated
-	f32 getTurnSpeed() const { return turnSpeed.get(); }
 	f32 getTurnAnim() const { return turnAnim.get(); }
 	f32 getWaitStep() const { return waitStep.get(); }
 	f32 getDownStep() const { return downStep.get(); }
@@ -92,8 +91,10 @@ public:
 	f32 getMarioEstimationFire() const { return marioEstimationFire.get(); }
 	f32 getMarioEstimationWait() const { return marioEstimationWait.get(); }
 
-private:
+public:
 	/* 0xA8 */ TParamRT<f32> turnSpeed;
+
+private:
 	/* 0xBC */ TParamRT<f32> turnAnim;
 	/* 0xD0 */ TParamRT<f32> waitStep;
 	/* 0xE4 */ TParamRT<f32> downStep;
@@ -227,10 +228,10 @@ public:
 	void breathFlame();
 
 	// fabricated and fake
-	void emitMtxParticle(s32 id, MtxPtr mtx, const JGeometry::TVec3<f32>& scale)
+	void emitMtxParticle(s32 id, const JGeometry::TVec3<f32>& scale)
 	{
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-		    id, mtx, TMarioParticleManager::EFFECT_LOOP_NORMAL, this);
+		    id, getHeadMtx(), TMarioParticleManager::EFFECT_LOOP_NORMAL, this);
 		if (emitter)
 			emitter->setGlobalScale(scale);
 	}
@@ -254,8 +255,8 @@ public:
 		f32 diff = MsRepeat(unk150 - mRotation.y, -180.0f, 180.0f);
 		bool turned;
 		if (right) {
-			if (diff > getParam()->getTurnSpeed()) {
-				turn(getParam()->getTurnSpeed());
+			if (diff > getParam()->turnSpeed.get()) {
+				turn(getParam()->turnSpeed.get());
 				turned = true;
 			} else if (diff > 0.0f) {
 				turn(diff);
@@ -264,8 +265,8 @@ public:
 				turned = false;
 			}
 		} else {
-			if (diff < -getParam()->getTurnSpeed()) {
-				turn(-getParam()->getTurnSpeed());
+			if (diff < -getParam()->turnSpeed.get()) {
+				turn(-getParam()->turnSpeed.get());
 				turned = true;
 			} else if (diff < 0.0f) {
 				turn(diff);
@@ -278,28 +279,7 @@ public:
 	}
 
 	// fabricated
-	int getTargetSide() const;
-
-	// fabricated
-	bool updateTarget()
-	{
-		TBathtub* bathtub = (TBathtub*)JDrama::TNameRefGen::search("バスタブ");
-		JGeometry::TVec3<f32> velocity;
-		velocity.scale(getParam()->getMarioEstimationWait(),
-		               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
-		                                     SMS_GetMarioSpeedY(),
-		                                     SMS_GetMarioSpeedZ()));
-		bool nearGrip = bathtub->getNextGrip(
-		    *gpMarioPos, velocity, getParam()->getWaitRange(), &unk150);
-		if (!nearGrip) {
-			velocity.scale(getParam()->getMarioEstimationFire(),
-			               JGeometry::TVec3<f32>(SMS_GetMarioSpeedX(),
-			                                     SMS_GetMarioSpeedY(),
-			                                     SMS_GetMarioSpeedZ()));
-			unk150 = bathtub->getNextJuncture(*gpMarioPos, velocity);
-		}
-		return nearGrip;
-	}
+	int updateTarget(bool& nearGrip);
 
 	// fabricated
 	f32 getUnk150() const { return unk150; }

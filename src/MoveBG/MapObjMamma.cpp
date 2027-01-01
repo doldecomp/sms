@@ -28,6 +28,7 @@
 #include <MarioUtil/DrawUtil.hpp>
 #include <MarioUtil/RumbleMgr.hpp>
 #include <MoveBG/ItemManager.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/MapObjFlag.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <MoveBG/MapObjWave.hpp>
@@ -59,19 +60,6 @@ f32 TMammaBlockRotate::mRotEnd           = 130.0f;
 f32 TMammaBlockRotate::mMapGoSpeed       = 1.0f;
 f32 TMammaBlockRotate::mMapBackSpeed     = 0.1f;
 s32 TMammaBlockRotate::mWaitTime         = 600;
-
-// fabricated
-static inline J3DFrameCtrl* getAnmFrameCtrl(TLiveActor* actor, int type)
-{
-	return actor->getMActor()->getFrameCtrl(type);
-}
-
-// fabricated
-static inline void addAnmFrame(TLiveActor* actor, int type, f32 speed)
-{
-	getAnmFrameCtrl(actor, type)
-	    ->setFrame(speed + getAnmFrameCtrl(actor, type)->getFrame());
-}
 
 u32 TSandLeaf::touchWater(THitActor*)
 {
@@ -126,11 +114,11 @@ void TSandLeafBase::grow()
 				mState = STATE_GROWN;
 			}
 
-			addAnmFrame(unk144, 0, SMSGetAnmFrameRate());
+			addAnmFrame(unk144, ANM_TYPE_BCK, SMSGetAnmFrameRate());
 			SMSRumbleMgr->start(0x15, 5, &mPosition);
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_SANDBUD_NORMAL,
-			                                &unk144->mPosition, 0, nullptr, 0,
-			                                4);
+			                                &unk144->getPosition(), 0, nullptr,
+			                                0, 4);
 			mStateTimer = mWitherTime;
 		}
 	}
@@ -147,14 +135,15 @@ void TSandLeafBase::control()
 			mMapCollisionManager->changeCollision(0);
 			mMapCollisionManager->setUpActiveCollisionTRS(mPosition, mRotation,
 			                                              mScaling);
-			mStateTimer = unk140;
-			mState      = STATE_WITHERED;
+			startStateTimer(unk140);
+			mState = STATE_WITHERED;
 		}
 		break;
 	case STATE_NORMAL:
 		break;
-	case STATE_WITHERED:
-		if (!isStateTimerEngaged() && unk144->animIsFinished()) {
+	case STATE_WITHERED: {
+		bool delayElapsed = !isStateTimerEngaged();
+		if (delayElapsed && unk144->animIsFinished()) {
 			unk144->awake();
 			unk144->startAnim(1);
 			SMSGetMSound()->startSoundActor(
@@ -162,6 +151,7 @@ void TSandLeafBase::control()
 			mState = STATE_SPROUTING;
 		}
 		break;
+	}
 	case STATE_SPROUTING:
 		if (unk144->animIsFinished()) {
 			unk144->startAnim(0);
@@ -267,7 +257,9 @@ void TSandBombBase::explode()
 
 	JPABaseEmitter* emitter
 	    = gpMarioParticleManager->emit(MAPOBJ_SANDBOMB, &mPosition, 0, nullptr);
-	emitter->setGlobalScale(JGeometry::TVec3<f32>(unk14C));
+	JGeometry::TVec3<f32> effectScale;
+	effectScale.x = effectScale.y = effectScale.z = unk14C;
+	emitter->setGlobalScale(effectScale);
 
 	if (!SMSGetMarDirector()->isDemoModeNow())
 		gpCameraShake->startShake(CAM_SHAKE_MODE_UNKD, 1.0f);
@@ -280,8 +272,8 @@ void TSandBombBase::explode()
 
 void TSandBombBase::waitBeforeExplode()
 {
-	mState      = STATE_WAIT_BEFORE_EXPLODE;
-	mStateTimer = unk148;
+	mState = STATE_WAIT_BEFORE_EXPLODE;
+	startStateTimer(unk148);
 }
 
 void TSandBombBase::grow() { mState = STATE_GROW; }
@@ -390,9 +382,11 @@ bool TSandCastle::withering()
 	addAnmFrame(this, 0, unk13C);
 	addAnmFrame(this, 5, unk13C);
 
-	f32 frame  = getMActor()->getFrameCtrl(0)->getFrame();
-	f32 end    = getMActor()->getFrameCtrl(0)->getEnd();
-	mScaling.y = mCollisionRate * ((end - frame) / end);
+	f32 frame     = getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame();
+	f32 end       = getAnmFrameCtrl(this, ANM_TYPE_BCK)->getEnd();
+	f32 remaining = end - frame;
+	f32 ratio     = remaining / end;
+	mScaling.y    = mCollisionRate * ratio;
 	if (frame > 240.0f) {
 		if (!unk158->checkLiveFlag(LIVE_FLAG_DEAD)) {
 			unk158->kill();
@@ -419,24 +413,7 @@ void TSandCastle::expanded()
 
 void TSandCastle::explode()
 {
-	startControlAnim(1);
-	mScaling.y = 1.0f;
-	mMapCollisionManager->changeCollision(1);
-	mMapCollisionManager->getActiveCollision()->setUp();
-	mMapCollisionManager->moveActiveCollisionSRT(mPosition, mRotation,
-	                                             mScaling);
-
-	JPABaseEmitter* emitter
-	    = gpMarioParticleManager->emit(MAPOBJ_SANDBOMB, &mPosition, 0, nullptr);
-	emitter->setGlobalScale(JGeometry::TVec3<f32>(unk14C));
-
-	if (!SMSGetMarDirector()->isDemoModeNow())
-		gpCameraShake->startShake(CAM_SHAKE_MODE_UNKD, 1.0f);
-
-	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_SANDBOMB_BANG, &mPosition, 0,
-	                                nullptr, 0, 4);
-	SMSRumbleMgr->start(0x15, mExlodingRumbleTime, &mPosition);
-	mState = STATE_EXPLODING;
+	TSandBombBase::explode();
 	awake();
 	unk158->appear();
 	startControlAnim(3);
@@ -502,17 +479,17 @@ bool TLeanMirror::enemyIsOn() const { return unk19C != 0 ? true : false; }
 
 void TLeanMirror::draw() const
 {
-	MtxPtr mtx = getModel()->getAnmMtx(0);
+	J3DModel* model = getModel();
+	MtxPtr mtx      = model->getAnmMtx(0);
 	JGeometry::TVec3<f32> dir;
-	dir.x = mtx[0][1];
-	dir.y = mtx[1][1];
-	dir.z = mtx[2][1];
+	((TPosition3f*)mtx)->getYDir(dir);
 
-	JGeometry::TVec3<f32> start = dir;
+	JGeometry::TVec3<f32> end, start;
+	start = dir;
 	start.scale(0.001f * (350.0f * mBodyRadius));
 	start.add(mPosition);
 
-	JGeometry::TVec3<f32> end = dir;
+	end = dir;
 	end.scale(10000.0f);
 	end.add(mPosition);
 
@@ -522,9 +499,11 @@ void TLeanMirror::draw() const
 
 void TLeanMirror::updateSpeedVec(const JGeometry::TVec3<f32>& pos, f32 rate)
 {
-	MtxPtr mtx = getModel()->getAnmMtx(0);
-	f32 dx     = (pos.x - mPosition.x) / fabsf(unk138 * mtx[0][0]);
-	f32 dz     = (pos.z - mPosition.z) / fabsf(unk138 * mtx[2][2]);
+	MtxPtr mtx    = getModel()->getAnmMtx(0);
+	f32 halfWidth = fabsf(unk138 * mtx[0][0]);
+	f32 dx        = (pos.x - mPosition.x) / halfWidth;
+	f32 halfDepth = fabsf(unk138 * mtx[2][2]);
+	f32 dz        = (pos.z - mPosition.z) / halfDepth;
 	unk14C.x += rate * (dx - mtx[0][1]);
 	unk14C.z += rate * (dz - mtx[2][1]);
 }
@@ -560,7 +539,8 @@ BOOL TLeanMirror::receiveMessage(THitActor* sender, u32 message)
 
 void TLeanMirror::touchPlayer(THitActor* player)
 {
-	if (isState(STATE_NORMAL) && marioIsOn()) {
+	bool canTilt = isState(STATE_NORMAL);
+	if (canTilt && marioIsOn()) {
 		updateSpeedVec(player->mPosition, unk160);
 		if (!unk1AC) {
 			MSBgm::startBGM(MSD_BGM_CHUBOSS2);
@@ -591,28 +571,28 @@ void TLeanMirror::calcCurrentMtx(MtxPtr mtx)
 void TLeanMirror::release()
 {
 	MtxPtr mtx = getModel()->getAnmMtx(0);
-	JGeometry::TVec3<f32> up;
-	up.x = mtx[0][1];
-	up.y = mtx[1][1];
-	up.z = mtx[2][1];
-	unk18C.cross(up, unk180);
-	unk198      = MsAngleBetween(up, unk180) / mGoTargetTime;
-	mStateTimer = mGoTargetTime;
-	mState      = STATE_GO_TARGET;
+	f32 upX    = mtx[0][1];
+	f32 upY    = mtx[1][1];
+	f32 upZ    = mtx[2][1];
+	JGeometry::TVec3<f32> up(upX, upY, upZ);
+	unk18C.cross2(up, unk180);
+	unk198 = MsAngleBetween(up, unk180) / mGoTargetTime;
+	startStateTimer(mGoTargetTime);
+	mState = STATE_GO_TARGET;
 	offMapObjFlag(MAP_OBJ_FLAG_MOVE_COLLISION_ON_CONTACT);
 	SMS_MarioMoveRequest(unk1A0);
 
-	if (strcmp(mIndividualName, "mirrorS") == 0) {
+	if (strcmp(getUnkF4(), "mirrorS") == 0) {
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    "ぐらぐら鏡Ｓカメラ", &unk17C->mPosition,
 		    mGoTargetTime + mDemoWaitTime, 0.0f, true, nullptr, 0, nullptr,
 		    JDrama::TFlagT<u16>(0));
-	} else if (strcmp(mIndividualName, "mirrorM") == 0) {
+	} else if (strcmp(getUnkF4(), "mirrorM") == 0) {
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    "ぐらぐら鏡Ｍカメラ", &unk17C->mPosition,
 		    mGoTargetTime + mDemoWaitTime, 0.0f, true, nullptr, 0, nullptr,
 		    JDrama::TFlagT<u16>(0));
-	} else if (strcmp(mIndividualName, "mirrorL") == 0) {
+	} else if (strcmp(getUnkF4(), "mirrorL") == 0) {
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    "ぐらぐら鏡Ｌカメラ", &unk17C->mPosition,
 		    mGoTargetTime + mDemoWaitTime, 0.0f, true, nullptr, 0, nullptr,
@@ -647,18 +627,21 @@ void TLeanMirror::controlGoTarget()
 			TSleepBossHanachan* hanachan
 			    = (TSleepBossHanachan*)JDrama::TNameRefGen::search(
 			        "居眠りボスハナチャン");
-			if (hanachan)
+			if (hanachan) {
 				hanachan->startFall(unk17C->mPosition.x,
 				                    unk17C->mPosition.y + 1100.0f,
 				                    unk17C->mPosition.z);
-			SMSGetMarDirector()->fireStartDemoCamera(
-			    "demohanatyan_cam01", nullptr, -1, 0.0f, true,
-			    startCameraShakeSE, (uintptr_t)&mPosition, nullptr,
-			    JDrama::TFlagT<u16>(0));
+			}
+			TMarDirector* director = SMSGetMarDirector();
+			director->fireStartDemoCamera("demohanatyan_cam01", nullptr, -1,
+			                              0.0f, true, startCameraShakeSE,
+			                              (uintptr_t)&mPosition, nullptr,
+			                              JDrama::TFlagT<u16>());
 		} else {
-			SMSGetMarDirector()->fireStartDemoCamera(
+			TMarDirector* director = SMSGetMarDirector();
+			director->fireStartDemoCamera(
 			    "太陽石点灯カメラ", &unk17C->mPosition, mDemoLightTime, 0.0f,
-			    true, nullptr, 0, nullptr, JDrama::TFlagT<u16>(0));
+			    true, nullptr, 0, nullptr, JDrama::TFlagT<u16>());
 		}
 		mStateTimer = mDemoLightTime;
 		mState      = STATE_LIGHT_DEMO;
@@ -725,8 +708,10 @@ void TLeanMirror::control()
 void TLeanMirror::loadAfter()
 {
 	TMapObjBase::loadAfter();
-	unk17C = (TShiningStone*)JDrama::TNameRefGen::search("ShiningStone");
-	unk180 = unk17C->mPosition - mPosition;
+	JDrama::TNameRef* root
+	    = JDrama::TNameRefGen::getInstance()->getRootNameRef();
+	unk17C = static_cast<TShiningStone*>(root->search("ShiningStone"));
+	unk180 = unk17C->getPosition() - mPosition;
 	unk180.normalize();
 }
 
@@ -962,10 +947,12 @@ void TMammaBlockRotate::control()
 		}
 		break;
 	}
-	case STATE_MAP_WAIT:
-		if (!isStateTimerEngaged())
+	case STATE_MAP_WAIT: {
+		bool delayElapsed = !isStateTimerEngaged();
+		if (delayElapsed)
 			mState = STATE_MAP_BACK;
 		break;
+	}
 	case STATE_MAP_BACK: {
 		moveJoint(unk140->getJoint(), 0.0f, mMapBackSpeed, 0.0f);
 		moveJoint(unk13C->getJoint(), 0.0f, mMapBackSpeed, 0.0f);
@@ -988,16 +975,17 @@ void TMammaBlockRotate::initMapObj()
 	TMapObjBase::initMapObj();
 	unk138 = gpMap->getRootJointModel();
 	unk13C = unk138->getChild(0)->getChild(0)->getChild(0)->getChild(1);
-	J3DJoint* joint = unk13C->getJoint();
-	f32 height      = joint->getMax().y - joint->getMin().y;
-	moveJoint(joint, 0.0f, height, 0.0f);
+	f32 height
+	    = unk13C->getJoint()->getMax().y - unk13C->getJoint()->getMin().y;
+	moveJoint(unk13C->getJoint(), 0.0f, height, 0.0f);
 	JGeometry::TVec3<f32> trans(0.0f, height, 0.0f);
 	unk144->setUp();
 	unk144->moveTrans(trans);
 	unk140 = unk138->getChild(0)->getChild(0)->getChild(0)->getChild(2);
-	joint  = unk140->getJoint();
-	height = joint->getMax().y - joint->getMin().y;
-	moveJoint(joint, 0.0f, joint->getMax().y - joint->getMin().y, 0.0f);
+	height = unk140->getJoint()->getMax().y - unk140->getJoint()->getMin().y;
+	moveJoint(unk140->getJoint(), 0.0f,
+	          unk140->getJoint()->getMax().y - unk140->getJoint()->getMin().y,
+	          0.0f);
 	unk148->setUp();
 	trans.set(0.0f, height, 0.0f);
 	unk148->moveTrans(trans);
@@ -1061,9 +1049,9 @@ void TSandBird::control()
 	}
 
 	if (!gpCamera->isDemoCamera() && !unk150) {
-		const TBGCheckData* plane = SMS_GetMarioGroundPlane();
-		if (plane->getActor() != nullptr
-		    && plane->getActor()->isActorType(ACTOR_TYPE_SAND_BIRD_BLOCK)) {
+		if (SMS_GetMarioGroundPlane()->getActor() != nullptr
+		    && SMS_GetMarioGroundPlane()->getActor()->isActorType(
+		        ACTOR_TYPE_SAND_BIRD_BLOCK)) {
 			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE002F,
 			                                                      false);
 			mStateTimer = 2400;
@@ -1193,12 +1181,11 @@ void TMammaMirrorMapOperator::hide(int i)
 void TMammaMirrorMapOperator::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_CALC_ANIM) {
-		const int& mirrorIdx = gpMirrorModelManager->getActiveMirrorIdx();
 		if (gpMirrorModelManager->isMirrorActive()) {
+			int mirrorIdx = gpMirrorModelManager->getActiveMirrorIdx();
 			const JGeometry::TVec3<f32>& camPos
-			    = gpMirrorModelManager->mMirrorCamera->getUnk98();
-			const JGeometry::TVec3<f32>& mirror = unkB8[mirrorIdx];
-			f32 dist                            = camPos.distance(mirror);
+			    = gpMirrorModelManager->getMirrorCamera()->getUnk98();
+			f32 dist = camPos.distance(unkB8[mirrorIdx]);
 			for (int i = 0; i < 8; ++i) {
 				f32 d = camPos.distance(unk30[i]);
 				if (d > unk90[i] || d > dist)
@@ -1222,9 +1209,10 @@ void TMammaMirrorMapOperator::loadAfter()
 	unkB8[1].set(mirror->mPosition);
 	mirror = (JDrama::TActor*)JDrama::TNameRefGen::search("mirrorL");
 	unkB8[2].set(mirror->mPosition);
-	J3DJoint* joint = ((TMapStaticObj*)JDrama::TNameRefGen::search("鏡内地形"))
-	                      ->getModelData()
-	                      ->getJointNodePointer(2);
+
+	TMapStaticObj* terrain
+	    = (TMapStaticObj*)JDrama::TNameRefGen::search("鏡内地形");
+	J3DJoint* joint = terrain->getModelData()->getJointNodePointer(2);
 	for (int i = 0; i < 8; ++i) {
 		unk10[i] = joint;
 		unk30[i].set(0.5f * (joint->getMax().x + joint->getMin().x),
@@ -1252,8 +1240,9 @@ TMammaMirrorMapOperator::TMammaMirrorMapOperator(const char* name)
 		unk90[i] = 0.0f;
 		unkB0[i] = 0;
 	}
-	for (int i = 0; i < 3; ++i)
-		unkB8[i].zero();
+	unkB8[0].zero();
+	unkB8[1].zero();
+	unkB8[2].zero();
 }
 
 u32 TSandEgg::getSDLModelFlag() const { return 0; }

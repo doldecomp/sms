@@ -136,16 +136,22 @@ bool TBossHanachan::isAllBckAlreadyEnd(EnumBossHanachanAnmKind param_1) const
 
 void TBossHanachan::offHeadAndBodyNonstopMotionBlend_()
 {
-	mHead->unk110->mForcedBlendRatio = 0.0f;
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
-		mBodyParts[i]->unk110->mForcedBlendRatio = 0.0f;
+	TNpcInbetween* headBlend     = mHead->unk110;
+	headBlend->mForcedBlendRatio = 0.0f;
+	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+		TNpcInbetween* bodyBlend     = mBodyParts[i]->unk110;
+		bodyBlend->mForcedBlendRatio = 0.0f;
+	}
 }
 
 void TBossHanachan::setHeadAndBodyNonstopMotionBlendRatio_(f32 param_1)
 {
-	mHead->unk110->mForcedBlendRatio = param_1;
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
-		mBodyParts[i]->unk110->mForcedBlendRatio = param_1;
+	TNpcInbetween* headBlend     = mHead->unk110;
+	headBlend->mForcedBlendRatio = param_1;
+	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+		TNpcInbetween* bodyBlend     = mBodyParts[i]->unk110;
+		bodyBlend->mForcedBlendRatio = param_1;
+	}
 }
 
 void TBossHanachan::copyFrameFromOldAnmToNewAnm_()
@@ -159,10 +165,11 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 {
 	bool doRate = true;
 	f32 rate    = SMSGetAnmFrameRate();
+	int i;
 	if (mSpine->getLatestNerve() == &TNerveBossHanachanTumble::theNerve()) {
 		offHeadAndBodyNonstopMotionBlend_();
 		mHead->changeTumbleAnmRate_();
-		for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
+		for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i)
 			mBodyParts[i]->changeTumbleAnmRate_();
 		doRate = false;
 	} else {
@@ -204,8 +211,9 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 				                    unk1C0->mSLRunAnmMarchSpeed.get(),
 				                    mMarchSpeed);
 				switch (mHead->mCurAnm) {
-				case BOSS_HANACHAN_ANM_UNK0:
-					if (mHead->mPrevAnm != BOSS_HANACHAN_ANM_UNK1) {
+				case BOSS_HANACHAN_ANM_UNK0: {
+					int blendSource = mHead->mPrevAnm;
+					if (blendSource != BOSS_HANACHAN_ANM_UNK1) {
 						setHeadAndBodyAnm(BOSS_HANACHAN_ANM_UNK1,
 						                  BOSS_HANACHAN_STOP_MOTION_BLEND_OFF);
 						copyFrameFromOldAnmToNewAnm_();
@@ -213,8 +221,10 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 					}
 					setHeadAndBodyNonstopMotionBlendRatio_(rate);
 					break;
-				case BOSS_HANACHAN_ANM_UNK1:
-					if (mHead->mPrevAnm == BOSS_HANACHAN_ANM_UNK0) {
+				}
+				case BOSS_HANACHAN_ANM_UNK1: {
+					int blendSource = mHead->mPrevAnm;
+					if (blendSource == BOSS_HANACHAN_ANM_UNK0) {
 						rate = 1.0f - rate;
 					} else {
 						setHeadAndBodyAnm(BOSS_HANACHAN_ANM_UNK0,
@@ -223,6 +233,7 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 					}
 					setHeadAndBodyNonstopMotionBlendRatio_(rate);
 					break;
+				}
 				default:
 					offHeadAndBodyNonstopMotionBlend_();
 					setHeadAndBodyAnm(BOSS_HANACHAN_ANM_UNK0,
@@ -246,11 +257,11 @@ void TBossHanachan::changeAnmRateAndFrameUpdate_()
 		mactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
 	mHead->updateAnmSound();
 	mactor->frameUpdate();
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
-		MActor* loopMactor = mBodyParts[i]->getMActor();
+	for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+		mactor = mBodyParts[i]->getMActor();
 		if (doRate)
-			loopMactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
+			mactor->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
 		mBodyParts[i]->updateAnmSound();
-		loopMactor->frameUpdate();
+		mactor->frameUpdate();
 	}
 }

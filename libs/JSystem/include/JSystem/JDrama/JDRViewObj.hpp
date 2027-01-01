@@ -74,6 +74,9 @@ public:
 	 */
 	void testPerform(u32 cue, TGraphics* graphics);
 
+	// fabricated
+	TFlagT<u16>& getPerformFlags() { return unkC; }
+
 public:
 	/* 0xC */ TFlagT<u16> unkC;
 };

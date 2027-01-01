@@ -72,9 +72,9 @@ TAmiHit::TAmiHit(TAmiNoko* param_1, const char* param_2)
     : THitActor(param_2)
     , unk68(param_1)
 {
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	initHitActor(ACTOR_TYPE_AMI_NOKO, 1, HIT_CATEGORY_PLAYER, 120.0f, 240.0f,
 	             120.0f, 240.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
@@ -92,13 +92,14 @@ void TAmiHit::perform(u32 cue, JDrama::TGraphics* graphics)
 		vec.normalize();
 		vec.scale(100.0f);
 
-		mPosition = unk68->mPosition;
+		mPosition = unk68->getPosition();
 		mPosition += vec;
 		mPosition.y -= 0.5f * mAttackHeight;
 
 		if (!unk68->checkLiveFlag(LIVE_FLAG_DEAD)) {
 			for (int i = 0; i < mColCount; ++i) {
-				if (getCollision(i)->isActorType(ACTOR_TYPE_MARIO))
+				THitActor* other = getCollision(i);
+				if (other->getActorType() == ACTOR_TYPE_MARIO)
 					unk68->attackToMario();
 			}
 		}
@@ -210,9 +211,14 @@ bool TAmiNoko::isHitValid(u32 param_1)
 		f32 z = mPosition.z - SMS_GetMarioPos().z;
 
 		JGeometry::TVec3<f32> diff(x, 0.0f, z);
-		matan(unk19C.z, unk19C.x);
 
-		if (diff.dot(unk19C) > 0.0f || param_1 == HIT_MESSAGE_HIP_DROP)
+		f32 normalZ = unk19C.z;
+		f32 normalX = unk19C.x;
+		matan(normalZ, normalX);
+
+		f32 alignment         = diff.dot(unk19C);
+		bool hitFromOtherSide = alignment > 0.0f;
+		if (hitFromOtherSide || param_1 == HIT_MESSAGE_HIP_DROP)
 			mSpine->pushNerve(&TNerveAmiNokoDie::theNerve());
 	}
 
@@ -433,18 +439,19 @@ void TAmiNoko::calcRootMatrix()
 
 	if (mSpine->getCurrentNerve() == &TNerveAmiNokoFreeze::theNerve()
 	    && mSpine->getTime() < 46) {
+		JGeometry::TVec3<f32> scale(2.0f);
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
 		        PARTICLE_MS_DNK_SHIBIRE_A,
 		        getMActor()->getModel()->getAnmMtx(0), 1, this))
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f));
+			emitter->setGlobalScale(scale);
 
 		MtxPtr mtx = getMActor()->getModel()->getAnmMtx(6);
 		unk1FC.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToPosPtr(
 		        PARTICLE_MS_DNK_HIBANA, &unk1FC, 1, this))
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f));
+			emitter->setGlobalScale(scale);
 	}
 
 	if (isBckAnm(0)) {
@@ -457,7 +464,7 @@ void TAmiNoko::calcRootMatrix()
 
 	MtxPtr rootMtx = getModel()->getBaseTRMtx();
 
-	JGeometry::TVec3<f32> pos = mCurrentTarget.getPoint();
+	JGeometry::TVec3<f32> pos = getCurrentTarget().getPoint();
 	pos -= mPosition;
 	if (pos.x == 0.0f && pos.y == 0.0f && pos.z == 0.0f)
 		pos.x = 1.0f;
@@ -472,8 +479,8 @@ void TAmiNoko::calcRootMatrix()
 	const TBGCheckData* wall;
 	for (int i = 0; i < wallCount; ++i) {
 		wall     = record.getResultWall(i);
-		f32 dist = fabsf(record.getResultWall(i)->getNormal().dot(mPosition)
-		                 + record.getResultWall(i)->getPlaneDistance());
+		f32 dist = fabsf(wall->getNormal().dot(mPosition)
+		                 + wall->getPlaneDistance());
 		if (bestIdx < 0 || minDist > dist || minDist < 0.0f) {
 			minDist = dist;
 			unk198  = PLANE_UNK2;
@@ -539,11 +546,11 @@ void TAmiNoko::calcRootMatrix()
 	pos    = unk1A8;
 
 	JGeometry::TVec3<f32> axis;
-	axis.cross(normal, pos);
+	axis.cross2(normal, pos);
 	if (axis.isZero()) {
 		normal = unk1B4;
 		pos    = unk1C0;
-		axis.cross(normal, pos);
+		axis.cross2(normal, pos);
 		if (axis.isZero())
 			axis.set(1.0f, 0.0f, 0.0f);
 	} else {
@@ -551,26 +558,18 @@ void TAmiNoko::calcRootMatrix()
 		unk1C0 = unk1A8;
 	}
 	VECNormalize(&axis, &axis);
-	pos.cross(axis, normal);
+	pos.cross2(axis, normal);
 	if (pos.isZero())
 		pos.set(0.0f, 0.0f, 1.0f);
 	else
 		VECNormalize(&pos, &pos);
-	normal.cross(pos, axis);
+	normal.cross2(pos, axis);
 	if (normal.isZero())
 		normal.set(0.0f, 1.0f, 0.0f);
 	else
 		VECNormalize(&normal, &normal);
 
-	rootMtx[0][0] = axis.x;
-	rootMtx[1][0] = axis.y;
-	rootMtx[2][0] = axis.z;
-	rootMtx[0][1] = normal.x;
-	rootMtx[1][1] = normal.y;
-	rootMtx[2][1] = normal.z;
-	rootMtx[0][2] = pos.x;
-	rootMtx[1][2] = pos.y;
-	rootMtx[2][2] = pos.z;
+	((TRotation3f*)rootMtx)->setXYZDir(axis, normal, pos);
 
 	JGeometry::TVec3<f32> offset(0.0f, -200.0f, 0.0f);
 	Mtx rot;
@@ -650,7 +649,7 @@ void TAmiNoko::creepToCurPathNode(f32 param_1)
 	}
 #else
 	if (isBckAnm(4) || isBckAnm(7) || isBckAnm(10) || isBckAnm(13)) {
-		JGeometry::TVec3<f32> direction = mCurrentTarget.getPoint();
+		JGeometry::TVec3<f32> direction = getCurrentTarget().getPoint();
 		direction -= mPosition;
 		if (direction.x == 0.0f && direction.y == 0.0f && direction.z == 0.0f)
 			direction.x = 1.0f;
@@ -671,8 +670,10 @@ bool TAmiNoko::isDeadByWall()
 		mVelocity = zero;
 		if (JPABaseEmitter* emitter = gpMarioParticleManager->emitWithRotate(
 		        PARTICLE_MS_ENM_WALLHIT, &mPosition, 0,
-		        DEG2SHORTANGLE(mRotation.y), 0, 0, nullptr))
-			emitter->setGlobalScale(mScaling);
+		        DEG2SHORTANGLE(mRotation.y), 0, 0, nullptr)) {
+			emitter->setGlobalDynamicsScale(mScaling);
+			emitter->setGlobalParticleScale(mScaling);
+		}
 		if (JPABaseEmitter* emitter = gpMarioParticleManager->emitWithRotate(
 		        PARTICLE_MS_ENM_WALLHIT_O, &mPosition, 0,
 		        DEG2SHORTANGLE(mRotation.y), 0, 0, nullptr))
@@ -699,9 +700,8 @@ DEFINE_NERVE(TNerveAmiNokoWalkOnFence, TLiveActor)
 		}
 	}
 
-	JGeometry::TVec3<f32> pos = self->getCurrentTarget().getPoint();
-	pos -= self->mPosition;
-	if (pos.length() < 1.5f && self->checkCurAnmEnd(ANM_TYPE_BCK)) {
+	bool reachedNode = self->getCurrentTargetDistance() < 1.5f;
+	if (reachedNode && self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		if (self->isBckAnm(3) || self->isBckAnm(6)) {
 			self->goToRandomNextGraphNode();
 			spine->pushAfterCurrent(&TNerveAmiNokoTurn::theNerve());
@@ -741,7 +741,10 @@ DEFINE_NERVE(TNerveAmiNokoTurn, TLiveActor)
 	if (pos.x == 0.0f && pos.y == 0.0f && pos.z == 0.0f)
 		pos.x = 1.0f;
 	VECNormalize(&pos, &pos);
-	if (pos.dot(self->unk1A8) > 0.8f && self->checkCurAnmEnd(ANM_TYPE_BCK)) {
+
+	f32 alignment     = pos.dot(self->unk1A8);
+	bool facingTarget = alignment > 0.8f;
+	if (facingTarget && self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 		if (self->isBckAnm(9) || self->isBckAnm(12)) {
 			if (self->unk210 != 0)
 				self->setBckAnm(15);
@@ -775,8 +778,7 @@ DEFINE_NERVE(TNerveAmiNokoDie, TLiveActor)
 #endif
 	}
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK) && self->isBckAnm(1)) {
-		JGeometry::TVec3<f32> direction = self->mPosition;
-		direction -= SMS_GetMarioPos();
+		JGeometry::TVec3<f32> direction = self->mPosition - SMS_GetMarioPos();
 		if (direction.x == 0.0f && direction.y == 0.0f && direction.z == 0.0f)
 			direction.x = 1.0f;
 		MtxPtr mtx  = self->getMActor()->getModel()->getBaseTRMtx();
@@ -790,14 +792,14 @@ DEFINE_NERVE(TNerveAmiNokoDie, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		self->setBckAnm(0);
 	}
+	MtxPtr smokeMtx = self->getMActor()->getModel()->getBaseTRMtx();
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_KIL_SMOKE, self->getMActor()->getModel()->getBaseTRMtx(), 1,
-	    self);
+	    PARTICLE_MS_KIL_SMOKE, smokeMtx,
+	    TMarioParticleManager::EFFECT_LOOP_NORMAL, self);
 	if (self->isBckAnm(0) && spine->getTime() > 30) {
-		JGeometry::TVec3<f32> direction = self->mPosition;
-		direction -= SMS_GetMarioPos();
-		if (self->isDeadByWall() || !self->isAirborne()
-		    || direction.length() > 10000.0f) {
+		JGeometry::TVec3<f32> direction = self->mPosition - SMS_GetMarioPos();
+		bool hitWall                    = self->isDeadByWall();
+		if (hitWall || !self->isAirborne() || direction.length() > 10000.0f) {
 			self->onHitFilter(HIT_FILTER_NO_COLLISION);
 			self->onLiveFlag(LIVE_FLAG_DEAD);
 			self->onLiveFlag(LIVE_FLAG_NO_SHADOW);

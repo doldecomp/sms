@@ -120,8 +120,9 @@ BOOL TYoshiTongue::canGo()
 	if (toTip.dot(mHeadDir) < 0.0f)
 		return false;
 
-	if (gpMap->isTouchedOneWallAndMoveXZ(&mTipPos.x, 10.0f + mTipPos.y,
-	                                     &mTipPos.z, 50.0f))
+	int wallCount = gpMap->isTouchedOneWallAndMoveXZ(
+	    &mTipPos.x, 10.0f + mTipPos.y, &mTipPos.z, 50.0f);
+	if (wallCount > 0)
 		return false;
 
 	const TBGCheckData* ground;
@@ -393,39 +394,25 @@ void TYoshiTongue::calcAnim(MtxPtr mtx)
 		tip.y += 50.0f;
 		SMS_MakeJointsToArc(mModel, mHeadPos, mHeadDir, tip);
 
-		u16 jointNum = mModel->getModelData()->getJointNum();
-		MtxPtr a     = mModel->getAnmMtx(jointNum - 2);
-		MtxPtr b     = mModel->getAnmMtx(jointNum - 1);
+		TPosition3f tipMtx;
+		MtxPtr prevJoint
+		    = mModel->getAnmMtx(mModel->getModelData()->getJointNum() - 2);
+		MtxPtr lastJoint
+		    = mModel->getAnmMtx(mModel->getModelData()->getJointNum() - 1);
 
 		JGeometry::TVec3<f32> dir;
-		dir.x = b[0][3] - a[0][3];
+		dir.x = lastJoint[0][3] - prevJoint[0][3];
 		dir.y = 0.0f;
-		dir.z = b[2][3] - a[2][3];
+		dir.z = lastJoint[2][3] - prevJoint[2][3];
 		MsVECNormalize(&dir, &dir);
 
+		// X axis is up x dir, Y axis is world up, Z axis is dir
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-		JGeometry::TVec3<f32> tmp;
-		tmp.cross(up, dir);
+		tipMtx.set(up.y * dir.z - up.z * dir.y, 0.0f, dir.x, tip.x, //
+		           up.z * dir.x - up.x * dir.z, 1.0f, dir.y, tip.y, //
+		           up.x * dir.y - up.y * dir.x, 0.0f, dir.z, tip.z);
 
-		Mtx modelMtx;
-		modelMtx[0][0] = tmp.x;
-		modelMtx[0][1] = up.x;
-		modelMtx[0][2] = dir.x;
-		modelMtx[0][3] = tip.x;
-
-		modelMtx[1][0] = tmp.y;
-		modelMtx[1][1] = up.y;
-		modelMtx[1][2] = dir.y;
-		modelMtx[1][3] = tip.y;
-
-		modelMtx[2][0] = tmp.z;
-		modelMtx[2][1] = up.z;
-		modelMtx[2][2] = dir.z;
-		modelMtx[2][3] = tip.z;
-
-		char kek[0x40];
-
-		mTipModel->setBaseTRMtx(modelMtx);
+		mTipModel->setBaseTRMtx(tipMtx);
 		mTipModel->calc();
 		break;
 	}

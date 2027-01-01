@@ -45,6 +45,136 @@ void TBaseNPC::offStopMotionBlend() { mInbetweenCtrl->stopMotionBlend(); }
 
 void TBaseNPC::onStopMotionBlend() { mInbetweenCtrl->startMotionBlend(); }
 
+// fabricated
+inline void TBaseNPC::setSunflowerAnm_(EnumNpcAnmKind param_1)
+{
+	if (isSunflower()) {
+		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BRK);
+		if (checkUnk1D8(UNK1D8_FLAG_UNK1)) {
+			if (param_1 == NPC_ANM_KIND_UNK5) {
+				mMActor->setBrkFromIndex(
+				    mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 1 : 1);
+				ctrl->setAttribute(J3DFrameCtrl::ATTR_ONCE);
+			} else {
+				mMActor->setBrkFromIndex(
+				    mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 0 : 0);
+				ctrl->setRate(0.0f);
+			}
+		} else if (checkUnk1D8(UNK1D8_FLAG_UNK2)) {
+			if (param_1 == NPC_ANM_KIND_UNK1A) {
+				int brk = mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 0 : 0;
+				mMActor->setBrkFromIndex(brk);
+				ctrl->setAttribute(J3DFrameCtrl::ATTR_ONCE);
+			}
+		}
+	}
+}
+
+// fabricated
+inline void TBaseNPC::setPartsAnm_(EnumNpcAnmKind param_1)
+{
+	if (unk168 != nullptr && isPartsAnmNpc()) {
+		switch (mActorType) {
+		case ACTOR_TYPE_NPC_PEACH: {
+			bool bVar8 = checkUnk1D8(UNK1D8_FLAG_UNK1);
+			int iVar7;
+			if (MActor* mactor = unk168->getPartsMActor(0, 0)) {
+				switch (param_1) {
+				case NPC_ANM_KIND_UNK5:
+					if (bVar8)
+						iVar7 = 4;
+					else
+						iVar7 = 6;
+					break;
+
+				default:
+					if (bVar8)
+						iVar7 = 3;
+					else
+						iVar7 = 5;
+					break;
+				}
+				mactor->setBck(iVar7);
+			}
+
+			if (MActor* mactor = unk168->getPartsMActor(3, 0)) {
+				switch (param_1) {
+				case NPC_ANM_KIND_TAKEN:
+					iVar7 = 7;
+					break;
+
+				case NPC_ANM_KIND_UNK10:
+					iVar7 = 14;
+					break;
+
+				case NPC_ANM_KIND_UNK1A:
+					iVar7 = 13;
+					break;
+
+				case NPC_ANM_KIND_UNK5:
+				default:
+					if (bVar8)
+						iVar7 = 11;
+					else if (checkUnk1D8(UNK1D8_FLAG_UNK4))
+						iVar7 = 9;
+					else
+						iVar7 = 8;
+					break;
+				}
+
+				mactor->setBck(iVar7);
+			}
+
+			if (MActor* mactor = unk168->getPartsMActor(4, 0)) {
+				switch (param_1) {
+				case NPC_ANM_KIND_UNK5:
+					iVar7 = -1;
+					break;
+				default:
+					iVar7 = 17;
+					break;
+				}
+				mactor->setBck(iVar7);
+			}
+		} break;
+
+		case ACTOR_TYPE_NPC_MARE_MB: {
+			int iVar7 = 1;
+			switch (param_1) {
+			case NPC_ANM_KIND_UNK6:
+				iVar7 = 2;
+				break;
+			case NPC_ANM_KIND_UNK5:
+				iVar7 = 3;
+				break;
+			}
+			MActor* mactor = unk168->getPartsMActor(9, 0);
+			if (mactor != nullptr)
+				mactor->setBck(iVar7);
+		} break;
+
+		case ACTOR_TYPE_NPC_MARE_WB: {
+			int iVar7 = 0;
+			int iVar3 = 0;
+			switch (param_1) {
+			case NPC_ANM_KIND_UNK5:
+				iVar7 = 2;
+				iVar3 = 1;
+				break;
+			case NPC_ANM_KIND_UNK6:
+				iVar7 = 1;
+				break;
+			}
+			MActor* mactor = unk168->getPartsMActor(10, 0);
+			if (mactor != nullptr) {
+				mactor->setBck(iVar7);
+				mactor->setBtpFromIndex(iVar3);
+			}
+		} break;
+		}
+	}
+}
+
 void TBaseNPC::setNpcAnm_(EnumNpcAnmKind param_1,
                           EnumNpcStopMotionBlendOnOff param_2)
 {
@@ -72,136 +202,8 @@ void TBaseNPC::setNpcAnm_(EnumNpcAnmKind param_1,
 		}
 	}
 
-	if (isSunflower()) {
-		J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BRK);
-		if (checkUnk1D8(UNK1D8_FLAG_UNK1)) {
-			if (param_1 == NPC_ANM_KIND_UNK5) {
-				mMActor->setBrkFromIndex(
-				    mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 1 : 1);
-				ctrl->setAttribute(J3DFrameCtrl::ATTR_ONCE);
-			} else {
-				mMActor->setBrkFromIndex(
-				    mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 0 : 0);
-				ctrl->setRate(0.0f);
-			}
-		} else if (checkUnk1D8(UNK1D8_FLAG_UNK2)) {
-			if (param_1 == NPC_ANM_KIND_UNK1A) {
-				mMActor->setBrkFromIndex(
-				    mActorType == ACTOR_TYPE_NPC_SUNFLOWER_L ? 0 : 0);
-				ctrl->setAttribute(J3DFrameCtrl::ATTR_ONCE);
-			}
-		}
-	}
-
-	if (unk168 != nullptr && isPartsAnmNpc()) {
-		switch (mActorType) {
-		case ACTOR_TYPE_NPC_PEACH: {
-			bool bVar8 = checkUnk1D8(UNK1D8_FLAG_UNK1);
-			if (MActor* mactor = unk168->getPartsMActor(0, 0)) {
-				int iVar7;
-				switch (param_1) {
-				case NPC_ANM_KIND_UNK5:
-					if (bVar8)
-						iVar7 = 4;
-					else
-						iVar7 = 6;
-					break;
-
-				default:
-					if (bVar8)
-						iVar7 = 3;
-					else
-						iVar7 = 5;
-					break;
-				}
-				if (!mactor->checkCurBckFromIndex(iVar7))
-					mactor->setBckFromIndex(iVar7);
-			}
-
-			if (MActor* mactor = unk168->getPartsMActor(3, 0)) {
-				int iVar7;
-
-				switch (param_1) {
-				case NPC_ANM_KIND_TAKEN:
-					iVar7 = 7;
-					break;
-
-				case NPC_ANM_KIND_UNK10:
-					iVar7 = 14;
-					break;
-
-				case NPC_ANM_KIND_UNK1A:
-					iVar7 = 13;
-					break;
-
-				case NPC_ANM_KIND_UNK5:
-				default:
-					if (bVar8)
-						iVar7 = 11;
-					else if (checkUnk1D8(UNK1D8_FLAG_UNK4))
-						iVar7 = 9;
-					else
-						iVar7 = 8;
-					break;
-				}
-
-				if (!mactor->checkCurBckFromIndex(iVar7))
-					mactor->setBckFromIndex(iVar7);
-			}
-
-			if (MActor* mactor = unk168->getPartsMActor(4, 0)) {
-				int iVar7;
-				switch (param_1) {
-				case NPC_ANM_KIND_UNK5:
-					iVar7 = -1;
-					break;
-				default:
-					iVar7 = 17;
-					break;
-				}
-				if (!mactor->checkCurBckFromIndex(iVar7))
-					mactor->setBckFromIndex(iVar7);
-			}
-		} break;
-
-		case ACTOR_TYPE_NPC_MARE_MB: {
-			int iVar7 = 1;
-			switch (param_1) {
-			case NPC_ANM_KIND_UNK6:
-				iVar7 = 2;
-				break;
-			case NPC_ANM_KIND_UNK5:
-				iVar7 = 3;
-				break;
-			}
-			MActor* mactor = unk168->getPartsMActor(9, 0);
-			if (mactor != nullptr) {
-				if (!mactor->checkCurBckFromIndex(iVar7))
-					mactor->setBckFromIndex(iVar7);
-			}
-		} break;
-
-		case ACTOR_TYPE_NPC_MARE_WB: {
-			int iVar7 = 0;
-			int iVar3 = 0;
-			switch (param_1) {
-			case NPC_ANM_KIND_UNK5:
-				iVar7 = 2;
-				iVar3 = 1;
-				break;
-			case NPC_ANM_KIND_UNK6:
-				iVar7 = 1;
-				break;
-			}
-			MActor* mactor = unk168->getPartsMActor(10, 0);
-			if (mactor != nullptr) {
-				if (!mactor->checkCurBckFromIndex(iVar7))
-					mactor->setBckFromIndex(iVar7);
-				mactor->setBtpFromIndex(iVar3);
-			}
-		} break;
-		}
-	}
+	setSunflowerAnm_(param_1);
+	setPartsAnm_(param_1);
 
 	if (param_2 == NPC_STOP_MOTION_BLEND_ON)
 		onStopMotionBlend();
@@ -214,17 +216,20 @@ void TBaseNPC::setNpcAnm_(EnumNpcAnmKind param_1,
 void TBaseNPC::requestNpcAnm_(EnumNpcAnmKind param_1,
                               EnumNpcStopMotionBlendOnOff param_2)
 {
-	if (mActorType < 0x400001E && mActorType >= ACTOR_TYPE_NPC_DUMMY)
-		return;
-
-	if (mInbetweenCtrl->isMotionBlending()) {
-		if (param_1 == mLodAnm->getCurrentAnmKind()) {
-			mKeepAnmCtrl->reset();
+	switch (mActorType) {
+	case ACTOR_TYPE_NPC_DUMMY:
+	case ACTOR_TYPE_NPC_BOARD:
+		break;
+	default:
+		if (mInbetweenCtrl->isMotionBlending()) {
+			if (param_1 == mLodAnm->getCurrentAnmKind()) {
+				mKeepAnmCtrl->reset();
+			} else {
+				mKeepAnmCtrl->keep(param_1, param_2);
+			}
 		} else {
-			mKeepAnmCtrl->keep(param_1, param_2);
+			setNpcAnm_(param_1, param_2);
 		}
-	} else {
-		setNpcAnm_(param_1, param_2);
 	}
 }
 
@@ -396,9 +401,9 @@ void TBaseNPC::npcWaitIn()
 				kind = NPC_ANM_KIND_UNK12;
 			}
 		} else {
-			if (!unk124->unk0->isDummy()) {
-				if (mSpine->getLatestNerve()
-				    == &TNerveNPCGraphWait::theNerve()) {
+			if (!unk124->getGraph()->isDummy()) {
+				const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+				if (nerve == &TNerveNPCGraphWait::theNerve()) {
 					if (!SMSGetMarDirector()->isInTalkNow())
 						kind = getNpcWaitAnmBase_();
 				}
@@ -420,8 +425,12 @@ void TBaseNPC::npcFallIn()
 
 bool TBaseNPC::npcRecoverFromSinking()
 {
-	if (!checkLiveFlag(LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED)) {
-		if (mMActor->getFrameCtrl(ANM_TYPE_BCK)->checkPass(32.0f)) {
+	bool result = false;
+
+	if (checkLiveFlag(LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED) == false) {
+		MActor* actor         = mMActor;
+		J3DFrameCtrl* bckCtrl = actor->getFrameCtrl(ANM_TYPE_BCK);
+		if (bckCtrl->checkPass(32.0f)) {
 			onLiveFlag(LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED);
 			mVelocity.y = CalcJumpVelocityY(unk1C4 - mPosition.y + 150.0f,
 			                                getGravityY());
@@ -430,7 +439,6 @@ bool TBaseNPC::npcRecoverFromSinking()
 		}
 	}
 
-	bool result = false;
 	if (mMActor->isCurAnmAlreadyEnd(ANM_TYPE_BCK)) {
 		result = true;
 		offLiveFlag(LIVE_FLAG_AIRBORNE);
@@ -495,11 +503,10 @@ void TBaseNPC::npcTalking()
 			onUnk1DA(UNK1DA_FLAG_UNK1);
 	}
 
-	bool bVar1 = false;
-	if (mActorType == ACTOR_TYPE_NPC_PEACH && checkUnk1D8(UNK1D8_FLAG_UNK2))
-		bVar1 = true;
+	if (!isPeachTired())
+		return;
 
-	if (bVar1 && mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK1A
+	if (mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK1A
 	    && mMActor->isCurAnmAlreadyEnd(ANM_TYPE_BCK)) {
 		peachTiredOut_();
 	}
@@ -525,7 +532,7 @@ void TBaseNPC::npcTalkOut()
 
 		offLiveFlag(LIVE_FLAG_TALKING);
 		changeNerveFromTalk_();
-		if (mThrowCtrl == nullptr && mActorType == ACTOR_TYPE_NPC_MONTE_ME)
+		if (mThrowCtrl == nullptr && getActorType() == ACTOR_TYPE_NPC_MONTE_ME)
 			requestNpcAnm_(NPC_ANM_KIND_UNK4, NPC_STOP_MOTION_BLEND_ON);
 	}
 }
@@ -734,7 +741,8 @@ void TBaseNPC::npcWetOut()
 {
 	offLiveFlag(LIVE_FLAG_ANGRY);
 	offLiveFlag(LIVE_FLAG_BALL_HIT_REACTION);
-	if (mSpine->getTop() == &TNerveNPCTalk::theNerve())
+	const TNerveBase<TLiveActor>* next = mSpine->getTop();
+	if (next == &TNerveNPCTalk::theNerve())
 		requestTalkAnm_();
 	else if (mActorType == ACTOR_TYPE_NPC_MONTE_ME)
 		requestNpcAnm_(NPC_ANM_KIND_UNK4, NPC_STOP_MOTION_BLEND_ON);
@@ -772,7 +780,7 @@ bool TBaseNPC::npcThrowing()
 	int uVar1   = mSpine->getTime();
 	if ((uVar1 == 0 && uVar4 < 20) || uVar1 == uVar4 - 20) {
 		onHitFilter(HIT_FILTER_NO_COLLISION);
-		unk1DC = CLBPalFrame(30);
+		unk1DC = CLBPalFrame(30l);
 	} else if (uVar1 == uVar4) {
 		mThrowCtrl->throwMario(this);
 	} else if (mMActor->isCurAnmAlreadyEnd(ANM_TYPE_BCK)) {
@@ -804,16 +812,11 @@ bool TBaseNPC::npcMadding()
 	} else {
 		switch (mLodAnm->getCurrentAnmKind()) {
 		case NPC_ANM_KIND_UNK4: {
-			SMS_GoRotate(mPosition, SMS_GetMarioPos(),
-			             mIndividualParams->mMadTurnSpeed.get(), &mRotation.y);
-			JGeometry::TVec3<f32> axis = SMS_GetMarioPos();
-			axis -= mPosition;
-			JGeometry::TVec3<f32> copy  = axis;
-			JGeometry::TVec3<f32> copy2 = copy;
-			JGeometry::TVec3<f32> copy3;
-			copy3.set(copy2);
-			f32 fVar1 = MsWrap(abs(mRotation.y - MsGetRotFromZaxisY(copy3)),
-			                   0.0f, 360.0f);
+			f32 turnSpeed = mIndividualParams->mMadTurnSpeed.get();
+			SMS_GoRotate(mPosition, SMS_GetMarioPos(), turnSpeed, &mRotation.y);
+			Vec toMario = SMS_GetMarioPos() - mPosition;
+			f32 fVar1   = MsWrap(abs(mRotation.y - MsGetRotFromZaxisY(toMario)),
+			                     0.0f, 360.0f);
 			if (fVar1 < 0.001f)
 				requestNpcAnm_(NPC_ANM_KIND_MAD, NPC_STOP_MOTION_BLEND_OFF);
 			if (!unk124->getGraph()->isDummy())
@@ -979,9 +982,10 @@ void TBaseNPC::sunflowerReviveIn()
 bool TBaseNPC::sunflowerReviving()
 {
 	bool result = false;
-	if (checkUnk1D8(UNK1D8_FLAG_UNK2)
-	    && mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK1A) {
-		if (mMActor->isCurAnmAlreadyEnd(ANM_TYPE_BCK)) {
+	if (checkUnk1D8(UNK1D8_FLAG_UNK2)) {
+		int anmKind = mLodAnm->getCurrentAnmKind();
+		if (anmKind == NPC_ANM_KIND_UNK1A
+		    && mMActor->isCurAnmAlreadyEnd(ANM_TYPE_BCK)) {
 			offUnk1D8(UNK1D8_FLAG_UNK2);
 			if (checkLiveFlag(LIVE_FLAG_TALKING)) {
 				requestTalkAnm_();

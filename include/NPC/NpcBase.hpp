@@ -55,7 +55,7 @@ struct TNpcKeepAnm {
 	void keep(EnumNpcAnmKind anm, EnumNpcStopMotionBlendOnOff blend)
 	{
 		mKind    = anm;
-		mBlendOn = blend != NPC_STOP_MOTION_BLEND_OFF;
+		mBlendOn = blend;
 	}
 
 	EnumNpcAnmKind getKind() const { return mKind; }
@@ -93,11 +93,6 @@ public:
 	const TNerveBase<TLiveActor>* getLatestNerve() const
 	{
 		return mSpine->getLatestNerve();
-	}
-	// fabricated
-	const TNerveBase<TLiveActor>* getCurrentNerve() const
-	{
-		return mSpine->getCurrentNerve();
 	}
 	bool isNerveWalk() const;
 	bool isNerveMaybeDontMovement() const;
@@ -208,21 +203,43 @@ public:
 
 	bool isSunflowerReviving() const
 	{
-		bool result = false;
-		if (isSunflower() && (unk1D8 & UNK1D8_FLAG_UNK2))
-			result = true;
-		return result;
+		return isSunflower() && checkUnk1D8(UNK1D8_FLAG_UNK2);
 	}
 
 	bool isPeachTired() const
 	{
-		bool result = false;
-		if (mActorType == 0x4000018 && (unk1D8 & UNK1D8_FLAG_UNK2))
-			result = true;
-		return result;
+		return getActorType() == ACTOR_TYPE_NPC_PEACH
+		       && checkUnk1D8(UNK1D8_FLAG_UNK2);
+	}
+
+	// fabricated
+	bool isNeckMovable() const
+	{
+		return mNeckJointIndex != -1
+		               && !checkLiveFlag(LIVE_FLAG_HIDDEN
+		                                 | LIVE_FLAG_CLIPPED_OUT)
+		           ? true
+		           : false;
 	}
 
 	bool isClean() const { return mPollutionAmount == 0.0f; }
+
+	// fabricated
+	int getCurGraphIndex() const { return unk124->getCurGraphIndex(); }
+	const TGraphNode& getCurGraphNode() const
+	{
+		return getGraph()->getGraphNode(getCurGraphIndex());
+	}
+	const TRailNode* getCurRailNode() const
+	{
+		return getCurGraphNode().getRailNode();
+	}
+	bool isAtGraphDeadEnd() const
+	{
+		if (getCurRailNode()->mConnectionNum == 1)
+			return true;
+		return false;
+	}
 
 	// clang-format off
 	enum {
@@ -247,6 +264,8 @@ private:
 	void setIndividualDifference_(JSUMemoryInputStream&);
 	void initIndividualAnm_();
 	void initBaseActionFlag_();
+	// fabricated
+	void initBodyColor_(const TNpcInitInfo*, const J3DGXColorS10*);
 	void initNpcLight_();
 	void setMtxEffect_();
 	void initSinkNpc_();
@@ -271,15 +290,18 @@ private:
 			if (mHolder == nullptr) {
 				if (isNerveWalk())
 					walkAnmRateChange_();
-				if (mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK4) {
+				int anmKind = mLodAnm->getCurrentAnmKind();
+				if (anmKind == NPC_ANM_KIND_UNK4) {
 					f32 rate = SMSGetAnmFrameRate();
-					mMActor->setFrameRate(
-					    MsClamp(
-					        mTurnSpeed * mIndividualParams->mTurnAnmRate.get()
-					            * rate,
-					        mIndividualParams->mTurnAnmMinRate.get() * rate,
-					        mIndividualParams->mTurnAnmMaxRate.get() * rate),
-					    ANM_TYPE_BCK);
+					f32 maxRate
+					    = mIndividualParams->mTurnAnmMaxRate.get() * rate;
+					f32 minRate
+					    = mIndividualParams->mTurnAnmMinRate.get() * rate;
+					f32 turnRate = mTurnSpeed
+					               * mIndividualParams->mTurnAnmRate.get()
+					               * rate;
+					turnRate = MsClamp(turnRate, minRate, maxRate);
+					mMActor->setFrameRate(turnRate, ANM_TYPE_BCK);
 				}
 			}
 
@@ -324,10 +346,9 @@ private:
 			if (!isAirborne() && !belongToGround()
 			    && (isNerveMaybeDontCalcAnim0()
 			        || isNerveMaybeDontCalcAnim1())) {
-				f32 offDist = getAnmOffDist_();
-				JGeometry::TVec3<f32> diff;
-				diff.sub(mPosition, gpCamera->unk124);
-				if (diff.squared() > CLBSquared(offDist) && !bVar6
+				f32 offDist    = getAnmOffDist_();
+				f32 cameraDist = mPosition.squared(gpCamera->getUnk124());
+				if (cameraDist > CLBSquared(offDist) && !bVar6
 				    && mSpine->getTime() > 2) {
 					r31 = true;
 					execMotionBlend_();
@@ -358,14 +379,10 @@ private:
 			    && (mActorType != ACTOR_TYPE_NPC_MONTE_ME
 			        || mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK4)
 			    && !SMS_IsMarioOpeningDoor()) {
-				bool inCameraCube = true;
-				if (SMSGetMarDirector()->getCurrentStage() == 7) {
-					JGeometry::TVec3<f32> local_58 = mPosition;
-					local_58.y += 75.0f;
-					inCameraCube = SMS_IsInSameCameraCube(local_58);
-				}
-
-				if (inCameraCube) {
+				JGeometry::TVec3<f32> pos;
+				if (SMSGetMarDirector()->getCurrentStage() != 7
+				    || (pos = mPosition, pos.y += 75.0f,
+				        SMS_IsInSameCameraCube(pos))) {
 					f32 fVar2;
 					f32 fVar1;
 					if (mThrowCtrl != nullptr) {
@@ -392,8 +409,9 @@ private:
 					if (abs(SMS_GetMarioPos().y - mPosition.y) < fVar1
 					    && isInSight(SMS_GetMarioPos(), fVar2, fVar3, -1.0f)
 					    && MsIsInSight(
-					        SMS_GetMarioPos(), SHORTANGLE2DEG(*gpMarioAngleY),
-					        mPosition, fVar2,
+					        SMS_GetMarioPos(),
+					        CLBShortAngleToDeg(SMS_GetMarioAngleY()), mPosition,
+					        fVar2,
 					        mPtrSaveNormal->mSLMarioTalkAcceptDegree.get(),
 					        0.0f))
 						result = true;
@@ -416,11 +434,13 @@ private:
 	f32 getAnmOffDist_()
 	{
 		bool useDanceDistance = false;
-		f32 distance          = gpCamera->mFar;
+		f32 distance          = gpCamera->getFar();
 		int animationKind     = mLodAnm->getCurrentAnmKind();
 		f32 danceDistance     = mPtrSaveNormal->mSLDanceAnmOffDist.get();
-		if (checkActionFlag(NPC_ACTION_HAPPY | NPC_ACTION_DANCE)
-		    || mActorType == 0x400000D || animationKind == NPC_ANM_KIND_MAD
+		bool happyOrDancing
+		    = checkActionFlag(NPC_ACTION_HAPPY | NPC_ACTION_DANCE);
+		if (happyOrDancing || mActorType == ACTOR_TYPE_NPC_MONTE_WC
+		    || animationKind == NPC_ANM_KIND_MAD
 		    || animationKind == NPC_ANM_KIND_UNK17) {
 			useDanceDistance = true;
 		}
@@ -437,6 +457,9 @@ private:
 
 		return distance;
 	}
+	// fabricated
+	void setSunflowerAnm_(EnumNpcAnmKind);
+	void setPartsAnm_(EnumNpcAnmKind);
 	void setNpcAnm_(EnumNpcAnmKind, EnumNpcStopMotionBlendOnOff);
 	void requestNpcAnm_(EnumNpcAnmKind, EnumNpcStopMotionBlendOnOff);
 	void setKeepAnm_();
@@ -460,6 +483,7 @@ private:
 	void emitPollutionParticle_(int, MtxPtr); // fabricated
 	void emitDirtyEffect_();                  // fabricated
 	void emitWashEffect_();                   // fabricated
+	void emitWaveEffect_();                   // fabricated
 	bool isPolWaitCEffectEmitTime_() const;
 	bool isPolWaitLEffectEmitTime_() const;
 	bool isPolWaitREffectEmitTime_() const;
@@ -601,22 +625,10 @@ public:
 		{
 		}
 
-		void doThing()
+		void set(int minFrame, int maxFrame)
 		{
-			int maxFrame = mPtrSaveNormal->mSLGraphWanderMaxFrame.get();
-			int minFrame = mPtrSaveNormal->mSLGraphWanderMinFrame.get();
-
 			unk0 = 0;
-			unk4 = MsRandI(minFrame, maxFrame);
-		}
-
-		void startGraphWait()
-		{
-			int maxFrame = mPtrSaveNormal->mSLGraphWaitMaxFrame.get();
-			int minFrame = mPtrSaveNormal->mSLGraphWaitMinFrame.get();
-
-			unk0 = 0;
-			unk4 = MsRandI(minFrame, maxFrame);
+			unk4 = MsRandI(minFrame, maxFrame) + 1;
 		}
 
 		bool doThing2()
@@ -630,11 +642,12 @@ public:
 			return result;
 		}
 
-		void doThing3(int l, int r)
+		void doThing3(int minFrame, int maxFrame)
 		{
 			if (unk0 == 0) {
-				unk0 = 0;
-				unk4 = MsRandI(l, r);
+				unk0            = 0;
+				int extraFrames = MsRandI(maxFrame - minFrame);
+				unk4            = minFrame + extraFrames + 1;
 			}
 		}
 
@@ -657,6 +670,9 @@ public:
 			unk0 = x;
 			unk2 = y;
 		}
+
+		// fabricated
+		s16 getUnk0() const { return unk0; }
 
 		/* 0x0 */ s16 unk0;
 		/* 0x2 */ s16 unk2;

@@ -7,6 +7,7 @@
 #include <GC2D/HelpActor.hpp>
 #include <GC2D/ExPane.hpp>
 #include <GC2D/Helpers.hpp>
+#include <GC2D/ResourceTexture.hpp>
 #include <Camera/Camera.hpp>
 #include <MSound/MSound.hpp>
 #include <Player/MarioAccess.hpp>
@@ -152,7 +153,7 @@ static inline int getHiddenOffsetY(TBoundPane* pane)
 // fabricated
 static inline int getBelowScreenOffsetY(TExPane* pane)
 {
-	return 465 - pane->getInitialBounds().y1;
+	return 465 - pane->mInitialBounds.y1;
 }
 
 // fabricated
@@ -714,7 +715,7 @@ void TGCConsole2::load(JSUMemoryInputStream& stream)
 	for (int i = 0; i < 10; ++i) {
 		char acStack_ac[40];
 		snprintf(acStack_ac, 40, "/game_6/timg/coin_number_%d.bti", i);
-		unkE0[i] = new JUTTexture((const ResTIMG*)JKRGetResource(acStack_ac));
+		unkE0[i] = new TResourceTexture(acStack_ac);
 	}
 
 	mShineCountBackground = new TBoundPane(mHudScreen, 's_ba');
@@ -876,9 +877,8 @@ void TGCConsole2::load(JSUMemoryInputStream& stream)
 
 	unk458[9] = new TBoundPane(mHudScreen, 't_n0');
 
-	// TODO: is this the right cast?
-	unk508 = ((J2DPicture*)unk458[6]->getPane())->getWhite();
-	unk50C = ((J2DPicture*)unk458[7]->getPane())->getWhite();
+	for (int i = 0; i < 2; ++i)
+		unk508[i] = ((J2DPicture*)unk458[6 + i]->getPane())->getWhite();
 
 	for (int i = 0; i < 3; ++i)
 		unk480[i] = new TBoundPane(mHudScreen, 't_c1' + i);
@@ -953,13 +953,13 @@ void TGCConsole2::loadAfter()
 	unk26A = mShineCountRoot->getPane()->getBounds().y1
 	         - mCoinCountRoot->getPane()->getBounds().y1;
 
-	initHiddenPaneAbove(mShineCountRoot);
+	initHiddenPaneOffset(mShineCountRoot, getHiddenOffsetY(mShineCountRoot));
 	mShineCountRoot->getPane()->hide();
 	initHiddenPaneAbove(unk160);
 	unk160->getPane()->hide();
 	initHiddenPaneOffset(mCoinCountRoot, unk26A);
 	mCoinCountRoot->getPane()->hide();
-	initHiddenPaneAbove(mLifeCountRoot);
+	initHiddenPaneOffset(mLifeCountRoot, getHiddenOffsetY(mLifeCountRoot));
 	mLifeCountRoot->getPane()->hide();
 
 	unk168 = TFlagManager::getInstance()->getFlag(MSF_BLUE_COIN_COUNT);
@@ -976,7 +976,24 @@ void TGCConsole2::loadAfter()
 	blueCoins = unk168 - blueCoins * 10;
 	if (blueCoins < 0)
 		blueCoins = 0;
-	setBlueCoinDigits(mBlueCoinCountDigits, unkE0, blueCoins);
+	if (blueCoins < 100) {
+		((J2DPicture*)mBlueCoinCountDigits[0]->getPane())
+		    ->changeTexture(unkE0[(int)(blueCoins * 0.1f)]->getTexInfo(), 0);
+		((J2DPicture*)mBlueCoinCountDigits[1]->getPane())
+		    ->changeTexture(unkE0[blueCoins % 10]->getTexInfo(), 0);
+		if (mBlueCoinCountDigits[2]->getPane()->isVisible())
+			mBlueCoinCountDigits[2]->getPane()->hide();
+	} else {
+		((J2DPicture*)mBlueCoinCountDigits[0]->getPane())
+		    ->changeTexture(unkE0[(int)(blueCoins * 0.01f)]->getTexInfo(), 0);
+		int remainder = blueCoins - (int)(blueCoins * 0.01f) * 100;
+		((J2DPicture*)mBlueCoinCountDigits[1]->getPane())
+		    ->changeTexture(unkE0[(int)(remainder * 0.1f)]->getTexInfo(), 0);
+		((J2DPicture*)mBlueCoinCountDigits[2]->getPane())
+		    ->changeTexture(unkE0[remainder % 10]->getTexInfo(), 0);
+		if (!mBlueCoinCountDigits[2]->getPane()->isVisible())
+			mBlueCoinCountDigits[2]->getPane()->show();
+	}
 	unk170 = blueCoins;
 
 	unk20 = TFlagManager::getInstance()->getFlag(MSF_GOLD_COIN_COUNT);
@@ -1067,21 +1084,21 @@ void TGCConsole2::loadAfter()
 
 	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
 	                                   nullptr, nullptr);
-	unk124                  = gpEmitterManager4D2->unkC8[0][0];
+	unk124                  = gpEmitterManager4D2->unkC8[0];
 	unk124->mChildSpawnRate = 0.01f;
 
 	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
 	                                   nullptr, nullptr);
-	unk164 = gpEmitterManager4D2->unkC8[0][0];
+	unk164 = gpEmitterManager4D2->unkC8[0];
 	unk164->setStatus(JPABaseEmitter::STATUS_STOP_EMIT);
 	unk164->mChildSpawnRate = 0.012f;
 
 	gpEmitterManager4D2->createEmitter(emitterPos, PARTICLE_MS_2D_ICON_KIRA1,
 	                                   nullptr, nullptr);
-	unk144 = gpEmitterManager4D2->unkC8[0][0];
+	unk144 = gpEmitterManager4D2->unkC8[0];
 	unk144->setStatus(JPABaseEmitter::STATUS_STOP_EMIT);
 
-	unk28 = gpMarioOriginal->mWaterGun->getMaxWater();
+	unk28 = gpMarioOriginal->getWaterGun()->getMaxWater();
 
 	unkBC = static_cast<TBathtub*>(JDrama::TNameRefGen::search("バスタブ"));
 #if !defined(VERSION_GMSJ01)
@@ -1102,10 +1119,9 @@ void TGCConsole2::entryHelpActor(THelpActor* param_1)
 	if (unk8C < 32) {
 		unk90[unk8C] = param_1;
 
-		static_cast<TIdxGroupObj*>(
-		    JDrama::TNameRefGen::search("マップグループ"))
-		    ->getChildren()
-		    .push_back(param_1);
+		TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+		    JDrama::TNameRefGen::search("マップグループ"));
+		group->getChildren().push_back(param_1);
 
 		++unk8C;
 	}
@@ -1144,20 +1160,15 @@ void TGCConsole2::startCameraDemo()
 	startDisappearLife(120);
 
 	unk18 = LIFE_CAMERA_DEMO;
-	unk48 = 0;
-
-	unk274->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
-	unk274->update();
-	unk26C->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
-	unk26C->update();
-	unk270->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
-	unk270->update();
+	resetMoveTank();
 
 	if (unkBC != nullptr) {
-		if (!unkBC->unk29A)
+		bool keepTankVisible = unkBC->getUnk29A();
+		if (!keepTankVisible)
 			startDisappearTank();
 	} else if (unkC0 != nullptr) {
-		if (!unkC0->isInBossEelMoguDemo())
+		bool keepTankVisible = unkC0->isInBossEelMoguDemo();
+		if (!keepTankVisible)
 			startDisappearTank();
 	} else {
 #if defined(VERSION_GMSJ01_01)
@@ -1175,29 +1186,36 @@ void TGCConsole2::startCameraDemo()
 	if (TFlagManager::getInstance()->getBool(MSF_LOST_LIFE_IN_PREV_STAGE)) {
 		mCoinCountRoot->getPane()->hide();
 		startAppearMario(true);
-	} else if (gpMarDirector->checkFlag(
-	               TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN)) {
-		startAppearStar();
 	} else {
-		startDisappearStar();
-		startDisappearCoin();
+		bool showShines = SMSGetMarDirector()->checkFlag(
+		    TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN);
+		if (showShines) {
+			startAppearStar();
+		} else {
+			startDisappearStar();
+			startDisappearCoin();
+		}
 	}
 
 	unkB6 = 0;
 }
 
-void TGCConsole2::resetMoveTank() { }
+void TGCConsole2::resetMoveTank()
+{
+	unk48 = 0;
+
+	unk274->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
+	unk274->update();
+	unk26C->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
+	unk26C->update();
+	unk270->setPanePosition(1, JUTPoint(0, 0), JUTPoint(0, 0), JUTPoint(0, 0));
+	unk270->update();
+}
 
 void TGCConsole2::endCameraDemo()
 {
-	if (unk39)
+	if (unk39 || !unk50)
 		return;
-
-	if (!unk50)
-		return;
-
-	// TODO: the ROM has one extra branch here, as if the whole body
-	// were nested in the unk50 test rather than an early return.
 
 	if (unkB6 < 3) {
 		++unkB6;
@@ -1206,23 +1224,15 @@ void TGCConsole2::endCameraDemo()
 
 	unk50 = 0;
 
-	if (!unk2F8->isInterpolatorAtZero() && !unk45
-	    && !TFlagManager::getInstance()->getBool(MSF_LOST_LIFE_IN_PREV_STAGE)) {
-		unk45 = 1;
-		unk59 = 1;
-		unk7C = 0;
-		unk2F8->getPane()->show();
-		unk2F8->setPaneOffset(unk98, 0, 0, 0, 465 - unk2F8->mInitialBounds.y1);
-		unk26C->setPanePosition(50, JUTPoint(0, 100), JUTPoint(0, -30),
-		                        JUTPoint(0, -30));
-		unk274->getPane()->hide();
-		unk29C->getPane()->hide();
-	}
+	bool restoreTank = !unk2F8->isInterpolatorAtZero();
+	if (restoreTank)
+		startAppearTank();
 
 	startUpLeftBot();
 
-	if (!SMSGetMarDirector()->checkFlag(TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN)
-	    && !mCoinCountRoot->getPane()->isVisible())
+	bool restoreCoins = !SMSGetMarDirector()->checkFlag(
+	    TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN);
+	if (restoreCoins && !mCoinCountRoot->getPane()->isVisible())
 		startAppearCoin();
 }
 
@@ -1239,7 +1249,7 @@ void TGCConsole2::startAppearTank()
 	unk7C = 0;
 
 	unk2F8->getPane()->show();
-	unk2F8->setPaneOffset(unk98, 0, 0, 0, 465 - unk2F8->mInitialBounds.y1);
+	unk2F8->setPaneOffset(unk98, 0, 0, 0, getBelowScreenOffsetY(unk2F8));
 
 	unk26C->setPanePosition(50, JUTPoint(0, 100), JUTPoint(0, -30),
 	                        JUTPoint(0, -30));
@@ -1303,16 +1313,15 @@ void TGCConsole2::startDisappearCoin()
 	unk4D = true;
 	unk5A = true;
 
-	if (mShineCountRoot->isInterpolatorAtZero())
+	if (mShineCountRoot->isInterpolatorAtZero()) {
+		int backgroundHeight = mShineCountBackground->getPane()->getHeight();
 		mShineCountRoot->updatePaneOffset(
-		    40, 0,
-		    -(mShineCountRoot->mInitialBounds.y2 + 1
-		      + mShineCountBackground->getPane()->getHeight()));
+		    40, 0, getHiddenOffsetY(mShineCountRoot) - backgroundHeight);
+	}
 
+	int backgroundHeight = mCoinCountBackground->getPane()->getHeight();
 	mCoinCountRoot->updatePaneOffset(
-	    40, 0,
-	    getHiddenOffsetY(mCoinCountRoot)
-	        - mCoinCountBackground->getPane()->getHeight());
+	    40, 0, getHiddenOffsetY(mCoinCountRoot) - backgroundHeight);
 
 	unk124->setStatus(JPABaseEmitter::STATUS_STOP_EMIT);
 }
@@ -1370,7 +1379,7 @@ void TGCConsole2::startInsertLife(int param_1)
 	unk51 = 1;
 	unk84 = 0;
 
-	int offset = -(mLifeMeterRoot->unk4.y2 + 1);
+	s32 offset = getHiddenOffsetY(mLifeMeterRoot);
 	mLifeMeterRoot->getPane()->show();
 #if !defined(VERSION_GMSJ01)
 	mLifeMeterRoot->getPane()->setAlpha(0xFF);
@@ -1537,7 +1546,7 @@ void TGCConsole2::startAppearTelop(bool param_1)
 	if (unk50) {
 		return;
 	}
-	if (unk530->unk4 == nullptr) {
+	if (unk530->getMessageData() == nullptr) {
 		return;
 	}
 	if (unk570 == 0 || unk44C->getPane()->isVisible()) {
@@ -1547,18 +1556,19 @@ void TGCConsole2::startAppearTelop(bool param_1)
 		return;
 	}
 
-	unk42  = 1;
-	unk59  = 1;
-	unk56D = 1;
-	mTelopRoot->getPane()->show();
+	unk42         = 1;
+	unk59         = 1;
+	unk56D        = 1;
+	J2DPane* pane = mTelopRoot->getPane();
+	pane->show();
 
-	mTelopRoot->setPaneOffset(80, 0, 0, 0, 465 - mTelopRoot->mInitialBounds.y1);
+	mTelopRoot->setPaneOffset(80, 0, 0, 0, getBelowScreenOffsetY(mTelopRoot));
 
 	if (param_1) {
-		// TODO: needs regswapping
-		const u8* messageText
-		    = &unk530->getMessageData()[unk530->unk8[unk570[unk558] & 0xffff]
-		                                    .unk0];
+		u16 index  = unk570[unk558] & 0xffff;
+		u32 offset = unk530->getMessageOffset(index);
+		const char* messageText
+		    = (const char*)(unk530->getMessageData() + offset);
 
 		snprintf(unk528->getStringPtr(), 0x3ff, "%s", messageText);
 		snprintf(unk52C->getStringPtr(), 0x3ff, "%s", messageText);
@@ -1579,8 +1589,7 @@ void TGCConsole2::startDisappearTelop()
 	unk43 = 1;
 	unk5A = 1;
 
-	mTelopRoot->updatePaneOffset(80, 0,
-	                             465 - mTelopRoot->getInitialBounds().y1);
+	mTelopRoot->updatePaneOffset(80, 0, getBelowScreenOffsetY(mTelopRoot));
 }
 
 void TGCConsole2::startDisappearTimer()
@@ -1615,9 +1624,9 @@ void TGCConsole2::startAppearTimer(int param_1, s32 param_2)
 	}
 
 	for (int i = 6; i <= 9; i++) {
-		((J2DPicture*)unk458[i]->getPane())->setWhite(unk50C);
+		((J2DPicture*)unk458[i]->getPane())->setWhite(unk508[1]);
 	}
-	((J2DPicture*)unk480[2]->getPane())->setWhite(unk50C);
+	((J2DPicture*)unk480[2]->getPane())->setWhite(unk508[1]);
 
 	startInsertTimer();
 }
@@ -1637,7 +1646,7 @@ void TGCConsole2::startInsertTimer()
 	unk59 = 1;
 
 	unk44C->getPane()->show();
-	unk44C->setPaneOffset(40, 0, 0, 0, 465 - unk44C->getInitialBounds().y1);
+	unk44C->setPaneOffset(40, 0, 0, 0, getBelowScreenOffsetY(unk44C));
 
 	unk450->getPane()->show();
 	unk450->setPanePosition(50, cUpTopPoint, cUpMidPoint, cUpMidPoint);
@@ -1687,9 +1696,9 @@ void TGCConsole2::startInsertJetBalloon()
 		unk414[i]->getPane()->hide();
 
 	if (unk404 == unk408)
-		unk3FC->setPaneOffset(80, 0, 0, 0, 465 - unk3FC->mInitialBounds.y1);
+		unk3FC->setPaneOffset(80, 0, 0, 0, getBelowScreenOffsetY(unk3FC));
 	else
-		unk3FC->setPaneOffset(80, 0, -73, 0, 465 - unk3FC->mInitialBounds.y1);
+		unk3FC->setPaneOffset(80, 0, -73, 0, getBelowScreenOffsetY(unk3FC));
 }
 
 void TGCConsole2::startAppearRedCoin()
@@ -1699,9 +1708,9 @@ void TGCConsole2::startAppearRedCoin()
 
 	unk428->getPane()->show();
 	if (unk44C->getPane()->isVisible())
-		unk428->setPaneOffset(40, 0, -73, 0, 465 - unk428->mInitialBounds.y1);
+		unk428->setPaneOffset(40, 0, -73, 0, getBelowScreenOffsetY(unk428));
 	else
-		unk428->setPaneOffset(40, 0, 0, 0, 465 - unk428->mInitialBounds.y1);
+		unk428->setPaneOffset(40, 0, 0, 0, getBelowScreenOffsetY(unk428));
 
 	unk42C->getPane()->show();
 	unk42C->setPanePosition(50, cUpTopPoint, cUpMidPoint, cUpMidPoint);
@@ -1751,6 +1760,14 @@ bool TGCConsole2::startDisappearBalloon(u32 param_1, bool param_2)
 	unk48 = 0;
 	unk10 = 4;
 	return true;
+}
+
+// fabricated
+static inline void playBalloonSound(u8 soundIndex)
+{
+	s32 soundID = scNozzleSoundList[soundIndex];
+	if (soundID != -1 && SMSGetMSound()->gateCheck(soundID))
+		MSoundSESystem::MSoundSE::startSoundSystemSE(soundID, 0, nullptr, 0);
 }
 
 bool TGCConsole2::startAppearBalloon(u32 messageID, bool autoClose)
@@ -1810,10 +1827,7 @@ bool TGCConsole2::startAppearBalloon(u32 messageID, bool autoClose)
 	unk14 = 0;
 	unk10 = 1;
 
-	s32 soundID = scNozzleSoundList[(u8)entry->unk8[VERSION_SELECT(2, GMSJ01(0),
-	                                                               GMSE01(0))]];
-	if (soundID != -1)
-		SMSGetMSound()->startSoundSystemSE(soundID, 0, nullptr, 0);
+	playBalloonSound(entry->unk8[VERSION_SELECT(2, GMSJ01(0), GMSE01(0))]);
 
 	return true;
 }
@@ -1917,7 +1931,7 @@ void TGCConsole2::drawWaterBack()
 	                  GX_FALSE, GX_PTIDENTITY);
 	GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
 
-	TWaterGun* waterGun = gpMarioOriginal->mWaterGun;
+	TWaterGun* waterGun = gpMarioOriginal->getWaterGun();
 	JUTRect bounds(((J2DPicture*)unk26C->getPane())->getBounds());
 	GXSetTevColor(GX_TEVREG0, JUtility::TColor(0x0000ff78));
 	GXSetTevColor(GX_TEVREG1, JUtility::TColor(0x0000ff00));
@@ -1948,20 +1962,23 @@ void TGCConsole2::drawWaterBack()
 			if (unk49)
 				unk49 = 0;
 
-			u32 color = 0xff3f3f00;
-			if (unk30C < 10) {
-				s16 green = unk30C * -6.3f;
-				s32 blue  = unk30C * 19.2f;
-				color += green << 8;
-				color += blue << 16;
-			} else if ((int)unk30C < 15) {
+			// Pulse from 0xff3f3f to 0xffff00, hold, then fade back.
+			u32 color       = 0xff3f3f00;
+			u8 fadeFrames   = 10;
+			u8 holdFrames   = 5;
+			int pulseFrames = fadeFrames * 2 + holdFrames;
+			if (unk30C < fadeFrames) {
+				s16 blue  = unk30C * (-63.0f / fadeFrames);
+				s16 green = unk30C * (192.0f / fadeFrames);
+				color += blue << 8;
+				color += green << 16;
+			} else if (unk30C < fadeFrames + holdFrames) {
 				color = 0xffff0000;
-			} else if ((int)unk30C < 25) {
-				int fade  = 25 - unk30C;
-				s16 green = fade * -6.3f;
-				s32 blue  = fade * 19.2f;
-				color += green << 8;
-				color += blue << 16;
+			} else if (unk30C < pulseFrames) {
+				s16 blue  = (pulseFrames - unk30C) * (-63.0f / fadeFrames);
+				s16 green = (pulseFrames - unk30C) * (192.0f / fadeFrames);
+				color += blue << 8;
+				color += green << 16;
 			} else {
 				unk30C = 0;
 			}
@@ -2420,12 +2437,14 @@ void TGCConsole2::setTimer(s32 param_1)
 		((J2DPicture*)unk458[5]->getPane())
 		    ->changeTexture(unkE0[centis % 10]->getTexInfo(), 0);
 	} else {
-		if (timerValue < 1000
-		    && ((J2DPicture*)unk458[9]->getPane())->getWhite() != getUnk508()) {
-			for (int i = 6; i <= 9; i++) {
-				((J2DPicture*)unk458[i]->getPane())->setWhite(getUnk508());
+		if (timerValue < 1000) {
+			u32 white = ((J2DPicture*)unk458[9]->getPane())->getWhite();
+			if (white != unk508[0]) {
+				for (int i = 6; i <= 9; i++) {
+					((J2DPicture*)unk458[i]->getPane())->setWhite(unk508[0]);
+				}
+				((J2DPicture*)unk480[2]->getPane())->setWhite(unk508[0]);
 			}
-			((J2DPicture*)unk480[2]->getPane())->setWhite(getUnk508());
 		}
 		((J2DPicture*)unk458[6]->getPane())
 		    ->changeTexture(unkE0[seconds / 10]->getTexInfo(), 0);
@@ -2629,7 +2648,8 @@ bool TGCConsole2::processAppearLife(int param_1)
 	if (param_1 == 0) {
 		mLifeMeterRoot->setPanePosition(40, JUTPoint(unk1C8, unk1CA),
 		                                JUTPoint(-10, 10), JUTPoint(0, 0));
-		mLifeMeterRoot->getPane()->show();
+		J2DPane* pane = mLifeMeterRoot->getPane();
+		pane->show();
 		mLifeMeterRoot->update();
 		isFinished = false;
 	} else if (param_1 < 100) {
@@ -2694,7 +2714,8 @@ bool TGCConsole2::processAppearStar(int param_1)
 
 	int shines = TFlagManager::smInstance->getFlag(MSF_SHINE_COUNT);
 	for (int i = 0; i < 3; ++i) {
-		if (param_1 == i * 6 + 28) {
+		int appearFrame = i * 6 + 28;
+		if (param_1 == appearFrame) {
 			if (i == 2) {
 #if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 				if ((!unk50 && shines >= 100) || (shines > 100 && unk50))
@@ -2736,7 +2757,8 @@ bool TGCConsole2::processAppearStar(int param_1)
 		blueCoins = 0;
 
 	for (int i = 0; i < 3; ++i) {
-		if (param_1 == i * 6 + 28) {
+		int appearFrame = i * 6 + 28;
+		if (param_1 == appearFrame) {
 			if (i == 2) {
 				if (blueCoins >= 100)
 					mBlueCoinCountDigits[i]->getPane()->show();
@@ -2762,12 +2784,17 @@ bool TGCConsole2::processAppearStar(int param_1)
 	}
 
 	JUTRect bounds = mShineCountIcon->getPane()->getGlbBounds();
-	unk144->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-	                             bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	Vec pos;
+	pos.x = bounds.x1 + bounds.getWidth() * 0.5f;
+	pos.y = bounds.y1 + bounds.getHeight() * 0.5f;
+	pos.z = 0.0f;
+	unk144->setGlobalTranslation(pos.x, pos.y, pos.z);
 
 	bounds = mBlueCoinCountIcon->getPane()->getGlbBounds();
-	unk164->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-	                             bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	pos.x  = bounds.x1 + bounds.getWidth() * 0.5f;
+	pos.y  = bounds.y1 + bounds.getHeight() * 0.5f;
+	pos.z  = 0.0f;
+	unk164->setGlobalTranslation(pos.x, pos.y, pos.z);
 
 	return isFinished;
 }
@@ -2812,8 +2839,9 @@ bool TGCConsole2::processDownCoin(int param_1)
 	isFinished &= mCoinCountRoot->update();
 
 	JUTRect bounds(mCoinCountIcon->getPane()->getGlbBounds());
-	unk124->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-	                             bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
+	                          bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	unk124->setGlobalTranslation(pos.x, pos.y, pos.z);
 
 	return isFinished;
 }
@@ -2879,9 +2907,10 @@ bool TGCConsole2::processAppearCoin(int param_1)
 
 	for (int i = 0; i < 3; ++i) {
 		if ((unk6C >= 100 || i != 2) && param_1 == i * 6 + 28) {
-			mCoinCountDigits[i]->getPane()->show();
-			mCoinCountDigits[i]->setPanePosition(50, cDownTopPoint,
-			                                     cDownMidPoint, cDownMidPoint);
+			TBlendPane*& digit = mCoinCountDigits[i];
+			digit->getPane()->show();
+			digit->setPanePosition(50, cDownTopPoint, cDownMidPoint,
+			                       cDownMidPoint);
 		}
 	}
 
@@ -2895,8 +2924,9 @@ bool TGCConsole2::processAppearCoin(int param_1)
 	}
 
 	JUTRect bounds(mCoinCountIcon->getPane()->getGlbBounds());
-	unk124->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-	                             bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
+	                          bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
+	unk124->setGlobalTranslation(pos);
 
 	return isFinished;
 }
@@ -2969,7 +2999,8 @@ void TGCConsole2::checkChangeTelopArray()
 	u32* oldArray = unk570;
 
 	if (SMSGetMarDirector()->getCurrentStage() == 1) {
-		switch (SMSGetMarDirector()->getCurrentScenario()) {
+		u8 scenario = SMSGetMarDirector()->getCurrentScenario();
+		switch (scenario) {
 		case 0:
 			unk570 = scDolpicNewsDolpic0;
 			break;
@@ -3007,10 +3038,9 @@ void TGCConsole2::checkChangeTelopArray()
 			}
 			break;
 #if defined(VERSION_GMSJ01)
-		case 8: {
-			int eventState
-			    = TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT);
-			switch (eventState) {
+		case 8:
+			switch (
+			    TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT)) {
 			case 0:
 				if (TFlagManager::getInstance()->getBool(MSF_YOSHI_UNLOCKED)) {
 					if (TFlagManager::getInstance()->getNozzleRight(1, 0)
@@ -3045,7 +3075,6 @@ void TGCConsole2::checkChangeTelopArray()
 				break;
 			}
 			break;
-		}
 #else
 		case 8:
 			unk570 = checkDolpic8();
@@ -3227,10 +3256,9 @@ bool TGCConsole2::processAppearBalloon()
 	} else {
 		JUTRect bounds = unk3B0->getBounds();
 		int nextHeight = unk3CC + bounds.getHeight();
-		int maxHeight  = unk3BC.getHeight();
 
-		if (nextHeight > maxHeight) {
-			nextHeight = maxHeight;
+		if (nextHeight > unk3BC.getHeight()) {
+			nextHeight = unk3BC.getHeight();
 			isFinished = true;
 		}
 
@@ -3253,14 +3281,14 @@ bool TGCConsole2::processDisappearBalloon()
 	int contentHeight = unk3B0->getContentsBounds().getHeight();
 
 	if (contentHeight > 0) {
-		int nextHeight = height - unk3CC;
+		height -= unk3CC;
 		if (contentHeight - unk3CC < 0)
-			nextHeight += unk3CC - contentHeight;
+			height += unk3CC - contentHeight;
 
-		unk3B0->resize(unk3BC.getWidth(), nextHeight);
+		unk3B0->resize(unk3BC.getWidth(), height);
 
 		unk3B0->place(
-		    JUTRect(unk3BC.x1, unk3BC.y2 - nextHeight, unk3BC.x2, unk3BC.y2));
+		    JUTRect(unk3BC.x1, unk3BC.y2 - height, unk3BC.x2, unk3BC.y2));
 	} else {
 		s16 alpha = unk3B0->getAlpha();
 		alpha -= 0x30;
@@ -3311,8 +3339,7 @@ void TGCConsole2::drawJuice(J2DOrthoGraph& graph, u32 color)
 
 	u8 selected = 0x17;
 	for (u8 i = 0x16; (u8)i != 0; --i) {
-		int threshold = (int)(64.0f * (1.0f - unk2B8));
-		if (unk334[i]->getBounds().y1 >= threshold) {
+		if (unk334[i]->getBounds().y1 >= (int)(64.0f * (1.0f - unk2B8))) {
 			selected = i + 1;
 			break;
 		}
@@ -3320,7 +3347,7 @@ void TGCConsole2::drawJuice(J2DOrthoGraph& graph, u32 color)
 
 	f32 translateY;
 	if (selected < 0x17)
-		translateY = 1.0f - (f32)unk334[selected]->getBounds().y1 * 0.015625f;
+		translateY = 1.0f - unk334[selected]->getBounds().y1 / 64.0f;
 	else
 		translateY = 1.0f;
 
@@ -3404,7 +3431,7 @@ void TGCConsole2::drawWater(J2DOrthoGraph& graph)
 	alpha[2]    = unk9E.a;
 
 	for (int layer = 2; layer > 0; --layer) {
-		GXSetTevColor(GX_TEVREG0, unk2EC[layer]);
+		GXSetTevColor(GX_TEVREG0, getWaterColor(layer));
 		GXSetTevColor(GX_TEVREG1,
 		              JUtility::TColor((u32)unk2EC[layer] + alpha[layer]));
 
@@ -3456,10 +3483,9 @@ void TGCConsole2::drawWater(J2DOrthoGraph& graph)
 	graph.setup2D();
 
 	JUTRect bounds = unk2A0[0]->getBounds();
-	f32 hidden     = 47.0f * (1.0f - unk2B8) - 0.5f;
-	int top        = unk29C->getPane()->getGlbBounds().y1 + (int)hidden;
-	int y          = ++top;
-	if (top < 0)
+	int y          = unk29C->getPane()->getGlbBounds().y1 + 1
+	        + (int)(47.0f * (1.0f - unk2B8) - 0.5f);
+	if (y < 0)
 		y = 0;
 
 	unk2A0[0]->draw(bounds.x1, y, false, false, false);
@@ -3526,7 +3552,7 @@ void TGCConsole2::performMovement()
 			startAppearCoin();
 			startAppearMario(false);
 #if !defined(VERSION_GMSJ01) && !defined(VERSION_GMSE01)
-			int nozzle = gpMarioOriginal->mWaterGun->mCurrentNozzle;
+			int nozzle = gpMarioOriginal->getWaterGun()->mCurrentNozzle;
 			if (nozzle == TWaterGun::Spray) {
 				unk274 = unk278[0];
 				unk288 = unk28C[0];
@@ -3594,7 +3620,8 @@ void TGCConsole2::performMovement()
 
 	if (mLifeMeterRoot->getPane()->getAlpha() != 0xff
 	    && SMSGetMarDirector()->getState() != TMarDirector::STATE_PAUSE_MENU) {
-		u16 alpha = mLifeMeterRoot->getPane()->getAlpha() + 0x10;
+		u16 alpha = mLifeMeterRoot->getPane()->getAlpha();
+		alpha += 0x10;
 		if (alpha > 0xff)
 			alpha = 0xff;
 		mLifeMeterRoot->getPane()->setAlpha(alpha);
@@ -3849,13 +3876,13 @@ void TGCConsole2::performMovement()
 		done &= unk160->update();
 
 		JUTRect bounds(mCoinCountIcon->getPane()->getGlbBounds());
-		unk124->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-		                             bounds.y1 + bounds.getHeight() * 0.5f,
-		                             0.0f);
+		f32 x = bounds.x1 + bounds.getWidth() * 0.5f;
+		f32 y = bounds.y1 + bounds.getHeight() * 0.5f;
+		unk124->setGlobalTranslation(x, y, 0.0f);
 		bounds = mBlueCoinCountIcon->getPane()->getGlbBounds();
-		unk164->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
-		                             bounds.y1 + bounds.getHeight() * 0.5f,
-		                             0.0f);
+		x      = bounds.x1 + bounds.getWidth() * 0.5f;
+		y      = bounds.y1 + bounds.getHeight() * 0.5f;
+		unk164->setGlobalTranslation(x, y, 0.0f);
 		bounds = mShineCountIcon->getPane()->getGlbBounds();
 		unk144->setGlobalTranslation(bounds.x1 + bounds.getWidth() * 0.5f,
 		                             bounds.y1 + bounds.getHeight() * 0.5f,
@@ -3914,8 +3941,8 @@ void TGCConsole2::performMovement()
 				bounds = mBlueCoinCountDigits[0]->getPane()->getGlbBounds();
 				pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 				        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-				gpEmitterManager4D2->createEmitter(
-				    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+				gpEmitterManager4D2->createEmitter(pos,
+				                                   PARTICLE_MS_2D_ICON_KIRA2);
 			}
 		} else {
 			startAppearStar();
@@ -3997,13 +4024,13 @@ void TGCConsole2::performMovement()
 						mShineCountDigits[0]->getPane()->show();
 				}
 
-				int remainder = value - (int)(value * 0.01f) * 100;
-				if (remainder % 10 == 0)
-					changeNum(mShineCountDigits[1], remainder / 10, 10);
+				value -= (int)(value * 0.01f) * 100;
+				if (value % 10 == 0)
+					changeNum(mShineCountDigits[1], value / 10, 10);
 
 				if (!mShineCountDigits[2]->getPane()->isVisible())
 					mShineCountDigits[2]->getPane()->show();
-				changeNum(mShineCountDigits[2], remainder % 10, 10);
+				changeNum(mShineCountDigits[2], value - value / 10 * 10, 10);
 			}
 		} else if (unk8A == 0x106) {
 			if (shines > unk64) {
@@ -4317,8 +4344,7 @@ void TGCConsole2::performMovement()
 		JUTRect bounds(unk43C[0]->getPane()->getGlbBounds());
 		JGeometry::TVec3<f32> pos(bounds.x1 + bounds.getWidth() * 0.5f,
 		                          bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
-		gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2,
-		                                   nullptr, nullptr);
+		gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ICON_KIRA2);
 		unk444 = redCoins;
 	}
 
@@ -4427,19 +4453,19 @@ void TGCConsole2::performCalcAnim()
 						case 0x8197:
 							color.set(100, 255, 100, 255);
 							break;
-						case 0x8193:
+						case 0x8194:
 							color.set(255, 160, 100, 255);
 							break;
-						case 0x8192:
+						case 0x8193:
 							color.set(255, 255, 0, 255);
 							break;
 						case 0x817B:
 						case 0x8183:
 						case 0x8184:
-						case 0x818E:
+						case 0x818F:
 							color.set(220, 220, 220, 255);
 							break;
-						case 0x818F:
+						case 0x8190:
 							color.set(110, 230, 255, 255);
 							break;
 						default:
@@ -4715,7 +4741,7 @@ void TGCConsole2::performCalcAnim()
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
 						gpEmitterManager4D2->createEmitter(
-						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+						    pos, PARTICLE_MS_2D_ICON_KIRA2);
 					}
 
 					int value     = unk6C;
@@ -4727,7 +4753,7 @@ void TGCConsole2::performCalcAnim()
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
 						gpEmitterManager4D2->createEmitter(
-						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+						    pos, PARTICLE_MS_2D_ICON_KIRA2);
 					}
 
 					if (!mCoinCountDigits[2]->getPane()->isVisible())
@@ -4737,7 +4763,7 @@ void TGCConsole2::performCalcAnim()
 					pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 					        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
 					gpEmitterManager4D2->createEmitter(
-					    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+					    pos, PARTICLE_MS_2D_ICON_KIRA2);
 				} else {
 					if (unk6C % 10 == 0) {
 						setDigitPane(mCoinCountDigits[0], unkE0, unk6C / 10);
@@ -4745,7 +4771,7 @@ void TGCConsole2::performCalcAnim()
 						pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 						        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
 						gpEmitterManager4D2->createEmitter(
-						    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+						    pos, PARTICLE_MS_2D_ICON_KIRA2);
 					}
 
 					setDigitPane(mCoinCountDigits[1], unkE0, unk6C % 10);
@@ -4753,7 +4779,7 @@ void TGCConsole2::performCalcAnim()
 					pos.set(bounds.x1 + bounds.getWidth() * 0.5f,
 					        bounds.y1 + bounds.getHeight() * 0.5f, 0.0f);
 					gpEmitterManager4D2->createEmitter(
-					    pos, PARTICLE_MS_2D_ICON_KIRA2, nullptr, nullptr);
+					    pos, PARTICLE_MS_2D_ICON_KIRA2);
 
 					if (mCoinCountDigits[2]->getPane()->isVisible())
 						mCoinCountDigits[2]->getPane()->hide();

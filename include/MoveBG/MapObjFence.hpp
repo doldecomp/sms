@@ -49,6 +49,15 @@ public:
 	void controlWall();
 	void controlGroundRoof();
 
+	// fabricated
+	bool isTurning()
+	{
+		if (isState(STATE_UNK3) || isState(STATE_UNK5) || isState(STATE_UNK4)
+		    || isState(STATE_UNK6))
+			return true;
+		return false;
+	}
+
 	TRevolvingFenceInner(const char* name = "フェンス内側")
 	    : TFence(name)
 	    , unk13C(0.0f)

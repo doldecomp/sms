@@ -5,6 +5,33 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
+JAISound* MSModBgm::modHandle(u8 track)
+{
+	JAISound* sound = MSBgm::getHandle(track);
+	if (!sound) {
+		unk0 = false;
+		return nullptr;
+	}
+
+	switch (unk4) {
+	case 0:
+		sound->setTempoProportion(1.3f, 10);
+		sound->setPitch(1.3f, 10, 0);
+		break;
+
+	case 5:
+		sound->setTempoProportion(0.3f, 180);
+		sound->setPitch(0.2f, 180, 0);
+		break;
+
+	case 180:
+		sound->stop(1);
+		unk0 = false;
+		return nullptr;
+	}
+	return sound;
+}
+
 JAISound* MSModBgm::modBgm(u8 param_1, u8 param_2)
 {
 	switch (param_1) {
@@ -17,30 +44,7 @@ JAISound* MSModBgm::modBgm(u8 param_1, u8 param_2)
 		break;
 	}
 
-	JAISound* sound = MSBgm::getHandle(param_2);
-	if (!sound) {
-		sound = nullptr;
-		unk0  = false;
-	} else {
-		switch (unk4) {
-		case 0:
-			sound->setTempoProportion(1.3f, 10);
-			sound->setPitch(1.3f, 10, 0);
-			break;
-
-		case 5:
-			sound->setTempoProportion(0.3f, 180);
-			sound->setPitch(0.2f, 180, 0);
-			break;
-
-		case 180:
-			sound->stop(1);
-			sound = nullptr;
-			unk0  = false;
-			break;
-		}
-	}
-	return sound;
+	return modHandle(param_2);
 }
 
 void MSModBgm::loop()
@@ -100,8 +104,8 @@ f32 MSBgmXFade::scExp[18] = {
 
 void MSBgmXFade::xFadeBgm(f32 param_1)
 {
-	// TODO: some stupid trick with casting the second param?
-	u8 tmp = getTiming(param_1, nullptr);
+	u32 diff; // never read
+	u8 tmp = getTiming(param_1, &diff);
 
 	bool b = tmp >= 1 && tmp <= 16;
 	if (b) {
@@ -113,8 +117,9 @@ void MSBgmXFade::xFadeBgm(f32 param_1)
 
 void MSBgmXFade::xFadeBgmForce(f32 param_1)
 {
-	u8 tmp = getTimingForce(param_1);
-	if (tmp != 0xff) {
+	u8 tmp     = getTimingForce(param_1);
+	bool valid = tmp != 0xff;
+	if (valid) {
 		MSBgm::setTrackVolume(0, scExp[17 - tmp], 0, 0);
 		MSBgm::setTrackVolume(1, scExp[tmp], 0, 0);
 		unk0 = param_1;
@@ -123,12 +128,16 @@ void MSBgmXFade::xFadeBgmForce(f32 param_1)
 
 u8 MSBgmXFade::getTiming(f32 param_1, u32* param_2)
 {
-	f32 f1 = unk0;
+	f32 diff = param_1 - unk0;
 	for (u8 i = 0; i < 18; ++i) {
-		if (param_1 > scTiming[i] && f1 <= scTiming[i])
+		if (param_1 > scTiming[i] && unk0 <= scTiming[i]) {
+			*param_2 = (s32)diff;
 			return i;
-		if (param_1 < scTiming[i] && unk0 >= scTiming[i])
+		}
+		if (param_1 < scTiming[i] && unk0 >= scTiming[i]) {
+			*param_2 = (s32)diff;
 			return i;
+		}
 	}
 
 	return 0xff;

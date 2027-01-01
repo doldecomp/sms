@@ -160,6 +160,13 @@ static void evSetFlagNPCDead(TSpcTypedInterp<TEventWatcher>* interp,
 	interp->push();
 }
 
+static inline f32 getActorDistance(JGeometry::TVec3<f32> pos,
+                                   const JGeometry::TVec3<f32>& other)
+{
+	pos -= other;
+	return pos.length();
+}
+
 static void evIsNearSameActors(TSpcTypedInterp<TEventWatcher>* interp,
                                u32 arg_num)
 {
@@ -169,7 +176,7 @@ static void evIsNearSameActors(TSpcTypedInterp<TEventWatcher>* interp,
 		interp->push();
 		return;
 	}
-	int type = first->getActorType();
+	u32 type = first->getActorType();
 
 	f32 dist          = interp->pop().getDataFloat();
 	TLiveActor* which = (TLiveActor*)getNameRefPtr(interp->pop());
@@ -183,9 +190,8 @@ static void evIsNearSameActors(TSpcTypedInterp<TEventWatcher>* interp,
 	for (int i = 0; i < num; ++i) {
 		TMapObjBase* obj = gpMapObjManager->getObj(i);
 		if (type == obj->getActorType()) {
-			JGeometry::TVec3<f32> diff = which->mPosition;
-			diff -= obj->mPosition;
-			if (diff.length() <= dist)
+			f32 distance = getActorDistance(which->mPosition, obj->mPosition);
+			if (distance <= dist)
 				count++;
 		}
 	}
@@ -200,29 +206,27 @@ static void evIsNearActors(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	int count = 0;
 
 	if (arg_num >= 3) {
-		THitActor* which
-		    = (THitActor*)getNameRefPtr(interp->mProcessStack.getFromBottom(
-		        interp->mProcessStack.size() - arg_num));
+		u32 idx          = interp->mProcessStack.mSize - arg_num;
+		THitActor* which = (THitActor*)getNameRefPtr(
+		    interp->mProcessStack.getFromBottom(idx));
 		if (which) {
 			f32 dist
 			    = interp->mProcessStack.getFromTop(arg_num - 2).getDataFloat();
 
-			count = 1;
-			for (u32 i = 2; i < arg_num; ++i) {
+			u32 i;
+			for (i = 2, count = 1; i < arg_num; ++i) {
+				idx              = interp->mProcessStack.mSize - (arg_num - i);
 				THitActor* other = (THitActor*)getNameRefPtr(
-				    interp->mProcessStack.getFromBottom(
-				        interp->mProcessStack.size() - (arg_num - i)));
-				if (other) {
-					JGeometry::TVec3<f32> diff = which->mPosition;
-					diff -= other->mPosition;
-					if (diff.length() <= dist)
-						count++;
-				}
+				    interp->mProcessStack.getFromBottom(idx));
+				if (other
+				    && getActorDistance(which->mPosition, other->mPosition)
+				           <= dist)
+					count++;
 			}
 		}
 	}
 
-	for (int i = 0; i < arg_num; ++i)
+	for (int i = 0; i < (int)arg_num; ++i)
 		interp->pop();
 
 	interp->push(count);
@@ -274,21 +278,26 @@ static void evSetTalkMsgID(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	interp->verifyArgNum(2, &arg_num);
 	int p1 = TSpcSlice(interp->pop()).getDataInt();
 	int p2 = TSpcSlice(interp->pop()).getDataInt();
-	gpTalk2D->setMessageID(p2, p1);
+
+	TTalk2D2* talk = SMSGetTalk2D();
+	talk->setMessageID(p2, p1);
+
 	interp->push();
 }
 
 static void evGetTalkMode(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	interp->push((int)gpTalk2D->getTalkMode());
+	int mode = SMSGetTalk2D()->getTalkMode();
+	interp->push(TSpcSlice(mode));
 }
 
 static void evGetTalkSelectedValue(TSpcTypedInterp<TEventWatcher>* interp,
                                    u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	interp->push((int)gpTalk2D->getSelectedValue());
+	int value = SMSGetTalk2D()->getSelectedValue();
+	interp->push(value);
 }
 
 static void evSetValue2TalkVariable(TSpcTypedInterp<TEventWatcher>* interp,
@@ -314,7 +323,7 @@ static void evSetFlagNPCCanTaken(TSpcTypedInterp<TEventWatcher>* interp,
                                  u32 arg_num)
 {
 	interp->verifyArgNum(2, &arg_num);
-	int arg          = TSpcSlice(interp->pop()).getDataInt();
+	s32 arg          = TSpcSlice(interp->pop()).getDataInt();
 	const char* name = interp->pop().getDataString();
 	TBaseNPC* npc = static_cast<TBaseNPC*>(JDrama::TNameRefGen::search(name));
 	if (npc) {
@@ -363,7 +372,7 @@ static void evSetHide4LiveActor(TSpcTypedInterp<TEventWatcher>* interp,
                                 u32 arg_num)
 {
 	interp->verifyArgNum(2, &arg_num);
-	int value             = TSpcSlice(interp->pop()).getDataInt();
+	s32 value             = TSpcSlice(interp->pop()).getDataInt();
 	const char* actorName = interp->pop().getDataString();
 
 	TLiveActor* liveActor
@@ -385,7 +394,7 @@ static void evSetDead4LiveActor(TSpcTypedInterp<TEventWatcher>* interp,
                                 u32 arg_num)
 {
 	interp->verifyArgNum(2, &arg_num);
-	int value             = TSpcSlice(interp->pop()).getDataInt();
+	s32 value             = TSpcSlice(interp->pop()).getDataInt();
 	const char* actorName = interp->pop().getDataString();
 
 	TLiveActor* liveActor
@@ -437,7 +446,8 @@ static void evSetPollutionIncreaseCount(TSpcTypedInterp<TEventWatcher>* interp,
 static void evGetRestTime(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	interp->push(SMSGetMarDirector()->getRestTime());
+	TMarDirector* director = SMSGetMarDirector();
+	interp->push(director->getRestTime());
 }
 
 static void evGetPollutionLevel(TSpcTypedInterp<TEventWatcher>* interp,
@@ -520,7 +530,7 @@ static void evLaunchEventClearDemo(TSpcTypedInterp<TEventWatcher>* interp,
 	TGCConsole2* console = SMSGetMarDirector()->getConsole();
 	console->unk94->startAppearShineGet();
 	console->unk47 = 1;
-	interp->push();
+	interp->push(TSpcSlice());
 }
 
 static void evIsEMarioReachedToGoal(TSpcTypedInterp<TEventWatcher>* interp,
@@ -603,7 +613,8 @@ static void evForceCloseTalk(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(0, &arg_num);
 
-	gpTalk2D->forceCloseTalk();
+	TTalk2D2* talk = SMSGetTalk2D();
+	talk->forceCloseTalk();
 
 	interp->push();
 }
@@ -612,13 +623,13 @@ static void evInsertTimer(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(2, &arg_num);
 
-	int p1 = interp->pop().getDataInt();
-	int p2 = interp->pop().getDataInt();
+	s32 seconds = interp->pop().getDataInt();
+	s32 mode    = interp->pop().getDataInt();
 
-	if (p2 == 1)
-		SMSGetMarDirector()->getConsole()->startAppearTimer(0, p1);
-	else if (p2 == 2)
-		SMSGetMarDirector()->getConsole()->startAppearTimer(1, p1);
+	if (mode == 1)
+		SMSGetMarDirector()->getConsole()->startAppearTimer(0, seconds);
+	else if (mode == 2)
+		SMSGetMarDirector()->getConsole()->startAppearTimer(1, seconds);
 	else
 		SMSGetMarDirector()->getConsole()->startDisappearTimer();
 
@@ -654,8 +665,7 @@ static void evStartMonteman(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 static void evStopTimer(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	TGCConsole2* console = SMSGetMarDirector()->getConsole();
-	console->stopMoveTimer();
+	SMSGetMarDirector()->getConsole()->stopMoveTimer();
 	interp->push();
 }
 
@@ -676,9 +686,11 @@ static void evMonteManReachFlag(TSpcTypedInterp<TEventWatcher>* interp,
 
 static void evGetTime(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
+	int result;
+
 	interp->verifyArgNum(0, &arg_num);
-	TGCConsole2* console = SMSGetMarDirector()->getConsole();
-	interp->push(console->getFinishedTime());
+	result = SMSGetMarDirector()->getConsole()->getFinishedTime();
+	interp->push(result);
 }
 
 static void evKillShine(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
@@ -693,7 +705,8 @@ static void evKillMushroom1up(TSpcTypedInterp<TEventWatcher>* interp,
                               u32 arg_num)
 {
 	interp->verifyArgNum(1, &arg_num);
-	((TMushroom1up*)getNameRefPtr(interp->pop()))->kill();
+	TMushroom1up* mushroom = (TMushroom1up*)getNameRefPtr(interp->pop());
+	mushroom->kill();
 	interp->push();
 }
 
@@ -813,7 +826,7 @@ static void evChangeNozzle(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	if (id == TWaterGun::DivingHelmet)
 		gpMarioOriginal->setDivHelm();
 	else
-		gpMarioOriginal->mWaterGun->changeNozzle(id, true);
+		gpMarioOriginal->getWaterGun()->changeNozzle(id, true);
 	interp->push();
 }
 
@@ -902,6 +915,8 @@ static void evKillWoodBox(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 
 static void evIsInsideCube(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
+	int result;
+
 	interp->verifyArgNum(1, &arg_num);
 	int cubeId = interp->pop().getDataInt();
 
@@ -909,7 +924,8 @@ static void evIsInsideCube(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	JGeometry::TVec3<f32> pos = gpMarioOriginal->mPosition;
 	pos.y += 10.0f;
 
-	interp->push(gpCubeArea->isInCube(pos, cubeId) ? 1 : 0);
+	result = gpCubeArea->isInCube(pos, cubeId) ? 1 : 0;
+	interp->push(result);
 }
 
 static void evSetMarioWaiting(TSpcTypedInterp<TEventWatcher>* interp,
@@ -929,11 +945,7 @@ static void evStartMareBottleDemo(TSpcTypedInterp<TEventWatcher>* interp,
 	    = static_cast<TMapObjBase*>(JDrama::TNameRefGen::search("ＥＸビン"));
 	obj->getMActor()->setBck("exbottle_bottle_in");
 
-	// The original keeps Mario in a register across both statements: the
-	// store to mPosition would otherwise force a reload of the global.
-	TMario* mario    = gpMarioOriginal;
-	mario->mPosition = obj->mPosition;
-	mario->changePlayerStatus(MARIO_STATUS_BOTTLE_IN, 0, true);
+	gpMarioOriginal->startBottleIn(obj->mPosition);
 
 	interp->push();
 }
@@ -1021,8 +1033,7 @@ static void evSetEventID(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 static void evManiCoinDown(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	TGCConsole2* console = SMSGetMarDirector()->getConsole();
-	console->startAppearStar();
+	SMSGetMarDirector()->getConsole()->startAppearStar();
 	interp->push();
 }
 
@@ -1038,7 +1049,7 @@ static void evEggYoshiStartFruit(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(1, &arg_num);
 	TEggYoshi* egg = (TEggYoshi*)getNameRefPtr(interp->pop());
-	if (!egg->checkLiveFlag(LIVE_FLAG_DEAD))
+	if (egg->checkLiveFlag(LIVE_FLAG_DEAD) == false)
 		egg->startFruit();
 	interp->push();
 }
@@ -1069,8 +1080,10 @@ static void evStartSE(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 static void evStartEventSE(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(1, &arg_num);
-	int se;
-	switch (interp->pop().getDataInt()) {
+	int eventType = interp->pop().getDataInt();
+
+	MSoundSEId se;
+	switch (eventType) {
 	case 0:
 		se = MSD_SE_SY_COIN_BOUND;
 		break;
@@ -1129,9 +1142,9 @@ static void evWarpMario(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(4, &arg_num);
 	int arg1 = interp->pop().getDataInt();
-	int z    = interp->pop().getDataInt();
-	int y    = interp->pop().getDataInt();
-	int x    = interp->pop().getDataInt();
+	s32 z    = interp->pop().getDataInt();
+	s32 y    = interp->pop().getDataInt();
+	s32 x    = interp->pop().getDataInt();
 	SMS_MarioWarpRequest(JGeometry::TVec3<f32>(x, y, z), arg1);
 	interp->push();
 }
@@ -1184,8 +1197,9 @@ static void evAppear8RedCoinsAndTimer(TSpcTypedInterp<TEventWatcher>* interp,
                                       u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	TRedCoinSwitch* swtch = static_cast<TRedCoinSwitch*>(
-	    JDrama::TNameRefGen::search("赤コイン用スイッチ"));
+	const char* switchName = "赤コイン用スイッチ";
+	TRedCoinSwitch* swtch
+	    = static_cast<TRedCoinSwitch*>(JDrama::TNameRefGen::search(switchName));
 
 	int timer = swtch->mRedCoinTimer;
 	for (int i = 0; i < 8; ++i) {
@@ -1234,7 +1248,7 @@ static void evOnNeutralMarioKey(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(0, &arg_num);
 	SMSGetMarDirector()->getGamePad()->onNeutralMarioKey();
-	interp->push(TSpcSlice());
+	interp->push();
 }
 
 static void evInvalidatePad(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
@@ -1242,7 +1256,7 @@ static void evInvalidatePad(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	interp->verifyArgNum(1, &arg_num);
 	int frames = interp->pop().getDataInt();
 
-	SMSGetMarDirector()->getGamePad()->mDisabledFrames = frames;
+	SMSGetMarDirector()->getGamePad()->invalidate(frames);
 
 	interp->push();
 }
@@ -1255,9 +1269,9 @@ static void evIsWaterMelonIsReached(TSpcTypedInterp<TEventWatcher>* interp,
 
 	int result = 0;
 	JGeometry::TVec3<f32> delta;
-	delta.sub(JGeometry::TVec3<f32>(-4660.0f, 0.0f, 12000.0f),
-	          melon->mPosition);
-	delta.y = 0.0f;
+	delta.set(melon->mPosition.x, 0.0f, melon->mPosition.z);
+	delta.x = -4660.0f - delta.x;
+	delta.z = 12000.0f - delta.z;
 	if (delta.squared() <= 90000.0f)
 		result = 1;
 

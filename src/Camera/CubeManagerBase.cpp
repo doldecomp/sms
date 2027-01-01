@@ -34,7 +34,7 @@ TCubeManagerBase::TCubeManagerBase(const char* name, u8 param_2)
     , unk18(nullptr)
 {
 	unk14 = new TNameRefPtrAryT<TCubeGeneralInfo>;
-	unk14->reserve(unk10);
+	unk14->getChildren().reserve(unk10);
 	for (int i = 0; i < unk10; ++i)
 		unk14->push_back(new TCubeGeneralInfo);
 }
@@ -42,10 +42,10 @@ TCubeManagerBase::TCubeManagerBase(const char* name, u8 param_2)
 void TCubeManagerBase::load(JSUMemoryInputStream& stream)
 {
 	JDrama::TNameRef::load(stream);
-	JDrama::TNameRef* root
-	    = JDrama::TNameRefGen::getInstance()->getRootNameRef();
+
 	TNameRefPtrAryT<TCubeGeneralInfo>* ary
-	    = (TNameRefPtrAryT<TCubeGeneralInfo>*)root->search(unk18);
+	    = static_cast<TNameRefPtrAryT<TCubeGeneralInfo>*>(
+	        JDrama::TNameRefGen::search(unk18));
 
 	if (ary == nullptr)
 		return;
@@ -64,7 +64,7 @@ s32 TCubeManagerBase::getDataNo(s32 i) const
 	return result;
 }
 
-int TCubeManagerBase::getInCubeNo(const Vec& v) const
+s32 TCubeManagerBase::getInCubeNo(const Vec& v) const
 {
 	for (u32 i = 0; i < unk10; ++i) {
 		TCubeGeneralInfo& info = (*unk14)[i];
@@ -149,11 +149,10 @@ bool SMS_IsInOtherFastCube(const Vec& pos)
 bool SMS_IsInSameCameraCube(const Vec& pos)
 {
 	bool result  = false;
-	Vec marioPos = SMS_GetMarioPos();
+	Vec marioPos = *gpMarioPos;
 	marioPos.y += 75.0f;
-	int uVar7 = gpCubeCamera->getInCubeNo(marioPos);
-	int uVar4 = gpCubeCamera->getInCubeNo(pos);
-	if (uVar7 == uVar4 && uVar7 != -1)
+	s32 marioCubeNo = gpCubeCamera->getInCubeNo(marioPos);
+	if (marioCubeNo == gpCubeCamera->getInCubeNo(pos) && marioCubeNo != -1)
 		result = true;
 	return result;
 }

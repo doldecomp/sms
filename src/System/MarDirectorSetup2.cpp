@@ -62,7 +62,7 @@ void TMarDirector::setup2()
 	mConsole = static_cast<TGCConsole2*>(
 	    JDrama::TNameRefGen::search("GCコンソール"));
 
-	mConsole->unkC = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
+	mConsole->getPerformFlags() = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
 
 	unkDC = static_cast<TShineFader*>(
 	    JDrama::TNameRefGen::search("シャインフェーダー"));
@@ -84,13 +84,13 @@ void TMarDirector::setup2()
 	mCardLoad->mGamePad = mGamePads[0];
 	mGuide->mGamePad    = mGamePads[0];
 
-	mGamePads[0]->mFlags = 0;
+	mGamePads[0]->getFlags() = 0;
 	if (mStage == 15) {
-		unkAC->unkC = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
-		unkB0->unkC = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_NO_B);
+		unkAC->getPerformFlags() = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
+		unkB0->getPerformFlags() = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_NO_B);
 	} else {
-		mCardLoad->unkC = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
+		mCardLoad->getPerformFlags() = CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW;
 	}
 
 	unk254 = static_cast<TDemoCannon*>(JDrama::TNameRefGen::search("デモ砲台"));
@@ -135,7 +135,8 @@ void TMarDirector::setup2()
 TMarDirector::~TMarDirector()
 {
 	SMSGetMSound()->exitStage();
-	if (SMSGetApplication()->getCurrArea().getStage() == 15) {
+	const TGameSequence& curArea = SMSGetApplication()->getCurrArea();
+	if (curArea.getStage() == 15) {
 		if (JKRMemArchive* arch
 		    = (JKRMemArchive*)JKRFileLoader::getVolume("option"))
 			arch->unmountFixed();
@@ -154,7 +155,7 @@ TMarDirector::~TMarDirector()
 	if (JKRMemArchive* arch = (JKRMemArchive*)JKRFileLoader::getVolume("scene"))
 		arch->unmountFixed();
 
-	mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_NO_B);
+	mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_NO_B);
 	if (mStage == 1 || (mStage == 0 && mScenario == 0)) {
 		THPPlayerStop();
 		THPPlayerClose();

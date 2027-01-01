@@ -60,7 +60,8 @@ public:
 	{
 	}
 
-	f32 get_float(f32);
+	// fabricated
+	f32 get_float(f32 max) { return get_float(0.0f, max); }
 	// Both bodies come from JASystem::TInstRand::getY, whose frame carries one
 	// dead temporary per inlined level: the chain
 	// get_sfloat_1 -> get_ufloat -> get_ufloat_1 -> get is the only depth that
@@ -74,8 +75,7 @@ public:
 	// fabricated
 	f32 get_float(f32 min, f32 max)
 	{
-		f32 f = (max - min) * this->get_ufloat_1();
-		return min + f;
+		return min + this->get_ufloat(max - min);
 	}
 
 	// fabricated

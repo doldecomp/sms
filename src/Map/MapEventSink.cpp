@@ -33,8 +33,7 @@ TJointObj* TMapEventSink::getBuilding(int i) const
 
 bool TMapEventSink::isBuried(int building_id) const
 {
-	int index = building_id - mFirstBuildingIdx;
-	return !mIsBuildingRecovered[index];
+	return !mIsBuildingRecovered[building_id - mFirstBuildingIdx];
 }
 
 f32 TMapEventSink::getSinkOffsetY() const
@@ -44,8 +43,11 @@ f32 TMapEventSink::getSinkOffsetY() const
 
 TPollutionObj* TMapEventSink::getPollutionObj(int i)
 {
-	return gpPollution->getLayer(mBuildingPollutionRefs[i].mLayerIndex)
-	    ->getObj(mBuildingPollutionRefs[i].mObjIndex);
+	int layerIndex             = mBuildingPollutionRefs[i].mLayerIndex;
+	int objIndex               = mBuildingPollutionRefs[i].mObjIndex;
+	TPollutionManager* manager = gpPollution;
+	TPollutionLayer* layer     = manager->getLayer(layerIndex);
+	return layer->getObj(objIndex);
 }
 
 bool TMapEventSink::isFinishedAll() const
@@ -128,7 +130,8 @@ void TMapEventSink::startControl()
 	mRaisingJoint = getBuilding(getRaisingBuildingIdx())->getJoint();
 
 	J3DTransformInfo& info = mRaisingJoint->getTransformInfo();
-	mInitialY              = info.mTranslate.y;
+	JGeometry::TVec3<f32> trans;
+	mInitialY = info.mTranslate.y;
 
 	f32 sinkDepth;
 	if (mSinkDepthOverride != 0.0f)
@@ -145,8 +148,7 @@ void TMapEventSink::startControl()
 	mRiseSpeed = sinkDepth / iVar3;
 	mDemoTimer = mDemoDuration;
 
-	JGeometry::TVec3<f32> trans(info.mTranslate.x, info.mTranslate.y,
-	                            info.mTranslate.z);
+	trans.set(info.mTranslate.x, info.mTranslate.y, info.mTranslate.z);
 	mRisingBuildingCollisions[mRaisingBuildingIdx]->setUpTrans(trans);
 }
 
@@ -178,7 +180,9 @@ void TMapEventSink::initWithBuildingNum(JSUMemoryInputStream& stream)
 void TMapEventSink::load(JSUMemoryInputStream& stream)
 {
 	TMapEvent::load(stream);
-	mBuildingNum = stream.readU32();
+	u32 value;
+	stream >> value;
+	mBuildingNum = value;
 	initWithBuildingNum(stream);
 	for (int i = 0; i < mBuildingNum; ++i) {
 		mIsBuildingRecovered[i] = false;
@@ -239,15 +243,20 @@ void TMapEventSinkInPollution::loadAfter()
 {
 	TMapEventSink::loadAfter();
 	for (int i = 0; i < mBuildingNum; ++i) {
-		gpPollution->getCounterObj().registerPollutionObj(
-		    getPollutionObj(i), &getPollutionObj(i)->mCounter);
+		TPollutionManager* manager    = gpPollution;
+		TPollutionCounterObj& counter = manager->getCounterObj();
+		counter.registerPollutionObj(getPollutionObj(i),
+		                             &getPollutionObj(i)->mCounter);
 	}
 }
 
 TPollutionObj* TMapEventSinkInPollutionReset::getResetPollutionObj(int i)
 {
-	return gpPollution->getLayer(mBuildingPollutionRefs[i].mLayerIndex)
-	    ->getObj(mBuildingPollutionRefs[i].mObjIndex + 1);
+	int layerIndex             = mBuildingPollutionRefs[i].mLayerIndex;
+	int objIndex               = mBuildingPollutionRefs[i].mObjIndex + 1;
+	TPollutionManager* manager = gpPollution;
+	TPollutionLayer* layer     = manager->getLayer(layerIndex);
+	return layer->getObj(objIndex);
 }
 
 void TMapEventSinkInPollutionReset::makeBuildingRecovered(int i)
@@ -274,23 +283,28 @@ void TMapEventSinkBianco::finishControl()
 		TMapObjBase::setJointTransY(mRisingTerrainInMirrorJoint, 0.0f);
 		for (int i = 0; i < 6; ++i) {
 			snprintf(buffer, 0x40, "バナナツリー（スケール） %d", i);
-			static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer))
-			    ->receiveMessage(gpModelWaterManager->unk2514[0],
-			                     HIT_MESSAGE_SPRAYED_BY_WATER);
+			THitActor* actor
+			    = static_cast<THitActor*>(JDrama::TNameRefGen::search(buffer));
+			THitActor* sender = gpModelWaterManager->getParticleUnk2514()[0];
+			actor->receiveMessage(sender, HIT_MESSAGE_SPRAYED_BY_WATER);
 		}
 
 		for (int i = 0; i < 7; ++i) {
 			snprintf(buffer, 0x40, "落書き内%02d", i);
-			static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer))
-			    ->receiveMessage(gpModelWaterManager->unk2514[0],
-			                     HIT_MESSAGE_SPRAYED_BY_WATER);
+			THitActor* actor
+			    = static_cast<THitActor*>(JDrama::TNameRefGen::search(buffer));
+			THitActor* sender = gpModelWaterManager->getParticleUnk2514()[0];
+			actor->receiveMessage(sender, HIT_MESSAGE_SPRAYED_BY_WATER);
 		}
 	}
 
 	TMapEventSinkInPollutionReset::finishControl();
 
-	for (int i = 0; i < gpPollution->getJointModelNum(); ++i)
-		gpPollution->getLayer(i)->stopDecay();
+	for (int i = 0; i < gpPollution->getJointModelNum(); ++i) {
+		TPollutionManager* manager = gpPollution;
+		TPollutionLayer* layer     = manager->getLayer(i);
+		layer->stopDecay();
+	}
 }
 
 void TMapEventSinkBianco::rising()

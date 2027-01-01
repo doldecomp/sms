@@ -59,7 +59,7 @@ u32 TPollutionManager::getPollutionDegree() const
 	u32 totalDegree = 0;
 	for (int i = 0; i < getJointModelNum(); ++i) {
 		TPollutionLayer* layer = getLayer(i);
-		totalDegree += layer->getPollutionDegree();
+		totalDegree += layer->mCounter;
 	}
 	return totalDegree;
 }
@@ -152,8 +152,8 @@ void TPollutionManager::initPollutionInfo()
 		mJointModelNum = info->mLayerCount;
 		setDataAddress(info);
 
-		if (SMSGetMarDirector()->getCurrentStage() == 0x9
-		    && SMSGetMarDirector()->getCurrentScenario() != 0x7) {
+		u8 stage = SMSGetMarDirector()->getCurrentStage();
+		if (stage == 0x9 && SMSGetMarDirector()->getCurrentScenario() != 0x7) {
 			static const char* mare_name_table[] = {
 				"pollution00", "pollution01", "pollution02", "pollution03",
 				"pollution04", "pollution05", "pollution06", "pollutionA",
@@ -180,7 +180,7 @@ void TPollutionManager::load(JSUMemoryInputStream& stream)
 
 	initPollutionInfo();
 
-	if (mJointModelNum != 0) {
+	if (getJointModelNum() != 0) {
 		mDefaultPolluteStampTex
 		    = (ResTIMG*)JKRGetResource("/common/map/pollute.bti");
 		mDefaultCleanStampTex

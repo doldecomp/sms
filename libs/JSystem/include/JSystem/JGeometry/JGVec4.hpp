@@ -13,8 +13,6 @@ public:
 	/* Constructors */
 	inline TVec4() { }
 
-	TVec4(const TVec4& other) { *(Quaternion*)this = *(Quaternion*)&other; }
-
 	template <typename A> TVec4(A _x, A _y, A _z, A _h)
 	{
 		x = _x;
@@ -25,7 +23,7 @@ public:
 
 	TVec4& operator=(const TVec4& other)
 	{
-		*(Quaternion*)this = *(Quaternion*)&other;
+		static_cast<Quaternion&>(*this) = other;
 		return *this;
 	}
 
@@ -42,10 +40,10 @@ public:
 
 	template <typename A> void set(A _x, A _y, A _z, A _w)
 	{
-		x = _x;
-		y = _y;
-		z = _z;
-		w = _w;
+		x = (T)_x;
+		y = (T)_y;
+		z = (T)_z;
+		w = (T)_w;
 	}
 
 	f32 dot(const TVec4<f32>& other) const

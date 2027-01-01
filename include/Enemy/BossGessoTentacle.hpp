@@ -37,7 +37,7 @@ public:
 public:
 	/* 0x70 */ TBGTentacle* mOwner;
 	/* 0x74 */ JGeometry::TVec3<f32> unk74;
-	/* 0x80 */ TMtx34f unk80;
+	/* 0x80 */ TPosition3f unk80;
 };
 
 class TBGAttackHit : public THitActor {
@@ -110,6 +110,8 @@ public:
 		// fabricated
 		void setUnk18(const JGeometry::TVec3<f32>& v) { unk18 = v; }
 		void addVelocity(const JGeometry::TVec3<f32>& v) { mVelocity += v; }
+		// fabricated
+		void addForce(const JGeometry::TVec3<f32>& v) { addVelocity(v); }
 
 		void onUnk24() { unk24 = true; }
 		void offUnk24() { unk24 = false; }
@@ -146,20 +148,24 @@ public:
 	void resetAllNodes(const JGeometry::TVec3<f32>&);
 
 	// fabricated
-	BOOL isThing()
+	BOOL isThing() const
 	{
-		if (mState == 6 || mState == 3 || mState == 4)
+		if (mState == TSTATE_AMPUTEE || mState == TSTATE_HIDE
+		    || mState == TSTATE_HELD)
 			return true;
 		return false;
 	}
 
 	// fabricated
-	BOOL isThing2()
+	BOOL isThing2() const
 	{
-		if (mState == 4 || mState == 6)
+		if (mState == TSTATE_AMPUTEE || mState == TSTATE_HIDE)
 			return true;
 		return false;
 	}
+
+	// fabricated
+	f32 getAttackSpeed() const;
 
 	TNode* getFirstNode() { return &mNodes[0]; }
 	TNode* getLastNode() { return &mNodes[mNodeNum - 1]; }

@@ -38,15 +38,14 @@ void TMessageLoader::readHeader(u32* a, u32* b, void* header)
 
 void* TMessageLoader::parseBlock(u32 param_1, u32 param_2, void* param_3)
 {
+	int local_74;
+	int local_70;
 	JSUMemoryInputStream local_5c(param_3, param_1);
 
 	void* result;
 
 	for (int i = 0; i < param_2; ++i) {
-		int local_74;
 		local_5c.read(&local_74, 4);
-
-		int local_70;
 
 		switch (local_74) {
 		case 'INF1': {
@@ -90,9 +89,10 @@ int TMessageLoader::readInfoBlock(void* data)
 {
 	int* block = (int*)data;
 	int length = *block++;
+	u16 recordSize;
 	JSUMemoryInputStream local_38(block, length - 8);
 	local_38.read(&unk0, 2);
-	local_38.readU16();
+	local_38.read(&recordSize, 2);
 	unk2 = local_38.readU16();
 	local_38.skip(2);
 

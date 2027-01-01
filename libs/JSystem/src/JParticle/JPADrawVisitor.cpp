@@ -93,15 +93,19 @@ void JPADrawExecGenPrjTexMtx::exec(const JPADrawContext* dc)
 	f32 sin   = JMASSin(angle);
 	f32 cos   = JMASCos(angle);
 
+	f32 offsetX
+	    = scaleX * (sin * (transY + 0.5f) - cos * (transX + 0.5f)) + 0.5f;
+	f32 offsetY
+	    = -scaleY * (sin * (transX + 0.5f) + cos * (transY + 0.5f)) + 0.5f;
+
 	mtx[0][0] = scaleX * cos;
 	mtx[0][1] = -scaleX * sin;
-	mtx[0][2] = scaleX * (sin * (transY + 0.5f) - cos * (transX + 0.5f)) + 0.5f;
+	mtx[0][2] = offsetX;
 	mtx[0][3] = 0.0f;
 
 	mtx[1][0] = scaleY * sin;
 	mtx[1][1] = scaleY * cos;
-	mtx[1][2]
-	    = -scaleY * (sin * (transX + 0.5f) + cos * (transY + 0.5f)) + 0.5f;
+	mtx[1][2] = offsetY;
 	mtx[1][3] = 0.0f;
 
 	mtx[2][0] = 0.0f;
@@ -460,7 +464,7 @@ void JPADrawExecRotYBillBoard::exec(const JPADrawContext* dc,
 
 	JGeometry::TVec3<f32> pt;
 	particle->getGlobalPosition(pt);
-	MTXMultVec(dc->pcb->mViewMtx, &pt, &pt);
+	MTXMultVecSR(dc->pcb->mViewMtx, &pt, &pt);
 
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 	GXPosition3f32(offs[0].x + pt.x, offs[0].y + pt.y, offs[0].z + pt.z);
@@ -504,9 +508,10 @@ void dirTypePrevPtcl(JPABaseParticle* particle, JPABaseEmitter* emitter,
 {
 	JGeometry::TVec3<f32> pos;
 	particle->getGlobalPosition(pos);
-	JSULink<JPABaseParticle>* prev = particle->getLinkBufferPtr()->getPrev();
-	if (prev != nullptr)
-		prev->getObject()->getGlobalPosition(result);
+	JSUListIterator<JPABaseParticle> prev(
+	    particle->getLinkBufferPtr()->getPrev());
+	if (prev.isAvailable())
+		prev->getGlobalPosition(result);
 	else
 		emitter->getEmitterGlobalTranslation(result);
 
@@ -640,7 +645,7 @@ void JPADrawExecDirectional::exec(const JPADrawContext* dc,
 		return;
 	f29_f30_f31.normalize();
 
-	params->unk0.cross(local_BC, f29_f30_f31);
+	params->unk0.cross2(local_BC, f29_f30_f31);
 	params->unk0.normalize();
 
 	Mtx local_80;
@@ -661,17 +666,18 @@ void JPADrawExecDirectional::exec(const JPADrawContext* dc,
 
 	MTXMultVecArray(local_80, offs, offs, ARRAY_COUNT(offs));
 
-	JGeometry::TVec3<f32> pt;
-	particle->getGlobalPosition(pt);
+	f32 posX = particle->getGlobalPositionX();
+	f32 posY = particle->getGlobalPositionY();
+	f32 posZ = particle->getGlobalPositionZ();
 
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-	GXPosition3f32(offs[0].x + pt.x, offs[0].y + pt.y, offs[0].z + pt.z);
+	GXPosition3f32(offs[0].x + posX, offs[0].y + posY, offs[0].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[1].x + pt.x, offs[1].y + pt.y, offs[1].z + pt.z);
+	GXPosition3f32(offs[1].x + posX, offs[1].y + posY, offs[1].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[2].x + pt.x, offs[2].y + pt.y, offs[2].z + pt.z);
+	GXPosition3f32(offs[2].x + posX, offs[2].y + posY, offs[2].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[3].x + pt.x, offs[3].y + pt.y, offs[3].z + pt.z);
+	GXPosition3f32(offs[3].x + posX, offs[3].y + posY, offs[3].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
 	GXEnd();
 }
@@ -713,7 +719,7 @@ void JPADrawExecRotDirectional::exec(const JPADrawContext* dc,
 		return;
 	f29_f30_f31.normalize();
 
-	params->unk0.cross(local_E4, f29_f30_f31);
+	params->unk0.cross2(local_E4, f29_f30_f31);
 	params->unk0.normalize();
 
 	Mtx local_a8;
@@ -736,17 +742,18 @@ void JPADrawExecRotDirectional::exec(const JPADrawContext* dc,
 	MTXConcat(local_a8, local_120, local_78);
 	MTXMultVecArray(local_78, offs, offs, ARRAY_COUNT(offs));
 
-	JGeometry::TVec3<f32> pt;
-	particle->getGlobalPosition(pt);
+	f32 posX = particle->getGlobalPositionX();
+	f32 posY = particle->getGlobalPositionY();
+	f32 posZ = particle->getGlobalPositionZ();
 
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-	GXPosition3f32(offs[0].x + pt.x, offs[0].y + pt.y, offs[0].z + pt.z);
+	GXPosition3f32(offs[0].x + posX, offs[0].y + posY, offs[0].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[1].x + pt.x, offs[1].y + pt.y, offs[1].z + pt.z);
+	GXPosition3f32(offs[1].x + posX, offs[1].y + posY, offs[1].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[2].x + pt.x, offs[2].y + pt.y, offs[2].z + pt.z);
+	GXPosition3f32(offs[2].x + posX, offs[2].y + posY, offs[2].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[3].x + pt.x, offs[3].y + pt.y, offs[3].z + pt.z);
+	GXPosition3f32(offs[3].x + posX, offs[3].y + posY, offs[3].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
 	GXEnd();
 }
@@ -790,7 +797,7 @@ void JPADrawExecDirectionalCross::exec(const JPADrawContext* dc,
 		return;
 	f29_f30_f31.normalize();
 
-	params->unk0.cross(local_BC, f29_f30_f31);
+	params->unk0.cross2(local_BC, f29_f30_f31);
 	params->unk0.normalize();
 
 	Mtx local_80;
@@ -811,25 +818,26 @@ void JPADrawExecDirectionalCross::exec(const JPADrawContext* dc,
 
 	MTXMultVecArray(local_80, offs, offs, ARRAY_COUNT(offs));
 
-	JGeometry::TVec3<f32> pt;
-	particle->getGlobalPosition(pt);
+	f32 posX = particle->getGlobalPositionX();
+	f32 posY = particle->getGlobalPositionY();
+	f32 posZ = particle->getGlobalPositionZ();
 
 	GXBegin(GX_QUADS, GX_VTXFMT0, 8);
-	GXPosition3f32(offs[0].x + pt.x, offs[0].y + pt.y, offs[0].z + pt.z);
+	GXPosition3f32(offs[0].x + posX, offs[0].y + posY, offs[0].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[1].x + pt.x, offs[1].y + pt.y, offs[1].z + pt.z);
+	GXPosition3f32(offs[1].x + posX, offs[1].y + posY, offs[1].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[2].x + pt.x, offs[2].y + pt.y, offs[2].z + pt.z);
+	GXPosition3f32(offs[2].x + posX, offs[2].y + posY, offs[2].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[3].x + pt.x, offs[3].y + pt.y, offs[3].z + pt.z);
+	GXPosition3f32(offs[3].x + posX, offs[3].y + posY, offs[3].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
-	GXPosition3f32(offs[4].x + pt.x, offs[4].y + pt.y, offs[4].z + pt.z);
+	GXPosition3f32(offs[4].x + posX, offs[4].y + posY, offs[4].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[5].x + pt.x, offs[5].y + pt.y, offs[5].z + pt.z);
+	GXPosition3f32(offs[5].x + posX, offs[5].y + posY, offs[5].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[6].x + pt.x, offs[6].y + pt.y, offs[6].z + pt.z);
+	GXPosition3f32(offs[6].x + posX, offs[6].y + posY, offs[6].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[7].x + pt.x, offs[7].y + pt.y, offs[7].z + pt.z);
+	GXPosition3f32(offs[7].x + posX, offs[7].y + posY, offs[7].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
 	GXEnd();
 }
@@ -879,7 +887,7 @@ void JPADrawExecRotDirectionalCross::exec(const JPADrawContext* dc,
 		return;
 	f29_f30_f31.normalize();
 
-	params->unk0.cross(local_BC, f29_f30_f31);
+	params->unk0.cross2(local_BC, f29_f30_f31);
 	params->unk0.normalize();
 
 	Mtx local_d8;
@@ -902,25 +910,26 @@ void JPADrawExecRotDirectionalCross::exec(const JPADrawContext* dc,
 	MTXConcat(local_d8, local_180, local_a8);
 	MTXMultVecArray(local_a8, offs, offs, ARRAY_COUNT(offs));
 
-	JGeometry::TVec3<f32> pt;
-	particle->getGlobalPosition(pt);
+	f32 posX = particle->getGlobalPositionX();
+	f32 posY = particle->getGlobalPositionY();
+	f32 posZ = particle->getGlobalPositionZ();
 
 	GXBegin(GX_QUADS, GX_VTXFMT0, 8);
-	GXPosition3f32(offs[0].x + pt.x, offs[0].y + pt.y, offs[0].z + pt.z);
+	GXPosition3f32(offs[0].x + posX, offs[0].y + posY, offs[0].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[1].x + pt.x, offs[1].y + pt.y, offs[1].z + pt.z);
+	GXPosition3f32(offs[1].x + posX, offs[1].y + posY, offs[1].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[2].x + pt.x, offs[2].y + pt.y, offs[2].z + pt.z);
+	GXPosition3f32(offs[2].x + posX, offs[2].y + posY, offs[2].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[3].x + pt.x, offs[3].y + pt.y, offs[3].z + pt.z);
+	GXPosition3f32(offs[3].x + posX, offs[3].y + posY, offs[3].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
-	GXPosition3f32(offs[4].x + pt.x, offs[4].y + pt.y, offs[4].z + pt.z);
+	GXPosition3f32(offs[4].x + posX, offs[4].y + posY, offs[4].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[0].x, dc->pcb->mTexCoords[0].y);
-	GXPosition3f32(offs[5].x + pt.x, offs[5].y + pt.y, offs[5].z + pt.z);
+	GXPosition3f32(offs[5].x + posX, offs[5].y + posY, offs[5].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[1].x, dc->pcb->mTexCoords[1].y);
-	GXPosition3f32(offs[6].x + pt.x, offs[6].y + pt.y, offs[6].z + pt.z);
+	GXPosition3f32(offs[6].x + posX, offs[6].y + posY, offs[6].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[2].x, dc->pcb->mTexCoords[2].y);
-	GXPosition3f32(offs[7].x + pt.x, offs[7].y + pt.y, offs[7].z + pt.z);
+	GXPosition3f32(offs[7].x + posX, offs[7].y + posY, offs[7].z + posZ);
 	GXTexCoord2f32(dc->pcb->mTexCoords[3].x, dc->pcb->mTexCoords[3].y);
 	GXEnd();
 }
@@ -938,12 +947,15 @@ void JPADrawExecDirBillBoard::exec(const JPADrawContext* dc,
 	JGeometry::TVec3<f32> dir(dc->pcb->mViewMtx[2][0], dc->pcb->mViewMtx[2][1],
 	                          dc->pcb->mViewMtx[2][2]);
 
-	local_9C.cross(local_9C, dir);
+	local_9C.cross2(local_9C, dir);
 	if (local_9C.isZero())
 		return;
-	local_9C.normalize();
+	local_9C.setLength(1.0f);
 
 	MTXMultVecSR(dc->pcb->mViewMtx, &local_9C, &local_9C);
+
+	f32 x = local_9C.x;
+	f32 y = local_9C.y;
 
 	f32 scaleX = params->mScaleX;
 	f32 scaleY = params->mScaleY;
@@ -958,9 +970,6 @@ void JPADrawExecDirBillBoard::exec(const JPADrawContext* dc,
 	offs[1].set(x1, scaleY);
 	offs[2].set(x1, -y1);
 	offs[3].set(-scaleX, -y1);
-
-	f32 x = local_9C.x;
-	f32 y = local_9C.y;
 
 	offs[0].set(x * offs[0].x - y * offs[0].y, x * offs[0].y + y * offs[0].x);
 	offs[1].set(x * offs[1].x - y * offs[1].y, x * offs[1].y + y * offs[1].x);
@@ -995,17 +1004,17 @@ void JPADrawExecRotation::exec(const JPADrawContext* dc,
 	f32 cos = JMASCos(params->unk34);
 
 	f32 x0 = -params->mScaleX * (dc->pcb->unk4.x + dc->pcb->unkC.x);
-	f32 x1 = params->mScaleX * (dc->pcb->unk4.x - dc->pcb->unkC.x);
 	f32 y0 = params->mScaleY * (dc->pcb->unk4.y + dc->pcb->unkC.y);
+	f32 x1 = params->mScaleX * (dc->pcb->unk4.x - dc->pcb->unkC.x);
 	f32 y1 = -params->mScaleY * (dc->pcb->unk4.y - dc->pcb->unkC.y);
 
+	Mtx mtx;
 	JGeometry::TVec3<f32> offs[4];
 	offs[0].set(x0, y0, 0.0f);
 	offs[1].set(x1, y0, 0.0f);
 	offs[2].set(x1, y1, 0.0f);
 	offs[3].set(x0, y1, 0.0f);
 
-	Mtx mtx;
 	dc->pcb->mRotTypeFunc(sin, cos, mtx);
 	MTXMultVecArray(mtx, offs, offs, ARRAY_COUNT(offs));
 
@@ -1140,7 +1149,7 @@ void JPADrawExecStripe::exec(const JPADrawContext* dc)
 
 	f32 fVar2 = 0.0f;
 	f32 fVar9 = 1.0f / (elems - 1);
-	if (dc->mBaseShape->getListOrder()) {
+	if (dc->mBaseShape->getListOrder() == 0) {
 		start   = dc->unk18->getFirst();
 		getNext = stripeGetNext;
 	} else {
@@ -1178,13 +1187,13 @@ void JPADrawExecStripe::exec(const JPADrawContext* dc)
 			local_BC.normalize();
 
 		JGeometry::TVec3<f32> f29_f30_f31;
-		f29_f30_f31.cross(params->unk0, local_BC);
+		f29_f30_f31.cross3(params->unk0, local_BC);
 		if (f29_f30_f31.isZero())
 			f29_f30_f31.set(1.0f, 0.0f, 0.0f);
 		else
 			f29_f30_f31.normalize();
 
-		params->unk0.cross(local_BC, f29_f30_f31);
+		params->unk0.cross2(local_BC, f29_f30_f31);
 		params->unk0.normalize();
 
 		mtx.setXYZDir(f29_f30_f31, local_BC, params->unk0);
@@ -1211,13 +1220,13 @@ void JPADrawExecStripeCross::exec(const JPADrawContext* dc)
 
 	typedef JSULink<JPABaseParticle>* (*NxtFunc)(JSULink<JPABaseParticle>*);
 
-	NxtFunc getNext;
 	JSULink<JPABaseParticle>* start;
+	NxtFunc getNext;
 
 	f32 fVar2_0;
 	f32 fVar2;
 	f32 fVar9 = 1.0f / (elems - 1);
-	if (dc->mBaseShape->getListOrder()) {
+	if (dc->mBaseShape->getListOrder() == 0) {
 		start = dc->unk18->getFirst();
 		fVar2 = fVar2_0 = 0.0f;
 		getNext         = &stripeGetNext;
@@ -1264,7 +1273,7 @@ void JPADrawExecStripeCross::exec(const JPADrawContext* dc)
 		else
 			f29_f30_f31.normalize();
 
-		params->unk0.cross(local_BC, f29_f30_f31);
+		params->unk0.cross2(local_BC, f29_f30_f31);
 		params->unk0.normalize();
 
 		mtx.setXYZDir(f29_f30_f31, local_BC, params->unk0);
@@ -1313,7 +1322,7 @@ void JPADrawExecStripeCross::exec(const JPADrawContext* dc)
 		else
 			f29_f30_f31.normalize();
 
-		params->unk0.cross(local_BC, f29_f30_f31);
+		params->unk0.cross2(local_BC, f29_f30_f31);
 		params->unk0.normalize();
 
 		mtx.setXYZDir(f29_f30_f31, local_BC, params->unk0);

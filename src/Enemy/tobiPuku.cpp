@@ -46,20 +46,17 @@ static TTobiPuku* gpCurTobiPuku;
 static BOOL TobiPukuRollCallback(J3DNode* param_1, BOOL param_2)
 {
 	if (param_2 == 0) {
-		TTobiPuku* puku = gpCurTobiPuku;
-		if (puku != nullptr) {
-			if (!puku->isRoll())
-				return true;
-			MtxPtr mA = gpCurTobiPuku->getMActor()->getModel()->getAnmMtx(
-			    ((J3DJoint*)param_1)->getJntNo());
+		if (gpCurTobiPuku == nullptr || !gpCurTobiPuku->isRoll())
+			return true;
 
-			Mtx mtx;
-			MtxPtr rot = mtx;
-			MsMtxSetRotZ(rot, gpCurTobiPuku->unk1EC);
+		u16 jntNo = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mA = gpCurTobiPuku->getMActor()->getModel()->getAnmMtx(jntNo);
 
-			MTXConcat(mA, rot, mA);
-			MTXConcat(J3DSys::mCurrentMtx, rot, J3DSys::mCurrentMtx);
-		}
+		TRotation3f rotation;
+		MsMtxSetRotZ(rotation, gpCurTobiPuku->unk1EC);
+
+		MTXConcat(mA, rotation, mA);
+		MTXConcat(J3DSys::mCurrentMtx, rotation, J3DSys::mCurrentMtx);
 	}
 	return true;
 }
@@ -201,26 +198,26 @@ void TTobiPukuLaunchPad::launch()
 void TTobiPukuLaunchPad::forceLaunch(TTobiPuku* param_1)
 {
 	JGeometry::TVec3<f32> pos = mPosition;
-	s16 yaw                   = mRotation.y * 16384.0f / 90.0f;
-	f32 sinY                  = JMASSin(yaw);
-	f32 cosY                  = JMASCos(yaw);
+	JGeometry::TVec3<f32> forward, direction, velocity;
+	s16 yaw   = mRotation.y * 16384.0f / 90.0f;
+	forward.x = JMASSin(yaw);
+	forward.y = 1.0f;
+	forward.z = JMASCos(yaw);
 
-	JGeometry::TVec3<f32> velocity;
 	if (((TTobiPukuLaunchPadManager*)mManager)->unk60) {
 		f32 dist = unk198->mSLFlyDist.get();
-		pos.x += sinY * dist;
-		pos.z += cosY * dist;
+		pos.x += forward.x * dist;
+		pos.z += forward.z * dist;
 		f32 launchVelocityY = unk198->mSLLaunchVelocityY.get();
-		f32 flyGravityY     = param_1->unk19C->mSLFlyGravityY.get();
-		velocity = calcVelocityToJumpToY(pos, launchVelocityY, flyGravityY);
+		velocity            = calcVelocityToJumpToY(pos, launchVelocityY,
+		                                            param_1->unk19C->mSLFlyGravityY.get());
 	} else {
-		JGeometry::TVec3<f32> direction(sinY, 1.0f, cosY);
-		direction.scale(unk19C);
-		s16 pitch  = mRotation.x * 16384.0f / 90.0f;
-		f32 cosX   = JMASCos(pitch);
-		velocity.x = direction.x * cosX;
-		velocity.y = direction.y * JMASSin(pitch);
-		velocity.z = direction.z * cosX;
+		s16 pitch = mRotation.x * 16384.0f / 90.0f;
+		f32 speed = unk19C;
+		direction.set(forward.x * speed, forward.y * speed, forward.z * speed);
+		f32 launchVelocityY = direction.y * JMASSin(pitch);
+		velocity.set(direction.x * JMASCos(pitch), launchVelocityY,
+		             direction.z * JMASCos(pitch));
 	}
 
 	param_1->reset();
@@ -284,7 +281,7 @@ void TTobiPuku::reset()
 void TTobiPuku::moveObject()
 {
 	mTurnSpeed = unk19C->mSLTurnSpeedLow.get();
-	if (mBoundSw && TTobiPuku::isInhibitedForceMove())
+	if (mBoundSw && isAirborne())
 		hitWall();
 	TWalkerEnemy::moveObject();
 }
@@ -305,15 +302,18 @@ void TTobiPuku::hitWall()
 
 		unk1D0 = mVelocity;
 		unk1B0 = mPosition.y;
-	} else {
-		const TBGCheckData* roof;
-		gpMap->checkRoof(mPosition.x, mPosition.y + mHeadHeight, mPosition.z,
-		                 &roof);
-		if (roof && roof->mActor) {
-			if (mVelocity.y > 0.0f)
-				mVelocity.y = 0.0f;
-		}
+		return;
 	}
+
+	const TBGCheckData* roof;
+	gpMap->checkRoof(mPosition.x, mPosition.y + mHeadHeight, mPosition.z,
+	                 &roof);
+	if (!roof)
+		return;
+
+	const TLiveActor* actor = roof->getActor();
+	if (actor && mVelocity.y > 0.0f)
+		mVelocity.y = 0.0f;
 }
 
 void TTobiPuku::bound()
@@ -322,13 +322,13 @@ void TTobiPuku::bound()
 	if (unk198 < unk19C->mSLBoundNum.get()) {
 		unk198++;
 		f32 boundVal                   = unk19C->mSLBoundVal.get();
+		f32 scaleY                     = mBoundVelocityY * boundVal;
 		JGeometry::TVec3<f32> velocity = unk1D0;
 		velocity.x *= boundVal;
 		velocity.z *= boundVal;
-		velocity.y
-		    = mBoundVelocityY * boundVal * (unk1B0 - mGroundHeight) / 30.0f;
-		unk1D0    = velocity;
-		mVelocity = velocity;
+		velocity.y = scaleY * (unk1B0 - mGroundHeight) / 30.0f;
+		unk1D0     = velocity;
+		mVelocity  = velocity;
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 	}
 }
@@ -340,14 +340,15 @@ void TTobiPuku::calcRootMatrix()
 	if (mRotation.x != 0.0f) {
 		if (isEaten())
 			return;
+		f32 heightOffset = 70.0f * mRotation.x / mLandAngle;
 		MsMtxSetXYZRPH(getModel()->getBaseTRMtx(), mPosition.x,
-		               mPosition.y + 70.0f * mRotation.x / mLandAngle,
-		               mPosition.z, mRotation.x, mRotation.y, mRotation.z);
+		               mPosition.y + heightOffset, mPosition.z, mRotation.x,
+		               mRotation.y, mRotation.z);
 	}
 	if (isPichiEffect()) {
-		unk1A0.set(mMActor->getModel()->getAnmMtx(1)[0][3],
-		           mMActor->getModel()->getAnmMtx(1)[1][3],
-		           mMActor->getModel()->getAnmMtx(1)[2][3]);
+		unk1A0.set(getMActor()->getModel()->getAnmMtx(1)[0][3],
+		           getMActor()->getModel()->getAnmMtx(1)[1][3],
+		           getMActor()->getModel()->getAnmMtx(1)[2][3]);
 		gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_PUKU_PICHI,
 		                                            &unk1A0, 1, this);
 	}
@@ -539,13 +540,10 @@ void TTobiPuku::flyStart()
 
 void TTobiPuku::fallStart()
 {
-	unk194                         = 0;
-	JGeometry::TVec3<f32> velocity = mVelocity;
+	unk194 = 0;
 	JGeometry::TVec3<f32> newVelocity;
-	newVelocity.x = 0.0f;
-	newVelocity.y = velocity.y;
-	newVelocity.z = 0.0f;
-	mVelocity     = newVelocity;
+	newVelocity.set(0.0f, getVelocity().y, 0.0f);
+	setVelocity(newVelocity);
 	mPosition.y += 2.0f;
 	onLiveFlag(LIVE_FLAG_AIRBORNE);
 }
@@ -606,7 +604,7 @@ void TTobiPuku::changeOut()
 	mPosition = mJuiceBlock->mPosition;
 	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_TLS_CHANGE,
 	                                            &mPosition, 0, nullptr);
-	getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+	getMActor()->resetFrameRate(ANM_TYPE_BCK);
 	mJuiceBlock->kill();
 	mJuiceBlock = nullptr;
 }
@@ -682,11 +680,14 @@ void TMoePuku::calcRootMatrix()
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_MOEKURI_FLAME, &mPosition, 0,
 		                                nullptr, 0, 4);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_MPK_FIRE_A, mMActor->getModel()->getAnmMtx(1), 1, this);
+		    PARTICLE_MS_MPK_FIRE_A, getMActor()->getModel()->getAnmMtx(1), 1,
+		    this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_MPK_FIRE_B, mMActor->getModel()->getAnmMtx(1), 1, this);
+		    PARTICLE_MS_MPK_FIRE_B, getMActor()->getModel()->getAnmMtx(1), 1,
+		    this);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_MPK_FIRE_C, mMActor->getModel()->getAnmMtx(1), 3, this);
+		    PARTICLE_MS_MPK_FIRE_C, getMActor()->getModel()->getAnmMtx(1), 3,
+		    this);
 	}
 }
 
@@ -694,7 +695,7 @@ void TMoePuku::hitWater()
 {
 	TTobiPuku::hitWater();
 
-	MtxPtr mtx = mMActor->getModel()->getAnmMtx(1);
+	MtxPtr mtx = getMActor()->getModel()->getAnmMtx(1);
 	unk1A0.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToPosPtr(
@@ -847,9 +848,8 @@ DEFINE_NERVE(TNerveTobiPukuFly, TLiveActor)
 		return true;
 	}
 
-	JGeometry::TVec3<f32> velocity = self->mVelocity;
-	self->unk1E4                   = velocity.y;
-	self->mRotation.x              = MsGetRotFromZaxis(self->getVelocity()).x;
+	self->unk1E4      = self->getVelocity().y;
+	self->mRotation.x = MsGetRotFromZaxis(self->getVelocity()).x;
 	return false;
 }
 
@@ -956,10 +956,9 @@ DEFINE_NERVE(TNerveTobiPukuDie, TLiveActor)
 	if (spine->getTime() == 0) {
 		if (self->isAirborne()) {
 			self->onHitFilter(HIT_FILTER_NO_COLLISION);
-			JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
-			JGeometry::TVec3<f32> velocity = self->mVelocity;
-			zero.y                         = velocity.y;
-			self->mVelocity                = zero;
+			JGeometry::TVec3<f32> velocity(0.0f, 0.0f, 0.0f);
+			velocity.y      = self->getVelocity().y;
+			self->mVelocity = velocity;
 			self->setDownAirAnm();
 		} else if (self->unk1AD) {
 			self->onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -1067,8 +1066,7 @@ DEFINE_NERVE(TNerveTobiPukuBound, TLiveActor)
 	if (spine->getTime() == 0)
 		self->bound();
 
-	JGeometry::TVec3<f32> velocity2 = self->getVelocity();
-	if (velocity2.y > 0.0f)
+	if (self->getVelocity().y > 0.0f)
 		self->unk1B0 = self->mPosition.y;
 
 	if (!self->isAirborne()) {

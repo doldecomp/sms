@@ -1,3 +1,4 @@
+#include <Strategic/LiveActor.hpp>
 #include <Player/Mario.hpp>
 #include <Player/Yoshi.hpp>
 #include <System/Particles.hpp>
@@ -102,8 +103,8 @@ void TMario::checkDescent()
 		if (!gpMap->isTouchedWallsAndMoveXZ(&rec))
 			return;
 
-		f32 floorY;
 		const TBGCheckData* ground;
+		f32 floorY;
 		checkGroundPlane(rec.getCenter().x, mPosition.y + 30.0f,
 		                 rec.getCenter().z, &floorY, &ground);
 
@@ -129,15 +130,15 @@ int TMario::checkGroundAtWalking(Vec* v)
 	checkWallPlane(v, 30.0f, 0.5f * unk15C);
 	TBGCheckData* wall = checkWallPlane(v, 60.0f, unk15C);
 
-	f32 floorY;
+	const TBGCheckData* roof;
 	const TBGCheckData* ground;
+	f32 floorY;
 	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 		floorY = gpMap->checkGround(v->x, v->y + 30.0f, v->z, &ground);
 	} else {
 		checkGroundPlane(v->x, v->y + 30.0f, v->z, &floorY, &ground);
 	}
 
-	const TBGCheckData* roof;
 	f32 roofY  = gpMap->checkRoof(v->x, mPosition.y + 80.0f, v->z, &roof);
 	mWallPlane = wall;
 
@@ -254,7 +255,8 @@ int TMario::barProcess()
 
 	if (passable1 == true && passable2 == true) {
 		mPosition.x = mHolder->mPosition.x;
-		mPosition.y = mHolder->mPosition.y + mHolderHeightDiff;
+		f32 baseY   = mHolder->mPosition.y;
+		mPosition.y = baseY + mHolderHeightDiff;
 		mPosition.z = mHolder->mPosition.z;
 	} else {
 		mPosition = pos;
@@ -282,17 +284,20 @@ int TMario::barProcess()
 BOOL TMario::hangonCheck(const TBGCheckData* wall, const Vec& prev,
                          const Vec& curr)
 {
+	const TBGCheckData* ground;
+	JGeometry::TVec3<f32> newPos;
+
 	if (mVel.y > 0.0f)
 		return false;
 
-	if ((curr.x - prev.x) * mVel.x + (curr.z - prev.z) * mVel.z > 0.0f)
+	f32 dx = curr.x - prev.x;
+	f32 dz = curr.z - prev.z;
+	if (dx * mVel.x + dz * mVel.z > 0.0f)
 		return false;
 
-	JGeometry::TVec3<f32> newPos;
 	newPos.x = curr.x - 60.0f * wall->getNormal().x;
 	newPos.z = curr.z - 60.0f * wall->getNormal().z;
 
-	const TBGCheckData* ground;
 	checkGroundPlane(newPos.x, curr.y + 160.0f, newPos.z, &newPos.y, &ground);
 
 	if (newPos.y - curr.y <= 100.0f)
@@ -364,11 +369,12 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 		unkBC = mVel.y;
 
 	if (mRoofPlane != nullptr && !mRoofPlane->isMarioThrough()) {
-		if (160.0f + pos.y > mRoofHeight) {
+		f32 headY = 160.0f + pos.y;
+		if (headY > mRoofHeight) {
 			mPosition.y = mRoofHeight - 160.0f;
 
 			if (mRoofPlane->getActor() != nullptr)
-				((THitActor*)mRoofPlane->getActor())
+				((TLiveActor*)mRoofPlane->getActor())
 				    ->receiveMessage(this, HIT_MESSAGE_PUSH_UP);
 
 			setPlayerVelocity(0.0f);

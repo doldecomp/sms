@@ -48,7 +48,7 @@ void TObjHitCheck::checkActorsInList(THitActor* actor, TObjCheckList* list)
 
 		if (!actor->checkHitFilter(HIT_FILTER_NO_ATTACK)
 		    && !candidate->checkHitFilter(HIT_FILTER_NO_DAMAGE)
-		    && actor->canAttack(candidate)
+		    && actor->isHitFilter(candidate->getHitCategory())
 		    && checkDistance(actor->mPosition, actor->getAttackRadius(),
 		                     actor->getAttackHeight(), candidate->mPosition,
 		                     candidate->getDamageRadius(),
@@ -58,7 +58,7 @@ void TObjHitCheck::checkActorsInList(THitActor* actor, TObjCheckList* list)
 
 		if (!candidate->checkHitFilter(HIT_FILTER_NO_ATTACK)
 		    && !actor->checkHitFilter(HIT_FILTER_NO_DAMAGE)
-		    && candidate->canAttack(actor)
+		    && candidate->isHitFilter(actor->getHitCategory())
 		    && checkDistance(candidate->mPosition, candidate->getAttackRadius(),
 		                     candidate->getAttackHeight(), actor->mPosition,
 		                     actor->getDamageRadius(),
@@ -72,6 +72,8 @@ THitActor*
 TObjHitCheck::checkWaterWithActorsInList(const JGeometry::TVec3<f32>& pos,
                                          TObjCheckList* list)
 {
+	THitActor* water = &TModelWaterManager::mStaticHitActor;
+
 	while (list != nullptr) {
 		THitActor* candidate = list->unk4;
 		list                 = list->unk0;
@@ -80,11 +82,10 @@ TObjHitCheck::checkWaterWithActorsInList(const JGeometry::TVec3<f32>& pos,
 		    || candidate->checkHitFilter(HIT_FILTER_NO_DAMAGE))
 			continue;
 
-		if (!checkDistance(
-		        pos, TModelWaterManager::mStaticHitActor.getAttackRadius(),
-		        TModelWaterManager::mStaticHitActor.getAttackHeight(),
-		        candidate->mPosition, candidate->getDamageRadius(),
-		        candidate->getDamageHeight()))
+		if (!checkDistance(pos, water->getAttackRadius(),
+		                   water->getAttackHeight(), candidate->mPosition,
+		                   candidate->getDamageRadius(),
+		                   candidate->getDamageHeight()))
 			continue;
 
 		return candidate;
@@ -96,25 +97,25 @@ TObjHitCheck::checkWaterWithActorsInList(const JGeometry::TVec3<f32>& pos,
 #pragma dont_inline on
 void TObjHitCheck::checkWater()
 {
-	f32 fVar2 = TModelWaterManager::mStaticHitActor.getEntryRadius();
+	THitActor* water = &TModelWaterManager::mStaticHitActor;
+	f32 entryRadius  = water->getEntryRadius();
 
 	const JGeometry::TVec3<f32>* particlePositions
-	    = gpModelWaterManager->getParticlePositions();
-	THitActor** particleHitActors = gpModelWaterManager->getParticleUnk2514();
+	    = gpModelWaterManager->mParticlePositionSOA;
+	THitActor** particleHitActors = gpModelWaterManager->unk2514;
 
 	for (int i = 0; i < gpModelWaterManager->getParticleCount(); ++i) {
 		if (!gpModelWaterManager->checkFlagBottom4Bits(i, 0x1))
 			continue;
 
-		const JGeometry::TVec3<f32>& pos = particlePositions[i];
-
 		u32 e;
-		u32 j = getTableIndex(pos, fVar2, &e);
+		u32 j = getTableIndex(particlePositions[i], entryRadius, &e);
 
 		TObjCheckList& list = unk0[j];
 
 		if (j != e)
-			particleHitActors[i] = checkWaterWithActorsInList(pos, list.unk0);
+			particleHitActors[i]
+			    = checkWaterWithActorsInList(particlePositions[i], list.unk0);
 	}
 }
 #pragma dont_inline off
@@ -137,9 +138,12 @@ u32 TObjHitCheck::getTableIndex(const JGeometry::TVec3<f32>& pos,
                                 f32 entry_radius, u32* out)
 {
 	f32 fVar1 = abs(pos.x) + abs(pos.y) + abs(pos.z);
+	f32 scale = 10.f / 700.f;
+	f32 first = (fVar1 - entry_radius) * scale;
+	f32 last  = (fVar1 + entry_radius) * scale;
 
-	u32 i = (fVar1 - entry_radius) * (10.f / 700.f);
-	*out  = (fVar1 + entry_radius) * (10.f / 700.f);
+	u32 i = first;
+	*out  = last;
 	if (i == *out)
 		*out += 1;
 	*out &= 0xff;
@@ -148,16 +152,16 @@ u32 TObjHitCheck::getTableIndex(const JGeometry::TVec3<f32>& pos,
 
 void TObjHitCheck::checkAndEntryGroup(TIdxGroupObj* group)
 {
-	TIdxGroupObj::iterator end = group->getChildren().end();
-	for (TIdxGroupObj::iterator it = group->getChildren().begin(); it != end;
-	     ++it) {
+	JGadget::TList_pointer<THitActor*>& children = group->getChildren();
+	TIdxGroupObj::iterator end                   = children.end();
+	for (TIdxGroupObj::iterator it = children.begin(); it != end; ++it) {
 		(*it)->mColCount = 0;
 
 		if ((*it)->checkHitFilter(HIT_FILTER_NO_COLLISION))
 			continue;
 
 		u32 e;
-		u32 i = getTableIndex((*it)->mPosition, (*it)->mEntryRadius, &e);
+		u32 i = getTableIndex((*it)->mPosition, (*it)->getEntryRadius(), &e);
 
 		while (i != e) {
 			checkActorsInList(*it, unk0[i].unk0);
@@ -174,9 +178,9 @@ void TObjHitCheck::checkAndEntryGroup(TIdxGroupObj* group)
 
 void TObjHitCheck::entryGroup(TIdxGroupObj* group)
 {
-	TIdxGroupObj::iterator end = group->getChildren().end();
-	for (TIdxGroupObj::iterator it = group->getChildren().begin(); it != end;
-	     ++it) {
+	JGadget::TList_pointer<THitActor*>& children = group->getChildren();
+	TIdxGroupObj::iterator end                   = children.end();
+	for (TIdxGroupObj::iterator it = children.begin(); it != end; ++it) {
 		(*it)->mColCount = 0;
 
 		if ((*it)->checkHitFilter(HIT_FILTER_NO_COLLISION))

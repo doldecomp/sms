@@ -12,12 +12,15 @@ static f32 calcFarthestVertex(const TBGCheckData* param_1,
                               const JGeometry::TVec3<f32>& param_3)
 {
 	JGeometry::TVec3<f32> diffs[3];
-	diffs[0].set(param_1->mPoint1.x - param_2.x, 0.0f,
-	             param_1->mPoint1.z - param_2.z);
-	diffs[1].set(param_1->mPoint2.x - param_2.x, 0.0f,
-	             param_1->mPoint2.z - param_2.z);
-	diffs[2].set(param_1->mPoint3.x - param_2.x, 0.0f,
-	             param_1->mPoint3.z - param_2.z);
+	f32 dx1 = param_1->getPoint1().x - param_2.x;
+	f32 dz1 = param_1->getPoint1().z - param_2.z;
+	diffs[0].set(dx1, 0.0f, dz1);
+	f32 dx2 = param_1->getPoint2().x - param_2.x;
+	f32 dz2 = param_1->getPoint2().z - param_2.z;
+	diffs[1].set(dx2, 0.0f, dz2);
+	f32 dx3 = param_1->getPoint3().x - param_2.x;
+	f32 dz3 = param_1->getPoint3().z - param_2.z;
+	diffs[2].set(dx3, 0.0f, dz3);
 
 	int bVar8 = 1;
 	f32 f7    = 0.0;
@@ -26,8 +29,11 @@ static f32 calcFarthestVertex(const TBGCheckData* param_1,
 			if (bVar8) {
 				bVar8 = false;
 				f7    = diffs[i].squared();
-			} else if (f7 < diffs[i].squared())
-				f7 = diffs[i].squared();
+			} else {
+				f32 distSq = diffs[i].squared();
+				if (f7 < distSq)
+					f7 = distSq;
+			}
 		}
 	}
 
@@ -181,8 +187,9 @@ void TWalker::bind(TLiveActor* param_1)
 			unk4.push(pTVar14);
 
 			JGeometry::TVec3<f32> normal = pTVar14->getNormal();
+			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 			JGeometry::TVec3<f32> local_94;
-			local_94.cross(normal, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
+			local_94.cross3(normal, up);
 			local_94.y = 0.0f;
 			local_94.normalize();
 			if (unk14 == 0) {
@@ -228,17 +235,14 @@ void TWalker::bind(TLiveActor* param_1)
 			    = calcFarthestVertex(pTVar14, enemy->mPosition, local_94);
 			f32 fVar4 = (enemy->getWallRadius()) * 2.0f + dVar18;
 
-			// TODO: the vector arithmetic is still wrong here!
-			if (enemy->mGoalPath.empty()) {
-				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
+			if (enemy->mGoalPath.size() == 0) {
 				enemy->pushGoalPathNode(enemy->mPosition
 				                        - normal * enemy->getWallRadius()
-				                        + tangentOffset);
+				                        + local_94 * fVar4);
 			} else {
-				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				enemy->mCurrentTarget               = TPathNode(
-                    enemy->mPosition - normal * enemy->getWallRadius()
-                    + tangentOffset);
+				enemy->mCurrentTarget = TPathNode(
+				    enemy->mPosition - normal * enemy->getWallRadius()
+				    + local_94 * fVar4);
 			}
 		}
 	}

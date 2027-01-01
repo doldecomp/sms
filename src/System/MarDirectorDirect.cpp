@@ -60,7 +60,7 @@ int TMarDirector::direct()
 
 	JDrama::TGraphics local_140;
 
-	u8 prevSeGateMask = SMSGetMSound()->mSeGateMask;
+	u8 prevSeGateMask = SMSGetMSound()->getSeGateMask();
 	mPendingSimulationTime += dt;
 
 	int i = 0;
@@ -111,16 +111,11 @@ int TMarDirector::direct()
 					pad->resetButtons();
 
 					mGamePads[i]->updateMeaning();
-					mGamePads[i]->offFlag(TMarioGamePad::PAD_FLAG_0x40);
+					mGamePads[i]->getFlags().off(TMarioGamePad::PAD_FLAG_0x40);
 				}
 			}
 
-			u32 tmp = 0;
-			if (checkFlag(DIRECTOR_FLAG_FIRST_SIMULATION_TICK))
-				tmp |= 1;
-			if (checkFlag(DIRECTOR_FLAG_LAST_SIMULATION_TICK))
-				tmp |= 2;
-			local_140.unk0 = tmp;
+			local_140.unk0 = getSimulationTickFlags().get();
 
 			// inline
 			bool bVar1 = true;
@@ -179,17 +174,16 @@ int TMarDirector::direct()
 		        | DIRECTOR_FLAG_FIRST_SIMULATION_TICK);
 	}
 
-	gpMSound->mSeGateMask = prevSeGateMask;
+	SMSGetMSound()->mSeGateMask = prevSeGateMask;
 	return desiredAppState;
 }
 
 static void decideNextStage()
 {
+	const TGameSequence& curArea = SMSGetApplication()->getCurrArea();
 	TGameSequence local_3C;
 
-	int stage
-	    = SMS_getShineStage(SMSGetApplication()->getCurrArea().getStage());
-	switch (stage) {
+	switch (SMS_getShineStage(curArea.getStage())) {
 	case 0:
 		local_3C.set(1, 0xff, JDrama::TFlagT<u16>());
 		break;
@@ -304,16 +298,18 @@ int TMarDirector::changeState()
 		}
 		break;
 
-	case STATE_UNK1:
+	case STATE_UNK1: {
+		TConsoleStr* str;
 		if (checkDemoFlag(DEMO_FLAG_CAMERA_DEMO_WIPE_STARTED)) {
-			if (getConsole()->unk94->mScenarioDemoState
+			str = getConsole()->unk94;
+			if (str->mScenarioDemoState
 			    == TConsoleStr::SCENARIO_DEMO_TITLE_CLOSED) {
 				nextState = STATE_UNK3;
 				offDemoFlag(DEMO_FLAG_CAMERA_DEMO_WIPE_STARTED);
 			}
 		} else {
 			const TGameSequence& curArea = SMSGetApplication()->getCurrArea();
-			TConsoleStr* str             = getConsole()->unk94;
+			str                          = getConsole()->unk94;
 			f32 iVar2 = gpCamera->getRestDemoFrames() / 120.0f;
 			if (iVar2 <= str->getWipeCloseTime()
 			    || ((curArea.getStage() != 1 || curArea.getScenario() != 1)
@@ -330,6 +326,7 @@ int TMarDirector::changeState()
 			}
 		}
 		break;
+	}
 
 	case STATE_UNK3:
 		if (SMSGetApplication()->getCurrArea().getStage() == 1) {
@@ -472,9 +469,11 @@ void TMarDirector::currentStateFinalize(u8 next_state)
 	switch (mState) {
 	case STATE_UNK0:
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Group 2D"))
-		    ->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Guide"))
-		    ->unkC.on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 
 		SMSGetApplication()->getFader()->startWipe(unkE4, 0.4f, 0.0f);
 		SMSRumbleMgr->reset();
@@ -483,7 +482,7 @@ void TMarDirector::currentStateFinalize(u8 next_state)
 		break;
 
 	case STATE_UNK1:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		gpCamera->endDemoCamera();
 		getConsole()->unk94->startOpenWipe();
 		MSMainProc::endStageEntranceDemo(
@@ -494,24 +493,26 @@ void TMarDirector::currentStateFinalize(u8 next_state)
 	case STATE_UNK4:
 		if (mGameMode == GAME_MODE_NORMAL)
 			OSStopStopwatch(&unkE8);
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_GAME_INPUT);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_GAME_INPUT);
 		break;
 
 	case STATE_PAUSE_MENU:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		SMSRumbleMgr->finishPause();
 		if (SMSGetApplication()->getCurrArea().getStage() == 1)
 			THPPlayerPlay();
 		break;
 
 	case STATE_GUIDE:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		SMSRumbleMgr->finishPause();
 
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Group 2D"))
-		    ->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Guide"))
-		    ->unkC.on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 
 		SMSSwitch2DArchive("guide", gArBkConsole);
 		if (SMSGetApplication()->getCurrArea().getStage() == 1)
@@ -519,7 +520,7 @@ void TMarDirector::currentStateFinalize(u8 next_state)
 		break;
 
 	case STATE_CARD_SAVE:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		SMSRumbleMgr->finishPause();
 		if (SMSGetApplication()->getCurrArea().getStage() == 1)
 			THPPlayerPlay();
@@ -621,16 +622,16 @@ void TMarDirector::setMario()
 			break;
 
 		case 0x3C:
-			mario->mWaterGun->changeNozzle(TWaterGun::Rocket, true);
+			mario->getWaterGun()->changeNozzle(TWaterGun::Rocket, true);
 			break;
 
 		default: {
-			TWaterGun* gun = mario->mWaterGun;
-			gun->changeNozzle(
+			mario->getWaterGun()->changeNozzle(
 			    (TWaterGun::TNozzleType)TFlagManager::getInstance()->getFlag(
 			        MSF_SECONDARY_NOZZLE),
 			    true);
-			gpMarioOriginal->mWaterGun->changeNozzle(TWaterGun::Spray, true);
+			gpMarioOriginal->getWaterGun()->changeNozzle(TWaterGun::Spray,
+			                                             true);
 		} break;
 		}
 	}
@@ -647,7 +648,7 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 	switch (next_state) {
 	case STATE_UNK1: {
 		const char* demoName = "startcamera";
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		unk68 = 0;
 		if (currSeq.getStage() == 1
 		    && checkDemoFlag(DEMO_FLAG_CAMERA_DEMO_ON_START)) {
@@ -681,7 +682,9 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 			}
 		}
 		gpCamera->startDemoCamera(demoName, nullptr, -1, 0.0f, true);
-		if (checkTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING)) {
+		bool showScenario
+		    = checkTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING);
+		if (showScenario) {
 			getConsole()->unk94->startAppearScenario();
 			offTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING);
 		}
@@ -690,44 +693,57 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		break;
 	}
 
-	case STATE_UNK3:
+	case STATE_UNK3: {
 		unk68 = 0;
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
 			onTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
 		}
 		break;
+	}
 
-	case STATE_UNK2:
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+	case STATE_UNK2: {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
 			onTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
 		}
 		if (mStage != 0xf)
-			getConsole()->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+			getConsole()->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM
+			                                    | CUE_DRAW);
 		break;
+	}
 
-	case STATE_UNK4:
+	case STATE_UNK4: {
 		if (mState <= STATE_UNK3 && mStage != 0xf)
-			getConsole()->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
-		if (checkTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING)) {
+			getConsole()->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM
+			                                    | CUE_DRAW);
+		bool showGo = checkTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING);
+		if (showGo) {
 			getConsole()->unk94->startAppearGo();
 			offTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING);
 		}
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
 			onTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
 		}
-		if (mGameMode == GAME_MODE_NORMAL)
+		bool startTimer = isGameplayModeNow();
+		if (startTimer)
 			OSStartStopwatch(&unkE8);
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_GAME_INPUT);
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_GAME_INPUT);
 		break;
+	}
 
 	case STATE_UNK12:
 		if (currSeq.getStage() == 1)
@@ -752,7 +768,7 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		unkAC->setDrawStart();
 		for (int i = 0; i < 4; ++i)
 			JUTGamePad::CRumble::stopMotor(mGamePads[i]->mPortNum);
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		break;
 
 	case STATE_GUIDE:
@@ -761,11 +777,13 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		SMSRumbleMgr->startPause();
 		for (int i = 0; i < 4; ++i)
 			JUTGamePad::CRumble::stopMotor(mGamePads[i]->mPortNum);
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Group 2D"))
-		    ->unkC.on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .on(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 		static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search("Guide"))
-		    ->unkC.off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
+		    ->getPerformFlags()
+		    .off(CUE_MOVE | CUE_CALC_ANIM | CUE_DRAW);
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_WIPE_IN, 0, nullptr, 0);
 		SMSGetApplication()->getFader()->startWipe(
 		    TSMSFader::WIPE_TWISTING_TILES_OUT, 1.0f, 0.0f);
@@ -780,7 +798,7 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		unkAC->mCardSave->init(unk261);
 		for (int i = 0; i < 4; ++i)
 			JUTGamePad::CRumble::stopMotor(mGamePads[i]->mPortNum);
-		mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 		break;
 
 	case STATE_UNK7:
@@ -989,7 +1007,8 @@ u8 TMarDirector::updateGameMode()
 			if (mNextGameMode == GAME_MODE_NORMAL) {
 				mTalkingNPC = 0;
 				unkA4       = 0;
-				mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_TALK_SELECT);
+				mGamePads[0]->getFlags().off(
+				    TMarioGamePad::PAD_FLAG_TALK_SELECT);
 				OSStartStopwatch(&unkE8);
 			}
 			break;
@@ -1001,7 +1020,7 @@ u8 TMarDirector::updateGameMode()
 				                                  == GAME_MODE_TALKING_DEMO);
 			else
 				MSMainProc::fromInnerCameraDemo();
-			mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_NO_INPUT);
+			mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_NO_INPUT);
 			OSStartStopwatch(&unkE8);
 			break;
 		}
@@ -1012,8 +1031,8 @@ u8 TMarDirector::updateGameMode()
 
 		case GAME_MODE_TALK_START:
 			mTalkingNPC->onLiveFlag(TBaseNPC::LIVE_FLAG_TALK_REQUESTED);
-			mTalkingNPC->unkC.off(CUE_MOVE | CUE_CALC_ANIM);
-			mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_TALK_SELECT);
+			mTalkingNPC->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM);
+			mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_TALK_SELECT);
 			OSStopStopwatch(&unkE8);
 			break;
 
@@ -1028,7 +1047,7 @@ u8 TMarDirector::updateGameMode()
 				MSMainProc::toTalkingCameraDemo();
 			else
 				MSMainProc::toInnerCameraDemo();
-			mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_NO_INPUT);
+			mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_NO_INPUT);
 			if ((int)mDemoQueue[mDemoQueueHead].unk20.get() == 1) {
 				gpCamera->startGateDemoCamera(mDemoQueue[mDemoQueueHead].unk1C);
 			} else {
@@ -1196,7 +1215,8 @@ void TMarDirector::moveStage()
 		}
 
 	if (nextArea.getScenario() != 0xff) {
-		if (mFlags & DIRECTOR_FLAG_MOVIE_PENDING) {
+		bool moviePending = checkFlag(DIRECTOR_FLAG_MOVIE_PENDING);
+		if (moviePending) {
 			unkE4 = TSMSFader::WIPE_FADE_OUT;
 			SMSGetApplication()->getFader()->setColor(
 			    JUtility::TColor(0, 0, 0, 0xff));
@@ -1206,7 +1226,8 @@ void TMarDirector::moveStage()
 		}
 	}
 
-	if (gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+	bool hasFludd = gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd) {
 		int nozzle = gpMarioOriginal->getWaterGun()->getSecondNozzleType();
 		if (nozzle == TWaterGun::Yoshi)
 			nozzle = TWaterGun::Hover;

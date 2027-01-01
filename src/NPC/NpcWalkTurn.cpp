@@ -6,19 +6,18 @@
 #include <Camera/cameralib.hpp>
 
 // fabricated
-static inline f32 squareDistanceXZ(const JGeometry::TVec3<f32>& point,
-                                   const JGeometry::TVec3<f32>& origin)
+static inline JGeometry::TVec3<f32>
+getRotToTarget(const TPathNode& target, const JGeometry::TVec3<f32>& origin)
 {
-	return JGeometry::TVec3<f32>(point.x - origin.x, 0.0f, point.z - origin.z)
-	    .squared();
+	JGeometry::TVec3<f32> toTarget = target.getPoint();
+	toTarget -= origin;
+	return MsGetRotFromZaxis(toTarget);
 }
 
 bool TBaseNPC::isCanWalk() const
 {
-	bool result                 = true;
-	JGeometry::TVec3<f32> point = mCurrentTarget.getPoint();
-	f32 squareToGoal            = squareDistanceXZ(point, mPosition);
-	if (squareToGoal < CLBSquared(10.0f))
+	bool result = true;
+	if (getSquareToCurrentTargetXZ() < CLBSquared(10.0f))
 		result = false;
 	return result;
 }
@@ -28,7 +27,7 @@ void TBaseNPC::execWalk(bool param_1)
 	if (mWalkForbidCount != 0 || SMSGetMarDirector()->isInTalkNow()
 	    || !isClean() || checkActionFlag(NPC_ACTION_HAPPY)) {
 		mMarchSpeed = 0.0f;
-		mTurnSpeed  = 0.0f;
+		setTurnSpeed(0.0f);
 		return;
 	}
 
@@ -40,28 +39,27 @@ void TBaseNPC::execWalk(bool param_1)
 		SMS_GoRotate(mPosition, getCurrentTarget().getPoint(), fVar1,
 		             &mRotation.y);
 
-		Vec v     = getCurrentTarget().getPoint() - mPosition;
-		f32 angle = MsGetRotFromZaxisY(v);
-		if (MsWrap(abs(mRotation.y - angle), 0.0f, 360.0f) < 0.001f)
+		Vec v = getCurrentTarget().getPoint() - mPosition;
+		if (MsWrap(abs(mRotation.y - MsGetRotFromZaxisY(v)), 0.0f, 360.0f)
+		    < 0.001f)
 			offUnk1DA(UNK1DA_FLAG_UNK1);
 
 		return;
 	}
 
 	if (param_1) {
-		EnumNpcAnmKind uVar4 = (EnumNpcAnmKind)mLodAnm->getCurrentAnmKind();
-
 		f32 dVar11 = mIndividualParams->mSLMinMarchSpeed.get();
 		f32 dVar12 = mIndividualParams->mMarchAccel.get();
 
-		switch (uVar4) {
+		switch (mLodAnm->getCurrentAnmKind()) {
 		case NPC_ANM_KIND_WALK:
 			dVar11 = mIndividualParams->mMaxMarchSpeed.get();
 			break;
 
 		case NPC_ANM_KIND_RUN:
-			dVar11 = mIndividualParams->mSLMaxRunSpeed.get();
-			dVar12 = mIndividualParams->mSLRunAccel.get();
+			const TNpcSaveIndividual* params = mIndividualParams;
+			dVar11                           = params->mSLMaxRunSpeed.get();
+			dVar12                           = params->mSLRunAccel.get();
 			if (checkActionFlag(NPC_ACTION_BURNING)) {
 				f32 dVar10 = mPtrSaveNormal->mSLSmokeRunMagnif.get();
 				dVar11 *= dVar10;
@@ -77,9 +75,9 @@ void TBaseNPC::execWalk(bool param_1)
 	}
 
 	if (mMarchSpeed < 0.001f)
-		mTurnSpeed = mIndividualParams->mWaitTurnSpeed.get();
+		setTurnSpeed(mIndividualParams->mWaitTurnSpeed.get());
 	else
-		mTurnSpeed = mIndividualParams->mWalkTurnSpeed.get();
+		setTurnSpeed(mIndividualParams->mWalkTurnSpeed.get());
 
 	if (isCanWalk())
 		walkToCurPathNode(mMarchSpeed, mTurnSpeed, 0.0f);
@@ -87,9 +85,7 @@ void TBaseNPC::execWalk(bool param_1)
 
 bool TBaseNPC::execUTurn()
 {
-	JGeometry::TVec3<f32> local_24 = mCurrentTarget.getPoint();
-	local_24 -= mPosition;
-	f32 targetYaw = MsGetRotFromZaxis(local_24).y;
+	f32 targetYaw = getRotToTarget(mCurrentTarget, mPosition).y;
 	if (mRotation.y == targetYaw)
 		return true;
 
@@ -100,7 +96,9 @@ bool TBaseNPC::execUTurn()
 
 	targetYaw   = MsWrap(targetYaw, 0.0f, 360.0f);
 	mRotation.y = MsWrap(mRotation.y, 0.0f, 360.0f);
-	if (checkLiveFlag(TBaseNPC::LIVE_FLAG_UTURN_POSITIVE_YAW)) {
+
+	bool turnPositive = checkLiveFlag(TBaseNPC::LIVE_FLAG_UTURN_POSITIVE_YAW);
+	if (turnPositive) {
 		if (mRotation.y > targetYaw)
 			mRotation.y -= 360.0f;
 	} else {
@@ -108,9 +106,10 @@ bool TBaseNPC::execUTurn()
 			mRotation.y += 360.0f;
 	}
 
-	BOOL r = CLBChaseGeneralConstantSpecifySpeed(
-	    &mRotation.y, targetYaw, mIndividualParams->mUTurnSpeed.get());
-	mRotation.y = MsWrap(mRotation.y, 0.0f, 360.0f);
+	f32 turnSpeed = mIndividualParams->mUTurnSpeed.get();
+	BOOL r        = CLBChaseGeneralConstantSpecifySpeed(&mRotation.y, targetYaw,
+	                                                    turnSpeed);
+	mRotation.y   = MsWrap(mRotation.y, 0.0f, 360.0f);
 	if (!r)
 		result = true;
 
@@ -132,7 +131,8 @@ bool TBaseNPC::execTurnToFirstState()
 		result      = true;
 		mRotation.y = unk1A0.y;
 	} else {
-		mRotation.y = SHORTANGLE2DEG(angle1);
+		f32 yaw     = CLBShortAngleToDeg(angle1);
+		mRotation.y = yaw;
 	}
 
 	return result;
@@ -152,7 +152,7 @@ bool TBaseNPC::isNeedTurnToFirstState() const
 		break;
 
 	default:
-		const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+		const TNerveBase<TLiveActor>* nerve = getLatestNerve();
 		if ((nerve == &TNerveNPCWaitMarioApproach::theNerve()
 		     || nerve == &TNerveNPCTurnToMario::theNerve())
 		    && (mActorType == ACTOR_TYPE_NPC_MONTE_ME

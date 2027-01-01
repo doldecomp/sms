@@ -155,7 +155,7 @@ public:
 
 		iterator it = InsertRaw(where, how_many);
 
-		if (it == pEnd_) {
+		if (it == end()) {
 			JGADGET_WARN("can't allocate memory");
 			return;
 		}

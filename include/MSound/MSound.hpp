@@ -145,7 +145,7 @@ enum MSSeqSyncRequest {
 class MSSeCallBack {
 public:
 	static u16 setParameterSeqSync(JASystem::TTrack*, u16);
-	static void setWaterFilter(u16);
+	static u16 setWaterFilter(u16);
 	static void setWaterCameraFir(bool);
 	static u16 smTrackCategory[];
 	static u8 smPolifonic[];
@@ -237,6 +237,9 @@ public:
 	}
 
 	// fabricated
+	u8 getSeGateMask() const { return mSeGateMask; }
+
+	// fabricated
 	void setOutputMode(u32 mode)
 	{
 		JAIGlobalParameter::setParamSoundOutputMode(mode);
@@ -277,6 +280,12 @@ public:
 		if (gateCheck(id))
 			MSoundSESystem::MSoundSE::startSoundActor(
 			    id, position, ground_no, out_handle, fade, camera_idx);
+	}
+
+	// fabricated
+	void startFerrisWheelSound(const Vec* position)
+	{
+		startSoundActor(MSD_SE_OBJ_MAHRE_GATE_LIGHT, position, 0, &unk80, 0, 4);
 	}
 
 	void startSoundActorWithInfo(u32 id, const Vec* position, Vec* param_3,
@@ -320,11 +329,6 @@ public:
 
 		if (gateCheck(id))
 			startSoundActor(id, position, 0, nullptr, 0, 4);
-	}
-
-	bool checkSeGate(MSSeGate gate)
-	{
-		return !(mSeGateMask & gate) ? false : true;
 	}
 
 public:

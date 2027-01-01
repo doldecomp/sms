@@ -104,19 +104,6 @@ public:
 	void startDamageMotion();
 	void perform(u32 cue, JDrama::TGraphics* graphics);
 
-	// fabricated
-	void reset()
-	{
-		unk4 = 2;
-		unk8 = 0;
-		unk1C.zero();
-		unk28.zero();
-		unk34.set(0.0f, 0.0f, -5.0f);
-		unk40.set(0.0f, 0.0f, 5.0f);
-	}
-
-	MtxPtr getUnk4C() { return unk4C; }
-
 public:
 	/* 0x0 */ THinokuri2* unk0;
 	/* 0x4 */ int unk4;
@@ -129,7 +116,7 @@ public:
 	/* 0x28 */ JGeometry::TVec3<f32> unk28;
 	/* 0x34 */ JGeometry::TVec3<f32> unk34;
 	/* 0x40 */ JGeometry::TVec3<f32> unk40;
-	/* 0x4C */ Mtx unk4C;
+	/* 0x4C */ TPosition3f unk4C;
 };
 
 class THinokuri2 : public TSpineEnemy {
@@ -151,7 +138,7 @@ public:
 	void validateCollisionAll();
 	void emitWaterParticle();
 	void shakeCamera(int);
-	void makeQuake(f32);
+	bool makeQuake(f32);
 	void setLevel(int);
 	void generateEnemy();
 	void updateAnmSound();
@@ -171,28 +158,21 @@ public:
 	{
 		switch (mLevel) {
 		case 0:
-			return ((THino2Params*)getSaveParam())->mSLHitPointMaxLv0.get();
-			break;
+			return getSaveParams()->mSLHitPointMaxLv0.get();
 		case 1:
-			return ((THino2Params*)getSaveParam())->mSLHitPointMaxLv1.get();
-			break;
+			return getSaveParams()->mSLHitPointMaxLv1.get();
 		case 2:
-			return ((THino2Params*)getSaveParam())->mSLHitPointMaxLv2.get();
-			break;
+			return getSaveParams()->mSLHitPointMaxLv2.get();
 		default:
-			if (((THino2Params*)getSaveParam()))
-				return ((THino2Params*)getSaveParam())->mSLHitPointMax.get();
-			break;
+			return getMaxHitPoints();
 		}
-
-		return 1;
 	}
 
 	// fabricated
 	int getCurrentBck() const { return mCurrentBck; }
 	int getUnk160() const { return mWaitTimer; }
 	void setUnk160(int v) { mWaitTimer = v; }
-	s32 getLevel() const { return mLevel; }
+	int getLevel() const { return mLevel; }
 
 public:
 	/* 0x150 */ TMBindShadowBody* unk150;

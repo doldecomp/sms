@@ -70,8 +70,8 @@ public:
 
 class TSandBomb : public TSandLeaf {
 public:
-	TSandBomb()
-	    : TSandLeaf("すなやま爆弾")
+	TSandBomb(const char* name = "すなやま爆弾")
+	    : TSandLeaf(name)
 	    , unk13C(0)
 	    , unk140(0)
 	{

@@ -97,22 +97,22 @@ void J3DDeformer::deform(J3DModel* model, u16 idx, f32* weightList)
 			for (u16 j = 0; j < keyNum; j++) {
 				J3DClusterKey* clusterKey = &keys[j];
 
-				int flag = clusterKey->mPosFlag[i];
-				f32* src = &vtxPosSrc[(clusterKey->mPosFlag[i] & ~0xE000) * 3];
+				int flag   = clusterKey->mPosFlag[i];
+				int srcIdx = clusterKey->mPosFlag[i] & ~0xE000;
 
 				Vec deform;
-				deform.x = src[0];
-				deform.y = src[1];
-				deform.z = src[2];
+				deform.x = vtxPosSrc[srcIdx * 3];
+				deform.y = vtxPosSrc[srcIdx * 3 + 1];
+				deform.z = vtxPosSrc[srcIdx * 3 + 2];
 
 				deform.x *= sign[(flag & 0x8000) >> 15];
 				deform.y *= sign[(flag & 0x4000) >> 14];
 				deform.z *= sign[(flag & 0x2000) >> 13];
 
-				f32* dst = &vtxPosDst[cluster->mPosDstIdx[i] * 3];
-				dst[0] += deform.x * weightList[j];
-				dst[1] += deform.y * weightList[j];
-				dst[2] += deform.z * weightList[j];
+				int dstIdx = cluster->mPosDstIdx[i];
+				vtxPosDst[dstIdx * 3] += deform.x * weightList[j];
+				vtxPosDst[dstIdx * 3 + 1] += deform.y * weightList[j];
+				vtxPosDst[dstIdx * 3 + 2] += deform.z * weightList[j];
 			}
 		}
 
@@ -131,14 +131,13 @@ void J3DDeformer::deform(J3DModel* model, u16 idx, f32* weightList)
 				for (u16 j = 0; j < cluster->mKeyNum; j++) {
 					J3DClusterKey* clusterKey = &keys[j];
 
-					int flag = clusterKey->mNrmFlag[i];
-					f32* src
-					    = &vtxNrmSrc[(clusterKey->mNrmFlag[i] & ~0xE000) * 3];
+					int flag   = clusterKey->mNrmFlag[i];
+					int srcIdx = clusterKey->mNrmFlag[i] & ~0xE000;
 
 					Vec deform;
-					deform.x = src[0];
-					deform.y = src[1];
-					deform.z = src[2];
+					deform.x = vtxNrmSrc[srcIdx * 3];
+					deform.y = vtxNrmSrc[srcIdx * 3 + 1];
+					deform.z = vtxNrmSrc[srcIdx * 3 + 2];
 
 					if (flag & 0x8000)
 						deform.x = -deform.x;
@@ -164,10 +163,10 @@ void J3DDeformer::deform(J3DModel* model, u16 idx, f32* weightList)
 
 				f32 weight = 1.0f / (f32)vertex->mNum;
 				for (u16 j = 0; j < vertex->mNum; j++) {
-					f32* src = &nrmBuf[vertex->mSrcIdx[j] * 3];
-					pos[0] += weight * src[0];
-					pos[1] += weight * src[1];
-					pos[2] += weight * src[2];
+					u16 srcIdx = vertex->mSrcIdx[j];
+					pos[0] += weight * nrmBuf[srcIdx * 3];
+					pos[1] += weight * nrmBuf[srcIdx * 3 + 1];
+					pos[2] += weight * nrmBuf[srcIdx * 3 + 2];
 				}
 				normalize(pos);
 
@@ -329,7 +328,8 @@ void J3DSkinDeform::initMtxIndexArray(J3DModelData* modelData)
 
 				u16 useMtxIdxBuf[10];
 				for (s32 k = 0; k < vtxCount; k++) {
-					u8* vtx     = &dl[3 + vtxSize * k];
+					u8* vtxData = &dl[3];
+					u8* vtx     = &vtxData[vtxSize * k];
 					u8 pnmtxIdx = ((u32)(*(u8*)&vtx[pnmtxIdxOffs])) / 3;
 					u16 posIdx  = *(u16*)&vtx[posOffs];
 					u16 nrmIdx  = *(u16*)&vtx[nrmOffs];

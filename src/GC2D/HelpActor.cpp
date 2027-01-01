@@ -43,7 +43,7 @@ int THelpActor::getHelpID()
 	if (unk70 != nullptr && check())
 		return -1;
 
-	if (mColCount != 0 && getCollision(0)->getActorType() == ACTOR_TYPE_MARIO)
+	if (mColCount != 0 && mCollisions[0]->getActorType() == ACTOR_TYPE_MARIO)
 		return unk68;
 
 	return -1;

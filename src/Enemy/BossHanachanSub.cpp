@@ -1,5 +1,4 @@
 #include <Enemy/BossHanachanSub.hpp>
-#include <Player/ModelWaterManager.hpp>
 #include <System/MarDirector.hpp>
 #include <Map/Map.hpp>
 #include <Map/MapData.hpp>
@@ -19,9 +18,9 @@ f32 BHSCalcCentrifugalForce(const JGeometry::TVec3<f32>& head,
 
 	JGeometry::TVec3<f32> previousOffset;
 	previousOffset.sub(current, previous);
-	if (previousOffset.x * previousOffset.x
-	        + previousOffset.z * previousOffset.z
-	    < 0.001f)
+	f32 previousX = previousOffset.x;
+	f32 previousZ = previousOffset.z;
+	if (previousX * previousX + previousZ * previousZ < 0.001f)
 		return 0.0f;
 
 	s16 headDirection = CLBDegToShortAngle(MsGetRotFromZaxisY(headOffset));
@@ -46,17 +45,12 @@ void BHSCalcRevisionDistXZByRotateZ(f32 direction, f32 degreeZ,
                                     f32 revisionScale, f32* x, f32* z)
 {
 	JGeometry::TVec3<f32> offset(revisionScale * degreeZ, 0.0f, 0.0f);
-	s16 angle = CLBDegToShortAngle(direction);
-	f32 oldX  = offset.x;
-
-	offset.x = oldX * JMASCos(angle) + offset.z * JMASSin(angle);
-	offset.z = -oldX * JMASSin(angle) + offset.z * JMASCos(angle);
+	CLBRotateVecY(offset, CLBDegToShortAngle(direction));
 
 	*x = offset.x;
 	*z = offset.z;
 }
 
-// TODO: why TF are these defined here and aren't even weak? Mysterious.
 void TWaterHitActor::onWaterHitCounter() { mWaterHitCounter = 0x3C; }
 
 BOOL TWaterHitActor::receiveMessage(THitActor* sender, u32 message)
@@ -99,8 +93,7 @@ TSphereLink::TSphereLink(u16 count, const JGeometry::TVec3<f32>& position,
 			initialPosition.x -= sinY * linkLength;
 			initialPosition.z -= cosY * linkLength;
 		}
-		point.mPosition         = initialPosition;
-		point.mPreviousPosition = point.mPosition;
+		point.mPreviousPosition = point.mPosition = initialPosition;
 		point.mVelocity.set(0.0f, 0.0f, 0.0f);
 		point.mLinkLength = linkLength;
 		point.mDegreeZ    = 0.0f;
@@ -109,8 +102,9 @@ TSphereLink::TSphereLink(u16 count, const JGeometry::TVec3<f32>& position,
 
 void TSphereLink::execMapCollision_(JGeometry::TVec3<f32>* position)
 {
+	f32 radius = mCollisionRadius;
 	gpMap->isTouchedOneWallAndMoveXZ(&position->x, position->y, &position->z,
-	                                 mCollisionRadius);
+	                                 radius);
 	const TBGCheckData* ground;
 	f32 height = gpMap->checkGroundIgnoreWaterSurface(
 	    position->x, position->y + mCollisionRadius, position->z, &ground);

@@ -16,8 +16,8 @@ public:
 	    , PARAM_INIT(mSLCoasterSpeedReverse, 20.0f)
 	{
 		TParams::load(mPrmPath);
-		mSLCoasterSpeedInOrder.value = 20.0f;
-		mSLCoasterSpeedReverse.value = 16.0f;
+		mSLCoasterSpeedInOrder.set(20.0f);
+		mSLCoasterSpeedReverse.set(16.0f);
 	}
 
 	/* 0x338 */ TParamRT<f32> mSLCoasterSpeedInOrder;
@@ -70,6 +70,8 @@ public:
 
 DECLARE_NERVE(TNerveCoasterEnemyWander, TLiveActor);
 
+class TCoasterKiller;
+
 class TCoasterKillerManager : public TSmallEnemyManager {
 public:
 	TCoasterKillerManager(const char* name = "コースターキラーマネージャー");
@@ -78,6 +80,11 @@ public:
 	virtual void loadAfter();
 	virtual void createModelData();
 	virtual TSpineEnemy* createEnemyInstance();
+
+	TCoasterKiller* getObj(int i)
+	{
+		return (TCoasterKiller*)TObjManager::getObj(i);
+	}
 
 	/* 0x60 */ u8 unk60;
 };

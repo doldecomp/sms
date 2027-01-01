@@ -219,7 +219,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mVolumeUpdate ^= 1 << j;
 
-			vol *= mps->mCurrentValue;
+			f32 volumeScale = mps->mCurrentValue;
+			vol *= volumeScale;
 		}
 		if (mData->mStreamUpdate->mVolume != vol) {
 			JAInter::StreamLib::setVolume(vol);
@@ -237,7 +238,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mPitchUpdate ^= 1 << j;
 
-			pitch *= mps->mCurrentValue;
+			f32 pitchScale = mps->mCurrentValue;
+			pitch *= pitchScale;
 		}
 		if (mData->mStreamUpdate->mPitch != pitch) {
 			JAInter::StreamLib::setPitch(pitch);
@@ -255,7 +257,8 @@ void JAIBasic::checkPlayingStream()
 				if (!mData->moveParameter(mps))
 					streamParam->mPanUpdate ^= 1 << j;
 
-			pan += mps->mCurrentValue - 0.5f;
+			f32 panOffset = mps->mCurrentValue - 0.5f;
+			pan += panOffset;
 		}
 		pan += 0.5f;
 		if (pan > 1.0f)
@@ -731,8 +734,8 @@ namespace StreamLib {
 			assign_ch[1]
 			    = JASystem::TDSPChannel::alloc(0, (uintptr_t)&assign_ch[1]);
 			if (assign_ch[0] != nullptr && assign_ch[1] != nullptr) {
-				assign_ch[0]->mPriority = 0x7F;
-				assign_ch[1]->mPriority = 0x7F;
+				assign_ch[0]->setPriority(0x7F);
+				assign_ch[1]->setPriority(0x7F);
 			}
 		}
 
@@ -790,11 +793,15 @@ namespace StreamLib {
 				return 0;
 			}
 
-			u32 playedSamples = playback_samples - Get_DirectPCM_Remain(buf);
-			sync((playedSamples * header.unkE) / header.unk8);
+			u32 remaining     = Get_DirectPCM_Remain(buf);
+			u32 playedSamples = playback_samples - remaining;
+			u32 frame         = (playedSamples * header.unkE) / header.unk8;
+			sync(frame);
 			movieframe++;
-			u32 cur
-			    = (LOOP_SAMPLESIZE - Get_DirectPCM_LoopRemain(buf)) / 0x1400;
+
+			u32 loopRemain         = Get_DirectPCM_LoopRemain(buf);
+			u32 loopPos            = LOOP_SAMPLESIZE - loopRemain;
+			u32 cur                = loopPos / 0x1400;
 			static u32 old_dspside = 0;
 			if (old_dspside != cur)
 				old_dspside = cur;
@@ -865,15 +872,16 @@ namespace StreamLib {
 		}
 
 		if (!decoded) {
-			f32 fL = 1.0f;
-			f32 fR = 1.0f;
+			f32 gain[2];
+			gain[0] = 1.0f;
+			gain[1] = 1.0f;
 			u16 base;
 			if (outputmode == JASOUTPUT_Stereo) {
 				if (outpan < 0.5f) {
-					fR = 1.4142f * JASystem::Calc::sinfT(outpan);
+					gain[1] = 1.4142f * JASystem::Calc::sinfT(outpan);
 				} else {
-					fL = 1.4142f * JASystem::Calc::sinfT(1.0f - outpan);
-					fR = 1.0f;
+					gain[0] = 1.4142f * JASystem::Calc::sinfT(1.0f - outpan);
+					gain[1] = 1.0f;
 				}
 
 				base = 0x7FFF;
@@ -892,10 +900,10 @@ namespace StreamLib {
 			}
 
 			JASystem::DSPInterface::setMixerVolume(
-			    assign_ch[0]->mNumber, 0, outvolume * ((f32)base * fL), 0);
+			    assign_ch[0]->mNumber, 0, outvolume * ((f32)base * gain[0]), 0);
 
 			JASystem::DSPInterface::setMixerVolume(
-			    assign_ch[1]->mNumber, 1, outvolume * ((f32)base * fR), 0);
+			    assign_ch[1]->mNumber, 1, outvolume * ((f32)base * gain[1]), 0);
 
 			JASystem::DSPInterface::setPitch(
 			    assign_ch[0]->mNumber,

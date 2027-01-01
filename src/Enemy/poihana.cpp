@@ -99,8 +99,8 @@ BOOL TPoiHanaCollision::receiveMessage(THitActor* sender, u32 message)
 
 void TPoiHanaCollision::checkHit()
 {
-	for (int i = 0; i < getColNum(); ++i) {
-		THitActor* col = getCollision(i);
+	for (int i = 0; i < mColCount; ++i) {
+		THitActor* col = mCollisions[i];
 		if (col->isActorType(ACTOR_TYPE_MARIO))
 			unk68->attackToMario();
 		else
@@ -149,15 +149,18 @@ void TPoiHana::init(TLiveManager* manager)
 	unk19C = (TPoihanaSaveLoadParams*)getSaveParam();
 	unk1BC = new TPoiHanaCollision;
 
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(unk1BC);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(unk1BC);
 
-	unk1BC->initHitActor(0, 2, HIT_CATEGORY_PLAYER,
-	                     unk19C->mSLAttackRadius.get() * mBodyScale,
-	                     unk19C->mSLAttackHeight.get() * mBodyScale,
-	                     unk19C->mSLDamageRadius.get() * mBodyScale,
-	                     unk19C->mSLDamageHeight.get() * mBodyScale);
+	f32 attackRadius = unk19C->mSLAttackRadius.get();
+	f32 attackHeight = unk19C->mSLAttackHeight.get();
+	f32 damageRadius = unk19C->mSLDamageRadius.get();
+	f32 damageHeight = unk19C->mSLDamageHeight.get();
+
+	unk1BC->initHitActor(0, 2, HIT_CATEGORY_PLAYER, attackRadius * mBodyScale,
+	                     attackHeight * mBodyScale, damageRadius * mBodyScale,
+	                     damageHeight * mBodyScale);
 
 	unk1BC->unk68 = this;
 
@@ -231,14 +234,13 @@ void TPoiHana::bind()
 	TLiveActor::bind();
 }
 
-// TODO: off by 4 bytes
 bool TPoiHana::isOnTrap()
 {
-	const TLiveActor* groundActor = mGroundPlane->mActor;
-	if (groundActor == nullptr) {
+	if (mGroundPlane->getActor() == nullptr) {
 		unk198 = mGroundHeight;
-	} else if (groundActor->getActorType() == ACTOR_TYPE_SAND_BOMB_BASE00) {
-		MtxPtr mtx = groundActor->getModel()->getAnmMtx(0);
+	} else if (mGroundPlane->getActor()->getActorType()
+	           == ACTOR_TYPE_SAND_BOMB_BASE00) {
+		MtxPtr mtx = mGroundPlane->getActor()->getModel()->getAnmMtx(0);
 		if (mtx[1][1] >= 0.1f) {
 			if (!mIsTrapped) {
 				unk1A8 = false;
@@ -380,11 +382,14 @@ void TPoiHana::walkBehavior(int param_1, float param_2)
 	if (mSleepVersion && param_1 == 0) {
 		mGoToSleepTimer += 1;
 		if (checkCurAnmEnd(ANM_TYPE_BCK)) {
-			if (mGoToSleepTimer
-			    > unk19C->mSLWakeFrame.get() + mInstanceIndex * 100) {
+			s32 wakeFrame = unk19C->mSLWakeFrame.get();
+			wakeFrame += mInstanceIndex * 100;
+			if (mGoToSleepTimer > wakeFrame) {
 				mGoToSleepTimer = 0;
 
-				mGoToSleepTimer = TMsRange<s32>(-500, 500).rand();
+				TMsRange<s32> timerRange(-500, 500);
+				s32 timerOffset = timerRange.rand();
+				mGoToSleepTimer = timerOffset;
 
 				mSpine->setNext(&TNervePoihanaSleep::theNerve());
 				unk195 = true;
@@ -490,9 +495,9 @@ void TPoiHana::genEventCoin()
 	if (!mEventCoin)
 		return;
 
-	TCoin* coin;
+	TMapObjBase* coin;
 	if (mEventCoin->isActorType(ACTOR_TYPE_COIN)) {
-		coin = (TCoin*)gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
+		coin = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
 	} else {
 		coin = mEventCoin;
 		coin->appear();
@@ -583,9 +588,11 @@ DEFINE_NERVE(TNervePoihanaSleep, TLiveActor)
 		if (self->isBckAnm(6)) {
 			self->setBckAnm(5);
 		} else if (self->isBckAnm(5)) {
-			if (self->unk1A0
-			    && self->mGoToSleepTimer > self->unk19C->mSLSleepFrame.get())
-				self->setBckAnm(10);
+			if (self->unk1A0) {
+				s32 sleepFrame = self->unk19C->mSLSleepFrame.get();
+				if (self->mGoToSleepTimer > sleepFrame)
+					self->setBckAnm(10);
+			}
 		} else {
 			if (self->isBckAnm(10)) {
 				self->mGoToSleepTimer = 0;
@@ -626,10 +633,8 @@ DEFINE_NERVE(TNervePoihanaFreeze, TLiveActor)
 			self->setBckAnm(4);
 			self->mIsTrapped = false;
 		} else if (self->isBckAnm(4)) {
-			TPoihanaSaveLoadParams* params
-			    = (TPoihanaSaveLoadParams*)self->getSaveParam();
-
-			if (spine->getTime() > params->mSLFreezeWait.get())
+			int freezeTime = self->getSaveParams()->mSLFreezeWait.get();
+			if (spine->getTime() > freezeTime)
 				self->setBckAnm(2);
 			else
 				self->setBckAnm(4);
@@ -652,8 +657,10 @@ DEFINE_NERVE(TNervePoihanaThrow, TLiveActor)
 	}
 
 	if (self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(4.0f)
-	    && self->mThrowTimer > 0)
-		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
+	    && self->mThrowTimer > 0) {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(0.0f, ANM_TYPE_BCK);
+	}
 
 	if (self->mThrowTimer > 0) {
 		self->mThrowTimer += 1;
@@ -665,9 +672,11 @@ DEFINE_NERVE(TNervePoihanaThrow, TLiveActor)
 			               self->mRotation.z);
 			JGeometry::TVec3<f32> local_58(0.0f, 1.0f, -backThrowVal);
 			MTXMultVec(afStack_4c, &local_58, &local_58);
-			SMS_ThrowMario(local_58, self->unk19C->mSLThrowSpeed.get());
+			f32 throwSpeed = self->unk19C->mSLThrowSpeed.get();
+			SMS_ThrowMario(local_58, throwSpeed);
 			self->mThrowTimer = 0;
-			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+			MActor* actor     = self->getMActor();
+			actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 			self->mThrowTimer = 0;
 		}
 	}
@@ -698,16 +707,17 @@ DEFINE_NERVE(TNervePoihanaTrapped, TLiveActor)
 			self->mPosition.y += 150.0f;
 			self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 			if (self->unk1A8) {
-				TMsRange<f32> rangeXZ(self->unk19C->mSLTrapJumpMinSpXZ.get(),
-				                      self->unk19C->mSLTrapJumpMaxSpXZ.get());
-				TMsRange<f32> rangeY(self->unk19C->mSLTrapJumpMinSpY.get(),
-				                     self->unk19C->mSLTrapJumpMaxSpY.get());
+				f32 maxSpXZ = self->unk19C->mSLTrapJumpMaxSpXZ.get();
+				f32 minSpXZ = self->unk19C->mSLTrapJumpMinSpXZ.get();
+				f32 maxSpY  = self->unk19C->mSLTrapJumpMaxSpY.get();
+				f32 minSpY  = self->unk19C->mSLTrapJumpMinSpY.get();
+				TMsRange<f32> rangeXZ(minSpXZ, maxSpXZ);
+				TMsRange<f32> rangeY(minSpY, maxSpY);
 
 				JGeometry::TVec3<f32> local_48;
-				const TLiveActor* groundActor
-				    = self->getGroundPlane()->getActor();
-				if (groundActor)
-					local_48 = self->mPosition - groundActor->mPosition;
+				if (self->getGroundPlane()->getActor() != nullptr)
+					local_48 = self->mPosition
+					           - self->getGroundPlane()->getActor()->mPosition;
 				else
 					local_48 = self->mPosition - SMS_GetMarioPos();
 				if (local_48.x == local_48.y == local_48.z)

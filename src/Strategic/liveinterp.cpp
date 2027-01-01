@@ -445,45 +445,33 @@ void linGetSRT(TSpcTypedInterp<TLiveActor>* interp, u32 arg_num)
 	TSpcSlice arg2    = interp->pop();
 
 	switch (arg2.getDataInt()) {
-	case 0:
+	case 1:
 		switch (arg1.getDataInt()) {
-		case 0: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mPosition.x);
-			interp->push(slice);
-		} break;
-		case 1: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mPosition.y);
-			interp->push(slice);
-		} break;
-		case 2: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mPosition.z);
-			interp->push(slice);
-		} break;
+		case 0:
+			interp->push(owner->mRotation.x);
+			break;
+		case 1:
+			interp->push(owner->mRotation.y);
+			break;
+		case 2:
+			interp->push(owner->mRotation.z);
+			break;
 		default:
 			interp->push();
 			break;
 		}
 		break;
-	case 1:
+	case 0:
 		switch (arg1.getDataInt()) {
-		case 0: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mRotation.x);
-			interp->push(slice);
-		} break;
-		case 1: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mRotation.y);
-			interp->push(slice);
-		} break;
-		case 2: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mRotation.z);
-			interp->push(slice);
-		} break;
+		case 0:
+			interp->push(owner->mPosition.x);
+			break;
+		case 1:
+			interp->push(owner->mPosition.y);
+			break;
+		case 2:
+			interp->push(owner->mPosition.z);
+			break;
 		default:
 			interp->push();
 			break;
@@ -491,21 +479,15 @@ void linGetSRT(TSpcTypedInterp<TLiveActor>* interp, u32 arg_num)
 		break;
 	case 2:
 		switch (arg1.getDataInt()) {
-		case 0: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mScaling.x);
-			interp->push(slice);
-		} break;
-		case 1: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mScaling.y);
-			interp->push(slice);
-		} break;
-		case 2: {
-			TSpcSlice slice;
-			slice.setDataFloat(owner->mScaling.z);
-			interp->push(slice);
-		} break;
+		case 0:
+			interp->push(owner->mScaling.x);
+			break;
+		case 1:
+			interp->push(owner->mScaling.y);
+			break;
+		case 2:
+			interp->push(owner->mScaling.z);
+			break;
 		default:
 			interp->push();
 			break;

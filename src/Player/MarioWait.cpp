@@ -25,7 +25,7 @@ BOOL TMario::startTalking()
 
 bool TMario::canSleep()
 {
-	if (checkFlag(MARIO_FLAG_IN_SHALLOW_WATER | MARIO_FLAG_IN_WATER))
+	if (checkFlag(MARIO_FLAG_IN_ANY_WATER) != false)
 		return false;
 
 	f32 dist   = mDeParams.mSleepingCheckDist.get();
@@ -76,16 +76,18 @@ BOOL TMario::canPut()
 
 void TMario::checkPutStart()
 {
-	if (mHeldObject != nullptr && (mInput & INPUT_B_PRESSED ? true : false)) {
-		switch (mHeldObject->getActorType()) {
-		case ACTOR_TYPE_MARIO:
-			changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
-			break;
+	if (THitActor* held = getHeldObject()) {
+		if (mInput & INPUT_B_PRESSED ? true : false) {
+			switch (held->getActorType()) {
+			case ACTOR_TYPE_MARIO:
+				changePlayerStatus(MARIO_STATUS_PITCHING, 0, false);
+				break;
 
-		default:
-			if (canPut())
-				changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
-			break;
+			default:
+				if (canPut())
+					changePlayerStatus(MARIO_STATUS_PUTTING, 0, false);
+				break;
+			}
 		}
 	}
 }
@@ -140,7 +142,7 @@ void TMario::stopCommon(int anim_id, int status_on_end)
 {
 	waitProcess();
 	setAnimation(anim_id, 1.0f);
-	if (onYoshi() && mYoshi->mActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	if (onYoshi() && mYoshi->getMActor()->curAnmEndsNext()) {
 		changePlayerStatus(status_on_end, 0, false);
 	} else if (isLast1AnimeFrame()) {
 		changePlayerStatus(status_on_end, 0, false);
@@ -159,7 +161,7 @@ BOOL TMario::waiting()
 	if (waitingCommonEvents())
 		return 1;
 
-	if (isMario() && isUpperState(UPPER_STATE_IDLE) && canSleep()
+	if (isMario() && isUpperState(UPPER_STATE_IDLE) != false && canSleep()
 	    && mAnimationId == ANIM_WAIT && isAnimeLoopOrStop()
 	    && mGroundPlane != nullptr && mGroundPlane->getNormal().y > 0.99f) {
 		mStatusTimer += 1;
@@ -175,7 +177,7 @@ BOOL TMario::waiting()
 		setAnimation(ANIM_SINKING, 1.0f);
 	} else if (mUpperState == UPPER_STATE_IDLE
 	           && (mPrevStatus == MARIO_STATUS_BRAKE_END
-	               || checkFlag(MARIO_FLAG_UNK_20))
+	               || checkFlag(MARIO_FLAG_UNK_20) != false)
 	           && !(mStatusState & 0x1)) {
 		setAnimation(ANIM_HOT_WAIT, 1.0f);
 		if (mModel->getFrameCtrl(0).checkPass(138.0f))
@@ -351,8 +353,8 @@ BOOL TMario::squating()
 		}
 	}
 
-	if (mWaterGun->getCurrentNozzle()->mRocketType.get() == 1
-	    && mWaterGun->isEmitting()) {
+	TNozzleBase* currentNozzle = mWaterGun->getCurrentNozzle();
+	if (currentNozzle->mRocketType.get() == 1 && mWaterGun->isEmitting()) {
 		unk314 = mGroundHeight + mWaterGun->getParams()->mHHoverHeight.get();
 		return changePlayerStatus(MARIO_STATUS_ROCKET, 0, false);
 	}
@@ -376,9 +378,9 @@ BOOL TMario::squating()
 		mPosition.x += v2 * JMASCos(mFaceAngle.y);
 		mPosition.z -= v2 * JMASSin(mFaceAngle.y);
 	} else if (mGamePad->checkMeaning(TMarioGamePad::MEANING_R)) {
-		f32 absH      = fabsf(mGamePad->mCompSPos[0]);
+		f32 absH      = fabsf(mGamePad->getCompSPos(0, 0));
 		bool positive = true;
-		if (mGamePad->mCompSPos[0] < 0.0f)
+		if (mGamePad->getCompSPos(0, 0) < 0.0f)
 			positive = false;
 
 		f32 mid    = mControllerParams.mSquatRotMidAnalog.get();

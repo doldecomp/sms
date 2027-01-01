@@ -21,9 +21,7 @@ public:
 	TBossGessoParams(const char*);
 
 	// fabricated but starting to think that they might be real
-	s32 getSLRestTime() const { return mSLRestTime.get(); }
 	s32 getSLAmputeeTime() const { return mSLAmputeeTime.get(); }
-	s32 getSLStunTime() const { return mSLStunTime.get(); }
 	f32 getSLTentacleStretch() const { return mSLTentacleStretch.get(); }
 
 	/* 0xA8 */ TParamRT<s32> mSLUnisonInter;
@@ -70,7 +68,7 @@ public:
 
 private:
 	/* 0x70 */ TBossGesso* mOwner;
-	/* 0x74 */ TMtx34f unk74;
+	/* 0x74 */ TPosition3f unk74;
 	/* 0xA4 */ JGeometry::TVec3<f32> unkA4;
 };
 
@@ -160,8 +158,8 @@ public:
 	void showMessage(u32);
 	void checkTakeMsg();
 	void changeBck(int);
-	bool inSightAngle(f32);
-	f32 inSight();
+	BOOL inSightAngle(f32);
+	BOOL inSight();
 	BOOL is2ndFightNow() const;
 	void stopIfRoll();
 	void changeAttackMode(int new_mode);
@@ -175,7 +173,7 @@ public:
 	void launchPolDrop();
 	void setEyeDamageBtp(int);
 	BOOL tentacleHeld() const;
-	void tentacleAttack();
+	BOOL tentacleAttack();
 	BOOL beakHeld() const;
 	void tentacleWait();
 	void doAttackSingle();
@@ -220,9 +218,9 @@ public:
 	}
 
 	// fabricated
-	J3DAnmTransformKey* getBckAnm(int index)
+	MActorAnmData* getMActorAnmData() const
 	{
-		return mMActorKeeper->getMActorAnmData()->mBckAnms->getAnmPtr(index);
+		return mMActorKeeper->getMActorAnmData();
 	}
 
 public:
@@ -244,8 +242,8 @@ public:
 	/* 0x195 */ s8 unk195;
 	/* 0x196 */ s8 unk196;
 	/* 0x198 */ u32 unk198;
-	/* 0x19C */ u32 unk19C;
-	/* 0x1A0 */ u8 unk1A0;
+	/* 0x19C */ int unk19C;
+	/* 0x1A0 */ s8 unk1A0;
 	/* 0x1A1 */ s8 unk1A1;
 	/* 0x1A4 */ f32 unk1A4;
 	/* 0x1A8 */ int unk1A8;

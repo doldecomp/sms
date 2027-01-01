@@ -87,9 +87,23 @@ public:
 	{
 		out.set(mGlobalPosition);
 	}
+	// fabricated, named after getCurrentPositionX/Y/Z
+	f32 getGlobalPositionX() const { return mGlobalPosition.x; }
+	f32 getGlobalPositionY() const { return mGlobalPosition.y; }
+	f32 getGlobalPositionZ() const { return mGlobalPosition.z; }
 	void getLocalPosition(JGeometry::TVec3<f32>& out) const
 	{
 		out.set(mLocalPosition);
+	}
+	// fabricated
+	const JGeometry::TVec3<f32>& getLocalPosition() const
+	{
+		return mLocalPosition;
+	}
+	// fabricated
+	const JGeometry::TVec3<f32>& getGlobalPosition() const
+	{
+		return mGlobalPosition;
 	}
 	// differs from TWW for some reason???
 	void getVelVec(Vec& out) const { out = mVelocity; }
@@ -114,7 +128,7 @@ public:
 	void setDeleteParticleFlag() { setStatus(FLAG_DELETE); }
 
 	bool checkStatus(u32 flag) const { return (unk10 & flag) ? true : false; }
-	bool isInvisibleParticle() { return checkStatus(FLAG_INVISIBLE); }
+	BOOL isInvisibleParticle() { return checkStatus(FLAG_INVISIBLE); }
 };
 
 class JPAParticle : public JPABaseParticle {

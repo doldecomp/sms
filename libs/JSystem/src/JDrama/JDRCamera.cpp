@@ -30,22 +30,23 @@ void TPolarCamera::perform(u32 cue, TGraphics* graphics)
 	graphics->setFarPlane(mFar);
 
 	TPosition3f tmp;
-	tmp.identity33();
-	tmp.setTrans(0.0f, 0.0f, -unk44);
-
 	TPosition3f local_D4;
-	local_D4.setEularZ(DEG_TO_RAD(-unk40));
-	local_D4.setTrans(0.0f, 0.0f, 0.0f);
-
 	TPosition3f local_A4;
+
+	tmp.identity();
+	f32 distance = unk44;
+	tmp.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, -distance));
+
+	local_D4.setEularZ(DEG_TO_RAD(-unk40));
+	local_D4.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
 	local_A4.concat(tmp, local_D4);
 
 	tmp.setEularX(DEG_TO_RAD(-unk3C));
-	tmp.setTrans(0.0f, 0.0f, 0.0f);
+	tmp.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
 	local_D4.concat(local_A4, tmp);
 
 	tmp.setEularZ(DEG_TO_RAD(unk38));
-	tmp.setTrans(0.0f, 0.0f, 0.0f);
+	tmp.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
 	local_A4.concat(local_D4, tmp);
 
 	MTXCopy(local_A4, graphics->mViewMtx);

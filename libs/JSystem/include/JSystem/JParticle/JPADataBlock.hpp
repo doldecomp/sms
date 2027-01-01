@@ -10,10 +10,10 @@ public:
 	virtual ~JPADataBlock() { }
 
 	// fabricated
-	u8* getRawData() { return (u8*)mRawData; }
+	u8* getRawData() { return mRawData; }
 
 public:
-	/* 0x4 */ void* mRawData;
+	/* 0x4 */ u8* mRawData;
 };
 
 #endif

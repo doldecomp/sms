@@ -55,7 +55,8 @@ void TMirrorActor::checkIsInMirror()
 
 	int mirrorIdx
 	    = gpCubeMirror->getDataNo(gpCubeMirror->getInCubeNo(position));
-	if (mirrorIdx != gpMirrorModelManager->getActiveMirrorIdx()) {
+	int activeMirrorIdx = gpMirrorModelManager->getActiveMirrorIdx();
+	if (mirrorIdx != activeMirrorIdx) {
 		mIsInMirror = false;
 #if defined(VERSION_GMSJ01)
 	} else if (!gpMirrorModelManager->isMirrorActive()
@@ -81,11 +82,13 @@ void TMirrorActor::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (!isInMirror())
 			return;
 
-		for (u16 i = 0; i < mNormalModel->getModelData()->getJointNum(); ++i)
-			MTXCopy(mNormalModel->getAnmMtx(i), mMirrorModel->getAnmMtx(i));
+		for (u16 i = 0; i < getNormalModel()->getModelData()->getJointNum();
+		     ++i)
+			MTXCopy(getNormalModel()->getAnmMtx(i), mMirrorModel->getAnmMtx(i));
 
-		for (u16 i = 0; i < mNormalModel->getModelData()->getWEvlpMtxNum(); ++i)
-			MTXCopy(mNormalModel->getWeightAnmMtx(i),
+		for (u16 i = 0; i < getNormalModel()->getModelData()->getWEvlpMtxNum();
+		     ++i)
+			MTXCopy(getNormalModel()->getWeightAnmMtx(i),
 			        mMirrorModel->getWeightAnmMtx(i));
 	}
 
@@ -99,12 +102,12 @@ void TMirrorActor::perform(u32 cue, JDrama::TGraphics* graphics)
 
 void TMirrorActor::entryMirrorDrawBufferAlways(J3DModel* model)
 {
-	JDrama::TDrawBufObj* dbOpa = static_cast<JDrama::TDrawBufObj*>(
+	JDrama::TDrawBufObj* dbo = static_cast<JDrama::TDrawBufObj*>(
 	    JDrama::TNameRefGen::search("DrawBuf MirrorAlways Opa"));
-	j3dSys.setDrawBuffer(dbOpa->getDrawBuffer(), J3DSysDrawBuf_Opa);
-	JDrama::TDrawBufObj* dbXlu = static_cast<JDrama::TDrawBufObj*>(
+	j3dSys.setDrawBuffer(dbo->getDrawBuffer(), J3DSysDrawBuf_Opa);
+	dbo = static_cast<JDrama::TDrawBufObj*>(
 	    JDrama::TNameRefGen::search("DrawBuf MirrorAlways Xlu"));
-	j3dSys.setDrawBuffer(dbXlu->getDrawBuffer(), J3DSysDrawBuf_Xlu);
+	j3dSys.setDrawBuffer(dbo->getDrawBuffer(), J3DSysDrawBuf_Xlu);
 	model->calc();
 	model->viewCalc();
 	model->entry();
@@ -119,7 +122,7 @@ void TMirrorActor::init(J3DModel* model, u16 flags)
 		mMirrorModel
 		    = new SDLModel(((SDLModel*)model)->getSDLModelData(), 3, 1);
 	else {
-		J3DModelData* modelData = mNormalModel->getModelData();
+		J3DModelData* modelData = getNormalModel()->getModelData();
 		mMirrorModel            = new J3DModel(modelData, 0, 1);
 	}
 

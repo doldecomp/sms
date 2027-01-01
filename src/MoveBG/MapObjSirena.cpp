@@ -116,15 +116,16 @@ void TRoulette::moveObject()
 		mRotation.y += unk13C;
 
 	if (unk141 != 0 && unk140 != 0) {
-		gpMarioOriginal->mGamePad->onNeutralMarioKey();
-		gpMarioOriginal->mGamePad->mDisabledFrames = 5;
+		gpMarioOriginal->getGamePad()->onNeutralMarioKey();
+		gpMarioOriginal->getGamePad()->invalidate(5);
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_TELESA_RLT_DOWN, &mPosition,
 		                                0, nullptr, 0, 4);
 		mPosition.y -= 1.0f;
 	}
 
-	MtxPtr jnt = mMActor->getModel()->getAnmMtx(1);
-	unk150->mPosition.set(jnt[0][3], mPosition.y - 100.0f, jnt[2][3]);
+	MtxPtr jnt  = getMActor()->getModel()->getAnmMtx(1);
+	f32 switchY = mPosition.y - 100.0f;
+	unk150->mPosition.set(jnt[0][3], switchY, jnt[2][3]);
 }
 
 void TRoulette::calcRootMatrix()
@@ -174,20 +175,18 @@ static int partsRollCallback(J3DNode* node, int flag)
 	if (flag == 0) {
 		if (gpCurObject == nullptr)
 			return 1;
-		int jntNo     = ((J3DJoint*)node)->getJntNo();
+		u16 jntNo     = ((J3DJoint*)node)->getJntNo();
 		MtxPtr jntMtx = gpCurObject->getModel()->getAnmMtx(jntNo);
-
-		--jntNo;
 
 		TPosition3f local_4C;
 		local_4C.setTrans(0.0f, 0.0f, 0.0f);
-		local_4C.setScale(gpCurObject->mScaling.x, gpCurObject->mScaling.y,
-		                  gpCurObject->mScaling.z);
+		const JGeometry::TVec3<f32>& scaling = gpCurObject->mScaling;
+		local_4C.setScale(scaling.x, scaling.y, scaling.z);
 
 		Mtx local_1C;
-		MsMtxSetRotRPH(local_1C, gpCurObject->getRollAngX(jntNo),
-		               gpCurObject->getRollAngY(jntNo),
-		               gpCurObject->getRollAngZ(jntNo));
+		MsMtxSetRotRPH(local_1C, gpCurObject->getRollAngX(jntNo - 1),
+		               gpCurObject->getRollAngY(jntNo - 1),
+		               gpCurObject->getRollAngZ(jntNo - 1));
 		MTXConcat(jntMtx, local_1C, jntMtx);
 		MTXConcat(jntMtx, local_4C, jntMtx);
 		MTXConcat(J3DSys::mCurrentMtx, local_1C, J3DSys::mCurrentMtx);
@@ -246,8 +245,8 @@ void TSlotDrum::initMapObj()
 	for (int i = 1; i <= unk148; ++i)
 		mMActor->setJointCallback(i, partsRollCallback);
 
-	unk140 = mDamageRadius / 3.0f;
-	unk144 = mDamageHeight;
+	unk140 = getDamageRadius() / 3.0f;
+	unk144 = getDamageHeight();
 	initNeonMatColor();
 }
 
@@ -260,7 +259,7 @@ void TSlotDrum::initNeonMatColor()
 		unk170[i].b = 255;
 		unk170[i].a = 255;
 		SMS_InitPacket_OneTevColor(
-		    mMActor->getModel(),
+		    getMActor()->getModel(),
 		    getModel()->getModelData()->getMaterialName()->getIndex(
 		        matNames[i]),
 		    GX_TEVREG0, &unk170[i]);
@@ -429,9 +428,14 @@ void TItemSlotDrum::moveObject()
 	if (unk1A4 > 0) {
 		unk1A4++;
 		if (unk1A4 > 160) {
-			unk1A4                             = 0;
-			unk19C[TMsRange<s32>(0, 2).rand()] = true;
-			f32 v = TMsRange<f32>(0.0f, 100.0f).rand();
+			unk1A4 = 0;
+
+			TMsRange<s32> indexRange(0, 2);
+			s32 firstDrum     = indexRange.rand();
+			unk19C[firstDrum] = true;
+
+			TMsRange<f32> resultRange(0.0f, 100.0f);
+			f32 v = resultRange.rand();
 			if (v < unk1A8 && unk1A8 > 10.0f)
 				unk198 = 0;
 			else if (v < 30.0f)
@@ -530,11 +534,15 @@ u32 TItemSlotDrum::touchWater(THitActor* water)
 	if (unk194 || !unk1A2)
 		return 1;
 
-	unk1A4 = TMsRange<s32>(100, 150).rand();
+	TMsRange<s32> stopRange(100, 150);
+	unk1A4 = stopRange.rand();
+
 	for (int i = 0; i < unk148; ++i) {
 		unk19F[i] = true;
 		unk19C[i] = false;
-		unk138[i] = unk158 * TMsRange<f32>(0.5f, 0.8f).rand();
+
+		TMsRange<f32> speedRange(0.5f, 0.8f);
+		unk138[i] = unk158 * speedRange.rand();
 	}
 	unk1A2 = false;
 
@@ -552,10 +560,10 @@ void TItemSlotDrum::generateItem()
 		TTelesa* item = (TTelesa*)gpConductor->makeOneEnemyAppear(
 		    mPosition, "テレサマネージャー", TConductor::RECYCLE_OFFSCREEN);
 		if (item != nullptr) {
-			Mtx m;
-			MsMtxSetRotY(m, mRotation.y);
+			TRotation3f rotation;
+			MsMtxSetRotY(rotation, mRotation.y);
 			JGeometry::TVec3<f32> off(0.0f, -350.0f, 300.0f);
-			MTXMultVec(m, &off, &off);
+			MTXMultVec(rotation, &off, &off);
 			item->mPosition += off;
 			item->initItemAttacker(this);
 		}
@@ -569,10 +577,10 @@ void TItemSlotDrum::generateItem()
 			spread = 20.0f;
 		}
 		for (int i = 0; i < count; ++i) {
-			Mtx m;
-			MsMtxSetRotY(m, spread * (f32)i + (mRotation.y - spread));
+			TRotation3f rotation;
+			MsMtxSetRotY(rotation, spread * (f32)i + (mRotation.y - spread));
 			JGeometry::TVec3<f32> off(0.0f, -350.0f, 200.0f);
-			MTXMultVec(m, &off, &off);
+			MTXMultVec(rotation, &off, &off);
 			TMapObjBase* item = gpItemManager->makeObjAppear(
 			    mPosition.x + off.x, mPosition.y, mPosition.z + off.z,
 			    ACTOR_TYPE_COIN, false);
@@ -600,7 +608,11 @@ int TItemSlotDrum::getSlotResult()
 	return result;
 }
 
-int TItemSlotDrum::getDrumResult(int i) { return getResultFromAng(unk13C[i]); }
+int TItemSlotDrum::getDrumResult(int i)
+{
+	f32 angle = unk13C[i];
+	return getResultFromAng(angle);
+}
 
 int TItemSlotDrum::getForcastResult(int idx)
 {
@@ -898,9 +910,10 @@ void TDonchou::calcRootMatrix()
 				SMSGetMSound()->startSoundActor(MSD_SE_SY_DONCHO_OPEN,
 				                                &mPosition, 0, nullptr, 0, 4);
 				mMActor->setBck("donchou");
-				SMSGetMarDirector()->fireStartDemoCamera(
-				    "どん帳カメラ", &mPosition, -1, 0.0f, true, nullptr, 0,
-				    nullptr, JDrama::TFlagT<u16>(0));
+				TMarDirector* director = SMSGetMarDirector();
+				director->fireStartDemoCamera("どん帳カメラ", &mPosition, -1,
+				                              0.0f, true, nullptr, 0, nullptr,
+				                              JDrama::TFlagT<u16>());
 				J3DFrameCtrl* fc = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 				fc->setRate(0.5f * fc->getRate());
 			}
@@ -1041,9 +1054,11 @@ void TCloset::calcRootMatrix()
 	model->setBaseTRMtx(mtx);
 	model->setBaseScale(mScaling);
 	mtx.ref(1, 3) += unk14C;
-	if (unk16C != 0 && mMActor->checkCurAnm("closetopen", ANM_TYPE_BCK)
-	    && mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr))
-		mMapCollisionWarp->remove();
+	if (unk16C != 0 && mMActor->checkCurAnm("closetopen", ANM_TYPE_BCK)) {
+		const BOOL openingEnds = mMActor->curAnmEndsNext();
+		if (openingEnds)
+			mMapCollisionWarp->remove();
+	}
 }
 
 u32 TCloset::touchWater(THitActor* water)
@@ -1209,7 +1224,8 @@ TWarpAreaActor::TWarpAreaActor(const char* name)
 
 u32 TChestRevolve::touchWater(THitActor* actor)
 {
-	if (isState(STATE_NORMAL)) {
+	bool canRevolve = isState(STATE_NORMAL);
+	if (canRevolve) {
 		mState = STATE_REVOLVING;
 		startAnim(1);
 		setUpMapCollision(1);
@@ -1246,7 +1262,11 @@ BOOL TPanelRevolve::receiveMessage(THitActor* sender, u32 message)
 
 void TPanelRevolve::touchPlayer(THitActor* actor)
 {
-	if (marioHipAttack() && isState(STATE_NORMAL)) {
+	if (!marioHipAttack())
+		return;
+
+	bool canRevolve = isState(STATE_NORMAL);
+	if (canRevolve) {
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_PANEL_ROLL, &mPosition, 0,
 		                                nullptr, 0, 4);
 		mState = STATE_REVOLVING;

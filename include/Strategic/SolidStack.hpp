@@ -38,17 +38,17 @@ public:
 	}
 
 	// fabricated and wrong
-	T top() const { return operator[](mSize - 1); }
+	const T& top() const { return operator[](mSize - 1); }
 	// fabricated
 	const T& peek() const { return mData[mSize - 1]; }
 	// fabricated and wrong
-	T operator[](int index) const { return mData[index]; }
+	const T& operator[](int index) const { return mData[index]; }
 
 	// fabricated
-	BOOL contain(const T& value) const
+	BOOL contain(T value) const
 	{
-		for (int i = 0; i < mSize; ++i)
-			if (mData[mSize - 1 - i] == value)
+		for (int i = 0; i < size(); ++i)
+			if (operator[](size() - 1 - i) == value)
 				return true;
 
 		return false;

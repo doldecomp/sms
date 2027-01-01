@@ -50,7 +50,7 @@ void TFence::initMapCollisionData()
 
 void TFence::initMapObj()
 {
-	if (strstr(mIndividualName, "bamboo") != nullptr)
+	if (strstr(getUnkF4(), "bamboo") != nullptr)
 		unk138 = 1;
 
 	TMapObjBase::initMapObj();
@@ -85,14 +85,14 @@ void TRevolvingFenceOuter::initMapCollisionData()
 BOOL TRevolvingFenceInner::receiveMessage(THitActor* sender, u32 message)
 {
 	if (message == HIT_MESSAGE_SUPER_HIP_DROP && !unk140) {
-		if (isState(STATE_NORMAL)) {
+		if (isState(STATE_NORMAL) != false) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_FENCE_REVERSE1,
 			                                &mPosition, 0, nullptr, 0, 4);
 			mState = STATE_UNK3;
 			startBck("fence_revolve_inner_roll_down");
 			offMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 			return TRUE;
-		} else if (isState(STATE_UNK2)) {
+		} else if (isState(STATE_UNK2) != false) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_FENCE_REVERSE2,
 			                                &mPosition, 0, nullptr, 0, 4);
 			mState = STATE_UNK4;
@@ -102,21 +102,22 @@ BOOL TRevolvingFenceInner::receiveMessage(THitActor* sender, u32 message)
 		}
 	}
 	if (message == HIT_MESSAGE_SUPER_HIP_DROP && unk140) {
-		f32 angle = 180.0f * (getRotYFromAxisZ(SMS_GetMarioPos()) / 3.14f)
+		const JGeometry::TVec3<f32>& marioPos = SMS_GetMarioPos();
+		f32 angle = 180.0f * (getRotYFromAxisZ(marioPos) / 3.14f)
 		            + mInitialRotation.y;
 		angle = MsWrap(angle, -180.0f, 180.0f);
 		if ((-180.0f < angle && angle < -90.0f)
 		    || (0.0f < angle && angle < 90.0f)) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_FENCE_REVERSE1,
 			                                &mPosition, 0, nullptr, 0, 4);
-			if (isState(STATE_NORMAL))
+			if (isState(STATE_NORMAL) != false)
 				mState = STATE_UNK3;
 			else
 				mState = STATE_UNK4;
 		} else {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_FENCE_REVERSE2,
 			                                &mPosition, 0, nullptr, 0, 4);
-			if (isState(STATE_NORMAL))
+			if (isState(STATE_NORMAL) != false)
 				mState = STATE_UNK5;
 			else
 				mState = STATE_UNK6;
@@ -128,13 +129,15 @@ BOOL TRevolvingFenceInner::receiveMessage(THitActor* sender, u32 message)
 
 void TRevolvingFenceInner::calcCurrentMtx()
 {
-	mRotation.y = unk13C + mInitialRotation.y;
+	f32 worldAngle = unk13C + mInitialRotation.y;
+	mRotation.y    = worldAngle;
 	MsWrap(mRotation.y, 0.0f, 360.0f);
 
-	MtxPtr mtx = getModel()->getAnmMtx(0);
+	J3DModel* model = getModel();
+	MtxPtr mtx      = model->getAnmMtx(0);
 	MsMtxSetRotY(mtx, mRotation.y);
 	mtx[0][3] = mPosition.x;
-	mtx[1][3] = mPosition.y - mCollisionHeightOffset;
+	mtx[1][3] = getBottomY();
 	mtx[2][3] = mPosition.z;
 }
 
@@ -144,42 +147,46 @@ void TRevolvingFenceInner::controlWall()
 	case STATE_NORMAL:
 	case STATE_UNK2:
 		break;
-	case STATE_UNK3:
+	case STATE_UNK3: {
 		unk13C += mSpeed;
-		if (unk13C > 180.0f) {
+		BOOL rollDownFinished = unk13C > 180.0f;
+		if (rollDownFinished) {
 			unk13C      = 180.0f;
 			mRotation.y = unk13C + mInitialRotation.y;
 			mState      = STATE_UNK2;
 		}
 		calcCurrentMtx();
-		break;
-	case STATE_UNK4:
+	} break;
+	case STATE_UNK4: {
 		unk13C += mSpeed;
-		if (unk13C > 360.0f) {
+		BOOL rollUpFinished = unk13C > 360.0f;
+		if (rollUpFinished) {
 			unk13C      = 0.0f;
 			mRotation.y = unk13C + mInitialRotation.y;
 			mState      = STATE_NORMAL;
 		}
 		calcCurrentMtx();
-		break;
-	case STATE_UNK5:
+	} break;
+	case STATE_UNK5: {
 		unk13C -= mSpeed;
-		if (unk13C < -180.0f) {
+		BOOL rollDownFinished = unk13C < -180.0f;
+		if (rollDownFinished) {
 			unk13C      = 180.0f;
 			mRotation.y = unk13C + mInitialRotation.y;
 			mState      = STATE_UNK2;
 		}
 		calcCurrentMtx();
-		break;
-	case STATE_UNK6:
+	} break;
+	case STATE_UNK6: {
 		unk13C -= mSpeed;
-		if (unk13C < 0.0f) {
+		BOOL rollUpFinished = unk13C < 0.0f;
+		if (rollUpFinished) {
 			unk13C      = 0.0f;
 			mRotation.y = unk13C + mInitialRotation.y;
 			mState      = STATE_NORMAL;
 		}
 		calcCurrentMtx();
-		break;
+	} break;
 	}
 }
 
@@ -190,25 +197,27 @@ void TRevolvingFenceInner::controlGroundRoof()
 	case STATE_UNK2:
 		break;
 	case STATE_UNK3:
-	case STATE_UNK5:
-		if (mMActor->curAnmEndsNext()) {
+	case STATE_UNK5: {
+		BOOL rollDownFinished = mMActor->curAnmEndsNext();
+		if (rollDownFinished) {
 			mState = STATE_UNK2;
 			mMActor->setFrameRate(0.0f, ANM_TYPE_BCK);
 			mMActor->getFrameCtrl(ANM_TYPE_BCK)->setFrame(0.0f);
 			mMActor->calc();
 			onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 		}
-		break;
+	} break;
 	case STATE_UNK4:
-	case STATE_UNK6:
-		if (mMActor->curAnmEndsNext()) {
+	case STATE_UNK6: {
+		BOOL rollUpFinished = mMActor->curAnmEndsNext();
+		if (rollUpFinished) {
 			mState = STATE_NORMAL;
 			mMActor->setFrameRate(0.0f, ANM_TYPE_BCK);
 			mMActor->getFrameCtrl(ANM_TYPE_BCK)->setFrame(0.0f);
 			mMActor->calc();
 			onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 		}
-		break;
+	} break;
 	}
 }
 
@@ -298,7 +307,7 @@ void TFenceWater::controlRotation()
 		}
 		break;
 	case STATE_UNK3:
-		if (!isStateTimerEngaged()) {
+		if (isStateTimerEngaged() == false) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_WATER_FENCE_REV,
 			                                &mPosition, 0, nullptr, 0, 4);
 			unk13C = mBackSpeed;
@@ -317,7 +326,9 @@ void TFenceWater::control()
 {
 	TMapObjBase::control();
 	controlRotation();
-	mRotation.y         = MsWrap(unk140 + mInitialRotation.y, 0.0f, 360.0f);
+	f32 angle           = unk140 + mInitialRotation.y;
+	angle               = MsWrap(angle, 0.0f, 360.0f);
+	mRotation.y         = angle;
 	unk144->mPosition.x = mPosition.x + 500.0f * MsCos(mRotation.y);
 	unk144->mPosition.z = mPosition.z - 500.0f * MsSin(mRotation.y);
 }
@@ -335,10 +346,9 @@ void TFenceWater::initMapObj()
 	unk144->initHitActor(getActorType(), 1, 0, 0.0f, 0.0f, 100.0f, 300.0f);
 	unk144->offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk144->mPosition.set(mPosition.x, mPosition.y - 150.0f, mPosition.z);
-	static_cast<TIdxGroupObj*>(
-	    JDrama::TNameRefGen::search("オブジェクトグループ"))
-	    ->getChildren()
-	    .push_back(unk144);
+	TIdxGroupObj* group = static_cast<TIdxGroupObj*>(
+	    JDrama::TNameRefGen::search("オブジェクトグループ"));
+	group->getChildren().push_back(unk144);
 }
 
 void TFenceWaterH::control()
@@ -348,13 +358,14 @@ void TFenceWaterH::control()
 	mRotation.z = MsWrap(unk140 + mInitialRotation.z, 0.0f, 360.0f);
 	TPosition3f rotationY;
 	rotationY.identity();
-	rotationY.setEular(0.0f, 0.017453294f * mRotation.y, 0.0f);
+	rotationY.setEular(0.0f, MsDegToRad(mRotation.y), 0.0f);
 	TPosition3f rotationZ;
 	rotationZ.identity();
-	rotationZ.setEular(0.0f, 0.0f, 0.017453294f * mRotation.z);
+	rotationZ.setEular(0.0f, 0.0f, MsDegToRad(mRotation.z));
 	MTXConcat(rotationY, rotationZ, rotationY);
 	rotationY.setTrans(mPosition.x, mPosition.y, mPosition.z);
-	getModel()->setAnmMtx(0, rotationY);
+	MtxPtr mtx = rotationY;
+	MTXCopy(mtx, getModel()->getAnmMtx(0));
 	unk144->mPosition.x = mPosition.x;
 	unk144->mPosition.y = mPosition.y - 150.0f;
 }
@@ -386,16 +397,17 @@ BOOL TRailFence::receiveMessage(THitActor* sender, u32 message)
 
 void TRailFence::falling()
 {
-	JGeometry::TVec3<f32> velocity = getVelocity();
-	mPosition.y += velocity.y;
+	mPosition.y += getVelocity().y;
 	mVelocity.y -= mGravity;
 	if (mVelocity.y < -100.0f)
 		mVelocity.y = -100.0f;
-	if (mPosition.y < mInitialPosition.y - mFallHeight) {
+	f32 resetY = mInitialPosition.y - mFallHeight;
+	if (mPosition.y < resetY) {
 		mPosition.set(mInitialPosition);
 		setUpMapCollision(0);
-		unk13C->setTo(unk13C->getGraph()->findNearestNodeIndex(
-		    mPosition, TRailNode::FLAG_ALL));
+		TGraphWeb* graph = unk13C->getGraph();
+		unk13C->setTo(
+		    graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
 		makeObjAppeared();
 		calcRootMatrix();
 		getModel()->calc();
@@ -410,10 +422,9 @@ void TRailFence::goOnRail()
 	JGeometry::TVec3<f32> direction = unk13C->getCurrentPos();
 	direction -= mPosition;
 	if (direction.squared() < 50.0f) {
-		TGraphTracer* tracer  = unk13C;
-		const TRailNode* node = tracer->getGraph()
-		                            ->getGraphNode(tracer->getCurGraphIndex())
-		                            .getRailNode();
+		TGraphWeb* graph = unk13C->getGraph();
+		const TRailNode* node
+		    = graph->getGraphNode(unk13C->getCurGraphIndex()).getRailNode();
 		if (node->mConnectionNum == 0
 		    && (node->mFlags & TRailNode::FLAG_ONE_WAY_END)) {
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCT_SET,
@@ -423,7 +434,7 @@ void TRailFence::goOnRail()
 			mState = STATE_UNK3;
 			return;
 		}
-		tracer->moveToShortestNext();
+		unk13C->moveToShortestNext();
 		direction.set(unk13C->getCurrentPos());
 	}
 	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MVING_FENCE_MOVE, &mPosition, 0,
@@ -443,7 +454,7 @@ void TRailFence::control()
 		goOnRail();
 		break;
 	case STATE_UNK3:
-		if (!isStateTimerEngaged()) {
+		if (isStateTimerEngaged() == false) {
 			removeMapCollision();
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_SUPERBLOCK_BREAK,
 			                                &mPosition, 0, nullptr, 0, 4);

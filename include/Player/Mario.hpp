@@ -901,7 +901,7 @@ public:
 	void stateMachine();
 	void canReadBillboard(int);
 	BOOL talkMove();
-	void view1stMove();
+	BOOL view1stMove();
 	void calcGroundMtx(const JGeometry::TVec3<f32>&);
 	void thinkSituation();
 	void thinkWaterSurface();
@@ -1194,7 +1194,9 @@ public:
 	void startVoiceYoshi(u32);
 	bool checkStatusType(s32 flag) const
 	{
-		return mStatus & flag ? true : false;
+		if (mStatus & flag)
+			return true;
+		return false;
 	}
 
 	// fabricated
@@ -1249,6 +1251,15 @@ public:
 	void offUnk114(u32 flag) { unk114 &= ~flag; }
 
 	s16 getUnk9C() { return unk9C; }
+
+	// Fabricated name
+	// Puts mario at the bottle and starts the demo of him going inside,
+	// see bottleIn
+	void startBottleIn(const JGeometry::TVec3<f32>& pos)
+	{
+		mPosition = pos;
+		changePlayerStatus(MARIO_STATUS_BOTTLE_IN, 0, true);
+	}
 
 	// Fabricated
 	bool fabricatedIsPumping() const
@@ -1321,6 +1332,15 @@ public:
 	// Fabricated
 	BOOL isSinking() const { return mSinkTimer > 0.0f ? TRUE : FALSE; }
 
+	// Fabricated
+	f32 getSinkRate() const
+	{
+		return 1.0f - (mSinkTimer / mGraffitoParams.mSinkTime.get());
+	}
+
+	// Fabricated
+	const JGeometry::TVec3<f32>& getVelocity() const { return mVel; }
+
 	const JGeometry::TVec3<f32>& getPrevPosition() const
 	{
 		return mPrevPosition;
@@ -1338,6 +1358,7 @@ public:
 	f32 getWaterHeight() const { return mWaterHeight; }
 
 	// Fabricated
+	u16 getStatusTimer() const { return mStatusTimer; }
 	TWaterGun* const getWaterGun() { return mWaterGun; }
 
 	// Fabricated
@@ -1725,7 +1746,7 @@ public:
 	/* 0x1A8 */ JGeometry::TVec3<f32> mFootprintPos;
 	/* 0x1B4 */ JGeometry::TVec3<f32> unk1B4;
 	/* 0x1C0 */ Mtx mHeadMtx;
-	/* 0x1F0 */ Mtx unk1F0;
+	/* 0x1F0 */ TPosition3f unk1F0;
 	/* 0x220 */ Mtx unk220;
 	/* 0x250 */ Mtx unk250;
 	/* 0x280 */ JGeometry::TVec3<f32> unk280;

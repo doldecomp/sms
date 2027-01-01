@@ -16,6 +16,8 @@ public:
 	virtual void control();
 	TCogwheelScale(const char*);
 
+	f32 getTotalWeight() const { return unk138 + unk140 + unk148; }
+
 	static f32 mWaterLeakSpeed;
 
 public:
@@ -39,6 +41,11 @@ public:
 	virtual void control();
 	virtual void initMapObj();
 	TCogwheel(const char* name = "天秤");
+
+	// fabricated
+	f32 getSpeed() const { return unk138; }
+	// fabricated
+	void setSpeed(f32 speed) { unk138 = speed; }
 
 	static f32 mRopeWidthX;
 	static f32 mRopeWidthZ;

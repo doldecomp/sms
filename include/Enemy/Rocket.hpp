@@ -68,6 +68,8 @@ DECLARE_NERVE(TNerveRocketPossessedNozzle, TLiveActor);
 class TRocketManager : public TSmallEnemyManager {
 public:
 	TRocketManager(const char*);
+	void emitWater(const JGeometry::TVec3<f32>& pos,
+	               const JGeometry::TVec3<f32>& dir);
 
 	virtual void load(JSUMemoryInputStream& stream);
 	virtual void loadAfter();

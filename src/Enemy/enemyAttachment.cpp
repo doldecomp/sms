@@ -88,8 +88,10 @@ void TEnemyAttachment::bind()
 
 	TBGWallCheckRecord local_48(local_1C.x, local_1C.y + mHeadHeight,
 	                            local_1C.z, 2.0f * mBodyRadius, 1, 0);
-	if (gpMap->isTouchedWallsAndMoveXZ(&local_48))
-		behaveToHitWall(local_48.getResultWall(0));
+	if (gpMap->isTouchedWallsAndMoveXZ(&local_48)) {
+		const TBGCheckData* wall = local_48.getResultWall(0);
+		behaveToHitWall(wall);
+	}
 
 	mPosition      = local_1C;
 	mPositionDelta = local_1C - mPosition;
@@ -195,15 +197,16 @@ void TEnemyPolluteModelManager::init(TLiveActor* param_1)
 void TEnemyPolluteModelManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_CALC_ANIM) {
-		f32 f31 = 100.0f;
-		SetViewFrustumClipCheckPerspective(
-		    gpCamera->getFovy(), gpCamera->getAspect(),
-		    graphics->getNearPlane(),
-		    gpConductor->getCondParams().mEnemyFarClip.get());
+		f32 farClip  = gpConductor->getCondParams().getEnemyFarClip();
+		f32 nearClip = graphics->getNearPlane();
+		f32 aspect   = gpCamera->mAspect;
+		f32 fovy     = gpCamera->mFovy;
+		f32 radius   = 100.0f;
+		SetViewFrustumClipCheckPerspective(fovy, aspect, nearClip, farClip);
 
 		for (int i = 0; i < unk14; ++i) {
 			if (unk18[i]->unk5D) {
-				if (ViewFrustumClipCheck(graphics, &unk18[i]->unk44, f31))
+				if (ViewFrustumClipCheck(graphics, &unk18[i]->unk44, radius))
 					unk18[i]->unk5C = false;
 				else
 					unk18[i]->unk5C = true;
@@ -242,7 +245,7 @@ void TEnemyPolluteModel::perform(u32 cue, JDrama::TGraphics* graphics)
 		return;
 
 	if (cue & CUE_CALC_ANIM) {
-		if (unk10->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		if (unk10->getMActor()->curAnmEndsNext()) {
 			unk5D = false;
 			return;
 		}

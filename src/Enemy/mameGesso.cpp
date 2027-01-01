@@ -82,16 +82,12 @@ void TMameGessoManager::initSetEnemies() { }
 
 void TMameGessoManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	for (int i = 0; i < mObjNum; i++) {
+	for (int i = 0; i < getObjNum(); i++) {
 		if (!(cue & CUE_MOVE))
 			continue;
 		TMameGesso* gesso = getObj(i);
-		if (gesso->checkLiveFlag(LIVE_FLAG_DEAD) && gesso->unk1D2) {
-			gesso->unk1CC += 1;
-			if (gesso->unk1CC > gesso->unk194->mSLGenerateInterval.get()) {
-				gesso->reset();
-			}
-		}
+		if (gesso->checkLiveFlag(LIVE_FLAG_DEAD))
+			gesso->rebirth();
 	}
 	TSmallEnemyManager::perform(cue, graphics);
 }
@@ -171,7 +167,15 @@ void TMameGesso::calcRootMatrix()
 	}
 }
 
-void TMameGesso::rebirth() { }
+void TMameGesso::rebirth()
+{
+	if (unk1D2) {
+		++unk1CC;
+		s32 interval = unk194->mSLGenerateInterval.get();
+		if (unk1CC > interval)
+			reset();
+	}
+}
 
 void TMameGesso::reset()
 {
@@ -222,7 +226,8 @@ void TMameGesso::kill()
 f32 TMameGesso::getGravityY() const
 {
 	f32 result = mGravity;
-	if (mSpine->getCurrentNerve() == &TNerveMameGessoObject::theNerve())
+	if (mSpine->getCurrentNerve()
+	    == &TNerveMameGessoGraphJumpWander::theNerve())
 		result = unk194->mSLJumpWanderGravityY.get();
 
 	if (mSpine->getCurrentNerve() == &TNerveMameGessoThrown::theNerve())
@@ -283,13 +288,12 @@ void TMameGesso::calcObjCollision()
 {
 	mHeadHeight = 50.0f;
 
-	f32 scale = unk194->mSLCollisionScale.get() * mAttackRadius * mBodyScale;
+	f32 scale = unk194->mSLCollisionScale.get();
+	scale *= mAttackRadius * mBodyScale;
 
-	MtxPtr mtx = mMActor->getModel()->getAnmMtx(1);
+	TPosition3f* mtx = (TPosition3f*)mMActor->getModel()->getAnmMtx(1);
 	JGeometry::TVec3<f32> pos;
-	pos.x = mtx[0][3];
-	pos.y = mtx[1][3];
-	pos.z = mtx[2][3];
+	mtx->getTrans(pos);
 
 	static const f32 xzTable[8] = {
 		1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, -1.0f, -1.0f,
@@ -393,9 +397,10 @@ DEFINE_NERVE(TNerveMameGessoGraphJumpWander, TLiveActor)
 	}
 
 	if (self->unk1EC != 0) {
-		// TODO: one more condition that is kind of like
-		// mGroundPlane->isWaterSurface() but not really
-		if (!self->isReachedToGoal() || self->isAirborne()) {
+		if (self->isReachedToGoal()) {
+			if (self->isAirborne() && self->getGroundPlane()->isWaterSurface())
+				JUT_REPORT_MSG("goal is on water");
+		} else {
 			if (!self->isAirborne())
 				self->walkBehavior(2, 1.0f);
 			else
@@ -456,7 +461,8 @@ DEFINE_NERVE(TNerveMameGessoDamage, TLiveActor)
 			self->setBckAnm(0);
 
 		if (!self->isAirborne()) {
-			if (self->getGroundPlane()->isWaterSurface())
+			bool onWater = self->getGroundPlane()->isWaterSurface();
+			if (onWater)
 				spine->pushAfterCurrent(&TNerveMameGessoObject::theNerve());
 			else
 				spine->pushAfterCurrent(&TNerveMameGessoJitabata::theNerve());
@@ -476,7 +482,7 @@ DEFINE_NERVE(TNerveMameGessoJitabata, TLiveActor)
 	} else {
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 			if (self->isBckAnm(15)) {
-				if (spine->getTime() > self->unk194->mSLFreezeWait.get())
+				if (spine->getTime() > self->unk194->getSLFreezeWait())
 					self->setBckAnm(5);
 			} else if (self->isBckAnm(5)) {
 				if (self->getGoalDistance() > 300.0f)
@@ -596,8 +602,11 @@ DEFINE_NERVE(TNerveMameGessoObject, TLiveActor)
 		self->unk1E8 = 80.0f;
 	}
 
-	if (self->checkCurAnmEnd(ANM_TYPE_BCK) && self->isBckAnm(2))
-		self->setBckAnm(16);
+	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
+		bool landed = self->isBckAnm(2);
+		if (landed)
+			self->setBckAnm(16);
+	}
 
 	if (spine->getTime() > self->unk194->mSLObjectRecoverTime.get()) {
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {

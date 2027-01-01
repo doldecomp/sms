@@ -131,23 +131,13 @@ public:
 	}
 
 	// Fabricated
-	static inline void handleReset(s32 resetPort)
-	{
-		if (resetPort == JUTGamePad::EPortInvalid)
-			mResetFlag.on(0xf);
-		else
-			mResetFlag.on(1 << resetPort);
-		JUTGamePad::C3ButtonReset::sResetOccurred = false;
-	}
-
-	// Fabricated
 	inline void updateMeaning(EButtons button, PadMeanings padButton,
-	                          u32 prevMeaning)
+	                          JDrama::TFlagT<u32> prevMeaning)
 	{
 		if ((mButton.mTrigger & button) != 0
 		    || ((mButton.mButton & button) != 0
-		        && ((prevMeaning & padButton) != 0))) {
-			mMeaning |= padButton;
+		        && ((prevMeaning.get() & padButton) != 0))) {
+			mMeaning.on(padButton);
 		}
 	}
 
@@ -175,7 +165,7 @@ public:
 		for (int i = 0; i < 10; i++)
 			mCompSPos[i] = 0.0f;
 
-		u32 prevMeaning = mMeaning;
+		u32 prevMeaning = mMeaning.get();
 		mMeaning        = 0;
 		return prevMeaning;
 	}
@@ -188,9 +178,8 @@ public:
 	}
 
 	// Fabricated
-	inline bool checkFlag(u32 flag) { return (mFlags & flag) != 0; }
-	void onFlag(u32 flag) { mFlags |= flag; }
-	void offFlag(u32 flag) { mFlags &= ~flag; }
+	JDrama::TFlagT<u16>& getFlags() { return mFlags; }
+	inline bool checkFlag(u16 flag) { return mFlags.check(flag); }
 
 	// fabricated
 	bool isSomethingPushed() const { return mResetFlag.check(1 << mPortNum); }
@@ -199,23 +188,17 @@ public:
 	void rumble(TType type, u32 length);
 	void keepRumble(TType type);
 	void onNeutralMarioKey();
-	void considerMarioStick(f32* stick);
+	bool considerMarioStick(f32* ratio);
 	void reset();
 	void updateMeaning();
 
 	// fabricated
-	bool checkMeaning(u32 meaning) const { return mMeaning & meaning; }
+	bool checkMeaning(u32 meaning) const { return mMeaning.check(meaning); }
 
 	// fabricated
 	bool checkFrameMeaning(u32 meaning) const
 	{
 		return mEnabledFrameMeaning & meaning;
-	}
-
-	// fabricated
-	f32 getMainStickInDir(f32 x, f32 y) const
-	{
-		return mMainStick.mPosX * x + mMainStick.mPosY * y;
 	}
 
 	void invalidate(s32 frames) { mDisabledFrames = frames; }
@@ -229,13 +212,13 @@ public:
 public:
 	// NOTE: surprisingly, only flat array matches
 	/* 0xA8 */ f32 mCompSPos[2 * VARIANTS];
-	/* 0xD0 */ u32 mMeaning;
+	/* 0xD0 */ JDrama::TFlagT<u32> mMeaning;
 	/* 0xD4 */ u32 mEnabledFrameMeaning;
 	/* 0xD8 */ u32 mDisabledFrameMeaning;
 	/* 0xDC */ u16 _DC;
 	/* 0xDE */ u16 _DE;
 	/* 0xE0 */ u16 _E0;
-	/* 0xE2 */ u16 mFlags;
+	/* 0xE2 */ JDrama::TFlagT<u16> mFlags;
 	/* 0xE4 */ s16 mNeutralKeyTimer;
 	/* 0xE8 */ s32 mDisabledFrames;
 	/* 0xEC */ u32 _EC;

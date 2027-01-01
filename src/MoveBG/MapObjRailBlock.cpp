@@ -27,31 +27,30 @@ TRailMapObj::TRailMapObj(const char* name)
 {
 }
 
-#pragma dont_inline on
-// TODO: weird stack frame issues here D:
 void TRailMapObj::initGraphTracer(TGraphWeb* graph)
 {
 	unk138 = new TGraphTracer;
 
 	unk138->unk0 = graph;
-	if (graph != nullptr && !graph->isDummy()) {
-		unk138->setTo(
-		    graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
-		if (graph->unk14 != nullptr) {
-			mPosition = unk138->getCurrentPos();
-			unk138->moveToShortestNext();
-		}
+	if (!graph)
+		return;
 
-		if (graph->getGraphNode(unk138->getCurGraphIndex())
-		        .getRailNode()
-		        ->mFlags
-		    & TRailNode::FLAG_START_PAUSED)
-			onRailFlag(2);
+	if (graph->isDummy())
+		return;
 
-		resetStep(unk144);
+	unk138->setTo(graph->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL));
+	if (graph->unk14 != nullptr) {
+		JGeometry::TVec3<f32> splineStart = unk138->getCurrentPos();
+		mPosition                         = splineStart;
+		unk138->moveToShortestNext();
 	}
+
+	if (graph->getGraphNode(unk138->getCurGraphIndex()).getRailNode()->mFlags
+	    & TRailNode::FLAG_START_PAUSED)
+		onRailFlag(2);
+
+	resetStep(unk144);
 }
-#pragma dont_inline off
 
 void TRailMapObj::resetStep(float param_1)
 {
@@ -65,12 +64,13 @@ BOOL TRailMapObj::moveToNextNode(float param_1)
 	if (!graph || graph->isDummy())
 		return false;
 
-	if (unk138->unk0->unk14 ? TRUE : FALSE) {
+	if (unk138->getGraph()->getSplineRail() ? TRUE : FALSE) {
 
 		BOOL result = unk138->traceSpline(unk138->calcSplineSpeed(param_1));
 		JGeometry::TVec3<f32> local_1C;
 		JGeometry::TVec3<f32> local_28;
-		unk138->unk0->unk14->getPosAndRot(unk138->unk14, &local_1C, &local_28);
+		unk138->getGraph()->getSplineRail()->getPosAndRot(unk138->unk14,
+		                                                  &local_1C, &local_28);
 		local_1C.sub(mPosition);
 		mPositionDelta.add(local_1C);
 
@@ -86,7 +86,7 @@ BOOL TRailMapObj::moveToNextNode(float param_1)
 	local_34.sub(mPosition);
 	if (local_34.squared() < param_1 * param_1 * 2.0f || unk13C == 0) {
 		readRailFlag();
-		graph->getGraphNode(unk138->getCurGraphIndex()).getPoint(mPosition);
+		graph->getGraphNode(unk138->mCurrIdx).getPoint(&mPosition);
 		return true;
 	} else {
 		VECNormalize(&local_34, &local_34);
@@ -164,8 +164,8 @@ BOOL TRailMapObj::calcRecycle()
 
 void TRailMapObj::resetPosition()
 {
-	mPosition     = mInitialPosition;
-	mRotation     = mInitialRotation;
+	mPosition     = getInitialPosition();
+	mRotation     = getInitialRotation();
 	mRecycleState = RECYCLE_STATE_NORMAL;
 	mRecycleTimer = 180;
 	unk14C        = 1;
@@ -186,10 +186,11 @@ void TRailMapObj::load(JSUMemoryInputStream& stream)
 	mIndividualName = stream.readString();
 	char buffer[256];
 	stream.readString(buffer, 256);
-	mInitialPosition = mPosition;
-	mInitialRotation = mRotation;
-	mInitialScaling  = mScaling;
-	initGraphTracer(gpConductor->getGraphByName(buffer));
+	mInitialPosition       = mPosition;
+	mInitialRotation       = mRotation;
+	mInitialScaling        = mScaling;
+	TGraphWeb* graphByName = gpConductor->getGraphByName(buffer);
+	initGraphTracer(graphByName);
 	initMapObj();
 	makeObjAppeared();
 }
@@ -201,7 +202,7 @@ void TRailMapObj::setGroundCollision()
 
 	if (mRecycleTimer != 0
 	    && (!checkMapObjFlag(MAP_OBJ_FLAG_MOVE_COLLISION_ON_CONTACT)
-	        || getColNum() != 0)) {
+	        || mColCount != 0)) {
 		TPosition3f mtx;
 		mtx.set(getModel()->getAnmMtx(0));
 		mMapCollisionManager->moveActiveCollisionMtx(mtx);
@@ -212,7 +213,8 @@ u32 TRailMapObj::getShadowType() { return SHADOW_TYPE_SQUARE; }
 
 void TRailMapObj::readRailFlag()
 {
-	TGraphNode& graphNode = unk138->getCurrent();
+	TGraphNode& graphNode
+	    = unk138->getGraph()->getGraphNode(unk138->getCurGraphIndex());
 
 	if (graphNode.getRailNode()->mFlags & TRailNode::FLAG_STOP)
 		onRailFlag(2);
@@ -310,12 +312,16 @@ void TNormalLift::control()
 		if (unk150 != 0) {
 			--unk150;
 		} else {
-			if (!checkRailFlag(2) && !calcRecycle()) {
+			bool stopped = checkRailFlag(2);
+			if (!stopped && !calcRecycle()) {
 				if (moveToNextNode(getUnk144())) {
 					readRailFlag();
 					unk138->moveToShortestNext();
 
-					u32 yaw = unk138->getCurrent().getRailNode()->mYaw;
+					TGraphWeb* graph = unk138->getGraph();
+					u16 yaw = graph->getGraphNode(unk138->getCurGraphIndex())
+					              .getRailNode()
+					              ->mYaw;
 					if (yaw != 0xffff)
 						unk144 = yaw * 0.01f;
 
@@ -386,22 +392,20 @@ void TRailBlock::control()
 	checkMarioRiding();
 
 	if (!calcRecycle() && !checkRailFlag(2)) {
-		if (moveToNextNode(unk144)) {
+		if (moveToNextNode(getUnk144())) {
 			TGraphWeb* graph = unk138->getGraph();
 			TGraphNode& node = graph->getGraphNode(unk138->getCurGraphIndex());
-			if (node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE) {
+			if (node.checkFlag(TRailNode::FLAG_RECYCLE)) {
 				mRecycleTimer = 180;
 				mRecycleState = RECYCLE_STATE_DISAPPEARING;
 			}
 
 			unk138->moveToShortestNext();
 
-			TRailNode* nextNode = unk138->getCurrent().getRailNode();
-			u16 speed           = nextNode->mSpeed;
-			if (speed != 0xffff)
-				unk144 = speed * 0.01f;
+			if (unk138->getCurrent().getRailNode()->mSpeed != 0xffff)
+				unk144 = unk138->getCurrent().getRailNode()->mSpeed * 0.01f;
 
-			resetStep(unk144);
+			resetStep(getUnk144());
 
 			if (checkRailFlag(2)) {
 				MTXIdentity(unk174);
@@ -449,12 +453,17 @@ void TRailBlock::control()
 			TGraphNode& rotateNode
 			    = graph->getGraphNode(unk138->getCurGraphIndex());
 			rotateNode.getPoint(&point);
-			f32 rotateStep      = VECDistance(&mPosition, &point) / unk144;
+			f32 distance        = VECDistance(&mPosition, &point);
+			f32 speed           = unk144;
+			f32 rotateStep      = distance / speed;
 			TRailNode* railNode = rotateNode.getRailNode();
 			unk15C.set<f32>(railNode->unkC, railNode->mYaw, railNode->mRoll);
-			unk150 = MsAngleDiff(unk15C.x, unk168.x) / rotateStep;
-			unk154 = MsAngleDiff(unk15C.y, unk168.y) / rotateStep;
-			unk158 = MsAngleDiff(unk15C.z, unk168.z) / rotateStep;
+			f32 diffX = MsAngleDiff(unk15C.x, unk168.x);
+			unk150    = diffX / rotateStep;
+			f32 diffY = MsAngleDiff(unk15C.y, unk168.y);
+			unk154    = diffY / rotateStep;
+			f32 diffZ = MsAngleDiff(unk15C.z, unk168.z);
+			unk158    = diffZ / rotateStep;
 		} else {
 			mRotation.x += unk150;
 			mRotation.y += unk154;
@@ -505,13 +514,12 @@ Mtx* TRollBlock::getRootJointMtx() const
 void TRollBlock::calcRootMatrix()
 {
 	J3DModel* model = getModel();
+	f32 bottom      = mPosition.y - getObjCollisionHeightOffset();
 #ifdef VERSION_GMSP01
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, bottom, mPosition.z,
 	               mInitialRotation.x, mInitialRotation.y, mInitialRotation.z);
 #else
-	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x,
-	               mPosition.y - mCollisionHeightOffset, mPosition.z,
+	MsMtxSetXYZRPH(model->getBaseTRMtx(), mPosition.x, bottom, mPosition.z,
 	               mRotation.x, mRotation.y, mRotation.z);
 #endif
 	model->setBaseScale(mScaling);
@@ -576,10 +584,12 @@ BOOL TWoodBlock::calcRecycle()
 		if (JPABaseEmitter* emitter = gpMarioParticleManager->emit(
 		        PARTICLE_MS_EX_CUBE_DISA, &mPosition, 0, nullptr)) {
 			f32 scale = (mScaling.x + mScaling.y + mScaling.z) / 3.0f;
-			emitter->setGlobalDynamicsScale(
-			    JGeometry::TVec3<f32>(scale, scale, scale));
-			emitter->setGlobalParticleScale(
-			    JGeometry::TVec3<f32>(1.0f, 1.0f, 0.0f));
+			Vec effectScale;
+			effectScale.x = effectScale.y = effectScale.z = scale;
+			emitter->setGlobalDynamicsScale(effectScale);
+			effectScale.x = effectScale.y = 1.0f;
+			effectScale.z                 = 0.0f;
+			emitter->setGlobalParticleScale(effectScale);
 		}
 		resetPosition();
 		unk164 = unk15C;

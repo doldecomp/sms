@@ -98,7 +98,7 @@ public:
 	// inlines from TWW
 	void setUserIndex(u16 v) { unk6 = v; }
 	u16 getUserIndex() { return unk6; }
-	JPADataBlockLinkInfo** getLinkInfo() { return unk0; }
+	JPADataBlockLinkInfo* getLinkInfo() { return unk0[0]; }
 
 public:
 	// You'd THINK that they support multiple emitters here --

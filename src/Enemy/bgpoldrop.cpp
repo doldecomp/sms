@@ -67,8 +67,10 @@ void TBGPolDrop::move()
 		                                     &local_14.z, 80.0f))
 			unk58 = 0;
 
-	} else if (unk58 == 2 && unk50->curAnmEndsNext()) {
-		unk58 = 0;
+	} else if (unk58 == 2) {
+		BOOL landingEnds = unk50->curAnmEndsNext();
+		if (landingEnds)
+			unk58 = 0;
 	}
 
 	mPosition = local_14;

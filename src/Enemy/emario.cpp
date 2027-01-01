@@ -53,19 +53,22 @@ void TEMario::load(JSUMemoryInputStream& stream)
 
 	// "Mario 2 P"
 	if (strcmp(mName, "マリオ２Ｐ") == 0) {
-		mEnemyMario->setGamePad(SMSGetMarDirector()->getGamePad(1));
+		TMarioGamePad* pad = SMSGetMarDirector()->getGamePad(1);
+		mEnemyMario->setGamePad(pad);
 		mEnemyMario->setPlayerType(TMario::PLAYER_TYPE_P2);
 	}
 
 	// "Mario 3 P"
 	if (strcmp(mName, "マリオ３Ｐ") == 0) {
-		mEnemyMario->setGamePad(SMSGetMarDirector()->getGamePad(2));
+		TMarioGamePad* pad = SMSGetMarDirector()->getGamePad(2);
+		mEnemyMario->setGamePad(pad);
 		mEnemyMario->setPlayerType(TMario::PLAYER_TYPE_P3);
 	}
 
 	// "Mario 4 P
 	if (strcmp(mName, "マリオ４Ｐ") == 0) {
-		mEnemyMario->setGamePad(SMSGetMarDirector()->getGamePad(3));
+		TMarioGamePad* pad = SMSGetMarDirector()->getGamePad(3);
+		mEnemyMario->setGamePad(pad);
 		mEnemyMario->setPlayerType(TMario::PLAYER_TYPE_P4);
 	}
 
@@ -80,7 +83,10 @@ void TEMario::load(JSUMemoryInputStream& stream)
 	mEnemyMario->mRotation = mRotation;
 	mEnemyMario->mScaling  = mScaling;
 
-	mEnemyMario->mFaceAngle.y = mRotation.y * 0.0027777778f * 65536.0f;
+	f32 turns                 = mRotation.y * (1.0f / 360.0f);
+	f32 angleF                = turns * 65536.0f;
+	s16 frontYaw              = (s16)angleF;
+	mEnemyMario->mFaceAngle.y = frontYaw;
 
 	mEnemyMario->initEnemyValues();
 
@@ -225,14 +231,18 @@ void TEMario::perform(u32 cue, JDrama::TGraphics* graphics)
 	mEnemyMario->perform(cue, graphics);
 
 	if (cue & CUE_MOVE) {
-		mPosition = mEnemyMario->getPosition();
-		mRotation = mEnemyMario->getRotation();
-		mScaling  = mEnemyMario->getScaling();
+		mPosition = mEnemyMario->mPosition;
+		mRotation = mEnemyMario->mRotation;
+		mScaling  = mEnemyMario->mScaling;
 
-		setAttackRadius(mEnemyMario->getAttackRadius());
-		setAttackHeight(mEnemyMario->getAttackHeight());
-		setDamageRadius(mEnemyMario->getDamageRadius());
-		setDamageHeight(mEnemyMario->getDamageHeight());
+		mAttackRadius = mEnemyMario->getAttackRadius();
+		calcEntryRadius();
+		mAttackHeight = mEnemyMario->getAttackHeight();
+		calcEntryRadius();
+		mDamageRadius = mEnemyMario->getDamageRadius();
+		calcEntryRadius();
+		mDamageHeight = mEnemyMario->getDamageHeight();
+		calcEntryRadius();
 	}
 }
 

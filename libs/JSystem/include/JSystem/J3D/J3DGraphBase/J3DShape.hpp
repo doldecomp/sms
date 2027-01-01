@@ -172,7 +172,7 @@ public:
 
 	u32 getIndex() const { return mIndex; }
 	GXVtxDescList* getVtxDesc() const { return mVtxDesc; }
-	u32 getMtxGroupNum() const { return mMtxGroupNum; }
+	u16 getMtxGroupNum() const { return mMtxGroupNum; }
 	J3DShapeMtx* getShapeMtx(u16 idx) const { return mMatrices[idx]; }
 	J3DShapeDraw* getShapeDraw(u16 idx) const { return mDraws[idx]; }
 	u32 getBumpMtxOffset() const { return mBumpMtxOffset; }

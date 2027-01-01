@@ -13,8 +13,8 @@ DEFINE_NERVE(TNerveAnimalGraphWander, TLiveActor)
 	TAnimalBase* actor = (TAnimalBase*)spine->getBody();
 	MActor* mActor     = actor->getMActor();
 
-	TAnimalManagerBase* manager = actor->getManager();
-	int count                   = manager->mAnimalSave->mSLSharedAnmNum.get();
+	TAnimalManagerBase* manager = (TAnimalManagerBase*)actor->getManager();
+	s32 count                   = manager->mAnimalSave->mSLSharedAnmNum.get();
 
 	if (count != 0 && actor->getInstanceIndex() >= count) {
 		TLiveActor* other = manager->getObj(actor->getInstanceIndex() % count);
@@ -51,7 +51,7 @@ DEFINE_NERVE(TNerveAnimalGraphWander, TLiveActor)
 
 	actor->execWalk(true);
 
-	if (!actor->mGoalPath.empty()) {
+	if (actor->mGoalPath.size() != 0) {
 		if (actor->getCurrentTargetDistance() < 200.0f)
 			actor->switchNextGoalPathNode();
 	} else {
@@ -60,7 +60,8 @@ DEFINE_NERVE(TNerveAnimalGraphWander, TLiveActor)
 			actor->goToRandomNextGraphNode();
 			actor->resetRandomCurPathNode();
 
-			if (actor->mPosition.y <= actor->getCurrentTarget().getPoint().y) {
+			if (actor->getPosition().y
+			    <= actor->getCurrentTarget().getPoint().y) {
 				mActor->setBck(1);
 				actor->mFrameTimer->set(CLBPalFrame<int>(60),
 				                        CLBPalFrame<int>(180));

@@ -80,6 +80,10 @@ public:
 	bool isUseScaleCallBack();
 	bool isRollJump();
 	bool checkTrigger();
+
+	// fabricated
+	MtxPtr getMouthMtx() { return unk1D0; }
+
 	static u8 mRollSw;
 	static u8 mTriggerSw;
 	static f32 mTestAng_x;
@@ -117,7 +121,7 @@ public:
 	/* 0x1CD */ u8 unk1CD;
 	/* 0x1CE */ char unk1CE[2];
 	/* 0x1D0 */ Mtx unk1D0;
-	/* 0x200 */ Mtx unk200;
+	/* 0x200 */ TPosition3f unk200;
 	/* 0x230 */ JGeometry::TVec3<f32> unk230;
 	/* 0x23C */ TPopoCollision* unk23C;
 };

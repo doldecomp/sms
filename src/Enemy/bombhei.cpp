@@ -151,9 +151,10 @@ void TBombHei::changeOut()
 	onHitFilter(HIT_FILTER_NO_COLLISION);
 	mPosition = mJuiceBlock->mPosition;
 
-	gpMarioParticleManager->emitAndBindToPosPtr(PARTICLE_MS_TLS_CHANGE,
-	                                            &mPosition, 0, nullptr);
-	getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+	gpMarioParticleManager->emitAndBindToPosPtr(
+	    PARTICLE_MS_TLS_CHANGE, &mPosition,
+	    TMarioParticleManager::EFFECT_ONETIME_NORMAL, nullptr);
+	getMActor()->resetFrameRate(ANM_TYPE_BCK);
 	mJuiceBlock->kill();
 	mJuiceBlock = nullptr;
 }
@@ -218,7 +219,12 @@ void TBombHei::setDeadAnm()
 void TBombHei::calcRootMatrix()
 {
 	TSpineEnemy::calcRootMatrix();
-	if (SMSGetMarDirector()->checkFlag(0xF)) {
+	bool transitionPending = SMSGetMarDirector()->checkFlag(
+	    TMarDirector::DIRECTOR_FLAG_SHINE_GET_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_STAGE_TRANSITION_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_ACTOR_DEMO_STAGE_TRANSITION_PENDING
+	    | TMarDirector::DIRECTOR_FLAG_GATE_DEMO_STAGE_TRANSITION_PENDING);
+	if (transitionPending) {
 		onLiveFlag(LIVE_FLAG_DEAD);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 	}
@@ -299,7 +305,8 @@ void TBombHei::moveObject()
 	    && mSpine->getCurrentNerve() != &TNerveBombHeiGenerate::theNerve()
 	    && mSpine->getCurrentNerve() != &TNerveSmallEnemyChange::theNerve()) {
 		++unk198;
-		if (unk198 > unk194->mSLBombTime.get()) {
+		s32 bombTime = unk194->mSLBombTime.get();
+		if (unk198 > bombTime) {
 			mCanBePickedUp = false;
 			unk198         = 0;
 			if (mSpine->getCurrentNerve()
@@ -372,15 +379,15 @@ DEFINE_NERVE(TNerveBombHeiGenerate, TLiveActor)
 {
 	TBombHei* self = (TBombHei*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->mMActor
-		    = self->getActorKeeper()->getMActor("nejibomb_model1.bmd");
+		TMActorKeeper* keeper = self->getActorKeeper();
+		self->mMActor         = keeper->getMActor("nejibomb_model1.bmd");
 		self->setBckAnm(2);
 		self->getMActor()->setBtpFromIndex(1);
 		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTP);
 	}
-	if (self->getHolder())
+	if (self->getHolder() != nullptr)
 		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
-	if (!self->isAirborne() && !self->getHolder()) {
+	if (!self->isAirborne() && self->getHolder() == nullptr) {
 		if (self->isBckAnm(2)) {
 			self->setBckAnm(3);
 		} else if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
@@ -392,8 +399,8 @@ DEFINE_NERVE(TNerveBombHeiGenerate, TLiveActor)
 #else
 	} else if (self->getVelocity().y > 0.0f && !self->isBckAnm(2)) {
 #endif
-		self->mMActor
-		    = self->getActorKeeper()->getMActor("nejibomb_model1.bmd");
+		TMActorKeeper* keeper = self->getActorKeeper();
+		self->mMActor         = keeper->getMActor("nejibomb_model1.bmd");
 		self->setBckAnm(2);
 		self->getMActor()->setBtpFromIndex(1);
 		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTP);
@@ -423,13 +430,14 @@ DEFINE_NERVE(TNerveBombHeiWalkExplosion, TLiveActor)
 		spine->pushAfterCurrent(&TNerveBombHeiExplosion::theNerve());
 		return true;
 	}
-	if ((int)self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame() % 40
-	    == 0)
+	int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame();
+	if (frame % 40 == 0)
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_BOMBHEI_COUNT,
 		                                &self->mPosition, 0, nullptr, 0, 4);
 	self->walkBehavior(2, 0.6f);
+	MtxPtr mtx = self->getMActor()->getModel()->getAnmMtx(1);
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_BOMB_LIMIT, self->getMActor()->getModel()->getAnmMtx(1), 1,
+	    PARTICLE_MS_BOMB_LIMIT, mtx, TMarioParticleManager::EFFECT_LOOP_NORMAL,
 	    self);
 	return false;
 }
@@ -445,25 +453,28 @@ DEFINE_NERVE(TNerveBombHeiWaitExplosion, TLiveActor)
 		if (self->getMActor()->getFrameCtrl(0)->checkPass(60.0f))
 			self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
 		if (self->getMActor()->getFrameCtrl(0)->checkPass(10.0f)) {
-			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BTP);
+			MActor* actor = self->getMActor();
+			actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BTP);
 			if (self->getCurAnmFrameNo(ANM_TYPE_BTP) >= 1.0f)
 				self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTP);
 		}
 	} else {
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 		if (!self->getMActor()->checkCurAnmFromIndex(0, ANM_TYPE_BTP))
 			self->getMActor()->setBtpFromIndex(0);
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK) && spine->getTime() > 150) {
 			spine->pushAfterCurrent(&TNerveBombHeiExplosion::theNerve());
 			return true;
 		}
-		if ((int)self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame() % 40
-		    == 0)
+		int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame();
+		if (frame % 40 == 0)
 			SMSGetMSound()->startSoundActor(MSD_SE_EN_BOMBHEI_COUNT,
 			                                &self->mPosition, 0, nullptr, 0, 4);
+		MtxPtr mtx = self->getMActor()->getModel()->getAnmMtx(1);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_BOMB_LIMIT, self->getMActor()->getModel()->getAnmMtx(1),
-		    1, self);
+		    PARTICLE_MS_BOMB_LIMIT, mtx,
+		    TMarioParticleManager::EFFECT_LOOP_NORMAL, self);
 	}
 	return false;
 }
@@ -510,10 +521,9 @@ DEFINE_NERVE(TNerveBombHeiExplosion, TLiveActor)
 {
 	TBombHei* self = (TBombHei*)spine->getBody();
 	if (spine->getTime() == 0) {
-		TBombHeiSaveLoadParams* params
-		    = (TBombHeiSaveLoadParams*)self->getSaveParam();
-		self->unk1A0 = params->mSLBombRange.get() * self->getBodyScale()
-		               / self->getAttackRadius();
+		f32 range = ((TBombHeiSaveLoadParams*)self->getSaveParam())
+		                ->mSLBombRange.get();
+		self->unk1A0 = range * self->getBodyScale() / self->getAttackRadius();
 		self->setDeadAnm();
 		self->onLiveFlag(LIVE_FLAG_NO_SHADOW);
 		if (self->getHolder() == gpMarioAddress)
@@ -550,7 +560,7 @@ DEFINE_NERVE(TNerveBombHeiExplosion, TLiveActor)
 		self->mHolder = nullptr;
 		self->stopAnmSound();
 		spine->reset();
-		spine->setNext(spine->getDefault());
+		spine->setDefaultNext();
 		spine->pushAfterCurrent(spine->getDefault());
 		return true;
 	}

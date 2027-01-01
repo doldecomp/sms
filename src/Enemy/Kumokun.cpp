@@ -62,9 +62,9 @@ public:
 	bool checkWall(TPartition3f* wall, JGeometry::TVec3<f32>* param_2,
 	               f32 param_3)
 	{
-		f32 dist = wall->mNormal.dot(*param_2) - wall->mDist;
-		if (param_3 - dist > 0.0f) {
-			param_2->scaleAdd(param_3 - dist, wall->mNormal, *param_2);
+		f32 depth = param_3 - wall->getDistance(*param_2);
+		if (depth > 0.0f) {
+			param_2->scaleAdd(depth, wall->mNormal, *param_2);
 			return true;
 		}
 		return false;
@@ -174,30 +174,28 @@ void TKumokun::initAttachPlane()
 {
 	JGeometry::TVec3<f32> pos;
 	pos.set(mPosition);
-	const TBGCheckData* wall = checkWallPlane(&pos, mHeadHeight, 100.0f);
-	if (wall) {
-		unk198 = wall;
-		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-		unk19C.setRotate(up, getPlaneNormal(), 1.0f);
+	const TBGCheckData* plane = checkWallPlane(&pos, mHeadHeight, 100.0f);
+	if (plane) {
+		unk198 = plane;
+		unk19C.setRotate(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f),
+		                 getPlaneNormal(), 1.0f);
 		return;
 	}
 
 	pos.set(mPosition);
-	const TBGCheckData* roof = checkRoofPlane(&pos, mHeadHeight);
-	if (roof) {
-		unk198 = roof;
+	plane = checkRoofPlane(&pos, mHeadHeight);
+	if (plane) {
+		unk198 = plane;
 		unk19C.setEulerZ(JGeometry::TUtil<f32>::PI());
 		return;
 	}
 
-	JGeometry::TVec3<f32> pos2;
-	pos2.set(mPosition);
-	const TBGCheckData* floor = checkFloorPlane(&pos2, mHeadHeight, 0.0f);
-	if (floor) {
-		unk198 = floor;
-
-		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-		unk19C.setRotate(up, getPlaneNormal(), 1.0f);
+	pos.set(mPosition);
+	plane = checkFloorPlane(&pos, mHeadHeight, 0.0f);
+	if (plane) {
+		unk198 = plane;
+		unk19C.setRotate(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f),
+		                 getPlaneNormal(), 1.0f);
 	}
 }
 
@@ -219,8 +217,8 @@ void TKumokun::bind()
 
 	bool bVar7;
 
-	JGeometry::TVec3<f32> local_150;
 	JGeometry::TVec3<f32> local_15C;
+	JGeometry::TVec3<f32> local_150;
 
 	if (isOnFloor()) {
 		JGeometry::TVec3<f32> local_140 = local_168;
@@ -289,10 +287,9 @@ bool TKumokun::checkOnMovingWall(JGeometry::TVec3<f32>* param_1,
 	f32 dVar10 = gpMap->checkGround(local_3C.x, yTmp + mHeadHeight, local_3C.z,
 	                                param_2);
 	dVar10 += 1.0f;
-	dVar10 += mHeadHeight;
-	if (yTmp <= dVar10 + 0.05f) {
+	if (yTmp <= dVar10 + mHeadHeight + 0.05f) {
 		result     = true;
-		local_3C.y = dVar10;
+		local_3C.y = dVar10 + mHeadHeight;
 	}
 
 	JGeometry::TVec3<f32> local_48 = getPlaneNormal();
@@ -325,8 +322,7 @@ bool TKumokun::checkOnMovingFloor(JGeometry::TVec3<f32>* param_1,
 {
 	bool uVar7 = false;
 
-	JGeometry::TVec3<f32> local_1C = param_3;
-	JGeometry::TVec3<f32> local_98 = local_1C;
+	JGeometry::TVec3<f32> local_98 = param_3;
 	JGeometry::TVec3<f32> local_8C = local_98;
 
 	local_8C += param_4;
@@ -354,9 +350,7 @@ bool TKumokun::checkOnMovingFloor(JGeometry::TVec3<f32>* param_1,
 
 	JGeometry::TVec3<f32> local_70 = local_8C;
 
-	const TBGCheckData* wall = checkWallPlane(&local_70, mHeadHeight, 100.0f);
-
-	*param_2 = wall;
+	*param_2 = checkWallPlane(&local_70, mHeadHeight, 100.0f);
 	if (*param_2 != nullptr) {
 		uVar7      = true;
 		local_8C.x = local_70.x;
@@ -405,9 +399,7 @@ bool TKumokun::checkOnMovingRoof(JGeometry::TVec3<f32>* param_1,
 
 	JGeometry::TVec3<f32> local_8C = local_A8;
 
-	const TBGCheckData* wall = checkWallPlane(&local_8C, mHeadHeight, 100.0f);
-
-	*param_2 = wall;
+	*param_2 = checkWallPlane(&local_8C, mHeadHeight, 100.0f);
 	if (*param_2 != nullptr) {
 		uVar7      = true;
 		local_A8.x = local_8C.x;
@@ -473,7 +465,7 @@ void TKumokun::bindOnFlying()
 
 void TKumokun::moveObject()
 {
-	if (unk1D0 > 0)
+	if (isFreeze())
 		unk1D0 -= 1;
 
 	updateAnimation();
@@ -570,9 +562,9 @@ bool TKumokun::behaveHitHipdrop()
 void TKumokun::updateAnimation()
 {
 	if (unk1D8.size() > 0 && checkCurAnmEnd(ANM_TYPE_BCK)) {
-		if (mMActor->checkCurAnm(unk1D8.pop(), ANM_TYPE_BCK)
-		    && unk1D8.size() >= 1)
-			changeBck(unk1D8.peek());
+		const char* name = unk1D8.pop();
+		if (mMActor->checkCurAnm(name, ANM_TYPE_BCK) && unk1D8.size() >= 1)
+			changeBck(unk1D8.top());
 		else
 			unk1D8.clear();
 	}
@@ -591,17 +583,18 @@ void TKumokun::pushNextAnm(const char* name, bool start)
 
 void TKumokun::changeBck(const char* name)
 {
-	mMActor->setBck(name);
+	getMActor()->setBck(name);
 	setCurAnmSound();
 
 	f32 fVar1 = 1.0f;
-	if (mSpine->getLatestNerve() != &TNerveSmallEnemyDie::theNerve()
+	if (!isCrashing()
 	    && (unk1D4
 	        || mSpine->getLatestNerve() == &TNerveKumokunPreFly::theNerve())) {
 		fVar1 = 2.0f;
 	}
 
-	mMActor->getFrameCtrl(ANM_TYPE_BCK)
+	getMActor()
+	    ->getFrameCtrl(ANM_TYPE_BCK)
 	    ->setRate(SMSGetAnmFrameRate() * 0.5f * fVar1);
 }
 
@@ -637,8 +630,10 @@ void TKumokun::calcRootMatrix()
 
 	JGeometry::TVec3<f32> offset(0.0f);
 
-	if (isOnWall() || isOnRoof())
-		offset.scale(-30.0f, getPlaneNormal());
+	if (isOnWall() || isOnRoof()) {
+		offset.set(getPlaneNormal());
+		offset *= -30.0f;
+	}
 
 	JGeometry::TVec3<f32> pos = mPosition;
 	pos += offset;
@@ -707,35 +702,28 @@ void TKumokun::decideTargetOnFindingMario(const JGeometry::TVec3<f32>& param_1)
 	unk1D4 = true;
 }
 
-static bool is_antiparallel(const JGeometry::TVec3<f32>& v1,
-                            const JGeometry::TVec3<f32>& v2)
-{
-	f32 fVar8 = v1.dot(v2) - -1.0f;
-	f32 eps   = JGeometry::TUtil<f32>::epsilon();
-	return -eps <= fVar8 && fVar8 <= eps;
-}
-
 void TKumokun::decideTargetAtDir(const JGeometry::TVec3<f32>& param_1)
 {
 	JGeometry::TVec3<f32> local_C4 = param_1;
 
-	JGeometry::TQuat4<f32> local_b4 = unk19C;
+	JGeometry::TQuat4<f32> local_b4 = getQuat();
 
 	local_C4.y = 0.0f;
 	local_C4.normalize();
 
-	JGeometry::TVec3<f32> forward(0.0f, 0.0f, 1.0f);
-
 	JGeometry::TQuat4<f32> local_A4;
-	if (is_antiparallel(local_C4, forward)) {
+	if (JGeometry::TUtil<f32>::epsilonEquals(
+	        -1.0f, local_C4.dot(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f)),
+	        JGeometry::TUtil<f32>::epsilon())) {
 		local_A4.setEulerY(JGeometry::TUtil<f32>::PI());
 	} else {
-		local_A4.setRotate(forward, local_C4, 1.0f);
+		local_A4.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f), local_C4,
+		                   1.0f);
 	}
 
 	local_b4.mul(local_b4, local_A4);
 
-	unk1AC = unk19C;
+	unk1AC = getQuat();
 	unk1BC = local_b4;
 	unk1CC = 0.0f;
 }
@@ -770,7 +758,7 @@ TKumokun::rotateGoalDirToLocal(const JGeometry::TVec3<f32>& param_1) const
 	JGeometry::TQuat4<f32> inv = getQuat();
 	inv.conjugate();
 
-	inv.rotate(diff, diff);
+	inv.rotate(diff);
 
 	return diff;
 }
@@ -867,10 +855,16 @@ bool TKumokun::isAttack() const
 
 bool TKumokun::isFlying() const
 {
-	return mSpine->getLatestNerve() == &TNerveKumokunFly::theNerve();
+	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+	return nerve == &TNerveKumokunFly::theNerve();
 }
 
-bool TKumokun::isCrashing() const { }
+bool TKumokun::isCrashing() const
+{
+	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+
+	return nerve == &TNerveSmallEnemyDie::theNerve();
+}
 
 bool TKumokun::isHitPlane() const { return mHitPlaneCounter > 0; }
 
@@ -913,7 +907,8 @@ const TBGCheckData* TKumokun::checkWallPlane(JGeometry::TVec3<f32>* param_1,
 	TBGWallCheckRecord record(param_1->x, param_1->y + param_2, param_1->z,
 	                          param_3, 1, 0);
 
-	if (gpMap->isTouchedWallsAndMoveXZ(&record))
+	int wallCount = gpMap->isTouchedWallsAndMoveXZ(&record);
+	if (wallCount > 0)
 		wall = record.getResultWall(0);
 
 	param_1->x = record.getCenter().x;

@@ -152,39 +152,39 @@ void TRocket::calcRootMatrix()
 		} else {
 			MTXCopy(SMS_GetMarioWaterGun()->getEmitMtx(0), matrix);
 			JGeometry::TVec3<f32> axes[3];
-			axes[0].x   = matrix.at(0, 0);
-			axes[0].y   = matrix.at(1, 0);
-			axes[0].z   = matrix.at(2, 0);
+			axes[0].x   = matrix[0][0];
+			axes[0].y   = matrix[1][0];
+			axes[0].z   = matrix[2][0];
 			f32 xLength = axes[0].length();
-			axes[1].x   = matrix.at(0, 1);
-			axes[1].y   = matrix.at(1, 1);
-			axes[1].z   = matrix.at(2, 1);
+			axes[1].x   = matrix[0][1];
+			axes[1].y   = matrix[1][1];
+			axes[1].z   = matrix[2][1];
 			f32 yLength = axes[1].length();
-			axes[2].x   = matrix.at(0, 2);
-			axes[2].y   = matrix.at(1, 2);
-			axes[2].z   = matrix.at(2, 2);
+			axes[2].x   = matrix[0][2];
+			axes[2].y   = matrix[1][2];
+			axes[2].z   = matrix[2][2];
 			f32 zLength = axes[2].length();
 			if (zLength != 0.0f) {
-				matrix.ref(0, 0) /= xLength;
-				matrix.ref(1, 0) /= xLength;
-				matrix.ref(2, 0) /= xLength;
+				matrix[0][0] /= xLength;
+				matrix[1][0] /= xLength;
+				matrix[2][0] /= xLength;
 			}
 			if (xLength != 0.0f) {
-				matrix.ref(0, 1) /= yLength;
-				matrix.ref(1, 1) /= yLength;
-				matrix.ref(2, 1) /= yLength;
+				matrix[0][1] /= yLength;
+				matrix[1][1] /= yLength;
+				matrix[2][1] /= yLength;
 			}
 			if (yLength != 0.0f) {
-				matrix.ref(0, 2) /= zLength;
-				matrix.ref(1, 2) /= zLength;
-				matrix.ref(2, 2) /= zLength;
+				matrix[0][2] /= zLength;
+				matrix[1][2] /= zLength;
+				matrix[2][2] /= zLength;
 			}
 			TPosition3f offset;
 			offset.translation(mNozzleOffsetZ, 0.0f, 0.0f);
 			MTXConcat(matrix, offset, matrix);
-			mPosition.x = matrix.at(0, 3);
-			mPosition.y = matrix.at(1, 3) - mColOffsetY;
-			mPosition.z = matrix.at(2, 3);
+			mPosition.x = matrix[0][3];
+			mPosition.y = matrix[1][3] - mColOffsetY;
+			mPosition.z = matrix[2][3];
 		}
 		Mtx rotation;
 		MsMtxSetRotRPH(rotation, mTestAng_x, mTestAng_y, mTestAng_z);
@@ -218,8 +218,12 @@ void TRocket::reset()
 
 void TRocket::attackToMario()
 {
-	if (mSpine->getCurrentNerve() == &TNerveRocketWait::theNerve()
-	    && ((TRocketManager*)mManager)->unk60)
+	if (mSpine->getCurrentNerve() != &TNerveRocketWait::theNerve())
+		return;
+
+	TRocketManager* manager = (TRocketManager*)getManager();
+	bool nozzleAvailable    = manager->unk60 != 0;
+	if (nozzleAvailable)
 		mSpine->pushNerve(&TNerveRocketPossessedNozzle::theNerve());
 }
 
@@ -234,19 +238,21 @@ void TRocket::bind()
 		TBGWallCheckRecord record(mPosition.x, mPosition.y, mPosition.z,
 		                          getWallRadius(), 1, 0);
 		if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
-			const TLiveActor* actor = record.getResultWall(0)->getActor();
-			if (actor)
-				((TLiveActor*)actor)->receiveMessage(this, HIT_MESSAGE_ATTACK);
+			if (record.getResultWall(0)->getActor() != nullptr) {
+				TLiveActor* actor
+				    = (TLiveActor*)record.getResultWall(0)->getActor();
+				actor->receiveMessage(this, HIT_MESSAGE_ATTACK);
+			}
 			kill();
 			return;
 		}
 		if (mSpine->getCurrentNerve() == &TNerveRocketFly::theNerve()) {
 			TLiveActor::bind();
 			if (!isAirborne()) {
-				const TLiveActor* actor = getGroundPlane()->getActor();
-				if (actor)
-					((TLiveActor*)actor)
-					    ->receiveMessage(this, HIT_MESSAGE_ATTACK);
+				if (mGroundPlane->getActor() != nullptr) {
+					TLiveActor* actor = (TLiveActor*)mGroundPlane->getActor();
+					actor->receiveMessage(this, HIT_MESSAGE_ATTACK);
+				}
 				kill();
 			}
 		}
@@ -255,20 +261,28 @@ void TRocket::bind()
 	}
 }
 
+inline void TRocketManager::emitWater(const JGeometry::TVec3<f32>& pos,
+                                      const JGeometry::TVec3<f32>& dir)
+{
+	unk68->mDir.get() = dir;
+	unk68->mPos.get() = pos;
+	gpModelWaterManager->emitRequest(*unk68);
+}
+
 void TRocket::setDeadAnm()
 {
-	TRocketManager* manager    = (TRocketManager*)mManager;
-	manager->unk68->mPos.value = mPosition;
-	gpModelWaterManager->emitRequest(*manager->unk68);
+	TRocketManager* manager       = (TRocketManager*)getManager();
+	JGeometry::TVec3<f32> emitPos = getPosition();
+	manager->emitWater(emitPos, manager->unk68->mDir.get());
 	if (unk1A0)
 		releaseNozzle();
 	onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_PETBTL_BOMB_A, mMActor->getModel()->getBaseTRMtx(), 0,
-	    nullptr);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_PETBTL_BOMB_B, mMActor->getModel()->getBaseTRMtx(), 0,
-	    nullptr);
+	MtxPtr mtx = getMActor()->getModel()->getBaseTRMtx();
+	gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_PETBTL_BOMB_A, mtx,
+	                                            0, nullptr);
+	mtx = getMActor()->getModel()->getBaseTRMtx();
+	gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_PETBTL_BOMB_B, mtx,
+	                                            0, nullptr);
 }
 
 f32 TRocket::getGravityY() const
@@ -297,30 +311,31 @@ bool TRocket::isCollidMove(THitActor* param_1)
 
 void TRocket::possessedNozzle()
 {
-	((TRocketManager*)mManager)->unk60 = 0;
+	TRocketManager* manager = (TRocketManager*)getManager();
+	manager->unk60          = 0;
 	offLiveFlag(LIVE_FLAG_NO_BIND);
 	unk1A0 = 1;
 }
 
 void TRocket::releaseNozzle()
 {
-	((TRocketManager*)mManager)->unk60 = 1;
-	unk1A0                             = 0;
+	((TRocketManager*)getManager())->unk60 = 1;
+	unk1A0                                 = 0;
 }
 
 bool TRocket::checkTrigger()
 {
 	SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACH);
-	if ((u8)SMSGetMarDirector()->getGamePad()->mCompSPos[3] > 20
-	    && getHitPoints() > 1)
+	u8 pressure = SMSGetMarDirector()->getGamePad()->getCompSPos(1, 1);
+	if (pressure > 20 && getHitPoints() > 1)
 		--mHitPoints;
 	if (!isBckAnm(2)) {
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_PO_WATER_FULL, 0, nullptr,
 		                                   0);
 		setBckAnm(2);
 	}
-	if (SMSGetMarDirector()->getGamePad()->mEnabledFrameMeaning
-	    & TMarioGamePad::MEANING_R) {
+	if (SMSGetMarDirector()->getGamePad()->checkFrameMeaning(
+	        TMarioGamePad::MEANING_R)) {
 		unk190 = 2.0f;
 		expandCollision();
 		SMSGetMSound()->startSoundActor(MSD_SE_PO_PETBOTTLE_FLY, &mPosition, 0,
@@ -362,7 +377,9 @@ DEFINE_NERVE(TNerveRocketPossessedNozzle, TLiveActor)
 		self->possessedNozzle();
 		self->setBckAnm(0);
 	}
-	if (self->checkTrigger()) {
+
+	bool launched = self->checkTrigger();
+	if (launched) {
 		spine->pushAfterCurrent(&TNerveRocketFly::theNerve());
 		return true;
 	}
@@ -386,8 +403,8 @@ DEFINE_NERVE(TNerveRocketFly, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		self->releaseNozzle();
 
-		f32 angle = MsGetRotFromZaxisY(velocity);
-		self->mRotation.set(0.0f, MsAngleWrap(angle), 0.0f);
+		self->mRotation.set(0.0f, MsAngleWrap(MsGetRotFromZaxisY(velocity)),
+		                    0.0f);
 		self->offHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 

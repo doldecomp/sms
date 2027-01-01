@@ -73,14 +73,13 @@ void TMovieRumble::checkRumbleOff()
 
 void TMovieRumble::readCurInfo()
 {
-	Koga::ToolData* toolData = mToolData;
-	int group                = mTooldataIndex;
+	Koga::ToolDataIter info(mToolData, mTooldataIndex);
 
-	if (isValid() && toolData->isIndexValid(group)) {
-		toolData->GetValue(group, "start_frame", mStartFrame);
-		toolData->GetValue(group, "end_frame", mEndFrame);
+	if (info.isValid() && info.getIndex() < mToolData->getNumEntries()) {
+		info.GetValue("start_frame", mStartFrame);
+		info.GetValue("end_frame", mEndFrame);
 		const char* type;
-		toolData->GetValue(group, "type", type);
+		info.GetValue("type", type);
 		mRumbleType = RumbleType::getIndex((char*)type);
 	} else {
 		mRumbleType = -1;

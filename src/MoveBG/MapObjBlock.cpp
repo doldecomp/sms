@@ -59,7 +59,7 @@ void TSandBlock::control()
 		mScaling.x += mSandScaleUp;
 		mScaling.y += mSandScaleUp;
 		mScaling.z += mSandScaleUp;
-		if (mScaling.y >= mInitialScaling.x) {
+		if (mScaling.y >= getInitialScaling().x) {
 			mScaling.set(mInitialScaling);
 			setState(STATE_NORMAL);
 		}
@@ -218,7 +218,7 @@ u32 TIceBlock::touchWater(THitActor* param_1)
 		mScaling.y -= mMeltSpeedWater;
 		mScaling.z -= mMeltSpeedWater;
 		mScaledBodyRadius = mScaling.x * mMapObjData->unk30;
-		mScaling.y        = MsClamp(mScaling.y, 0.01f, mInitialScaling.y);
+		mScaling.y        = MsClamp(mScaling.y, 0.01f, getInitialScaling().y);
 		if (mScaling.x < 0.0f) {
 			makeObjDead();
 		}
@@ -246,7 +246,8 @@ void TIceBlock::control()
 	setDamageRadius(mScaling.x * 80.0f);
 	setDamageHeight(mScaling.y * 250.0f);
 
-	if (mScaling.y < mAutoMeltScale * getInitialScaling().y) {
+	f32 meltHeight = mAutoMeltScale * getInitialScaling().y;
+	if (mScaling.y < meltHeight) {
 		mScaling.x -= mMeltSpeedAuto;
 		mScaling.y -= mMeltSpeedAuto;
 		mScaling.z -= mMeltSpeedAuto;

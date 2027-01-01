@@ -20,6 +20,14 @@ public:
 	virtual void initMapObj();
 	virtual void touchPlayer(THitActor*);
 
+	// Fabricated
+	bool isJustAppeared() const
+	{
+		if (mIsCollected == FALSE && mTimer < 120)
+			return true;
+		return false;
+	}
+
 public:
 	/* 0x138 */ s8 mHasLanded;
 	/* 0x139 */ s8 mBehaviorType;

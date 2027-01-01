@@ -174,10 +174,10 @@ class TDoroHaneKuri;
 
 class TDoroHige : public TSharedParts {
 public:
-	TDoroHige(const TLiveActor* param_1, int param_2, SDLModelData* param_3,
+	TDoroHige(const THamuKuri* param_1, int param_2, SDLModelData* param_3,
 	          const char* name = "ひげ")
-	    : TSharedParts(param_1, param_2, param_3, 3, name)
-	    , unk1C((THamuKuri*)param_1)
+	    : TSharedParts((const TLiveActor*)param_1, param_2, param_3, 3, name)
+	    , unk1C(param_1)
 	{
 	}
 
@@ -281,6 +281,9 @@ public:
 	/* 0x1A4 */ u8 unk1A4;
 	/* 0x1A8 */ int unk1A8;
 	/* 0x1AC */ u8 unk1AC;
+	// fabricated
+	MtxPtr getUnk1B0() { return unk1B0; }
+
 	/* 0x1B0 */ Mtx unk1B0;
 	/* 0x1E0 */ int unk1E0;
 	/* 0x1E4 */ JGeometry::TVec3<f32> unk1E4;

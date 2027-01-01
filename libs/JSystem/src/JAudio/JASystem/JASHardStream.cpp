@@ -7,9 +7,9 @@ namespace JASystem {
 
 namespace HardStream {
 
-	static bool useHardStreaming = false;
-	static char* streamFiles     = 0;
-	static TPlayList* playList   = 0;
+	static bool useHardStreaming        = false;
+	static THardStreamFile* streamFiles = 0;
+	static TPlayList* playList          = 0;
 	static TControl strCtrl;
 
 	static char rootDir[32] = "";
@@ -162,9 +162,8 @@ namespace HardStream {
 				cur_addr_cmd %= 16;
 				return;
 			}
-			case TControl::STATE_ADVANCE_PLAYLIST: {
-				TPlayList* list = strCtrl.getList();
-				if (!list) {
+			case TControl::STATE_ADVANCE_PLAYLIST:
+				if (!strCtrl.getList()) {
 					if (strCtrl.getPlayArea() != TControl::PHASE_DRAINING) {
 						strCtrl.setPlayArea(TControl::PHASE_NO_NEXT_PAIR);
 					}
@@ -172,8 +171,8 @@ namespace HardStream {
 					return;
 				}
 				if (strCtrl.getPlayArea() == TControl::PHASE_INTRO_SELECTED) {
-					if (list->getPair()->getLoop() == 0xffff) {
-						if (list->getNext() == nullptr) {
+					if (strCtrl.getList()->getPair()->getLoop() == 0xffff) {
+						if (!strCtrl.getList()->getNext()) {
 							DVDStopStreamAtEndAsync(&stop_cmd, 0);
 							strCtrl.clearListOne();
 							strCtrl.setPlayArea(TControl::PHASE_DRAINING);
@@ -191,7 +190,7 @@ namespace HardStream {
 						strCtrl.clearListOne();
 						strCtrl.setPlayArea(TControl::PHASE_PAIR_CONSUMED);
 					}
-				} else if (!list) {
+				} else if (!strCtrl.getList()) {
 					strCtrl.setPlayArea(TControl::PHASE_NO_NEXT_PAIR);
 					strCtrl.setState(TControl::STATE_POLL_PLAYBACK);
 				} else {
@@ -209,7 +208,6 @@ namespace HardStream {
 				}
 				strCtrl.setState(TControl::STATE_POLL_PLAYBACK);
 				return;
-			}
 			case TControl::STATE_STOP_REQUESTED:
 				AISetStreamVolLeft(0);
 				AISetStreamVolRight(0);
@@ -329,10 +327,12 @@ namespace HardStream {
 
 	BOOL TControl::fileOpen(u16 file_index, DVDFileInfo* file_info)
 	{
-		char buffer[64];
-		char* ptr = streamFiles + file_index * 0x24;
+		THardStreamFile* file = &streamFiles[file_index];
+		char* name            = file->mName;
+		char buffer[sizeof(rootDir) + sizeof(file->mName)];
+
 		strcpy(buffer, rootDir);
-		strcat(buffer, ptr);
+		strcat(buffer, name);
 		if (!DVDOpen(buffer, file_info))
 			return false;
 
@@ -352,8 +352,13 @@ namespace HardStream {
 
 	void TControl::setLastAddr(DVDFileInfo* file_info)
 	{
-		mLastBlockAddresses[mNextBoundarySlot]
-		    = file_info->startAddr + file_info->length - 0x8000;
+		u32 startAddr     = file_info->startAddr;
+		u32 length        = file_info->length;
+		u32 blockSize     = 32 * 1024;
+		u32 endAddr       = startAddr + length;
+		u32 lastBlockAddr = endAddr - blockSize;
+
+		mLastBlockAddresses[mNextBoundarySlot] = lastBlockAddr;
 		mNextBoundarySlot ^= 1;
 	}
 
@@ -501,7 +506,8 @@ namespace HardStream {
 		if (volume < 0.0f)
 			volume = 0.0f;
 
-		return volume * 255.0f;
+		f32 streamVolume = 255.0f * volume;
+		return (u8)streamVolume;
 	}
 
 	THardStreamFile::THardStreamFile() { }

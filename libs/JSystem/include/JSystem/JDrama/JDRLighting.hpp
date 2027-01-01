@@ -113,6 +113,8 @@ public:
 	// bound goes through it. getLight() is still fabricated -- using it in
 	// load() breaks that function.
 	TIdxLight* getLight(int idx) { return &mLights[idx]; }
+	// fabricated
+	TIdxLight* getLights() { return mLights; }
 	s32 getLightNum() const { return mLightCount; }
 
 public:
@@ -137,7 +139,7 @@ public:
 	void setColor(GXColor color) { setColor(JUtility::TColor(color)); }
 	void setColor(JUtility::TColor color) { mColor = color; }
 
-	const JUtility::TColor& getColor() const { return mColor; }
+	GXColor getColor() const { return mColor; }
 
 public:
 	/* 0x14 */ JUtility::TColor mColor;
@@ -161,6 +163,7 @@ public:
 
 	// fabricated
 	TAmbColor* getAmb(int idx) { return &mAmbColors[idx]; }
+	TAmbColor* getAmbColors() { return mAmbColors; }
 	s32 getAmbNum() const { return mAmbColorCount; }
 
 public:

@@ -134,10 +134,9 @@ TNPCManager::TNPCManager(const char* name)
 	unk5C = nullptr;
 	unk60 = nullptr;
 
-	u8 area                   = SMSGetMarDirector()->getCurrentStage();
 	TNpcSaveStageFarClip* ptr = gpConductor->getNpcParams()->unk0;
 
-	switch (area) {
+	switch (SMSGetMarDirector()->getCurrentStage()) {
 	case 0:
 		unk58 = &ptr->mSLFarAirport.get();
 		break;
@@ -211,7 +210,8 @@ void TNPCManager::makePartsModelData_(u32 npc_type, u32 flags,
 			char path[0x100];
 			snprintf(path, sizeof(path), "%s/%s", keeper->getFolder(),
 			         modelData->mModelFileNames[j]);
-			if (JKRGetResource(path) == nullptr)
+			void* res = JKRGetResource(path);
+			if (res == nullptr)
 				continue;
 
 			SDLModelData* sdlModel = keeper->createAndKeepData(
@@ -310,11 +310,11 @@ void TNPCManager::clipEnemies(JDrama::TGraphics* graphics)
 				farClip = 15000.0f;
 	}
 
-	SetViewFrustumClipCheckPerspective(gpCamera->mFovy, gpCamera->mAspect,
-	                                   nearClip, farClip);
+	SetViewFrustumClipCheckPerspective(
+	    gpCamera->getFovy(), gpCamera->getAspect(), nearClip, farClip);
 
-	for (int i = 0, e = mObjNum; i < e; ++i) {
-		TBaseNPC* actor = (TBaseNPC*)unk18[i];
+	for (int i = 0, e = getObjNum(); i < e; ++i) {
+		TLiveActor* actor = getObj(i);
 
 		JGeometry::TVec3<f32> checkPos = actor->mPosition;
 		checkPos.y += 75.0f;
@@ -338,7 +338,7 @@ void TNPCManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_ENTRY) {
 		for (int i = 0, e = mObjNum; i < e; ++i) {
-			TBaseNPC* npc = (TBaseNPC*)unk18[i];
+			TBaseNPC* npc = (TBaseNPC*)getObj(i);
 			npc->onLiveFlag(TBaseNPC::LIVE_FLAG_RENDER_ENTRY_SKIPPED);
 		}
 	}

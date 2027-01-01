@@ -113,19 +113,18 @@ void TMarioParticleManager::perform(u32 cue, JDrama::TGraphics* graphics)
 				TInfo* info = &mLoopIndirectInfo[i - LOOP_INDIRECT_FIRST][j];
 				if ((info->mPrevFrameFlags & INFO_FLAG_KEEP_ALIVE)
 				    && (info->mFlags & INFO_FLAG_KEEP_ALIVE)) {
-					JPABaseEmitter* emitter = info->mEmitter;
-					if (emitter == nullptr) {
+					if (info->mEmitter == nullptr) {
 						emitTry(i, info, EFFECT_LOOP_INDIRECT);
-					} else if (emitter->isEnableDeleteEmitter()) {
-						emitter->becomeInvalidEmitter();
+					} else if (info->mEmitter->isEnableDeleteEmitter()) {
+						info->mEmitter->becomeInvalidEmitter();
 						info->mEmitter = nullptr;
 						emitTry(i, info, EFFECT_LOOP_INDIRECT);
 					}
 				}
 				if ((info->mPrevFrameFlags & INFO_FLAG_KEEP_ALIVE)
 				    && !(info->mFlags & INFO_FLAG_KEEP_ALIVE)) {
-					if (JPABaseEmitter* emitter = info->mEmitter) {
-						emitter->becomeInvalidEmitter();
+					if (info->mEmitter != nullptr) {
+						info->mEmitter->becomeInvalidEmitter();
 						info->mEmitter  = nullptr;
 						info->mIdentity = nullptr;
 						info->mBoundPos = nullptr;
@@ -143,19 +142,18 @@ void TMarioParticleManager::perform(u32 cue, JDrama::TGraphics* graphics)
 				TInfo* info = &mLoopNormalInfo[i - LOOP_NORMAL_FIRST][j];
 				if ((info->mPrevFrameFlags & INFO_FLAG_KEEP_ALIVE)
 				    && (info->mFlags & INFO_FLAG_KEEP_ALIVE)) {
-					JPABaseEmitter* emitter = info->mEmitter;
-					if (emitter == nullptr) {
+					if (info->mEmitter == nullptr) {
 						emitTry(i, info, EFFECT_LOOP_NORMAL);
-					} else if (emitter->isEnableDeleteEmitter()) {
-						emitter->becomeInvalidEmitter();
+					} else if (info->mEmitter->isEnableDeleteEmitter()) {
+						info->mEmitter->becomeInvalidEmitter();
 						info->mEmitter = nullptr;
 						emitTry(i, info, EFFECT_LOOP_NORMAL);
 					}
 				}
 				if ((info->mPrevFrameFlags & INFO_FLAG_KEEP_ALIVE)
 				    && !(info->mFlags & INFO_FLAG_KEEP_ALIVE)) {
-					if (JPABaseEmitter* emitter = info->mEmitter) {
-						emitter->becomeInvalidEmitter();
+					if (info->mEmitter != nullptr) {
+						info->mEmitter->becomeInvalidEmitter();
 						info->mEmitter  = nullptr;
 						info->mIdentity = nullptr;
 						info->mBoundPos = nullptr;
@@ -199,9 +197,10 @@ JPABaseEmitter* TMarioParticleManager::emit(s32 id,
 	if (effect_type == EFFECT_ONETIME_INDIRECT)
 		if (JPABaseEmitter* emitter = mEmitterManager->createSimpleEmitterID(
 		        *pos, id, effect_type, 0, nullptr, nullptr)) {
-			emitter->mDraw.swapImage(
-			    gpScreenTexture->getTexture()->getTexInfo(),
-			    emitter->mDraw.getMainTextureID(0));
+			const ResTIMG* screenImage
+			    = gpScreenTexture->getTexture()->getTexInfo();
+			emitter->mDraw.swapImage(screenImage,
+			                         emitter->mDraw.getMainTextureID(0));
 			return emitter;
 		}
 
@@ -245,16 +244,17 @@ TMarioParticleManager::emitWithRotate(s32 id, const JGeometry::TVec3<f32>* pos,
                                       s16 rot_x, s16 rot_y, s16 rot_z,
                                       u8 effect_type, const void* identity)
 {
+	JPABaseEmitter* emitter;
 
 	if (effect_type == EFFECT_ONETIME_NORMAL)
-		if (JPABaseEmitter* emitter = mEmitterManager->createSimpleEmitterID(
+		if (emitter = mEmitterManager->createSimpleEmitterID(
 		        *pos, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setRotation(rot_x, rot_y, rot_z);
 			return emitter;
 		}
 
 	if (effect_type == EFFECT_ONETIME_INDIRECT)
-		if (JPABaseEmitter* emitter = mEmitterManager->createSimpleEmitterID(
+		if (emitter = mEmitterManager->createSimpleEmitterID(
 		        *pos, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setRotation(rot_x, rot_y, rot_z);
 			emitter->mDraw.swapImage(
@@ -284,9 +284,10 @@ TMarioParticleManager::emitAndBindToPosPtr(s32 id,
 		        *pos, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setUserWork((uintptr_t)pos);
 			emitter->setEmitterCallBackPtr(&emitterCallBackBindToPosPtr);
-			emitter->mDraw.swapImage(
-			    gpScreenTexture->getTexture()->getTexInfo(),
-			    emitter->mDraw.getMainTextureID(0));
+			const ResTIMG* screenImage
+			    = gpScreenTexture->getTexture()->getTexInfo();
+			emitter->mDraw.swapImage(screenImage,
+			                         emitter->mDraw.getMainTextureID(0));
 			return emitter;
 		}
 
@@ -347,9 +348,10 @@ JPABaseEmitter* TMarioParticleManager::emitAndBindToMtxPtr(s32 id, MtxPtr mtx,
 		        local_24, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setUserWork((uintptr_t)mtx);
 			emitter->setEmitterCallBackPtr(&emitterCallBackBindToMtxPtr);
-			emitter->mDraw.swapImage(
-			    gpScreenTexture->getTexture()->getTexInfo(),
-			    emitter->mDraw.getMainTextureID(0));
+			const ResTIMG* screenImage
+			    = gpScreenTexture->getTexture()->getTexInfo();
+			emitter->mDraw.swapImage(screenImage,
+			                         emitter->mDraw.getMainTextureID(0));
 			return emitter;
 		}
 
@@ -467,7 +469,8 @@ JPABaseEmitter* TMarioParticleManager::emitAndBindToMtx(s32 id, MtxPtr mtx,
 			return emitter;
 		}
 
-	if (effect_type == EFFECT_ONETIME_INDIRECT)
+	bool useScreenTexture = effect_type == EFFECT_ONETIME_INDIRECT;
+	if (useScreenTexture)
 		if (emitter = mEmitterManager->createSimpleEmitterID(
 		        local_24, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setGlobalRTMatrix(mtx);
@@ -561,7 +564,8 @@ void TMarioParticleManager::emitTry(s32 id, TMarioParticleManager::TInfo* info,
 		}
 	}
 
-	if (effect_type == EFFECT_LOOP_INDIRECT && info->mEmitter != nullptr) {
+	bool useScreenTexture = effect_type == EFFECT_LOOP_INDIRECT;
+	if (useScreenTexture && info->mEmitter != nullptr) {
 		JPABaseEmitter* emitter = info->mEmitter;
 		emitter->mDraw.swapImage(gpScreenTexture->getTexture()->getTexInfo(),
 		                         emitter->mDraw.getMainTextureID(0));

@@ -18,7 +18,11 @@ public:
 
 	int getAddColor() const;
 
-	bool isThing() const { return unk15 & 2; }
+	bool isThing() const
+	{
+		u8 sunsetFlag = unk15 & 0x2;
+		return sunsetFlag != 0;
+	}
 	const JUtility::TColor& getSilhouetteColor() const
 	{
 		return mSilhouetteColor;

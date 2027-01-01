@@ -130,7 +130,8 @@ void CPolarSubCamera::startGateDemoCamera(const JDrama::TActor* actor)
 {
 	char buf[0x80];
 
-	snprintf(buf, 0x80, "%s前カメラ", actor->getName());
+	const char* gateName = actor->getName();
+	snprintf(buf, sizeof(buf), "%s前カメラ", gateName);
 	TCameraMapTool* tool = (TCameraMapTool*)gpCamMapToolTable->searchF(
 	    JDrama::TNameRef::calcKeyCode(buf), buf);
 	if (tool) {
@@ -141,7 +142,7 @@ void CPolarSubCamera::startGateDemoCamera(const JDrama::TActor* actor)
 		mCameraDemo->setLengthFrames(unk2B0->getTotalDemoFrames());
 	}
 
-	snprintf(buf, 0x80, "%sカメラ", actor->getName());
+	snprintf(buf, sizeof(buf), "%sカメラ", actor->getName());
 	TCameraMapTool* tool2 = (TCameraMapTool*)gpCamMapToolTable->searchF(
 	    JDrama::TNameRef::calcKeyCode(buf), buf);
 	if (tool2)

@@ -7,6 +7,9 @@
 class JKRArchive;
 
 struct JKRFileFinderBase {
+	// fabricated
+	const char* getFileName() const { return mFileName; }
+
 	/* 0x0 */ const char* mFileName;
 	/* 0x4 */ int mFileIndex;
 	/* 0x8 */ u16 mFileID;

@@ -91,9 +91,8 @@ TCameraOption::TCameraOption(JGeometry::TVec3<f32> param1,
 	unk30.set(0.0f, 0.0f, 0.0f);
 	unk3C = param2;
 
-	s16 v1 = CLBRoundf<s16>(DEG2SHORTANGLE(-73.0f));
-	s16 v2 = CLBRoundf<s16>(DEG2SHORTANGLE(54.0f));
-	CLBPolarToCross(param1, &unk18, 1000.0f, v2, v1);
+	CLBPolarToCross(param1, &unk18, 1000.0f, CLBDegToShortAngle(54.0f),
+	                CLBDegToShortAngle(-73.0f));
 	param2->set(unk18);
 
 	// TODO: inline doesn't work?!
@@ -103,9 +102,8 @@ TCameraOption::TCameraOption(JGeometry::TVec3<f32> param1,
 	if (tool != nullptr) {
 		JGeometry::TVec3<f32> origin;
 		tool->calcPosAndAt(&origin, &unk24);
-		s16 a = CLBRoundf<s16>(DEG2SHORTANGLE(tool->getYaw()));
-		s16 b = CLBRoundf<s16>(DEG2SHORTANGLE(60.0f));
-		CLBPolarToCross(origin, &unk30, 1000.0f, b, a);
+		CLBPolarToCross(origin, &unk30, 1000.0f, CLBDegToShortAngle(60.0f),
+		                CLBDegToShortAngle(tool->getYaw()));
 	}
 }
 

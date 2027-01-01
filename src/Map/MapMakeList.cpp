@@ -183,24 +183,25 @@ void TMapCollisionData::addCheckDataToGrid(TBGCheckData* data, int kind)
 {
 	int planeType = data->getPlaneType();
 	int gridMinX;
-	int gridMinZ;
 	int gridMaxX;
+	int gridMinZ;
 	int gridMaxZ;
 	if (getGridArea(data, planeType, &gridMinX, &gridMinZ, &gridMaxX,
 	                &gridMaxZ)) {
 		for (int z = gridMinZ; z <= gridMaxZ; ++z) {
+			int nextZ = z + 1;
 			for (int x = gridMinX; x <= gridMaxX; ++x) {
 				if (kind == TMapCollisionBase::KIND_MOVE) {
 					addCheckDataToList(z, x, kind, planeType, data);
 				} else if (planeType != BG_PLANE_TYPE_WALL) {
-					f32 maxZ = gridToWorldZ(z + 1);
+					f32 maxZ = gridToWorldZ(nextZ);
 					f32 maxX = gridToWorldX(x + 1);
 					f32 minZ = gridToWorldZ(z);
 					f32 minX = gridToWorldX(x);
 					if (polygonIsInGrid(minX, minZ, maxX, maxZ, data))
 						addCheckDataToList(z, x, kind, planeType, data);
 				} else {
-					f32 maxZ = gridToWorldZ(z + 1);
+					f32 maxZ = gridToWorldZ(nextZ);
 					f32 maxX = gridToWorldX(x + 1);
 					f32 minZ = gridToWorldZ(z);
 					f32 minX = gridToWorldX(x);
@@ -236,13 +237,12 @@ void TMapCollisionData::updateCheckListNode(s32 param_1, s32 param_2,
 
 	for (int i = param_1; i < param_1 + param_2; ++i) {
 		TBGCheckListWarp* warp2 = &mWarpCheckListPool[i];
-		TBGCheckListWarp* warp3 = (TBGCheckListWarp*)warp2->getNext();
-		if (l <= warp3 && warp3 < end)
-			warp2->setNext((TBGCheckListWarp*)((char*)warp3 - offset));
+		if (l <= warp2->getNext() && warp2->getNext() < end)
+			warp2->setNext((TBGCheckList*)((char*)warp2->getNext() - offset));
 
-		TBGCheckListWarp* warp4 = warp2->getPreNode();
-		if (l <= warp4 && warp4 < end)
-			warp2->setPreNode((TBGCheckListWarp*)((char*)warp4 - offset));
+		if (l <= warp2->getPreNode() && warp2->getPreNode() < end)
+			warp2->setPreNode(
+			    (TBGCheckList*)((char*)warp2->getPreNode() - offset));
 	}
 
 	for (int i = param_1; i < param_1 + param_2; ++i) {
@@ -259,27 +259,26 @@ void printList(const TBGCheckList*) { }
 
 void TMapCollisionData::removeCheckListData(u16 start, s32 count)
 {
-	int rangeEnd;
-	u32 rangeStart;
+	u16 rangeStart;
 	int i;
 
 	if (!count)
 		return;
 
 	rangeStart = unk42[start];
-	rangeEnd   = unk42[start] + count;
 
 	unk42[start] = 9999;
 	unk242       = start;
 
-	removeCheckListNode(rangeStart, rangeEnd);
+	removeCheckListNode(rangeStart, rangeStart + count);
 
 	unk40 -= count;
 
-	memmove(&mWarpCheckListPool[rangeStart], &mWarpCheckListPool[rangeEnd],
+	memmove(&mWarpCheckListPool[rangeStart],
+	        &mWarpCheckListPool[rangeStart + count],
 	        (unk40 + count - rangeStart) * sizeof(TBGCheckListWarp));
 
-	updateCheckListNode(rangeStart, unk40 - rangeStart, rangeEnd);
+	updateCheckListNode(rangeStart, unk40 - rangeStart, rangeStart + count);
 
 	for (i = 0; i < 256; ++i)
 		if (unk42[i] != 9999 && unk42[i] > rangeStart)

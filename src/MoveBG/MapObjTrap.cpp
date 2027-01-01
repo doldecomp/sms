@@ -89,7 +89,7 @@ void TLampTrapSpike::control()
 			ctrl->setFrame(6.0f);
 			ctrl->setRate(SMSGetAnmFrameRate());
 		}
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		if (getMActor()->curAnmEndsNext()) {
 			mSpikeStateTimer = 0;
 			mSpikeState      = STATE_RAISED;
 		}
@@ -105,7 +105,7 @@ void TLampTrapSpike::control()
 			ctrl->setFrame(0.0f);
 			ctrl->setRate(SMSGetAnmFrameRate() * 0.8f);
 		}
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		if (getMActor()->curAnmEndsNext()) {
 			mSpikeStateTimer = 0;
 			mSpikeState      = STATE_LOWERED;
 		}
@@ -257,9 +257,9 @@ BOOL TLampTrapIron::receiveMessage(THitActor* sender, u32 message)
 			--mHitPoints;
 			if (mHitPoints == 0) {
 				mCooldownTimer = mFireTimerMax;
+				MtxPtr baseMtx = getModel()->getBaseTRMtx();
 				gpMarioParticleManager->emitAndBindToMtxPtr(
-				    PARTICLE_MS_TEPPANFIRE_J, getModel()->getBaseTRMtx(), 0,
-				    this);
+				    PARTICLE_MS_TEPPANFIRE_J, baseMtx, 0, this);
 			}
 		}
 		return true;

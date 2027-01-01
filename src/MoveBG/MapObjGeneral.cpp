@@ -41,10 +41,7 @@ bool TMapObjGeneral::isPollutedGround(const JGeometry::TVec3<f32>& v) const
 
 inline f32 distToMario(const JGeometry::TVec3<f32>& v)
 {
-	f32 l = (v.x - SMS_GetMarioPos().x) * (v.x - SMS_GetMarioPos().x)
-	        + (v.y - SMS_GetMarioPos().y) * (v.y - SMS_GetMarioPos().y)
-	        + (v.z - SMS_GetMarioPos().z) * (v.z - SMS_GetMarioPos().z);
-	return JGeometry::TUtil<f32>::sqrt(l);
+	return v.distance(*gpMarioPos);
 }
 
 void TMapObjGeneral::waitingToAppear()
@@ -53,14 +50,12 @@ void TMapObjGeneral::waitingToAppear()
 		return;
 
 	if (isActorType(ACTOR_TYPE_WOOD_BARREL)) {
-		f32 damageRadius = getDamageRadius();
-		if (distToMario(mInitialPosition)
-		    > SMS_GetMarioDamageRadius() + damageRadius + 100.0f)
+		if (distToMario(getInitialPosition())
+		    > SMS_GetMarioDamageRadius() + getDamageRadius() + 100.0f)
 			appear();
 	} else {
-		f32 damageRadius = getDamageRadius();
-		if (distToMario(mInitialPosition)
-		    > SMS_GetMarioDamageRadius() + damageRadius)
+		if (distToMario(getInitialPosition())
+		    > SMS_GetMarioDamageRadius() + getDamageRadius())
 			appear();
 	}
 }
@@ -110,8 +105,7 @@ void TMapObjGeneral::put()
 
 void TMapObjGeneral::thrown()
 {
-	mPosition.set(SMS_GetMarioPos().x, SMS_GetMarioPos().y,
-	              SMS_GetMarioPos().z);
+	mPosition.set(gpMarioPos->x, gpMarioPos->y, gpMarioPos->z);
 	mRotation.set(SMS_GetMarioAngleX(), SMS_GetMarioAngleY(),
 	              SMS_GetMarioAngleZ());
 
@@ -124,7 +118,7 @@ void TMapObjGeneral::thrown()
 	                      * (JMASSin(SMS_GetMarioAngleY())
 	                         * getMapObjData()->mPhysical->mData->unk2C)
 	                  + mNormalThrowSpeedRate * SMS_GetMarioSpeedX(),
-	              getMapObjData()->mPhysical->mData->unk30,
+	              getMapObjData()->mPhysical->mData->getUnk30(),
 	              power
 	                      * (JMASCos(SMS_GetMarioAngleY())
 	                         * getMapObjData()->mPhysical->mData->unk2C)
@@ -155,8 +149,9 @@ void TMapObjGeneral::touchingPlayer()
 
 void TMapObjGeneral::holding()
 {
-	mPosition     = mHolder->mPosition;
-	mGroundHeight = gpMap->checkGround(mPosition, &mGroundPlane);
+	const TTakeActor* holder = mHolder;
+	mPosition                = holder->getPosition();
+	mGroundHeight            = gpMap->checkGround(mPosition, &mGroundPlane);
 }
 
 void TMapObjGeneral::recovering()
@@ -194,7 +189,8 @@ void TMapObjGeneral::sinking()
 		}
 	}
 
-	if (mPosition.y + mMapObjData->mHit->mEntries[2].mAttackHeight < unk144) {
+	f32 top = mPosition.y + mMapObjData->mHit->mEntries[2].mAttackHeight;
+	if (top < unk144) {
 		if (mPosition.x != mInitialPosition.x
 		    || mPosition.z != mInitialPosition.z) {
 			makeObjDefault();
@@ -218,28 +214,21 @@ void TMapObjGeneral::breaking()
 
 void TMapObjGeneral::appearing()
 {
-	// TODO: uuuuuuuh...
 	if (hasAnim(1)) {
-		if (animIsFinished())
-			goto uuuh;
-		return;
-	}
-
-	{
+		if (!animIsFinished())
+			return;
+	} else {
 		mScaling.x += mNormalAppearingScaleUp;
 		mScaling.y += mNormalAppearingScaleUp;
 		mScaling.z += mNormalAppearingScaleUp;
-		if (mScaling.x < mInitialScaling.x)
+		if (mScaling.x < getInitialScaling().x)
 			return;
 
-		mScaling.set(mInitialScaling);
+		mScaling.set(getInitialScaling());
 	}
 
-uuuh:
-	if (!checkLiveFlag(LIVE_FLAG_NO_BIND))
-		return;
-
-	makeObjAppeared();
+	if (checkLiveFlag(LIVE_FLAG_NO_BIND))
+		makeObjAppeared();
 }
 
 void TMapObjGeneral::appeared()
@@ -291,9 +280,12 @@ void TMapObjGeneral::touchPlayer(THitActor* player)
 
 void TMapObjGeneral::recover()
 {
-	gpPollution->clean(
-	    mPosition.x, unk144, mPosition.z,
-	    (u16)(mMapObjData->mHit->mEntries[2].mAttackRadius / 6.0f));
+	const TMapObjHitDataTable* hitData = &mMapObjData->mHit->mEntries[2];
+	Vec pos;
+	pos.x = mPosition.x;
+	pos.y = unk144;
+	pos.z = mPosition.z;
+	gpPollution->clean(pos, (u16)(hitData->mAttackRadius / 6.0f));
 
 	setUpMapCollision(1);
 	startAnim(6);
@@ -437,20 +429,18 @@ void TMapObjGeneral::checkRoofCollision(JGeometry::TVec3<f32>* param_1)
 
 void TMapObjGeneral::touchGround(JGeometry::TVec3<f32>* param_1)
 {
-	if (mMapObjData->mPhysical ? true : false) {
-		mVelocity.x *= mMapObjData->mPhysical->mData->unk10;
-		mVelocity.z *= mMapObjData->mPhysical->mData->unk10;
+	if (hasPhysicalInfo()) {
+		mVelocity.x *= getGroundFriction();
+		mVelocity.z *= getGroundFriction();
 	}
 
-	if ((mMapObjData->mPhysical ? true : false)
-	    && abs(JGeometry::TVec3<f32>(mVelocity).y)
-	           > mMapObjData->mPhysical->mData->unkC) {
-		param_1->y -= JGeometry::TVec3<f32>(mVelocity).y;
-		mVelocity.y *= -mMapObjData->mPhysical->mData->unk4;
+	if (hasPhysicalInfo() && abs(getVelocity().y) > getMinSpeed()) {
+		param_1->y -= getVelocity().y;
+		mVelocity.y *= -getBounceRate();
 		if (isCoin(this)) {
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_SY_COIN_BOUND, &mPosition, nullptr,
-			    abs(JGeometry::TVec3<f32>(mVelocity).y), 0, 0, nullptr, 0, 4);
+			    MSD_SE_SY_COIN_BOUND, &mPosition, nullptr, abs(getVelocity().y),
+			    0, 0, nullptr, 0, 4);
 		} else {
 			startSound(4);
 		}
@@ -480,17 +470,17 @@ void TMapObjGeneral::calcVelocity()
 		mVelocity.y = MsClamp<f32>(mVelocity.y, -mBodyRadius, mBodyRadius);
 	}
 
-	if (mMapObjData->mPhysical ? true : false) {
-		mVelocity.x *= mMapObjData->mPhysical->mData->unk18;
-		mVelocity.z *= mMapObjData->mPhysical->mData->unk18;
+	if (hasPhysicalInfo()) {
+		mVelocity.x *= getAirFriction();
+		mVelocity.z *= getAirFriction();
 
 		mVelocity.x = MsClamp<f32>(mVelocity.x, -mBodyRadius, mBodyRadius);
 		mVelocity.z = MsClamp<f32>(mVelocity.z, -mBodyRadius, mBodyRadius);
 
 		if (mGroundPlane->getNormal().y == 1.0f) {
-			if (abs(mVelocity.x) < mMapObjData->mPhysical->mData->unkC)
+			if (abs(mVelocity.x) < getMinSpeed())
 				mVelocity.x = 0.0f;
-			if (abs(mVelocity.z) < mMapObjData->mPhysical->mData->unkC)
+			if (abs(mVelocity.z) < getMinSpeed())
 				mVelocity.z = 0.0f;
 		}
 	}
@@ -507,7 +497,8 @@ void TMapObjGeneral::bind()
 	}
 
 	calcVelocity();
-	JGeometry::TVec3<f32> vec = getPosition();
+	const JGeometry::TVec3<f32>& pos = getPosition();
+	JGeometry::TVec3<f32> vec        = pos;
 	vec.add(mPositionDelta);
 	vec.add(mVelocity);
 	checkGroundCollision(&vec);
@@ -515,8 +506,7 @@ void TMapObjGeneral::bind()
 		checkWallCollision(&vec);
 
 	if (checkMapObjFlag(MAP_OBJ_FLAG_ENABLE_ROOF_COLLISION)) {
-		JGeometry::TVec3<f32> vel = mVelocity;
-		if (vel.y > 0.0f)
+		if (getVelocity().y > 0.0f)
 			checkRoofCollision(&vec);
 	}
 
@@ -531,15 +521,19 @@ void TMapObjGeneral::bind()
 			onLiveFlag(LIVE_FLAG_NO_BIND);
 	}
 
-	mPositionDelta = vec - mPosition;
+	JGeometry::TVec3<f32> delta = vec - mPosition;
+	mPositionDelta              = delta;
 }
 
 void TMapObjGeneral::control()
 {
 	TMapObjBase::control();
-	if (checkMapObjFlag(MAP_OBJ_FLAG_CAN_SINK) && isState(STATE_NORMAL)
-	    && !isAirborne() && isPollutedGround(mPosition))
-		sink();
+	bool canSink = checkMapObjFlag(MAP_OBJ_FLAG_CAN_SINK);
+	if (canSink && isState(STATE_NORMAL)) {
+		bool grounded = !isAirborne();
+		if (grounded && isPollutedGround(mPosition))
+			sink();
+	}
 
 	work();
 }
@@ -581,9 +575,10 @@ void TMapObjGeneral::perform(u32 cue, JDrama::TGraphics* graphics)
 			waitingToAppear();
 	} else {
 		if (checkMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING) && isStateTimerEngaged()
-		    && getStateTimer() < getFlushTime()
-		    && ((getStateTimer() / mNormalFlushInterval) & 1) != 0) {
-			return;
+		    && getStateTimer() < getFlushTime()) {
+			s32 phase = getStateTimer() / mNormalFlushInterval;
+			if (phase & 1)
+				return;
 		}
 	}
 

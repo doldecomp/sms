@@ -37,17 +37,7 @@ public:
 
 	void conjugate() { this->xyz().negate(); }
 
-	void mul(const TQuat4& other)
-	{
-		// clang-format off
-		T _x = this->x * other.w + this->w * other.x + this->y * other.z - this->z * other.y;
-		T _y = this->y * other.w + this->w * other.y + this->z * other.x - this->x * other.z;
-		T _z = this->z * other.w + this->w * other.z + this->x * other.y - this->y * other.x;
-		T _w = this->w * other.w - this->x * other.x - this->y * other.y - this->z * other.z;
-		// clang-format on
-
-		this->set(_x, _y, _z, _w);
-	}
+	void mul(const TQuat4& other) { mul(*this, other); }
 
 	void mul(const TQuat4& a, const TQuat4& b)
 	{
@@ -120,8 +110,9 @@ public:
 
 	void setRotate(const TVec3<T>& pVec, f32 pAngle)
 	{
-		this->xyz().scale(sinf(pAngle * 0.5f), pVec);
-		this->w = cosf(pAngle * 0.5f);
+		f32 halfAngle = pAngle * 0.5f;
+		this->xyz().scale(sin(halfAngle), pVec);
+		this->w = cos(halfAngle);
 	}
 
 	void setRotate(const TVec3<T>& from, const TVec3<T>& to, T amount)
@@ -136,8 +127,11 @@ public:
 		}
 
 		f32 halfAngle = 0.5f * atan2(len, from.dot(to)) * amount;
-		this->xyz().scale(sin(halfAngle) / len, axis);
-		this->w = cos(halfAngle);
+
+		f32 s = sin(halfAngle);
+		this->xyz().scale(s / len, axis);
+		f32 c   = cos(halfAngle);
+		this->w = c;
 	}
 
 	void setRotate(const TVec3<T>& a, const TVec3<T>& b)
@@ -162,6 +156,26 @@ public:
 
 	void rotate(TVec3<T>& rDest) const { rotate(rDest, rDest); }
 
+	// fabricated name. Like rotate, but the result is built in a vector of its
+	// own. The weak copy of TBathtubData::getGravityDir proves this body.
+	void transform(const TVec3<T>& v, TVec3<T>& rDest) const
+	{
+		TQuat4 q;
+		q.x = this->y * v.z - this->z * v.y + this->w * v.x;
+		q.y = -this->x * v.z + this->z * v.x + this->w * v.y;
+		q.z = this->x * v.y - this->y * v.x + this->w * v.z;
+		q.w = -this->x * v.x - this->y * v.y - this->z * v.z;
+
+		TVec3<T> result;
+		result.x
+		    = q.x * this->w + q.y * -this->z - q.z * -this->y + q.w * -this->x;
+		result.y
+		    = -q.x * -this->z + q.y * this->w + q.z * -this->x + q.w * -this->y;
+		result.z
+		    = q.x * -this->y - q.y * -this->x + q.z * this->w + q.w * -this->z;
+		rDest.set(result);
+	}
+
 	void slerp(const TQuat4<T>& a1, const TQuat4<T>& a2, T a3)
 	{
 		this->x = a1.x;
@@ -171,41 +185,42 @@ public:
 		this->slerp(a2, a3);
 	}
 
-	void slerp(const TQuat4<T>& param_1, T param_2)
+	// NOTE: `t` starts as the fraction to rotate by and ends up as the weight
+	// of `target`.
+	void slerp(const TQuat4<T>& target, T t)
 	{
-		f32 fVar93 = param_2;
 		TQuat4<f32> q1;
 		q1.normalize(*this);
 		TQuat4<f32> q2;
-		q2.normalize(param_1);
+		q2.normalize(target);
 
-		f32 fVar13 = q1.dot(q2);
+		f32 cosAngle = q1.dot(q2);
 
-		bool bVar9;
-		if (fVar13 < 0.0f) {
-			bVar9  = true;
-			fVar13 = -fVar13;
+		// q and -q are the same rotation, so take the shorter way around
+		bool flip;
+		if (cosAngle < 0.0f) {
+			flip     = true;
+			cosAngle = -cosAngle;
 		} else {
-			bVar9 = false;
+			flip = false;
 		}
 
-		f32 fVar11;
-		f32 fVar92;
-		if (1.0f - fVar13 <= TUtil<f32>::epsilon()) {
-			fVar92 = 1.0f - param_2;
+		f32 weight;
+		if (1.0f - cosAngle <= TUtil<f32>::epsilon()) {
+			weight = 1.0f - t;
 		} else {
-			fVar11     = acosf(fVar13);
-			f32 fVar12 = sinf(fVar11);
+			f32 angle    = acos(cosAngle);
+			f32 sinAngle = sin(angle);
 
-			fVar92 = sinf((1.0f - param_2) * fVar11) / fVar12;
-			fVar93 = sinf(param_2 * fVar11) / fVar12;
+			weight = sin((1.0f - t) * angle) / sinAngle;
+			t      = sin(t * angle) / sinAngle;
 		}
 
-		if (bVar9)
-			fVar93 = -fVar93;
+		if (flip)
+			t = -t;
 
-		this->set(fVar92 * q1.x + fVar93 * q2.x, fVar92 * q1.y + fVar93 * q2.y,
-		          fVar92 * q1.z + fVar93 * q2.z, fVar92 * q1.w + fVar93 * q2.w);
+		this->set(weight * q1.x + t * q2.x, weight * q1.y + t * q2.y,
+		          weight * q1.z + t * q2.z, weight * q1.w + t * q2.w);
 	}
 };
 

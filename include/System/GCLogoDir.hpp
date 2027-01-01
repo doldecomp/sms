@@ -77,7 +77,7 @@ public:
 
 public:
 	/* 0x18 */ int mOverallState;
-	/* 0x1C */ int mState;
+	/* 0x1C */ s32 mState;
 	/* 0x20 */ TNintendo2D* mLogoView;
 	/* 0x24 */ int mLogoShowTimer;
 	/* 0x28 */ f32 mRefreshRate;

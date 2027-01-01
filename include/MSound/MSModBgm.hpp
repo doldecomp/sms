@@ -11,6 +11,9 @@ public:
 	void changeTempo(u8, u8);
 	void loop();
 
+	// fabricated
+	inline JAISound* modHandle(u8 track);
+
 public:
 	/* 0x0 */ bool unk0;
 	/* 0x4 */ u32 unk4;

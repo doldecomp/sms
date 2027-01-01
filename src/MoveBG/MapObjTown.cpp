@@ -1,4 +1,5 @@
 #include <MoveBG/MapObjTown.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/ItemManager.hpp>
 #include <MoveBG/Item.hpp>
 #include <System/MarDirector.hpp>
@@ -80,10 +81,9 @@ void TManhole::touchPlayer(THitActor*)
 	}
 	if (gpMarioOriginal->getStatus() == MARIO_STATUS_HIP_DROP
 	    && gpMarioOriginal->mPosition.y < mPosition.y) {
-		getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
-		getMActor()
-		    ->getFrameCtrl(ANM_TYPE_BCK)
-		    ->setFrame(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)
+		    ->setFrame(getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame()
 		               + SMSGetAnmFrameRate());
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_MANHOLE_OPEN, &mPosition, 0,
 		                                nullptr, 0, 4);
@@ -93,11 +93,10 @@ void TManhole::touchPlayer(THitActor*)
 	}
 
 	if (gpMarioOriginal->mPosition.y < mPosition.y
-	    && gpMarioOriginal->mVel.y > 0.0f) {
-		getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
-		getMActor()
-		    ->getFrameCtrl(ANM_TYPE_BCK)
-		    ->setFrame(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
+	    && gpMarioOriginal->getVelocity().y > 0.0f) {
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)
+		    ->setFrame(getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame()
 		               + SMSGetAnmFrameRate());
 		offMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 		mMapCollisionManager->getActiveCollision()->setAllBGType(
@@ -139,11 +138,11 @@ void TManhole::touchPlayer(THitActor*)
 
 bool TManhole::animationFinished()
 {
-	J3DFrameCtrl* frameCtrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+	J3DFrameCtrl* frameCtrl = getAnmFrameCtrl(this, ANM_TYPE_BCK);
 	if (frameCtrl->getRate() == 0.0f)
 		return true;
-	f32 next = getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-	           + getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getRate();
+	f32 next = getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame()
+	           + getAnmFrameCtrl(this, ANM_TYPE_BCK)->getRate();
 	if (frameCtrl->getFrame() < 79.0f && next >= 79.0f) {
 		frameCtrl->setFrame(79.0f);
 		frameCtrl->setRate(0.0f);
@@ -176,7 +175,7 @@ void TManhole::appeared()
 		}
 	}
 	if (unk150) {
-		if (gpMarioOriginal->mVel.y <= 0.0f) {
+		if (gpMarioOriginal->getVelocity().y <= 0.0f) {
 			mMapCollisionManager->getActiveCollision()->setAllBGType(
 			    BG_TYPE_GROUND_POUND_TO_PASS_THROUGH);
 			unk150 = 0;
@@ -190,7 +189,7 @@ void TManhole::appeared()
 		}
 		if (unk14C > mVibrationEndHeight) {
 			mPosition.y = unk14C * JMASCos((s16)(unk148 * 32768.0f))
-			              + mInitialPosition.y;
+			              + getInitialPosition().y;
 			unk148 += mVibrationSpeed;
 			if (unk148 >= 2.0f)
 				unk148 = unk148 - 2.0f;
@@ -202,7 +201,7 @@ void TManhole::appeared()
 			unk151 = 1;
 		}
 		onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
-		mPosition.y = mInitialPosition.y;
+		mPosition.y = getInitialPosition().y;
 	}
 }
 
@@ -234,7 +233,8 @@ void TManhole::setGroundCollision()
 
 void TManhole::makeManholeUnuseful(const TMapObjBase* param_1)
 {
-	if (unk154 == nullptr) {
+	const TMapObjBase* assoc = unk154;
+	if (!assoc) {
 		unk154 = param_1;
 		unk158->setUpMtx(getModel()->getAnmMtx(0));
 	}
@@ -268,17 +268,20 @@ TManhole::TManhole(const char* name)
 
 void TMapObjBillboard::swing(THitActor* param_1)
 {
-	if (animIsFinished()
-	    || !(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame() < 33.0f)) {
-		f32 tmp   = 57.295776f * getRotYFromAxisX(param_1->mPosition);
-		f32 angle = MsWrap(mRotation.y + tmp, 0.0f, 360.0f);
-		if (angle < 0.0f || 180.0f < angle)
-			startAnim(2);
-		else
-			startAnim(1);
-		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_BILLBOARD_MOVE, &mPosition,
-		                                0, &mSwingSound, 0, 4);
+	if (!animIsFinished()) {
+		f32 frame = getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame();
+		if (frame < 33.0f)
+			return;
 	}
+
+	f32 tmp   = 57.295776f * getRotYFromAxisX(param_1->mPosition);
+	f32 angle = MsWrap(mRotation.y + tmp, 0.0f, 360.0f);
+	if (angle < 0.0f || 180.0f < angle)
+		startAnim(2);
+	else
+		startAnim(1);
+	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_BILLBOARD_MOVE, &mPosition, 0,
+	                                &mSwingSound, 0, 4);
 }
 
 void TMapObjBillboard::touchActor(THitActor* param_1) { swing(param_1); }
@@ -291,9 +294,13 @@ u32 TMapObjBillboard::touchWater(THitActor* param_1)
 		JGeometry::TVec3<f32> pos = mPosition;
 		rot.y -= 90.0f;
 		pos.y += mCollisionHeightOffset;
-		TMapObjBase* obj = mHiddenObj;
-		if (obj->isActorType(ACTOR_TYPE_COIN))
+
+		TMapObjBase* obj;
+		if (mHiddenObj->isActorType(ACTOR_TYPE_COIN))
 			obj = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
+		else
+			obj = mHiddenObj;
+
 		if (obj) {
 			TMapObjBase::throwObjFromPointWithRot(obj, pos, rot, mAppearSpeed,
 			                                      mAppearYSpeed);
@@ -392,7 +399,7 @@ void TMapObjWaterSpray::calc()
 	JPABaseEmitter* em
 	    = gpMarioParticleManager->emit(mParticleId, &mPosition, 1, this);
 	if (em) {
-		em->setRotation(mRotation.x, mRotation.y, mRotation.z);
+		em->setRotation(mRotation);
 		em->setGlobalScale(mScaling);
 		em->setRate(mEmitRate);
 		em->setGlobalParticleScale(mParticleScale);
@@ -482,7 +489,7 @@ void TMapObjSwitch::control()
 {
 	TMapObjBase::control();
 	if (isStateTimerEngaged())
-		SMSGetMSound()->playTimer(mStateTimer);
+		SMSGetMSound()->playTimer(getStateTimer());
 }
 
 BOOL TMapObjSwitch::receiveMessage(THitActor* sender, u32 message)
@@ -497,7 +504,7 @@ BOOL TMapObjSwitch::receiveMessage(THitActor* sender, u32 message)
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    "オブジェスイッチ用カメラ", nullptr, -1, 0.0f, true, nullptr, 0,
 		    nullptr, JDrama::TFlagT<u16>(0));
-		mStateTimer = unk140;
+		startStateTimer(unk140);
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 		return TRUE;
 	}
@@ -523,9 +530,7 @@ void TMapObjSwitch::load(JSUMemoryInputStream& stream)
 	s32 r;
 	s32 g;
 	s32 b;
-	stream >> r;
-	stream >> g;
-	stream >> b;
+	stream >> r >> g >> b;
 	unk148.r = (u8)r;
 	unk148.g = (u8)g;
 	unk148.b = (u8)b;
@@ -555,9 +560,8 @@ BOOL TRedCoinSwitch::receiveMessage(THitActor* sender, u32 message)
 {
 	if (message == HIT_MESSAGE_HIP_DROP) {
 		startBck("redcoinswitch");
-		SMSGetMarDirector()->getGamePad()->mDisabledFrames
-		    = (s32)(getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd() * 2
-		            + 0x3C);
+		SMSGetMarDirector()->getGamePad()->invalidate(
+		    getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd() * 2 + 0x3C);
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_AP_BUTTON, &mPosition, 0,
 		                                nullptr, 0, 4);
 		removeMapCollision();
@@ -575,17 +579,20 @@ void TRedCoinSwitch::control()
 	switch (mState) {
 	case 1:
 		break;
-	case 2:
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	case 2: {
+		BOOL pressEndsNext = getMActor()->curAnmEndsNext();
+		if (pressEndsNext) {
 			mStateTimer = 120;
 			mState      = 3;
 			TFlagManager::getInstance()->setBool(true,
 			                                     MSF_RED_COIN_SWITCH_PRESSED);
 		}
-		break;
+	} break;
 	case 3:
 		if (!isStateTimerEngaged())
 			mState = 4;
+		break;
+	case 4:
 		break;
 	}
 }

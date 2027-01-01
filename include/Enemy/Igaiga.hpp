@@ -172,6 +172,8 @@ public:
 	virtual void initSetEnemies();
 
 	BOOL inArea(const JGeometry::TVec3<f32>&);
+	// fabricated
+	inline BOOL isMarioInArea();
 	void requestPolluteModel(JGeometry::TVec3<f32>&, JGeometry::TVec3<f32>&);
 
 public:

@@ -13,9 +13,9 @@
 #include <MarioUtil/MtxUtil.hpp>
 #include <MoveBG/MapObjCorona.hpp>
 #include <MSound/MSound.hpp>
-#include <MSound/MSoundBGM.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <MSound/MSSetSound.hpp>
+#include <MSound/MSoundBGM.hpp>
 #include <MSound/SoundEffects.hpp>
 #include <Player/MarioAccess.hpp>
 #include <Player/WaterGun.hpp>
@@ -47,7 +47,8 @@ TDirectionCalc::TDirectionCalc(JGeometry::TVec3<f32> direction)
 // UNUSED - 0x4c size from map
 void TDirectionCalc::normalize()
 {
-	mDirection = MsRepeat(mDirection, 0.0f, TAU);
+	f32 wrappedDirection = MsRepeat(mDirection, 0.0f, TAU);
+	mDirection           = wrappedDirection;
 }
 
 f32 TDirectionCalc::calcNearerDirection(f32 direction)
@@ -56,12 +57,14 @@ f32 TDirectionCalc::calcNearerDirection(f32 direction)
 
 	// Another converge
 	if (direction >= mDirection) {
-		f32 difference = direction - mDirection;
-		if (TAU - difference < difference)
+		f32 difference        = direction - mDirection;
+		f32 wrappedDifference = TAU - difference;
+		if (wrappedDifference < difference)
 			direction -= TAU;
 	} else {
-		f32 difference = mDirection - direction;
-		if (TAU - difference < difference)
+		f32 difference        = mDirection - direction;
+		f32 wrappedDifference = TAU - difference;
+		if (wrappedDifference < difference)
 			direction += TAU;
 	}
 	return direction;
@@ -105,8 +108,8 @@ JGeometry::TVec3<f32> TDirectionCalc::calcDirectionVector()
 
 f32 TDirectionCalc::absDirection(f32 direction)
 {
-	f32 difference = mDirection - calcNearerDirection(direction);
-	return abs(difference);
+	f32 nearerDirection = calcNearerDirection(direction);
+	return abs(mDirection - nearerDirection);
 }
 
 f32 TDirectionCalc::d2r(f32 direction)
@@ -324,7 +327,7 @@ void TKoopaJr::perform(u32 cue, JDrama::TGraphics* graphics)
 void TKoopaJr::calcRootMatrix()
 {
 	J3DModel* model = getModel();
-	if (mBathtub->unk29A) {
+	if (mBathtub->getUnk29A()) {
 		MtxPtr matrix = mBathtub->getKoopaJrMtxInDemo();
 		getModel()->setBaseTRMtx(matrix);
 	} else {
@@ -389,10 +392,10 @@ void TKoopaJr::damageKoopaJr()
 void TKoopaJr::checkSubmarineSwing()
 {
 	f32 maxSwing = 0.5f * mSubmarine->getParam()->mSLSwingAmplitudeMax.get();
-	if (!mSubmarine->isSwingBelowLimit(maxSwing)) {
-		mTimers[TIMER_DAMAGE] = getParam()->mSLDamagePeriod.get();
-		startDamageNerve();
-	}
+	if (mSubmarine->unk190 < maxSwing)
+		return;
+	mTimers[TIMER_DAMAGE] = getParam()->mSLDamagePeriod.get();
+	startDamageNerve();
 }
 
 // UNUSED - 0x230 size from map
@@ -408,11 +411,11 @@ void TKoopaJr::startDamageNerve()
 // UNUSED - 0x418 size from map
 void TKoopaJr::checkNerve()
 {
-	if (mBathtub->unk29A) {
-		if (mSpine->getCurrentNerve() != &TNerveKoopaJrDemo::theNerve())
+	if (mBathtub->getUnk29A()) {
+		if (getCurrentNerve() != &TNerveKoopaJrDemo::theNerve())
 			mSpine->pushNerve(&TNerveKoopaJrDemo::theNerve());
 	}
-	if (mSpine->getCurrentNerve() == &TNerveKoopaJrWait::theNerve()) {
+	if (getCurrentNerve() == &TNerveKoopaJrWait::theNerve()) {
 		checkNerveKillerLaunchNormal();
 		checkNerveKillerLaunchFast();
 		checkNerveKillerHit();
@@ -536,8 +539,9 @@ void TKoopaJrManager::createModelData()
 {
 	static const TModelDataLoadEntry entry[] = {
 		{ "koopajr_model.bmd",
-		  J3DMLF_MaterialPEFull | J3DMLF_MaterialTexGenFull
-		      | J3DMLF_UseUniqueMaterials | (4 << J3DMLF_TevStageNumShift),
+		  J3DMLF_MaterialColorLightOn | J3DMLF_MaterialPEFull
+		      | J3DMLF_MaterialTexGenFull | J3DMLF_UseUniqueMaterials
+		      | (2 << J3DMLF_TevStageNumShift),
 		  0 },
 		{ nullptr, 0, 0 },
 	};
@@ -588,8 +592,8 @@ void TKoopaJrSubmarine::init(TLiveManager* manager)
 	                               getParam()->mSLDamageRadius.get(),
 	                               getParam()->mSLDamageHeight.get(), this);
 	mMActorKeeper = new TMActorKeeper(mManager, 1);
-	mMActor       = mMActorKeeper->createMActor("LastKoopaJrSubmarine.bmd", 0);
-	mMActor->setLightType(LIGHT_TYPE_OBJECT);
+	mMActor = getActorKeeper()->createMActor("LastKoopaJrSubmarine.bmd", 0);
+	getMActor()->setLightType(LIGHT_TYPE_OBJECT);
 	mSpine->initWith(&TNerveKoopaJrSubmarineWait::theNerve());
 	JUTNameTab* names = getModel()->getModelData()->getJointName();
 	for (int i = 0; i < ARRAY_COUNT(TKoopaJr_jointNameTable); ++i)
@@ -633,8 +637,8 @@ void TKoopaJrSubmarine::resetKoopaJrSubmarine()
 	unk198            = 0.0f;
 	unk19C            = 0.0f;
 
-	f32 bottomHeight = getParam()->bottomHeight.get();
-	mBathtubBinder->init(150.0f, 100.0f, 150.0f, 100.0f, bottomHeight);
+	mBathtubBinder->init(150.0f, 100.0f, 150.0f, 100.0f,
+	                     getParam()->getBottomHeight());
 }
 
 void TKoopaJrSubmarine::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -655,19 +659,18 @@ void TKoopaJrSubmarine::perform(u32 cue, JDrama::TGraphics* graphics)
 
 void TKoopaJrSubmarine::makeCollisionPositions()
 {
-	f32 f31 = 0.0f;
-	f32 f30 = 0.0f;
-	f32 f29 = 0.0f;
+	JGeometry::TVec3<f32> rearCenter(0.0f, 0.0f, 0.0f);
 	for (int i = 0; i < 2; ++i) {
-		MtxPtr matrix = getModel()->getAnmMtx(TKoopaJr_getJointIndex(i + 3));
-		f31 += matrix[0][3];
-		f30 += matrix[1][3];
-		f29 += matrix[2][3];
+		int joint     = TKoopaJr_getJointIndex(i + 3);
+		MtxPtr matrix = getModel()->getAnmMtx(joint);
+		JGeometry::TVec3<f32> pos;
+		pos.x = matrix[0][3];
+		pos.y = matrix[1][3];
+		pos.z = matrix[2][3];
+		rearCenter += pos;
 	}
-	f31 *= 0.5f;
-	f30 *= 0.5f;
-	f29 *= 0.5f;
-	unk1A4->mPosition.set(f31, f30, f29);
+	rearCenter /= 2.0f;
+	unk1A4->mPosition.set(rearCenter.x, rearCenter.y, rearCenter.z);
 	getJointTransByIndex(TKoopaJr_getJointIndex(0), &unk1A8->mPosition);
 }
 
@@ -675,39 +678,30 @@ void TKoopaJrSubmarine::moveSwing()
 {
 	if (unk18C) {
 		unk18C = 0;
-		unk190 += (M_PI * 2.0f) / 100.0f;
-		f32 amplitude = unk190;
-		f32 limit1    = getParam()->mSLSwingAmplitudeMax.get();
-		unk190        = limit1 >= amplitude ? amplitude : limit1;
+		unk190 += JGeometry::TUtil<f32>::PI() * 0.02f;
+		unk190 = JGeometry::min(getParam()->mSLSwingAmplitudeMax.get(), unk190);
 	}
-	unk190 -= (M_PI / 100.0f) * 0.3f;
+	unk190 -= JGeometry::TUtil<f32>::PI() * 0.003f;
 	f32 amplitude = unk190;
-	f32 limit2    = getParam()->mSLSwingAmplitudeMin.get();
-	unk190        = limit2 >= amplitude ? limit2 : amplitude;
+	unk190 = JGeometry::max(getParam()->mSLSwingAmplitudeMin.get(), amplitude);
 	if (unk190 <= 0.0f)
 		unk194 = 0.0f;
 	unk194
 	    = MsRepeat(unk194 + getParam()->mSLSwingPhaseVelocity.get(), 0.0f, TAU);
 	f32 speed = mVelocity.length() / getParam()->mSLSpeedMax.get();
 
-	for (int i = 0; i < ARRAY_COUNT(unk150); ++i) {
-		if (unk150[i] > 0) {
-			unk198 += M_PI / 100.0f;
-			f32 amplitude = unk198;
-			f32 limit3    = getParam()->mSLWaveAmplitudeMaxLaunch.get();
-			unk198        = limit3 >= amplitude ? amplitude : limit3;
-		}
+	if (unk150[TIMER_KILLER_INTERVAL] > 0) {
+		unk198 += JGeometry::TUtil<f32>::PI() * 0.01f;
+		unk198 = JGeometry::min(getParam()->mSLWaveAmplitudeMaxLaunch.get(),
+		                        unk198);
 	}
 	if (speed > 0.5f) {
-		unk198 += M_PI / 100.0f;
-		f32 amplitude = unk198;
-		f32 limit4    = getParam()->mSLWaveAmplitudeMax.get();
-		unk198        = limit4 >= amplitude ? amplitude : limit4;
+		unk198 += JGeometry::TUtil<f32>::PI() * 0.01f;
+		unk198 = JGeometry::min(getParam()->mSLWaveAmplitudeMax.get(), unk198);
 	}
-	unk198 -= ((M_PI * 2.0f) / 100.0f) * 0.3f;
-	amplitude  = unk198;
-	f32 limit5 = getParam()->mSLWaveAmplitudeMin.get();
-	unk198     = limit5 >= amplitude ? limit5 : amplitude;
+	unk198 -= JGeometry::TUtil<f32>::PI() * 0.006f;
+	amplitude = unk198;
+	unk198 = JGeometry::max(getParam()->mSLWaveAmplitudeMin.get(), amplitude);
 	if (unk198 <= 0.0f)
 		unk19C = 0.0f;
 	unk19C
@@ -739,8 +733,7 @@ void TKoopaJrSubmarine::calcRootMatrix()
 		yaw.setEulerY(unk16C.mDirection);
 		rotation.mul(yaw, swing);
 		rotation.mul(rotation, wave);
-		f32 centerZ = getParam()->centerZ.get();
-		JGeometry::TVec3<f32> center(0.0f, 0.0f, centerZ);
+		JGeometry::TVec3<f32> center(0.0f, 0.0f, getParam()->getCenterZ());
 		TPosition3f translate;
 		translate.translation(center);
 		JGeometry::TVec3<f32> position = center;
@@ -812,16 +805,16 @@ bool TKoopaJrSubmarine::appearShineKiller(int count)
 
 		probability = 0.5f;
 	} else {
-		s32 maxWater
-		    = SMS_GetMarioWaterGun()->getCurrentNozzle()->mAmountMax.get();
-		s32 water      = SMS_GetMarioWaterGun()->getCurrentWater();
-		f32 low        = getParam()->shineKillerProbability0.get();
-		f32 high       = getParam()->shineKillerProbability1.get();
-		f32 waterRatio = (f32)water / (f32)maxWater;
-		probability    = waterRatio * (high - low) + low;
+		f32 waterRatio = (f32)SMS_GetMarioWaterGun()->getCurrentWater()
+		                 / (f32)SMS_GetMarioWaterGun()->getMaxWater();
+		f32 low     = getParam()->shineKillerProbability0.get();
+		f32 high    = getParam()->shineKillerProbability1.get();
+		f32 range   = high - low;
+		probability = waterRatio * range + low;
 	}
 	bool result = false;
-	if (rand() * (1.0f / 32768.0f) < probability)
+	f32 random  = rand() * (1.0f / 32768.0f);
+	if (random < probability)
 		result = true;
 	return result;
 }
@@ -829,8 +822,7 @@ bool TKoopaJrSubmarine::appearShineKiller(int count)
 // UNUSED - 0x100 size from map
 void TKoopaJrSubmarine::checkKillerLaunch()
 {
-	if (mSpine->getCurrentNerve()
-	        == &TNerveKoopaJrSubmarineLaunchKiller::theNerve()
+	if (getCurrentNerve() == &TNerveKoopaJrSubmarineLaunchKiller::theNerve()
 	    && unk180 < unk184) {
 		for (int i = 0; i < ARRAY_COUNT(unk150); ++i) {
 			if (unk150[i] <= 0) {
@@ -878,13 +870,10 @@ void TKoopaJrSubmarine::makeKillerVelocity(TBathtubKiller* killer,
 		toMario.sub(mario, killer->mPosition);
 		toMario.y = 0.0f;
 		toMario.normalize();
-		JGeometry::TVec3<f32> axis;
-		// TODO: TVec3::cross
-		axis.x              = direction.y * toMario.z - direction.z * toMario.y;
-		axis.y              = direction.z * toMario.x - direction.x * toMario.z;
-		axis.z              = direction.x * toMario.y - direction.y * toMario.x;
 		const f32 tiltAngle = M_PI / 5.0f;
 		f32 spreadAngle     = tiltAngle;
+		JGeometry::TVec3<f32> axis;
+		axis.cross(direction, toMario);
 		axis.normalize();
 		JGeometry::TQuat4<f32> rotation;
 		rotation.setRotate(axis, tiltAngle);
@@ -912,20 +901,19 @@ void TKoopaJrSubmarine::makeKillerVelocity(TBathtubKiller* killer,
 		toMario.sub(mario, killer->mPosition);
 		toMario.y = 0.0f;
 
-		f32 distance
-		    = toMario.length() - getParam()->killerTargetDistance.get();
-		f32 targetDistance = getParam()->killerTargetDistanceMin.get();
-		if (distance >= targetDistance)
-			targetDistance = distance;
+		f32 distance = toMario.length();
+		distance -= getParam()->getKillerTargetDistance();
+		distance = JGeometry::max(distance,
+		                          getParam()->getKillerTargetDistanceMin());
 
-		toMario.normalize();
-		toMario.scale(targetDistance);
+		JGeometry::TVec3<f32> offset;
+		offset.normalize(toMario);
+		offset.scale(distance);
 		JGeometry::TVec3<f32> target;
-		target.add(killer->mPosition, toMario);
-		target.y  = mario.y;
-		direction = calcVelocityToJumpToY(
-		    target, direction.y,
-		    killer->getSaveParam2()->mSLFlyingGravityY.get());
+		target.add(killer->mPosition, offset);
+		target.y    = mario.y;
+		f32 gravity = killer->getSaveParam2()->mSLFlyingGravityY.get();
+		direction   = calcVelocityToJumpToY(target, direction.y, gravity);
 	}
 	killer->makeInitialVelocity(direction);
 }
@@ -954,45 +942,58 @@ const char** TKoopaJrSubmarine::getBasNameTable() const
 
 void TKoopaJrSubmarine::makeRelativeAngle()
 {
-	f32 flameDirection
-	    = TDirectionCalc::d2r(mKoopaJr->getKoopa()->getFlameDirDegree());
-	f32 flameDifference = unk164.absDirection(flameDirection);
+	f32 flameDirectionDeg = mKoopaJr->mKoopa->getFlameDirDegree();
+	TDirectionCalc flameDirection(TDirectionCalc::d2r(flameDirectionDeg));
+	f32 flameDifference = unk164.absDirection(flameDirection.mDirection);
 
 	JGeometry::TVec3<f32> direction;
-	direction.sub(SMS_GetMarioPos(), mKoopaJr->getBathtub()->mPosition);
+	direction.sub(SMS_GetMarioPos(), mKoopaJr->mBathtub->mPosition);
 	direction.y = 0.0f;
 	TDirectionCalc marioDirection(direction);
 	f32 marioDifference = unk164.absDirection(marioDirection.mDirection);
-	f32 target          = unk164.mDirection;
-	if (mKoopaJr->getKoopa()->isFlaming()
-	    && flameDifference <= getParam()->aboidKoopaFlameAngle.get())
-		target = flameDirection + JGeometry::TUtil<f32>::PI();
-	else if (marioDifference > getParam()->traceMarioAngle.get())
-		target = marioDirection.mDirection;
 
-	unk164.mDirection = unk164.calcTurnDirection(
-	    target,
-	    (M_PI * (1.0f / 180.0f)) * getParam()->mSLRoundAngleVelocity.get());
+	TDirectionCalc target;
+	target.mDirection = unk164.mDirection;
+	if (mKoopaJr->mKoopa->isFlaming()
+	    && flameDifference <= getParam()->getAboidKoopaFlameAngle()) {
+		target.mDirection
+		    = flameDirection.mDirection + JGeometry::TUtil<f32>::PI();
+	} else {
+		f32 traceAngle = getParam()->getTraceMarioAngle();
+		if (marioDifference > traceAngle)
+			target.mDirection = marioDirection.mDirection;
+	}
+
+	f32 angleVelocityDeg = getParam()->mSLRoundAngleVelocity.get();
+	f32 angleVelocity    = MsDegToRad(angleVelocityDeg);
+	unk164.mDirection
+	    = unk164.calcTurnDirection(target.mDirection, angleVelocity);
 }
 
 void TKoopaJrSubmarine::makeRoundVelocity()
 {
 	JGeometry::TVec3<f32> target = unk164.calcDirectionVector();
 	target.scale(unk168);
-	TBathtub* bathtub = mKoopaJr->getBathtub();
-	JGeometry::TVec3<f32> direction(
-	    bathtub->mPosition.x + target.x - mPosition.x, 0.0f,
-	    bathtub->mPosition.z + target.z - mPosition.z);
-	if (direction.length() < 100.0f) {
+	JGeometry::TVec3<f32> goal;
+	goal.add(mKoopaJr->mBathtub->mPosition, target);
+	JGeometry::TVec3<f32> direction;
+	direction.sub(goal, mPosition);
+	direction.y         = 0.0f;
+	f32 distanceSquared = direction.squared();
+	if (JGeometry::TUtil<f32>::sqrt(distanceSquared) < 100.0f) {
 		unk170 = 1;
 		return;
 	}
 	unk170 = 0;
-	direction.normalize();
-	direction.scale(getParam()->mSLAcceleration.get());
-	mVelocity += direction;
-	f32 speed    = mVelocity.length();
-	f32 maxSpeed = getParam()->mSLSpeedMax.get();
+	JGeometry::TVec3<f32> acceleration;
+	acceleration.normalize(direction);
+	acceleration.scale(
+	    ((TKoopaJrSubmarineParams*)getSaveParam())->mSLAcceleration.get());
+	mVelocity += acceleration;
+	f32 speedSquared = mVelocity.squared();
+	f32 speed        = JGeometry::TUtil<f32>::sqrt(speedSquared);
+	f32 maxSpeed
+	    = ((TKoopaJrSubmarineParams*)getSaveParam())->mSLSpeedMax.get();
 	if (speed > maxSpeed) {
 		mVelocity.normalize();
 		mVelocity.scale(maxSpeed);
@@ -1015,17 +1016,16 @@ void TKoopaJrSubmarine::makeDirection()
 
 void TKoopaJrSubmarine::checkNerve()
 {
-	if (mKoopaJr->getSpine()->getCurrentNerve()
-	    == &TNerveKoopaJrWait::theNerve()) {
+	if (mKoopaJr->getCurrentNerve() == &TNerveKoopaJrWait::theNerve()) {
 		makeRelativeAngle();
 		unk168 = getParam()->mSLRoundDistance.get();
 		makeRoundVelocity();
 	}
 	mVelocity.scale(0.95f);
 	makeDirection();
-	if (mSpine->getCurrentNerve() == &TNerveKoopaJrSubmarineWait::theNerve())
+	if (getCurrentNerve() == &TNerveKoopaJrSubmarineWait::theNerve())
 		return;
-	if (mSpine->getCurrentNerve()
+	if (getCurrentNerve()
 	    == &TNerveKoopaJrSubmarineCannonOpenClose::theNerve()) {
 		if (unk180 == 0) {
 			J3DFrameCtrl* ctrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
@@ -1034,7 +1034,7 @@ void TKoopaJrSubmarine::checkNerve()
 				pushNerve(&TNerveKoopaJrSubmarineLaunchKiller::theNerve());
 			}
 		}
-	} else if (mSpine->getCurrentNerve()
+	} else if (getCurrentNerve()
 	           == &TNerveKoopaJrSubmarineLaunchKiller::theNerve()) {
 		emitKoopaJrSubmarineEffects();
 	}
@@ -1087,8 +1087,9 @@ void TKoopaJrSubmarineManager::createModelData()
 {
 	static const TModelDataLoadEntry entry[] = {
 		{ "LastKoopaJrSubmarine.bmd",
-		  J3DMLF_MaterialPEFull | J3DMLF_MaterialTexGenFull
-		      | J3DMLF_UseUniqueMaterials | (4 << J3DMLF_TevStageNumShift),
+		  J3DMLF_MaterialColorLightOn | J3DMLF_MaterialPEFull
+		      | J3DMLF_MaterialTexGenFull | J3DMLF_UseUniqueMaterials
+		      | (2 << J3DMLF_TevStageNumShift),
 		  0 },
 		{ nullptr, 0, 0 },
 	};

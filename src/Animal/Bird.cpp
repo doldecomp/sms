@@ -216,7 +216,7 @@ void TAnimalBird::calcRootMatrix()
 
 void TAnimalBird::moveObject()
 {
-	if (unk178 > 0)
+	if (getUnk178() > 0)
 		--unk178;
 
 	checkFalling();
@@ -237,11 +237,13 @@ const char** TAnimalBird::getBasNameTable() const { return bird_bastable; }
 
 void TAnimalBird::behaveHitWater()
 {
-	if (unk178 <= 0) {
-		unk178 = getSaveParam2()->mWaterproofTimerMax.get();
-		if (checkLiveFlag(LIVE_FLAG_AIRBORNE))
-			decHitPoints();
-	}
+	bool waterproof = unk178 > 0;
+	if (waterproof)
+		return;
+
+	unk178 = getSaveParam2()->mWaterproofTimerMax.get();
+	if (checkLiveFlag(LIVE_FLAG_AIRBORNE))
+		decHitPoints();
 }
 
 bool TAnimalBird::isOnGroundNerve() const
@@ -257,7 +259,8 @@ bool TAnimalBird::isOnGroundNerve() const
 void TAnimalBird::checkFalling()
 {
 	if (isOnGroundNerve()) {
-		if (checkLiveFlag(LIVE_FLAG_AIRBORNE)) {
+		bool airborne = checkLiveFlag(LIVE_FLAG_AIRBORNE);
+		if (airborne) {
 			if (getSaveParam2()->mFloatingTimerMax.get() < ++unk17C) {
 				mSpine->reset();
 				mSpine->setNext(&TNerveAnimalBirdTakeoff::theNerve());
@@ -348,19 +351,20 @@ bool TAnimalBird::isFlying() const
 
 void TAnimalBird::doDropCoin()
 {
-	onLiveFlag(LIVE_FLAG_DEAD);
 	if (unk150->isActorType(ACTOR_TYPE_SHINE)) {
 		unk150->JSGSetTranslation(mPosition);
 		((TShine*)unk150)->appearWithDemo("鳥シャインカメラ");
 	} else {
-		TMapObjBase* obj = unk150->isActorType(ACTOR_TYPE_COIN)
-		                       ? gpItemManager->makeObjAppear(ACTOR_TYPE_COIN)
-		                       : unk150;
+		TMapObjBase* obj;
+		if (unk150->isActorType(ACTOR_TYPE_COIN))
+			obj = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
+		else
+			obj = unk150;
+
 		if (obj != nullptr) {
 			obj->appear();
 			obj->JSGSetTranslation(mPosition);
-			obj->mVelocity.set(0.0f, -10.0f, 0.0f);
-			obj->offLiveFlag(LIVE_FLAG_NO_BIND);
+			obj->setVelocityAndFlag10(0.0f, -10.0f, 0.0f);
 			obj->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		}
 	}
@@ -375,10 +379,8 @@ void TAnimalBird::doFlyToCurPathNode()
 	if (dist < 100.0f)
 		return;
 
-	f32 marchSpeed = getMyMarchSpeed();
-	marchSpeed *= SMSGetAnmFrameRate();
-	f32 turnSpeed = getSaveParam2()->mTurnSpeed.get();
-	turnSpeed *= SMSGetAnmFrameRate();
+	f32 marchSpeed = getFrameSpeed(getMyMarchSpeed());
+	f32 turnSpeed  = getFrameSpeed(getSaveParam2()->mTurnSpeed.get());
 	if (dist <= 2.0f * calcMinimumTurnRadius(marchSpeed, turnSpeed))
 		turnSpeed = calcTurnSpeedToReach(marchSpeed, 0.5f * dist);
 
@@ -397,8 +399,8 @@ void TAnimalBird::doWalk()
 	mGravity = 0.15f;
 
 	f32 torque  = getSaveParam2()->mWalkingTorqueY.get();
-	mRotation.y = MsWrap(unk170 * (torque * SMSGetAnmFrameRate()) + mRotation.y,
-	                     0.0f, 360.0f);
+	f32 rotY    = unk170 * (torque * SMSGetAnmFrameRate()) + mRotation.y;
+	mRotation.y = MsWrap(rotY, 0.0f, 360.0f);
 
 	JGeometry::TQuat4<f32> quat = SMS_Eular2Quat(mRotation);
 	JGeometry::TVec3<f32> vel(0.0f, 0.0f, getSaveParam2()->mWalkingSpeed.get());
@@ -412,7 +414,7 @@ bool TAnimalBird::doLanding(bool init)
 		f32 marchSpeed              = getMyMarchSpeed() * SMSGetAnmFrameRate();
 		JGeometry::TQuat4<f32> quat = SMS_Eular2Quat(mRotation);
 		JGeometry::TVec3<f32> vel;
-		quat.rotate(JGeometry::TVec3<f32>(0.0f, 0.0f, marchSpeed), vel);
+		quat.transform(JGeometry::TVec3<f32>(0.0f, 0.0f, marchSpeed), vel);
 		mVelocity = JGeometry::TVec3<f32>(vel.x, 0.0f, vel.z);
 	}
 
@@ -427,11 +429,10 @@ bool TAnimalBird::doLanding(bool init)
 	mRotation.x = unk164.x;
 	mRotation.z = unk164.z;
 
-	f32 torque = getSaveParam2()->mLandingTorqueY.get();
-	torque *= SMSGetAnmFrameRate();
-	f32 diff     = MsAngleDiff(unk164.y, mRotation.y);
-	f32 rotDelta = diff < -torque ? -torque : diff > torque ? torque : diff;
-	mRotation.y  = MsWrap(mRotation.y + rotDelta, 0.0f, 360.0f);
+	f32 torque   = getFrameSpeed(getSaveParam2()->mLandingTorqueY.get());
+	f32 rotDelta = JGeometry::TUtil<f32>::clamp(
+	    MsAngleDiff(unk164.y, mRotation.y), -torque, torque);
+	mRotation.y = MsWrap(mRotation.y + rotDelta, 0.0f, 360.0f);
 
 	mPositionDelta = delta;
 
@@ -466,7 +467,7 @@ void TAnimalBird::setParamsOnLanding() { }
 
 void TAnimalBird::setBckAnm(int index)
 {
-	mMActor->setBckFromIndex(index);
+	getMActor()->setBckFromIndex(index);
 	setCurAnmSound();
 }
 
@@ -650,8 +651,8 @@ DEFINE_NERVE(TNerveAnimalBirdGraphWander, TLiveActor)
 {
 	TAnimalBird* self = (TAnimalBird*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->mVelocity = JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f);
-		self->unk124->reset();
+		self->mVelocity             = JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f);
+		self->getTracer()->mPrevIdx = -1;
 		self->goToShortestNextGraphNode();
 	}
 
@@ -677,8 +678,10 @@ DEFINE_NERVE(TNerveAnimalBirdGraphWander, TLiveActor)
 DEFINE_NERVE(TNerveAnimalBirdChangeToCoin, TLiveActor)
 {
 	TAnimalBird* self = (TAnimalBird*)spine->getBody();
-	if (spine->getTime() == 0)
+	if (spine->getTime() == 0) {
+		self->onLiveFlag(LIVE_FLAG_DEAD);
 		self->doDropCoin();
+	}
 
 	return true;
 }

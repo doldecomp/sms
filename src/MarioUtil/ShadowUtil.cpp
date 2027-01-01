@@ -11,11 +11,11 @@
 #include <Player/MarioAccess.hpp>
 #include <Strategic/HitActor.hpp>
 #include <System/Application.hpp>
+#include <System/MarDirector.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DModel.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DJoint.hpp>
 #include <JSystem/J3D/J3DGraphLoader/J3DModelLoader.hpp>
 #include <JSystem/JKernel/JKRFileLoader.hpp>
-#include <JSystem/JUtility/JUTColor.hpp>
 #include <JSystem/JUtility/JUTNameTab.hpp>
 #include <JSystem/JGeometry/JGUtil.hpp>
 #include <dolphin/gd.h>
@@ -63,21 +63,22 @@ void TMBindShadowParts::calc(f32 param_1)
 	f32 lightZ = light.z;
 	f32 h1     = mJointMtx[1][3] - dist - param_1;
 	f32 h2     = mChildMtx[1][3] - dist - param_1;
-	f32 x1, z1, x2, z2;
-	x1 = mJointMtx[0][3] - lightX * h1;
-	z1 = mJointMtx[2][3] - lightZ * h1;
-	x2 = mChildMtx[0][3] - lightX * h2;
-	z2 = mChildMtx[2][3] - lightZ * h2;
-	JGeometry::TVec3<f32> center;
-	center.set(0.5f * (x1 + x2), 0.5f * (y1 + y2), 0.5f * (z1 + z2));
-	f32 cx = center.x;
-	f32 cy = center.y;
-	f32 cz = center.z;
 
-	f32 radiusX;
-	f32 radiusZ;
-	radiusZ = fabsf(cz - z2);
-	radiusX = fabsf(cx - x2);
+	JGeometry::TVec3<f32> projectedJoint;
+	projectedJoint.x = mJointMtx[0][3] - lightX * h1;
+	projectedJoint.z = mJointMtx[2][3] - lightZ * h1;
+
+	JGeometry::TVec3<f32> projectedChild;
+	projectedChild.x = mChildMtx[0][3] - lightX * h2;
+	projectedChild.z = mChildMtx[2][3] - lightZ * h2;
+
+	JGeometry::TVec3<f32> center;
+	center.x = 0.5f * (projectedJoint.x + projectedChild.x);
+	center.y = 0.5f * (y1 + y2);
+	center.z = 0.5f * (projectedJoint.z + projectedChild.z);
+
+	f32 radiusX = fabsf(center.x - projectedChild.x);
+	f32 radiusZ = fabsf(center.z - projectedChild.z);
 
 	if (mIsBody)
 		mMinRadius = mBody->mBodyRadius;
@@ -108,13 +109,14 @@ void TMBindShadowParts::calc(f32 param_1)
 	}
 
 	TCircleShadowRequest request;
-	request.mPosition.set(cx, cy, cz);
+	request.mPosition.set(center.x, center.y, center.z);
 	request.mRadiusX = radiusX;
 	request.mRadiusZ = radiusZ;
 
 	if (!mIsCircle && mBody->mActor->getActorType() != ACTOR_TYPE_MARIO
 	    && mBody->mActor->getActorType() != ACTOR_TYPE_E_MARIO) {
-		f32 rotY = MsAtan2(z2 - z1, x2 - x1);
+		f32 rotY = MsAtan2(projectedChild.x - projectedJoint.x,
+		                   projectedChild.z - projectedJoint.z);
 		if (radiusX > radiusZ)
 			rotY -= 90.0f;
 		request.mRotationY = rotY;
@@ -262,7 +264,7 @@ void TMBindShadowBody::calc()
 	    = gpMap->checkGround(pos.x, y + gpBindShadowManager->unk60, z, &ground);
 
 	if (ground->isWaterSurface())
-		groundY = gpMap->checkGround(pos.x, y - 50.0f, z, &ground);
+		groundY = gpMap->checkGround(pos.x, pos.y - 50.0f, pos.z, &ground);
 
 	if (ground->isIllegalData())
 		return;
@@ -296,7 +298,13 @@ void TAlphaShadowQuad::reset()
 	mNext          = nullptr;
 }
 
-TModelShadow::TModelShadow(SDLModelData* param_1, void* param_2, int param_3) {
+TModelShadow::TModelShadow(SDLModelData* param_1, void* param_2, int param_3)
+{
+	// TODO: the body is not known. mario.MAP gives it 0x2E8 bytes. The
+	// original has these two tables at this place, and no other code reads
+	// them.
+	const f32 signX[4] = { 1.0f, 1.0f, -1.0f, -1.0f };
+	const f32 signZ[4] = { 1.0f, -1.0f, 1.0f, -1.0f };
 }
 
 void TModelShadow::update() { }
@@ -509,7 +517,6 @@ static inline void loadPosMtxImm(MtxPtr mtx)
 void TMBindShadowManager::drawShadowVolume(bool param_1,
                                            TAlphaShadowQuad* param_2)
 {
-	f32 height = 50.0f;
 	if (param_2->mRequest->mShadowType == SHADOW_TYPE_SQUARE) {
 		if (param_2->mSquareOutline == nullptr) {
 			SMS_SettingDrawShape(mModelDatas[2]->getModelData(), 0);
@@ -517,6 +524,7 @@ void TMBindShadowManager::drawShadowVolume(bool param_1,
 		} else {
 			int topIndices[9]    = { 2, 1, 0, 3, 2, 0, 4, 3, 0 };
 			int bottomIndices[9] = { 0, 1, 2, 0, 2, 3, 0, 3, 4 };
+			f32 height           = 50.0f;
 
 			GXClearVtxDesc();
 			GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -526,12 +534,12 @@ void TMBindShadowManager::drawShadowVolume(bool param_1,
 
 			for (int i = 0; i < 9; i++) {
 				Vec* v = &param_2->mSquareOutline[topIndices[i]];
-				GXPosition3f32(v->x, 50.0f + v->y, v->z);
+				GXPosition3f32(v->x, height + v->y, v->z);
 			}
 
 			for (int i = 0; i < 9; i++) {
 				Vec* v = &param_2->mSquareOutline[bottomIndices[i]];
-				GXPosition3f32(v->x, v->y - 50.0f, v->z);
+				GXPosition3f32(v->x, v->y - height, v->z);
 			}
 
 			GXEnd();
@@ -861,49 +869,47 @@ void TMBindShadowManager::drawShadowGD(u32 cue, JDrama::TGraphics* param_2)
 
 		TAlphaShadowBlendQuad* blend = mQuadArys[i].mBlendHead;
 
-		f32 minX;
-		f32 y1;
-		f32 minZ;
-		f32 maxX;
-		f32 maxZ;
-		f32 y2;
+		JGeometry::TVec3<f32> min;
+		JGeometry::TVec3<f32> max;
 
-		y2 = blend->mMin.y;
-		y1 = y2 - blend->mMax.y;
-		y2 += blend->mMax.y;
-		minX = blend->mMin.x;
-		minZ = blend->mMin.z;
-		maxX = blend->mMax.x;
-		maxZ = blend->mMax.z;
+		// mMin.y is the ground height, mMax.y the extent above and below it
+		min.x = blend->mMin.x;
+		min.y = blend->mMin.y;
+		min.z = blend->mMin.z;
+		max.x = blend->mMax.x;
+		max.y = blend->mMin.y;
+		max.z = blend->mMax.z;
+		min.y -= blend->mMax.y;
+		max.y += blend->mMax.y;
 
 		loadPosMtxImm(param_2->getViewMtx());
 
 		GXCmd1u8(GX_QUADS | GX_VTXFMT0);
 		GXCmd1u16(24);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(maxX, y1, maxZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(maxX, y1, maxZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(maxX, y1, maxZ);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(max.x, min.y, max.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(max.x, min.y, max.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(max.x, min.y, max.z);
 		GXEnd();
 
 		TAlphaShadowQuad* quad = mQuadArys[i].mQuadHead;
@@ -989,40 +995,39 @@ void TMBindShadowManager::drawShadowGD(u32 cue, JDrama::TGraphics* param_2)
 		static TSetup5 setup5(0x100);
 		setup5.callDL();
 
-		loadPosMtxImm(viewMtx);
+		loadPosMtxImm(param_2->getViewMtx());
 
 		GXCmd1u8(GX_QUADS | GX_VTXFMT0);
 		GXCmd1u16(24);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(maxX, y1, maxZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(minX, y1, minZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(minX, y2, minZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(maxX, y1, maxZ);
-		GXPosition3f32(minX, y1, maxZ);
-		GXPosition3f32(minX, y2, maxZ);
-		GXPosition3f32(maxX, y2, maxZ);
-		GXPosition3f32(maxX, y2, minZ);
-		GXPosition3f32(maxX, y1, minZ);
-		GXPosition3f32(maxX, y1, maxZ);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(max.x, min.y, max.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(min.x, min.y, min.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(min.x, max.y, min.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(max.x, min.y, max.z);
+		GXPosition3f32(min.x, min.y, max.z);
+		GXPosition3f32(min.x, max.y, max.z);
+		GXPosition3f32(max.x, max.y, max.z);
+		GXPosition3f32(max.x, max.y, min.z);
+		GXPosition3f32(max.x, min.y, min.z);
+		GXPosition3f32(max.x, min.y, max.z);
 		GXEnd();
 	}
 }
 
-static inline void initShadowGX(const GXColor& color,
-                                JDrama::TGraphics* graphics)
+static inline void initShadowGX()
 {
 	ReInitializeGX();
 	GXSetZCompLoc(GX_TRUE);
@@ -1041,17 +1046,15 @@ static inline void initShadowGX(const GXColor& color,
 	GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
 	GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
 	GXSetAlphaUpdate(GX_TRUE);
-	GXSetChanMatColor(GX_COLOR0A0, color);
-	GXSetCurrentMtx(GX_PNMTX0);
-	GXLoadNrmMtxImm(graphics->getViewMtx(), GX_PNMTX0);
 }
 
 void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 {
 	if (!mTestSw) {
-		initShadowGX(mShadowColor, param_2);
-
-		MtxPtr viewMtx = param_2->getViewMtx();
+		initShadowGX();
+		GXSetChanMatColor(GX_COLOR0A0, mShadowColor);
+		GXSetCurrentMtx(GX_PNMTX0);
+		GXLoadNrmMtxImm(param_2->getViewMtx(), GX_PNMTX0);
 
 		for (int i = 0; i < mQuadAryNum; i++) {
 			TAlphaShadowQuadAry* ary = &mQuadArys[i];
@@ -1071,8 +1074,8 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 
 			TAlphaShadowBlendQuad* blend = mQuadArys[i].mBlendHead;
 
-			JGeometry::TVec3<f32> max;
 			JGeometry::TVec3<f32> min;
+			JGeometry::TVec3<f32> max;
 
 			min.set(blend->mMin.x, blend->mMin.y - blend->mMax.y,
 			        blend->mMin.z);
@@ -1133,7 +1136,7 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 			GXClearVtxDesc();
 			GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
 			GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-			GXLoadPosMtxImm(viewMtx, GX_PNMTX0);
+			GXLoadPosMtxImm(param_2->getViewMtx(), GX_PNMTX0);
 			SMS_DrawCube(min, max);
 
 			if (unk64) {
@@ -1145,7 +1148,10 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 			}
 		}
 	} else {
-		initShadowGX(mShadowColor, param_2);
+		initShadowGX();
+		GXSetChanMatColor(GX_COLOR0A0, mShadowColor);
+		GXSetCurrentMtx(GX_PNMTX0);
+		GXLoadNrmMtxImm(param_2->getViewMtx(), GX_PNMTX0);
 
 		Mtx mtx;
 		MTXIdentity(mtx);
@@ -1161,8 +1167,7 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 		GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0,
 		              GX_DF_NONE, GX_AF_NONE);
 
-		GXColor color1 = { 255, 255, 255, 128 };
-		GXSetChanMatColor(GX_COLOR0A0, JUtility::TColor(color1));
+		GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 255, 255, 255, 128 });
 		GXSetNumTexGens(0);
 		GXSetNumTevStages(1);
 		GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
@@ -1175,7 +1180,7 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 		SMS_SettingDrawShape(mModelDatas[0]->getModelData(), 0);
 
 		for (int i = 0; i < mRequestNum; i++) {
-			if (cue & 0x40000000) {
+			if (cue & CUE_UNK40000000) {
 				if (!(mQuads[i].mRequest->mActorType & HIT_CATEGORY_MAP_OBJECT))
 					continue;
 			} else if (mQuads[i].mRequest->mActorType
@@ -1204,8 +1209,7 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 		GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0,
 		              GX_DF_NONE, GX_AF_NONE);
 
-		GXColor color2 = { 255, 255, 255, 255 };
-		GXSetChanMatColor(GX_COLOR0A0, JUtility::TColor(color2));
+		GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 255, 255, 255, 255 });
 		GXSetNumTevStages(1);
 		GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
 		              GX_COLOR0A0);
@@ -1224,8 +1228,7 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 		GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
 		GXSetCullMode(GX_CULL_FRONT);
 
-		GXColor color3 = { 255, 255, 255, 90 };
-		GXSetChanMatColor(GX_COLOR0A0, JUtility::TColor(color3));
+		GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 255, 255, 255, 90 });
 		GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTALPHA, GX_BL_ZERO, GX_LO_NOOP);
 		GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 		GXPosition3f32(-1000.0f, 1000.0f, -200.0f);
@@ -1257,9 +1260,12 @@ void TMBindShadowManager::drawShadow(u32 cue, JDrama::TGraphics* param_2)
 void TMBindShadowManager::request(const TCircleShadowRequest& request,
                                   u32 actor_type)
 {
-	JGeometry::TVec3<f32> delta = request.mPosition;
-	delta -= gpCamera->unk124;
-	f32 dist = delta.squared();
+	f32 dist;
+	{
+		JGeometry::TVec3<f32> delta = request.mPosition;
+		delta -= gpCamera->getUnk124();
+		dist = delta.squared();
+	}
 
 	f32 range = 6.0f;
 	if (request.mShadowType == SHADOW_TYPE_TREE)
@@ -1304,8 +1310,7 @@ void TMBindShadowManager::request(const TCircleShadowRequest& request,
 void TMBindShadowManager::forceRequest(const TCircleShadowRequest& request,
                                        u32 actor_type)
 {
-	JGeometry::TVec3<f32> pos   = request.mPosition;
-	JGeometry::TVec3<f32> delta = pos;
+	JGeometry::TVec3<f32> delta = request.mPosition;
 	delta -= gpCamera->getUnk124();
 	f32 dist = delta.squared();
 

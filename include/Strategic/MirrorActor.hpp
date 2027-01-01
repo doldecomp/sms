@@ -24,8 +24,10 @@ public:
 	TMirrorActor(const char*);
 
 	// fabricated
+	J3DModel* getNormalModel() const { return mNormalModel; }
 	void onFlag(u16 flag) { mFlags |= flag; }
 	void offFlag(u16 flag) { mFlags &= ~flag; }
+	J3DModel* getMirrorModel() const { return mMirrorModel; }
 
 public:
 	/* 0x10 */ J3DModel* mNormalModel;

@@ -6,9 +6,6 @@
 #include <Player/MarioAccess.hpp>
 #include <JSystem/JMath.hpp>
 
-// TODO: macro in cameralib?
-#define ABS(x) ((x) >= 0 ? (x) : -(x))
-
 void CPolarSubCamera::calcSecureViewTarget_(s16 angle, f32* outX, f32* outZ)
 {
 	s16 base = SMS_GetMarioAngleY() - 0x8000;

@@ -9,6 +9,7 @@
 #include <MarioUtil/ModelUtil.hpp>
 #include <MarioUtil/RumbleMgr.hpp>
 #include <MarioUtil/ShadowUtil.hpp>
+#include <MarioUtil/TexUtil.hpp>
 #include <MarioUtil/RandomUtil.hpp>
 #include <M3DUtil/MActor.hpp>
 #include <M3DUtil/M3UModelMario.hpp>
@@ -91,12 +92,12 @@ void TYoshi::init(TMario* mario)
 	unk30->init("yoshi", nullptr);
 	mActor              = new MActor(unk30);
 	void* yoshiModelRaw = JKRGetResource("/yoshi/yoshi_model.bmd");
-	J3DModel* yoshiModel
-	    = new J3DModel(J3DModelLoaderDataBase::load(
-	                       yoshiModelRaw, J3DMLF_MaterialPEFull
-	                                          | (4 << J3DMLF_TevStageNumShift)),
-	                   0, 1);
-	mActor->setModel(yoshiModel, 0);
+	mActor->setModel(
+	    new J3DModel(J3DModelLoaderDataBase::load(
+	                     yoshiModelRaw, J3DMLF_MaterialPEFull
+	                                        | (4 << J3DMLF_TevStageNumShift)),
+	                 0, 1),
+	    0);
 	mActor->initBckNormalMotionBlend();
 	mActor->offMakeDL();
 
@@ -120,21 +121,12 @@ void TYoshi::init(TMario* mario)
 	    "/yoshi/yoshi_hand2_r.bmd",
 	    J3DMLF_MaterialPEFull | (4 << J3DMLF_TevStageNumShift));
 
-	{
-		J3DModelData* modelData = mMirrorModels[0]->getModelData();
-		modelData->getTexture()->setResTIMG(
-		    0,
-		    *mActor->getModel()->getModelData()->getTexture()->getResTIMG(0));
-		DCFlushRange(modelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
-	}
-
-	{
-		J3DModelData* modelData = mMirrorModels[1]->getModelData();
-		modelData->getTexture()->setResTIMG(
-		    0,
-		    *mActor->getModel()->getModelData()->getTexture()->getResTIMG(0));
-		DCFlushRange(modelData->getTexture()->getResTIMG(0), sizeof(ResTIMG));
-	}
+	SMS_ChangeTexture(
+	    mMirrorModels[0]->getModelData(), 0,
+	    *mActor->getModel()->getModelData()->getTexture()->getResTIMG(0));
+	SMS_ChangeTexture(
+	    mMirrorModels[1]->getModelData(), 0,
+	    *mActor->getModel()->getModelData()->getTexture()->getResTIMG(0));
 
 	unk4C = J3DAnmLoaderDataBase::load(JKRGetResource("/yoshi/yoshi_eat.bck"));
 	unk54 = J3DNewMtxCalcAnm(mActor->getModel()->getModelData()->getFlag()
@@ -314,7 +306,8 @@ void TYoshi::thinkBtp(int id)
 void TYoshi::changeAnimation(int id)
 {
 	if (id != mActor->getCurAnmIdx(ANM_TYPE_BCK)) {
-		mActor->setBck(id);
+		MActor* actor = mActor;
+		actor->setBck(id);
 		thinkBtp(id);
 		mBodyAnmSound->initAnmSound(mBodyAnmSoundTable[id], 1, 0.0f);
 	}
@@ -340,7 +333,8 @@ void TYoshi::changeHand()
 	}
 }
 
-void TYoshi::getEmitPosDir(JGeometry::TVec3<f32>* pos,
+// TODO: return type is a guess, the original seems to miss its return
+BOOL TYoshi::getEmitPosDir(JGeometry::TVec3<f32>* pos,
                            JGeometry::TVec3<f32>* dir) const
 {
 	MtxPtr mtx = mActor->getModel()->getAnmMtx(mJointIdxTongue);
@@ -757,7 +751,7 @@ void TYoshi::thinkHoldOut()
 {
 	switch (mFlutterState) {
 	case FLUTTER_STATE_READY:
-		if (mMario->mVel.y < mMaxVSpdStartFlutter
+		if (mMario->getVelocity().y < mMaxVSpdStartFlutter
 		    && mMario->getGamePad()->checkMeaning(TMarioGamePad::MEANING_A))
 			mFlutterState = FLUTTER_STATE_ACTIVE;
 		break;
@@ -1006,18 +1000,15 @@ void TYoshi::calcAnim()
 		mTongue->calcAnim(tongueMtx);
 	}
 
-	{
-		MtxPtr m    = mActor->getModel()->getAnmMtx(mJointIdxMouth);
-		mMouthPos.x = m[0][3];
-		mMouthPos.y = m[1][3];
-		mMouthPos.z = m[2][3];
-	}
-	{
-		MtxPtr m    = mActor->getModel()->getAnmMtx(mJointIdxNeck2);
-		mNeck2Pos.x = m[0][3];
-		mNeck2Pos.y = m[1][3];
-		mNeck2Pos.z = m[2][3];
-	}
+	MtxPtr m    = mActor->getModel()->getAnmMtx(mJointIdxMouth);
+	mMouthPos.x = m[0][3];
+	mMouthPos.y = m[1][3];
+	mMouthPos.z = m[2][3];
+
+	m           = mActor->getModel()->getAnmMtx(mJointIdxNeck2);
+	mNeck2Pos.x = m[0][3];
+	mNeck2Pos.y = m[1][3];
+	mNeck2Pos.z = m[2][3];
 
 	u32 soundFlags = mMario->mSoundFlags;
 
@@ -1079,45 +1070,27 @@ void TYoshi::entry()
 		return;
 
 	J3DModelData* modelData = mActor->getModel()->getModelData();
-	s16 r                   = (s16)unk84.x;
-	s16 g                   = (s16)unk84.y;
-	s16 b                   = (s16)unk84.z;
+	J3DGXColorS10 tevColor;
+	tevColor.color.r = (s16)unk84.x;
+	tevColor.color.g = (s16)unk84.y;
+	tevColor.color.b = (s16)unk84.z;
+	tevColor.color.a = 0xFF;
 
-	for (u16 i = 0; i < modelData->getMaterialNum(); ++i) {
-		J3DGXColorS10 tevColor;
-		tevColor.color.r = r;
-		tevColor.color.g = g;
-		tevColor.color.b = b;
-		tevColor.color.a = 0xFF;
+	for (u16 i = 0; i < modelData->mMaterialNum; ++i) {
 		modelData->getMaterialNodePointer(i)->getTevBlock()->setTevColor(
 		    2, tevColor);
 	}
 
-	{
-		J3DGXColorS10 tevColor;
-		tevColor.color.r = r;
-		tevColor.color.g = g;
-		tevColor.color.b = b;
-		tevColor.color.a = 0xFF;
-		mMirrorModels[0]
-		    ->getModelData()
-		    ->getMaterialNodePointer(0)
-		    ->getTevBlock()
-		    ->setTevColor(2, tevColor);
-	}
-
-	{
-		J3DGXColorS10 tevColor;
-		tevColor.color.r = r;
-		tevColor.color.g = g;
-		tevColor.color.b = b;
-		tevColor.color.a = 0xFF;
-		mMirrorModels[1]
-		    ->getModelData()
-		    ->getMaterialNodePointer(0)
-		    ->getTevBlock()
-		    ->setTevColor(2, tevColor);
-	}
+	mMirrorModels[0]
+	    ->getModelData()
+	    ->getMaterialNodePointer(0)
+	    ->getTevBlock()
+	    ->setTevColor(2, tevColor);
+	mMirrorModels[1]
+	    ->getModelData()
+	    ->getMaterialNodePointer(0)
+	    ->getTevBlock()
+	    ->setTevColor(2, tevColor);
 
 	mActor->entry();
 #if !defined(VERSION_GMSJ01)

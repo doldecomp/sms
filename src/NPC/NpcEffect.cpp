@@ -23,13 +23,15 @@ void TBaseNPC::setHappyEffectMtxPtr_(const JUTNameTab* tab)
 		jointName = monte;
 	else if (isNormalMare())
 		jointName = mare;
-	else if (mActorType == ACTOR_TYPE_NPC_KINOPIO)
+	else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO)
 		jointName = kinoppio;
 	else
 		jointName = nullptr;
 
-	if (jointName != nullptr)
-		mHappyEffectMtxPtr = getModel()->getAnmMtx(tab->getIndex(jointName));
+	if (jointName != nullptr) {
+		int jointIndex     = tab->getIndex(jointName);
+		mHappyEffectMtxPtr = getModel()->getAnmMtx((u16)jointIndex);
+	}
 }
 
 void TBaseNPC::setNoteEffectMtxPtr_(const JUTNameTab* tab)
@@ -49,33 +51,41 @@ void TBaseNPC::setNoteEffectMtxPtr_(const JUTNameTab* tab)
 		break;
 	}
 
-	if (jointName)
-		mNoteEffectMtxPtr = getModel()->getAnmMtx(tab->getIndex(jointName));
+	if (jointName) {
+		int jointIndex    = tab->getIndex(jointName);
+		mNoteEffectMtxPtr = getModel()->getAnmMtx((u16)jointIndex);
+	}
 }
 
 void TBaseNPC::setPollutionEffectMtxPtr_(const JUTNameTab* tab)
 {
 	const char* koshiNullJoint = "koshi_null";
+	const char* koshiJoint     = "koshi";
 	const char* bodyJoint      = "jnt_body";
 	const char* leftFootJoint  = "footL_jnt";
 	const char* rightFootJoint = "footR_jnt";
-	const char* koshiJoint     = "koshi";
 
 	const char* pcVar5;
 	if (isNormalMonte()) {
-		unk200 = getModel()->getAnmMtx(tab->getIndex(leftFootJoint));
-		unk204 = getModel()->getAnmMtx(tab->getIndex(rightFootJoint));
+		int leftFootIndex = tab->getIndex(leftFootJoint);
+		unk200            = getModel()->getAnmMtx((u16)leftFootIndex);
+
+		int rightFootIndex = tab->getIndex(rightFootJoint);
+		unk204             = getModel()->getAnmMtx((u16)rightFootIndex);
+
 		pcVar5 = koshiNullJoint;
 	} else if (isNormalMare()) {
 		pcVar5 = koshiJoint;
-	} else if (mActorType == ACTOR_TYPE_NPC_KINOPIO) {
+	} else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO) {
 		pcVar5 = bodyJoint;
 	} else {
 		pcVar5 = nullptr;
 	}
 
-	if (pcVar5)
-		mPollutionEffectMtxPtr = getModel()->getAnmMtx(tab->getIndex(pcVar5));
+	if (pcVar5) {
+		int jointIndex         = tab->getIndex(pcVar5);
+		mPollutionEffectMtxPtr = getModel()->getAnmMtx((u16)jointIndex);
+	}
 }
 
 void TBaseNPC::setSmokeEffectMtxPtr_(bool param_1)
@@ -131,7 +141,7 @@ void TBaseNPC::emitHappyEffect_()
 	if (isNormalMonte()) {
 		SMS_EasyEmitParticle(PARTICLE_MS_MNT_KIRA, mHappyEffectMtxPtr, this,
 		                     scale);
-	} else if (isNormalMare() || mActorType == ACTOR_TYPE_NPC_KINOPIO) {
+	} else if (isNormalMare() || getActorType() == ACTOR_TYPE_NPC_KINOPIO) {
 		SMS_EasyEmitParticle(PARTICLE_MS_MARE_KIRA, mHappyEffectMtxPtr, this,
 		                     scale);
 	}
@@ -154,7 +164,7 @@ inline void TBaseNPC::emitDirtyEffect_()
 			particle = PARTICLE_MS_MNT_YOGORE_B;
 		else if (isNormalMareW())
 			particle = PARTICLE_MS_MARE_YOGORE;
-		else if (mActorType == ACTOR_TYPE_NPC_KINOPIO)
+		else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO)
 			particle = PARTICLE_MS_KINO_YOGORE;
 
 		if (particle != -1) {
@@ -176,7 +186,7 @@ inline void TBaseNPC::emitWashEffect_()
 	int particle = -1;
 	if (isNormalMonte())
 		particle = PARTICLE_MS_MNT_WASH;
-	else if (isNormalMare() || mActorType == ACTOR_TYPE_NPC_KINOPIO)
+	else if (isNormalMare() || getActorType() == ACTOR_TYPE_NPC_KINOPIO)
 		particle = PARTICLE_MS_MARE_WASH;
 
 	if (particle != -1) {
@@ -186,6 +196,36 @@ inline void TBaseNPC::emitWashEffect_()
 			emitter->setGlobalScale(getEffectScale_());
 			SMSSetEmitterPolColor(emitter, 6);
 		}
+	}
+}
+
+// fabricated
+inline void TBaseNPC::emitWaveEffect_()
+{
+	if (getActorType() != ACTOR_TYPE_NPC_MONTE_MF
+	    && SMSGetMarDirector()->getCurrentStage() != 4)
+		return;
+
+	f32 waveHeight              = 0.0f;
+	bool doEmit                 = false;
+	JGeometry::TVec3<f32> scale = getEffectScale_();
+
+	if (getActorType() == ACTOR_TYPE_NPC_MONTE_MF) {
+		doEmit = true;
+		scale *= 1.5f;
+	} else if (mPosition.y <= 30.0f
+	           && (mPositionDelta.x != 0.0f || mPositionDelta.z != 0.0f)) {
+		waveHeight = gpMapObjWave->getWaveHeight(mPosition.x, mPosition.z);
+		if (mPosition.y <= waveHeight)
+			doEmit = true;
+	}
+
+	if (doEmit) {
+		mWaveParticlePos.set(mPosition.x, waveHeight, mPosition.z);
+		SMS_EasyEmitParticle(PARTICLE_MS_NPC_HAMON_B, &mWaveParticlePos, this,
+		                     scale);
+		SMS_EasyEmitParticle(PARTICLE_MS_NPC_HAMON_A, &mWaveParticlePos, this,
+		                     scale);
 	}
 }
 
@@ -201,7 +241,7 @@ inline bool TBaseNPC::isPolWaitCEffectEmitTime_() const
 	} else if (isNormalMare()) {
 		static const f32 sCheckFrameMare[] = { 126.0f, 156.0f, -1.0f };
 		checkFrames                        = sCheckFrameMare;
-	} else if (mActorType == ACTOR_TYPE_NPC_KINOPIO) {
+	} else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO) {
 		static const f32 sCheckFrameKino[] = { 22.0f, 44.0f, -1.0f };
 		checkFrames                        = sCheckFrameKino;
 	}
@@ -246,7 +286,7 @@ void TBaseNPC::emitParticle_()
 	}
 
 	if (mNoteEffectMtxPtr != nullptr
-	    && (mActorType != ACTOR_TYPE_NPC_MARE_MD
+	    && (getActorType() != ACTOR_TYPE_NPC_MARE_MD
 	        || mLodAnm->getCurrentAnmKind() != NPC_ANM_KIND_UNK5)) {
 		JGeometry::TVec3<f32> scale = getEffectScale_();
 		scale *= 0.75f;
@@ -256,30 +296,7 @@ void TBaseNPC::emitParticle_()
 		SMS_EasyEmitParticle(PARTICLE_MS_YNB_ONPU, &unk1F0, this, scale);
 	}
 
-	if (mActorType == ACTOR_TYPE_NPC_MONTE_MF
-	    || SMSGetMarDirector()->getCurrentStage() == 4) {
-		f32 dVar11                  = 0.0f;
-		bool doEmit                 = false;
-		JGeometry::TVec3<f32> scale = getEffectScale_();
-
-		if (mActorType == ACTOR_TYPE_NPC_MONTE_MF) {
-			doEmit = true;
-			scale *= 1.5f;
-		} else if (mPosition.y <= 30.0f
-		           && (mPositionDelta.x != 0.0f || mPositionDelta.z != 0.0f)) {
-			dVar11 = gpMapObjWave->getWaveHeight(mPosition.x, mPosition.z);
-			if (mPosition.y <= dVar11)
-				doEmit = true;
-		}
-
-		if (doEmit) {
-			mWaveParticlePos.set(mPosition.x, dVar11, mPosition.z);
-			SMS_EasyEmitParticle(PARTICLE_MS_NPC_HAMON_B, &mWaveParticlePos,
-			                     this, scale);
-			SMS_EasyEmitParticle(PARTICLE_MS_NPC_HAMON_A, &mWaveParticlePos,
-			                     this, scale);
-		}
-	}
+	emitWaveEffect_();
 
 	switch (mLodAnm->getCurrentAnmKind()) {
 	case NPC_ANM_KIND_DIRTY:

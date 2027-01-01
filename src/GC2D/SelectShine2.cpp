@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <dolphin/mtx.h>
 #include <JSystem/JMath.hpp>
-#include <JSystem/JGeometry/JGVec2.hpp>
+#include <JSystem/JGeometry.hpp>
 #include <JSystem/JKernel/JKRFileLoader.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DMaterialAnm.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DModel.hpp>
@@ -18,6 +18,9 @@
 #include <JSystem/JParticle/JPAEmitterManager.hpp>
 #include <System/Application.hpp>
 #include <System/Particles.hpp>
+#include <MarioUtil/MathUtil.hpp>
+#include <MarioUtil/RandomUtil.hpp>
+#include <macros.h>
 
 JGeometry::TVec3<f32> TSelectShineManager::cCenter(300.0f, 160.0f, -9000.0f);
 
@@ -48,8 +51,8 @@ void TSelectShineManager::initData(u8* states, u8 shine_num, u8 selected,
 	mXluBuffer = new J3DDrawBuffer(0x400);
 	j3dSys.setDrawBuffer(mXluBuffer, J3DSysDrawBuf_Xlu);
 
-	void* bmd = JKRFileLoader::getGlbResource("/select/shine_menu.bmd");
-	void* bpk = JKRFileLoader::getGlbResource("/select/shine_menu.bpk");
+	void* bmd               = JKRGetResource("/select/shine_menu.bmd");
+	void* bpk               = JKRGetResource("/select/shine_menu.bpk");
 	J3DModelData* modelData = J3DModelLoaderDataBase::load(
 	    bmd, J3DMLF_MaterialColorLightOn | J3DMLF_MaterialPEFull
 	             | J3DMLF_MaterialUseIndirect | (4 << J3DMLF_TevStageNumShift));
@@ -62,10 +65,8 @@ void TSelectShineManager::initData(u8* states, u8 shine_num, u8 selected,
 	}
 	modelData->entryMatColorAnimator(anmColor);
 
-	void* emptyBmd
-	    = JKRFileLoader::getGlbResource("/select/shine_menu_empty.bmd");
-	void* emptyBpk
-	    = JKRFileLoader::getGlbResource("/select/shine_menu_empty.bpk");
+	void* emptyBmd = JKRGetResource("/select/shine_menu_empty.bmd");
+	void* emptyBpk = JKRGetResource("/select/shine_menu_empty.bpk");
 	J3DModelData* emptyModelData = J3DModelLoaderDataBase::load(
 	    emptyBmd, J3DMLF_MaterialColorLightOn | J3DMLF_MaterialPEFull
 	                  | J3DMLF_MaterialUseIndirect
@@ -86,17 +87,17 @@ void TSelectShineManager::initData(u8* states, u8 shine_num, u8 selected,
 	for (int i = 0; i < 8; ++i) {
 		JGeometry::TVec3<f32> pos = getPosition(mRingAngle + i * 40);
 		s16 angle                 = getAngle(pos);
+		if (pos.x > cCenter.x)
+			angle *= -1;
 		if (states[i] == SELECT_SHINE_COLLECTED) {
 			mShines[i] = new TSelectShine(
 			    modelData, anmColor, emitter_manager, pos, angle, 0,
-			    (s32)(4000.0f * (rand() * (1.0f / 32768.0f))) / 1000.0f, 0.01f,
-			    10.0f);
+			    MsRandI(4000) / 1000.0f, 0.01f, 10.0f);
 		} else if (states[i] == SELECT_SHINE_UNKNOWN_1
 		           || states[i] == SELECT_SHINE_UNLOCKED) {
 			mShines[i] = new TSelectShine(
 			    emptyModelData, emptyAnmColor, emitter_manager, pos, angle, 1,
-			    (s32)(4000.0f * (rand() * (1.0f / 32768.0f))) / 1000.0f, 0.01f,
-			    10.0f);
+			    MsRandI(4000) / 1000.0f, 0.01f, 10.0f);
 		} else {
 			mShines[i] = nullptr;
 		}
@@ -115,13 +116,9 @@ void TSelectShineManager::initData(u8* states, u8 shine_num, u8 selected,
 s16 TSelectShineManager::getAngle(const JGeometry::TVec3<f32>& pos)
 {
 	JGeometry::TVec2<f32> dir(300.0f, 1300.0f);
-	dir = dir - JGeometry::TVec2<f32>(pos.x, pos.z);
-	JGeometry::TVec2<f32> forward(0.0f, 1.0f);
-	s16 angle
-	    = 57.295776f * fabsf(atan2f(dir.cross(forward), dir.dot(forward)));
-	if (pos.x > cCenter.x)
-		angle *= -1;
-	return angle;
+	JGeometry::TVec2<f32> diff = dir - JGeometry::TVec2<f32>(pos.x, pos.z);
+	dir.set(diff);
+	return RAD_TO_DEG(MsAngleBetween(dir, JGeometry::TVec2<f32>(0.0f, 1.0f)));
 }
 
 JGeometry::TVec3<f32> TSelectShineManager::getPosition(s16 angle)
@@ -194,45 +191,52 @@ void TSelectShineManager::startDecrease(int step)
 	}
 }
 
-// TODO: fabricated, get rid of this
-inline void TSelectShineManager::updateShine(int i)
+// fabricated
+inline void TSelectShine::setAngleY(s16 angle)
 {
-	JGeometry::TVec3<f32> pos = getPosition(mRingAngle + i * 40);
-	mShines[i]->mPos          = pos;
-	s16 angle           = getAngle(mShines[i]->mPos + mShines[i]->mOffset);
-	TSelectShine* shine = mShines[i];
-	MtxPtr mtx          = shine->mModel->getBaseTRMtx();
+	MtxPtr mtx = mModel->getBaseTRMtx();
 	Mtx rot;
-	MTXRotRad(rot, 'y', 0.017453292f * (angle - shine->mAngleY));
+	MTXRotRad(rot, 'y', 0.017453292f * (angle - mAngleY));
 	MTXConcat(mtx, rot, mtx);
-	shine->mAngleY = angle;
+	mAngleY = angle;
+}
+
+// fabricated
+inline void TSelectShineManager::moveShines()
+{
+	for (int i = 0; i < mShineNum; ++i)
+		mShines[i]->move();
+
+	if (mIsIncreasing || mIsDecreasing) {
+		mRingAngle += mRingSpeed;
+		if (mIsIncreasing) {
+			if (mRingAngle < mSelected * -40) {
+				mRingAngle    = mSelected * -40;
+				mIsIncreasing = false;
+			}
+		}
+		if (mIsDecreasing) {
+			if (mRingAngle > mSelected * -40) {
+				mRingAngle    = mSelected * -40;
+				mIsDecreasing = false;
+			}
+		}
+
+		for (int i = 0; i < mShineNum; ++i) {
+			JGeometry::TVec3<f32> pos = getPosition(mRingAngle + i * 40);
+			mShines[i]->setPosition(pos);
+			s16 angle = getAngle(mShines[i]->getPosition());
+			if (pos.x > cCenter.x)
+				angle *= -1;
+			mShines[i]->setAngleY(angle);
+		}
+	}
 }
 
 void TSelectShineManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if (cue & CUE_MOVE) {
-		for (int i = 0; i < mShineNum; ++i)
-			mShines[i]->move();
-
-		if (mIsIncreasing || mIsDecreasing) {
-			mRingAngle += mRingSpeed;
-			if (mIsIncreasing) {
-				if (mRingAngle < mSelected * -40) {
-					mRingAngle    = mSelected * -40;
-					mIsIncreasing = false;
-				}
-			}
-			if (mIsDecreasing) {
-				if (mRingAngle > mSelected * -40) {
-					mRingAngle    = mSelected * -40;
-					mIsDecreasing = false;
-				}
-			}
-
-			for (int i = 0; i < mShineNum; ++i)
-				updateShine(i);
-		}
-	}
+	if (cue & CUE_MOVE)
+		moveShines();
 
 	if (cue & CUE_CALC_ANIM) {
 		for (int i = 0; i < mShineNum; ++i) {
@@ -305,17 +309,17 @@ TSelectShine::TSelectShine(J3DModelData* model_data, J3DAnmColor* anm_color,
 		if (mType == 0) {
 			mEmitterManager->createEmitter(
 			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_PROMI, nullptr, nullptr);
-			mEmitter0 = mEmitterManager->unkC8[0][0];
+			mEmitter0 = mEmitterManager->unkC8[0];
 			mEmitterManager->createEmitter(
 			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_SENKO, nullptr, nullptr);
-			mEmitter1 = mEmitterManager->unkC8[0][0];
+			mEmitter1 = mEmitterManager->unkC8[0];
 			mEmitterManager->createEmitter(
 			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_KIRA, nullptr, nullptr);
 		} else {
 			mEmitterManager->createEmitter(
 			    emitPos, SELECT_PARTICLE_MS_2D_SHINE_KIRA_EM, nullptr, nullptr);
 		}
-		mEmitter2 = mEmitterManager->unkC8[0][0];
+		mEmitter2 = mEmitterManager->unkC8[0];
 
 		if (mType != 2) {
 			if (mType == 0) {
@@ -330,28 +334,28 @@ TSelectShine::TSelectShine(J3DModelData* model_data, J3DAnmColor* anm_color,
 void TSelectShine::move()
 {
 	f32 height;
+	f32 rate = 0.9f;
 	if (mBobPhase < 1.0f) {
 		height
-		    = makeNewPosition(mBobPhase, 0.0f, mBobHeight * 0.9f, mBobHeight);
+		    = makeNewPosition(mBobPhase, 0.0f, mBobHeight * rate, mBobHeight);
 	} else if (mBobPhase < 2.0f) {
 		height = makeNewPosition(mBobPhase - 1.0f, mBobHeight,
-		                         mBobHeight * 0.9f, 0.0f);
+		                         mBobHeight * rate, 0.0f);
 	} else if (mBobPhase < 3.0f) {
-		height = makeNewPosition(mBobPhase - 2.0f, 0.0f, -mBobHeight * 0.9f,
+		height = makeNewPosition(mBobPhase - 2.0f, 0.0f, -mBobHeight * rate,
 		                         -mBobHeight);
 	} else if (mBobPhase < 4.0f) {
 		height = makeNewPosition(mBobPhase - 3.0f, -mBobHeight,
-		                         -mBobHeight * 0.9f, 0.0f);
+		                         -mBobHeight * rate, 0.0f);
 	}
 	mOffset.y = height;
 
-	MtxPtr mtx                = mModel->getBaseTRMtx();
+	TPosition3f* baseMtx      = (TPosition3f*)mModel->getBaseTRMtx();
+	MtxPtr mtx                = *baseMtx;
 	JGeometry::TVec3<f32> pos = mPos + mOffset;
-	mtx[0][3]                 = pos.x;
-	mtx[1][3]                 = pos.y;
-	mtx[2][3]                 = pos.z;
+	baseMtx->setTrans(pos);
 
-	s16 frame = -0.05f * mtx[2][3];
+	s16 frame = -0.05f * pos.z;
 	if (frame < 30)
 		frame = 30;
 

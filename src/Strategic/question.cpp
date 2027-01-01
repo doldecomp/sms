@@ -41,14 +41,16 @@ bool TQuestionManager::request(JGeometry::TVec3<f32> param_1, f32 param_2)
 
 void TQuestionManager::makeDL(JDrama::TGraphics* graphics) const
 {
+	MtxPtr viewMtx = graphics->mViewMtx;
+	JGeometry::TVec3<f32> v3[4];
+
 	for (int i = 0; i < mRequestNum; ++i) {
+		JGeometry::TVec3<f32> screenPos;
 		TQuestionRequest& req          = mRequests[i];
 		JGeometry::TVec3<f32> worldPos = req.mPosition;
 		f32 rad                        = req.mRadius;
 		worldPos.y += rad;
-		JGeometry::TVec3<f32> screenPos;
-		MTXMultVec(graphics->mViewMtx, &worldPos, &screenPos);
-		JGeometry::TVec3<f32> v3[4];
+		MTXMultVec(viewMtx, &worldPos, &screenPos);
 		v3[0].set(screenPos.x - rad, screenPos.y + rad, screenPos.z + rad);
 		v3[1].set(screenPos.x + rad, screenPos.y + rad, screenPos.z + rad);
 		v3[2].set(screenPos.x + rad, screenPos.y - rad, screenPos.z + rad);

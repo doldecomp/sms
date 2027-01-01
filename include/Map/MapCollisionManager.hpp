@@ -33,8 +33,8 @@ public:
 	}
 	void moveActiveCollisionMtx(MtxPtr mtx)
 	{
-		if (mActiveEntry)
-			mActiveEntry->moveMtx(mtx);
+		if (getActiveCollision() != nullptr)
+			getActiveCollision()->moveMtx(mtx);
 	}
 	void moveActiveCollisionSRT(const JGeometry::TVec3<f32>& trans,
 	                            const JGeometry::TVec3<f32>& rot,
@@ -44,6 +44,7 @@ public:
 			mActiveEntry->moveSRT(trans, rot, scale);
 	}
 
+	void setUpActiveCollisionMtx(MtxPtr mtx) { mActiveEntry->setUpMtx(mtx); }
 	void setUpActiveCollisionTRS(const JGeometry::TVec3<f32>& trans,
 	                             const JGeometry::TVec3<f32>& rot,
 	                             const JGeometry::TVec3<f32>& scale)
@@ -51,7 +52,7 @@ public:
 		Mtx mtx;
 		MsMtxSetTRS(mtx, trans.x, trans.y, trans.z, rot.x, rot.y, rot.z,
 		            scale.x, scale.y, scale.z);
-		mActiveEntry->setUpMtx(mtx);
+		setUpActiveCollisionMtx(mtx);
 	}
 
 private:

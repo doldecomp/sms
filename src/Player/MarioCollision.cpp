@@ -48,7 +48,8 @@ void TMario::decHP(int hp)
 {
 	// volatile u32 padding[2];
 	if (isUnderWater() || checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
-		mAir -= hp;
+		f32 airDamage = hp;
+		mAir -= airDamage;
 
 		for (int i = 0; i < 10; ++i) {
 			bubbleFromMouth(i);
@@ -165,7 +166,8 @@ BOOL TMario::trampleExec(THitActor* param_1)
 
 	rumbleStart(0x15, mMotorParams.mMotorTrample.get());
 
-	if (param_1->isHitCategory(HIT_CATEGORY_NPC)) {
+	bool useSmallParticles = param_1->isHitCategory(HIT_CATEGORY_NPC);
+	if (useSmallParticles) {
 		JGeometry::TVec3<f32> scale(0.5f);
 		SMS_EasyEmitParticle(PARTICLE_MS_FUMI_B, &mPosition, this, scale);
 		SMS_EasyEmitParticle(PARTICLE_MS_FUMI_C, &mPosition, this, scale);
@@ -191,8 +193,8 @@ void TMario::resetNozzle() { }
 
 void TMario::normalizeNozzle()
 {
-	// volatile u32 padding[2];
-	if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+	BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd) {
 		mWaterGun->changeNozzle(TWaterGun::Spray, true);
 		unk144 = -1;
 		unk148 = 0;
@@ -276,7 +278,7 @@ void TMario::damageExec(THitActor* hittingActor, int damage, int damageAnimType,
                         f32 pollutionAmount, s16 invincibilityFrames)
 {
 	// volatile u32 padding[10];
-	u32 animationTypes[16] = {
+	u32 animationTypes[2][2][4] = {
 		MARIO_STATUS_SAFE_BACK_DOWN,
 		MARIO_STATUS_SHORT_BACK_DOWN,
 		MARIO_STATUS_BACK_DOWN,
@@ -309,7 +311,11 @@ void TMario::damageExec(THitActor* hittingActor, int damage, int damageAnimType,
 		return;
 	}
 
-	u32 animOffset1 = checkStatusType(MARIO_STATUS_FLAG_JUMPING) ? 1 : 0;
+	u32 animOffset1;
+	if (checkStatusType(MARIO_STATUS_FLAG_JUMPING))
+		animOffset1 = 1;
+	else
+		animOffset1 = 0;
 	if (onYoshi()) {
 		animOffset1 = true;
 	}
@@ -348,10 +354,10 @@ void TMario::damageExec(THitActor* hittingActor, int damage, int damageAnimType,
 		if (checkStatusType(MARIO_STATUS_FLAG_SWIMMING))
 			canPlayAnimation = false;
 
-		if (canPlayAnimation) {
+		if (canPlayAnimation == true) {
 			// I don't think this is correct, but was the closest i could get
-			u32 statusIdx = animationTypes[damageAnimType + animOffset1 * 4
-			                               + animOffset2 * 8];
+			u32 statusIdx
+			    = animationTypes[animOffset2][animOffset1][damageAnimType];
 			if (isOnWire()) {
 				// Knocked from a wire hang by damage?
 				changePlayerDropping(MARIO_STATUS_WIRE_HANG_LAND_SAFE_DOWN, 0);

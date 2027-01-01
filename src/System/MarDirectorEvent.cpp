@@ -34,26 +34,22 @@ void TMarDirector::updateFlag(TBaseNPC*, u32, u32) { }
 TBaseNPC* TMarDirector::findNearestTalkNPC()
 {
 	TBaseNPC* result = nullptr;
-	if (gpMarioOriginal->mStatus == MARIO_STATUS_WAIT) {
+	bool canTalk     = gpMarioOriginal->isStatus(MARIO_STATUS_WAIT);
+	if (canTalk) {
 		f32 bestDist                   = 5000000.0f;
 		JGeometry::TVec3<f32> marioPos = SMS_GetMarioPos();
 		JGadget::TVector_pointer<TBaseNPC*>::iterator it;
 
 		for (it = mNPCList.begin(); it != mNPCList.end(); ++it) {
-			TBaseNPC* npc = *it;
-			if (npc->checkLiveFlag(TBaseNPC::LIVE_FLAG_CAN_BE_TAKEN)
-			    || !npc->checkLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE))
+			if ((*it)->checkLiveFlag(TBaseNPC::LIVE_FLAG_CAN_BE_TAKEN)
+			    || !(*it)->checkLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE))
 				continue;
 
-			f32 dist = (npc->mPosition.x - marioPos.x)
-			               * (npc->mPosition.x - marioPos.x)
-			           + (npc->mPosition.y - marioPos.y)
-			                 * (npc->mPosition.y - marioPos.y)
-			           + (npc->mPosition.z - marioPos.z)
-			                 * (npc->mPosition.z - marioPos.z);
+			const JGeometry::TVec3<f32>& targetPos = (*it)->getPosition();
+			f32 dist = targetPos.squared(marioPos);
 			if (dist < bestDist) {
 				bestDist = dist;
-				result   = npc;
+				result   = *it;
 			}
 		}
 	}
@@ -79,7 +75,7 @@ void TMarDirector::movement_game()
 	unk84->associateNPC(nullptr);
 	switch (mGameMode) {
 	case GAME_MODE_NORMAL:
-		mGamePads[0]->offFlag(TMarioGamePad::PAD_FLAG_TALK_NPC);
+		mGamePads[0]->getFlags().off(TMarioGamePad::PAD_FLAG_TALK_NPC);
 		if (gpMarioOriginal->isHolding() || gpCamera->isLButtonCamera())
 			break;
 
@@ -91,7 +87,8 @@ void TMarDirector::movement_game()
 				if (talkNpc != nullptr) {
 					mTalkingNPC = talkNpc;
 					unk84->associateNPC(talkNpc);
-					mGamePads[0]->onFlag(TMarioGamePad::PAD_FLAG_TALK_NPC);
+					mGamePads[0]->getFlags().on(
+					    TMarioGamePad::PAD_FLAG_TALK_NPC);
 					mTalkFlags |= TALK_FLAG_NPC_NEAR_THIS_FRAME;
 					if ((mTalkFlags & TALK_FLAG_NPC_NEAR_LAST_FRAME)
 					    && (mGamePads[0]->checkFrameMeaning(
@@ -109,8 +106,8 @@ void TMarDirector::fireGetBlueCoin(TCoin* coin)
 	if (!coin)
 		return;
 
-	TFlagManager::getInstance()->setBlueCoinFlag(
-	    SMSGetApplication()->getCurrArea().getStage(), coin->getEventId());
+	u8 stage = SMSGetApplication()->getCurrArea().getStage();
+	TFlagManager::getInstance()->setBlueCoinFlag(stage, coin->getEventId());
 	onFlag(DIRECTOR_FLAG_CARD_SAVE_PENDING);
 	unk261 = TCardSave::PURPOSE_BLUE_COIN_GET;
 	SMSGetMSound()->startSoundActor(MSD_SE_SY_BLUE_COIN_GET, &coin->mPosition,

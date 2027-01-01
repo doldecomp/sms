@@ -56,9 +56,9 @@ static JGeometry::TVec3<f32> BW_HEAD_START(5741.72f, -100.0f, 6311.62f);
 // fabricated
 static inline JGeometry::TVec3<f32> fromPolar(f32 theta, f32 radius)
 {
-	return JGeometry::TVec3<f32>(radius * JMASSin(theta * (65536.0f / 360.0f)),
-	                             0.0f,
-	                             radius * JMASCos(theta * (65536.0f / 360.0f)));
+	f32 c = radius * MsCos(theta);
+	f32 s = radius * MsSin(theta);
+	return JGeometry::TVec3<f32>(s, 0.0f, c);
 }
 
 TBWParams::TBWParams(const char* path)
@@ -91,7 +91,7 @@ TBWLeashNode::TBWLeashNode(TBWLeash* leash, int index, const char* name)
     , mTemperature(0.0f)
     , mIndex(index)
 {
-	TBossWanwan* owner = mLeash->mOwner;
+	TBossWanwan* owner = mLeash->getOwner();
 	mMActor = owner->getActorKeeper()->createMActor("bwanwan_chain.bmd", 0);
 	mMActor->setBrkFromIndex(2);
 
@@ -137,57 +137,43 @@ void TBWLeashNode::calcTemperature()
 
 void TBWLeashNode::calcMatrix()
 {
-	TRope* rope        = mLeash->mRope;
-	TRopePoint* points = rope->mPoints;
-	MtxPtr mtx         = mMActor->getModel()->getBaseTRMtx();
+	J3DModel* model  = mMActor->getModel();
+	TPosition3f* mtx = (TPosition3f*)model->getBaseTRMtx();
 
-	JGeometry::TVec3<f32> pos = points[mIndex].unkC;
-	JGeometry::TVec3<f32> dir;
+	JGeometry::TVec3<f32> pos = mLeash->mRope->getPoint(mIndex).unkC;
+	JGeometry::TVec3<f32> side, n, dir;
 
-	if (mIndex < rope->mNumPoints - 1) {
-		dir = points[mIndex + 1].unkC;
+	if (mIndex < mLeash->mRope->mNumPoints - 1) {
+		dir = mLeash->mRope->getPoint(mIndex + 1).unkC;
 		dir -= pos;
 
 	} else {
-		dir = points[mIndex - 1].unkC;
+		dir = mLeash->mRope->getPoint(mIndex - 1).unkC;
 		dir -= pos;
 		dir.negate();
 	}
 
 	VECNormalize(&dir, &dir);
 
-	JGeometry::TVec3<f32> n(0.0f, 1.0f, 0.0f);
-	JGeometry::TVec3<f32> side;
-
+	n.set(0.0f, 1.0f, 0.0f);
 	side.cross2(n, dir);
 	VECNormalize(&side, &side);
 
 	n.cross2(dir, side);
 	VECNormalize(&n, &n);
 
-	mtx[0][2] = dir.x;
-	mtx[1][2] = dir.y;
-	mtx[2][2] = dir.z;
-
+	mtx->setZDir(dir);
 	if (mIndex & 1) {
-		mtx[0][0] = side.x;
-		mtx[1][0] = side.y;
-		mtx[2][0] = side.z;
-		mtx[0][1] = n.x;
-		mtx[1][1] = n.y;
-		mtx[2][1] = n.z;
+		mtx->setXDir(side);
+		mtx->setYDir(n);
 	} else {
-		mtx[0][0] = n.x;
-		mtx[1][0] = n.y;
-		mtx[2][0] = n.z;
-		mtx[0][1] = side.x;
-		mtx[1][1] = side.y;
-		mtx[2][1] = side.z;
+		mtx->setXDir(n);
+		mtx->setYDir(side);
 	}
 
-	mtx[0][3] = pos.x;
-	mtx[1][3] = pos.y + 30.0f;
-	mtx[2][3] = pos.z;
+	mtx->mMtx[0][3] = pos.x;
+	mtx->mMtx[1][3] = pos.y + 30.0f;
+	mtx->mMtx[2][3] = pos.z;
 
 	mPosition = pos;
 }
@@ -283,9 +269,10 @@ void TBWLeash::invalidateAllCollision()
 
 void TBWLeash::pullTail(const JGeometry::TVec3<f32>& pos)
 {
-	JGeometry::TVec3<f32> delta = mRope->mPoints->unkC;
+	JGeometry::TVec3<f32> delta = mRope->getPoint(0).unkC;
 	mRope->constraintTail(pos);
-	delta.sub(mRope->mPoints->unkC);
+	const TRopePoint& head = mRope->getPoint(0);
+	delta -= head.unkC;
 	delta.negate();
 	mOwner->mPicketPullDelta = delta;
 }
@@ -299,11 +286,10 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 		mOwner->mIsBurnt = 0;
 
 		if (mOwner->isMarioInSight()) {
+			pullTail(mOwner->mPicket->getPosition());
 
-			pullTail(mOwner->mPicket->mPosition);
-
-			JGeometry::TVec3<f32> diff      = mRope->mPoints[0].unkC;
-			JGeometry::TVec3<f32> centerPos = mOwner->mPosition;
+			JGeometry::TVec3<f32> diff      = mRope->getPoint(0).unkC;
+			JGeometry::TVec3<f32> centerPos = mOwner->getPosition();
 			centerPos.y += 500.0f;
 			diff -= centerPos;
 
@@ -317,17 +303,16 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 
 			f32 targetAngle
 			    = MsWrap(MsGetRotFromZaxisY(diff) + 180.0f, 0.0f, 360.0f);
-			f32 angleDiff = MsAngleDiff(targetAngle, mOwner->mRotation.y);
+			f32 angleDiff = MsAngleDiff(targetAngle, mOwner->getRotation().y);
 
-			f32 turnStep;
 			if (angleDiff > 0.0f) {
-				turnStep = MsMin(angleDiff, 1.5f * mOwner->mTurnSpeed);
+				angleDiff = MsMin(angleDiff, 1.5f * mOwner->getTurnSpeed());
 			} else {
-				turnStep = MsMax(angleDiff, 1.5f * -mOwner->mTurnSpeed);
+				angleDiff = MsMax(angleDiff, 1.5f * -mOwner->getTurnSpeed());
 			}
 
 			mOwner->mRotation.y
-			    = MsWrap(mOwner->mRotation.y + turnStep, 0.0f, 360.0f);
+			    = MsWrap(mOwner->mRotation.y + angleDiff, 0.0f, 360.0f);
 		}
 	}
 
@@ -336,7 +321,7 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 		mOwner->getJointTransByIndex(1, &bodyPos);
 
 		for (int i = 0; i < 15; i++) {
-			TRopePoint* point               = &mRope->mPoints[i];
+			TRopePoint* point               = &mRope->getPoint(i);
 			JGeometry::TVec3<f32> pointDiff = point->unkC;
 			pointDiff -= bodyPos;
 
@@ -375,12 +360,13 @@ TBWPicket::TBWPicket(TBossWanwan* owner, const char* name)
 	hitGroup->getChildren().push_back(this);
 
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	mActor = mOwner->mMActorKeeper->createMActor("bwanwan_picket.bmd", 0);
+	mActor = mOwner->getActorKeeper()->createMActor("bwanwan_picket.bmd", 0);
 }
 
 BOOL TBWPicket::receiveMessage(THitActor* sender, u32 message)
 {
-	if (sender->mActorType == ACTOR_TYPE_MARIO) {
+	u32 actorType = sender->getActorType();
+	if (actorType == ACTOR_TYPE_MARIO) {
 		if (message == HIT_MESSAGE_HIP_DROP) {
 			TBossWanwan* owner  = mOwner;
 			owner->mIsNearMario = 1;
@@ -409,13 +395,15 @@ BOOL TBWPicket::moveRequest(const JGeometry::TVec3<float>& pos)
 	// out-of-line, fabricated the getLatestNerve()
 	// function in TBossWanwan to temporarely avoid this issue.
 	if (mOwner->getLatestNerve() == &TNerveBWJumpToBath::theNerve()
-	    || mOwner->getLatestNerve() == &TNerveBWDie::theNerve()
-	    || mOwner->mHitPoints != 0) {
+	    || mOwner->getLatestNerve() == &TNerveBWDie::theNerve()) {
 		return FALSE;
 	}
 
-	TBWLeash* leash = mOwner->mLeash;
-	leash->pullTail(pos);
+	if (mOwner->mHitPoints != 0) {
+		return FALSE;
+	}
+
+	mOwner->getLeash()->pullTail(pos);
 
 	return TRUE;
 }
@@ -425,16 +413,18 @@ MtxPtr TBWPicket::getTakingMtx() { return mTakingMtx; }
 void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_MOVE) {
-		mPosition = mOwner->mLeash->mRope
-		                ->mPoints[mOwner->mLeash->mRope->mNumPoints - 1]
-		                .unkC;
+		mPosition
+		    = mOwner->getLeash()
+		          ->mRope->getPoint(mOwner->getLeash()->mRope->mNumPoints - 1)
+		          .unkC;
 
 		ensureTakeSituation();
 		if (mHolder) {
-			JGeometry::TVec3<f32> side, up, dir;
+			JGeometry::TVec3<f32> dir, up, side;
+			TBWLeash* leash = mOwner->getLeash();
 
 			dir.set(mHolder->mPosition);
-			dir.sub(mOwner->mLeash->mRope->mPoints[0].unkC);
+			dir.sub(leash->mRope->getPoint(0).unkC);
 			up.set(0.0f, 1.0f, 0.0f);
 
 			side.cross2(up, dir);
@@ -444,36 +434,24 @@ void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 			dir.cross2(side, up);
 			PSVECNormalize(&dir, &dir);
 
-			mTakingMtx.mMtx[0][0] = side.x;
-			mTakingMtx.mMtx[1][0] = side.y;
-			mTakingMtx.mMtx[2][0] = side.z;
-			mTakingMtx.mMtx[0][1] = up.x;
-			mTakingMtx.mMtx[1][1] = up.y;
-			mTakingMtx.mMtx[2][1] = up.z;
-			mTakingMtx.mMtx[0][2] = dir.x;
-			mTakingMtx.mMtx[1][2] = dir.y;
-			mTakingMtx.mMtx[2][2] = dir.z;
-			mTakingMtx.mMtx[0][3] = mPosition.x;
-			mTakingMtx.mMtx[1][3] = mPosition.y;
-			mTakingMtx.mMtx[2][3] = mPosition.z;
+			mTakingMtx.setXYZDir(side, up, dir);
+			mTakingMtx.setTrans(mPosition);
 
 			mHolder->moveRequest(mPosition);
 		}
 	}
 
 	if (cue & CUE_CALC_ANIM) {
-		MtxPtr mtx = mActor->getModel()->getBaseTRMtx();
-		PSMTXIdentity(mtx);
-		JGeometry::TVec3<f32> side, up, dir;
+		TPosition3f* mtx = (TPosition3f*)mActor->getModel()->getBaseTRMtx();
+		PSMTXIdentity(*mtx);
+		TBWLeash* leash = mOwner->getLeash();
+		JGeometry::TVec3<f32> dir, up, side;
 
-		dir.x = mPosition.x;
-		dir.y = mPosition.y;
-		dir.z = mPosition.z;
-		dir.sub(mOwner->mLeash->mRope
-		            ->mPoints[mOwner->mLeash->mRope->mNumPoints - 3]
-		            .unkC);
+		dir.set(mPosition);
+		TRope* rope = leash->mRope;
+		dir.sub(rope->getPoint(rope->mNumPoints - 3).unkC);
 
-		if (dir.squared() <= JGeometry::TUtil<f32>::epsilon()) {
+		if (dir.isZero()) {
 			dir.set(0.0f, 0.0f, 1.0f);
 		}
 
@@ -485,29 +463,19 @@ void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 		dir.cross2(side, up);
 		PSVECNormalize(&dir, &dir);
 
-		mtx[0][0] = side.x;
-		mtx[1][0] = side.y;
-		mtx[2][0] = side.z;
-		mtx[0][1] = up.x;
-		mtx[1][1] = up.y;
-		mtx[2][1] = up.z;
-		mtx[0][2] = dir.x;
-		mtx[1][2] = dir.y;
-		mtx[2][2] = dir.z;
-		mtx[0][3] = mPosition.x;
-		mtx[1][3] = mPosition.y;
-		mtx[2][3] = mPosition.z;
+		mtx->setXYZDir(side, up, dir);
+		mtx->setTrans(mPosition);
 
 		if (!mOwner->isMarioInSight()) {
-			mtx[1][3] += 70.0f;
+			(*mtx)[1][3] += 70.0f;
 		}
 
 		if (isTaken()) {
-			mtx[0][3] -= dir.x * 50.0f;
-			mtx[2][3] -= dir.z * 50.0f;
+			(*mtx)[0][3] -= dir.x * 50.0f;
+			(*mtx)[2][3] -= dir.z * 50.0f;
 		} else {
-			mtx[0][3] -= dir.x * 60.0f;
-			mtx[2][3] -= dir.z * 60.0f;
+			(*mtx)[0][3] -= dir.x * 60.0f;
+			(*mtx)[2][3] -= dir.z * 60.0f;
 		}
 	}
 
@@ -529,14 +497,13 @@ BOOL TBWHit::receiveMessage(THitActor* sender, u32 message)
 
 void TBWHit::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	// stack frame shenanigans
 	if (cue & CUE_MOVE) {
 		if (mJointIndex >= 0) {
 			mOwner->getJointTransByIndex(mJointIndex, &mPosition);
 		}
 		for (int i = 0; i < mColCount; i++) {
 			THitActor* elem = getCollision(i);
-			if (mOwner->mHitPoints != 0
+			if (mOwner->getHitPoints() != 0
 			    && elem->mActorType == ACTOR_TYPE_MARIO) {
 				elem->receiveMessage(mOwner, HIT_MESSAGE_BURN);
 			}
@@ -549,6 +516,16 @@ void TBWHit::perform(u32 cue, JDrama::TGraphics* graphics)
 TBWBinder::TBWBinder()
     : TBinder()
 {
+}
+
+// fabricated
+static inline f32 calcProjection(const JGeometry::TVec3<f32>& vec,
+                                 const JGeometry::TVec3<f32>& axis)
+{
+	f32 lenSq = axis.squared();
+	if (lenSq == 0.0f)
+		return 0.0f;
+	return vec.dot(axis) / lenSq;
 }
 
 void TBWBinder::bind(TLiveActor* actor)
@@ -569,8 +546,8 @@ void TBWBinder::bind(TLiveActor* actor)
 		boss->mVelocity = v;
 	}
 
-	if (&TNerveBWJumpToBath::theNerve() == boss->mSpine->getLatestNerve()
-	    || &TNerveBWDie::theNerve() == boss->mSpine->getLatestNerve()) {
+	if (boss->getLatestNerve() == &TNerveBWJumpToBath::theNerve()
+	    || boss->getLatestNerve() == &TNerveBWDie::theNerve()) {
 
 		boss->mPositionDelta = nextPos - boss->mPosition;
 		return;
@@ -615,13 +592,14 @@ void TBWBinder::bind(TLiveActor* actor)
 	vel = nextPos - boss->mPosition;
 
 	if (!boss->isAirborne()) {
-		TGraphTracer* tracer = boss->unk124;
-		if (tracer->unk0 != nullptr) {
-			int curIdx  = tracer->mCurrIdx;
-			int prevIdx = tracer->mPrevIdx;
+		TGraphWeb* graph = boss->unk124->unk0;
+		if (graph != nullptr) {
+			int curIdx  = boss->unk124->mCurrIdx;
+			int prevIdx = boss->unk124->mPrevIdx;
 			if (curIdx >= 0 && prevIdx >= 0 && curIdx != prevIdx) {
-				TGraphNode& curNode  = tracer->unk0->getGraphNode(curIdx);
-				TGraphNode& prevNode = tracer->unk0->getGraphNode(prevIdx);
+				TGraphNode* nodes    = graph->unk0;
+				TGraphNode& curNode  = nodes[curIdx];
+				TGraphNode& prevNode = nodes[prevIdx];
 
 				JGeometry::TVec3<f32> curPoint;
 				JGeometry::TVec3<f32> prevPoint;
@@ -631,12 +609,7 @@ void TBWBinder::bind(TLiveActor* actor)
 				curPoint -= prevPoint;
 				PSVECNormalize(&curPoint, &curPoint);
 
-				f32 proj  = 0.0f;
-				f32 lenSq = curPoint.squared();
-				if (lenSq == 0.0f) {
-				} else {
-					proj = vel.dot(curPoint) / lenSq;
-				}
+				f32 proj = calcProjection(vel, curPoint);
 
 				if (proj < 0.0f) {
 					if (proj > -3.0f)
@@ -667,22 +640,26 @@ void TBWBinder::bind(TLiveActor* actor)
 			deg *= 2.0f;
 			if (boss->unk16C != 0) {
 				boss->unk168 = MsAngleWrap(deg + boss->unk168);
-			} else if (boss->unk168 != 0.0f) {
-				f32 nextAngle = boss->unk168 + deg;
-				if (nextAngle > 360.0f) {
-					nextAngle = 0.0f;
+			} else {
+				f32 angle = boss->unk168;
+				if (angle != 0.0f) {
+					angle += deg;
+					if (angle > 360.0f) {
+						angle = 0.0f;
+					}
+					boss->unk168 = angle;
 				}
-				boss->unk168 = nextAngle;
 			}
 		}
 	}
 
 	if (boss->isMarioInSight()) {
+		TBWLeash* leash            = boss->mLeash;
 		JGeometry::TVec3<f32> pos  = boss->getPosition();
 		JGeometry::TVec3<f32> diff = pos;
 		diff += vel;
 
-		JGeometry::TVec3<f32> anchorPos = boss->mLeash->mRope->mPoints[3].unkC;
+		JGeometry::TVec3<f32> anchorPos = leash->mRope->getPoint(3).unkC;
 		diff -= anchorPos;
 
 		if (PSVECMag(&diff) > 860.0f) {
@@ -695,7 +672,7 @@ void TBWBinder::bind(TLiveActor* actor)
 	}
 
 	if (!boss->isAirborne()) {
-		TGraphTracer* tracer = boss->unk124;
+		TGraphTracer* tracer = boss->getTracer();
 		TGraphNode& curNode  = tracer->unk0->getGraphNode(tracer->mCurrIdx);
 		TGraphNode& prevNode = tracer->unk0->getGraphNode(tracer->mPrevIdx);
 
@@ -749,18 +726,19 @@ void TBossWanwanMtxCalc::joinAnm(int i)
 void TBossWanwanMtxCalc::calc(u16 index)
 {
 	J3DTransformInfo info;
-	Mtx rotMtx;
-	MtxPtr pRotMtx = rotMtx;
+	TPosition3f rotMtx;
 
-	if (index == 0 && mOwner->isAirborne()) {
+	const bool isRoot = index == 0;
+	if (isRoot && mOwner->isAirborne()) {
 		j3dSys.setCurrentMtxCalc(this);
 
 		if (mNewAnm != nullptr) {
 			mNewAnm->getTransform(index, &info);
 		} else {
-			J3DJoint* joint
-			    = j3dSys.getModel()->getModelData()->getJointNodePointer(index);
-			info = joint->getTransformInfo();
+			info = j3dSys.getModel()
+			           ->getModelData()
+			           ->getJointNodePointer(index)
+			           ->getTransformInfo();
 		}
 
 		info.mTranslate.x = 0.0f;
@@ -772,28 +750,12 @@ void TBossWanwanMtxCalc::calc(u16 index)
 		M3UMtxCalcSIAnmBlendQuat::calc(index);
 
 		if (index == 1) {
-
-			rotMtx[2][3] = 0.0f;
-			rotMtx[1][3] = 0.0f;
-			rotMtx[0][3] = 0.0f;
-
-			rotMtx[2][2] = 0.0f;
-			rotMtx[1][2] = 0.0f;
-			rotMtx[0][2] = 0.0f;
-
-			rotMtx[2][1] = 0.0f;
-			rotMtx[1][1] = 0.0f;
-			rotMtx[0][1] = 0.0f;
-
-			rotMtx[2][0] = 0.0f;
-			rotMtx[1][0] = 0.0f;
-			rotMtx[0][0] = 0.0f;
-
-			MsMtxSetRotX(pRotMtx, mOwner->getUnk168());
+			rotMtx.zero();
+			MsMtxSetRotX(rotMtx, mOwner->getUnk168());
 
 			MtxPtr jointMtx = mOwner->getModel()->getAnmMtx(index);
-			PSMTXConcat(jointMtx, pRotMtx, jointMtx);
-			PSMTXCopy(jointMtx, J3DSys::mCurrentMtx);
+			MTXConcat(jointMtx, rotMtx, jointMtx);
+			MTXCopy(jointMtx, J3DSys::mCurrentMtx);
 		}
 	}
 }
@@ -830,9 +792,10 @@ void TBossWanwan::init(TLiveManager* manager)
 	mManager->manageActor(this);
 
 	mMActorKeeper = new TMActorKeeper(mManager, 0x11);
-	mMActor       = mMActorKeeper->createMActor("bwanwan_body.bmd", 0);
+	mMActor       = getActorKeeper()->createMActor("bwanwan_body.bmd", 0);
 
-	TGraphWeb* graph = gpConductor->getGraphByName("bwanwan");
+	TConductor* conductor = gpConductor;
+	TGraphWeb* graph      = conductor->getGraphByName("bwanwan");
 	graph->initGoalIndex(BW_BATH_POS);
 	unk124->init(graph);
 
@@ -876,8 +839,8 @@ void TBossWanwan::init(TLiveManager* manager)
 
 	mMtxCalc = new TBossWanwanMtxCalc(this);
 
-	mMActor->setBckMtxCalc(mMtxCalc);
-	mMActor->calc();
+	getMActor()->setBckMtxCalc(mMtxCalc);
+	getMActor()->calc();
 	offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
 	changeBck(4);
 
@@ -910,9 +873,10 @@ void TBossWanwan::shakeCamera(int shakeType)
 	f32 dist              = MsSqrtf(getDistToMarioSquared());
 	f32 shakeLengthMax    = getTBWParams()->mSLShakeLengthMax.get();
 	f32 shakeLengthMaxHP0 = getTBWParams()->mSLShakeLengthMaxHP0.get();
-	f32 ratio;
 
-	if (getMActor()->checkCurBckFromIndex(0)) {
+	MActor* actor = getMActor();
+	f32 ratio;
+	if (actor->checkCurBckFromIndex(0)) {
 		ratio = 1.0f;
 	} else {
 		ratio = (f32)mHitPoints / (f32)getTBWParams()->mSLBWHitPointMax.get();
@@ -920,39 +884,42 @@ void TBossWanwan::shakeCamera(int shakeType)
 
 	f32 effectiveDist
 	    = shakeLengthMax * ratio + shakeLengthMaxHP0 * (1.0f - ratio);
-	f32 delta = effectiveDist - dist;
+	f32 power = effectiveDist - dist;
 
-	if (delta < 0.0f) {
+	if (power < 0.0f) {
 		return;
 	}
 
-	f32 power = delta / effectiveDist;
+	power /= effectiveDist;
 	if (power > 1.0f) {
 		power = 1.0f;
 	}
+	power *= ratio;
 
-	gpCameraShake->startShake((EnumCamShakeMode)shakeType, power * ratio);
+	gpCameraShake->startShake((EnumCamShakeMode)shakeType, power);
 	SMSRumbleMgr->start(8, &mPosition);
 }
 
 BOOL TBossWanwan::receiveMessage(THitActor* sender, u32 message)
 {
-	u32 actorType = sender->getActorType();
-	if (actorType == ACTOR_TYPE_MARIO) {
-		return false;
-	} else if (actorType == ACTOR_TYPE_WATER) {
+	if (sender->getActorType() == ACTOR_TYPE_MARIO) {
+		return FALSE;
+	}
+
+	if (sender->getActorType() == ACTOR_TYPE_WATER) {
 		if (msInvincible) {
 			return TRUE;
 		}
 
 		gpMarioParticleManager->emit(PARTICLE_MS_ENM_WATHIT, &sender->mPosition,
 		                             0, 0);
-		if (mHitPoints == 0) {
+		if (getHitPoints() == 0) {
 			SMSGetMSound()->startSoundActor(MSD_SE_BS_WANWAN_COOL_MORE,
 			                                &mPosition, 0, nullptr, 0, 4);
-		} else if (mHitPoints == 1) {
-			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    BWAN_JPA_MS_DOWNYUGE, getModel()->getAnmMtx(1), 0, 0);
+		} else if (getHitPoints() == 1) {
+			MtxPtr jointMtx = getModel()->getAnmMtx(1);
+			gpMarioParticleManager->emitAndBindToMtxPtr(BWAN_JPA_MS_DOWNYUGE,
+			                                            jointMtx, 0, nullptr);
 			SMSGetMSound()->startSoundActor(MSD_SE_BS_WANWAN_TO_COOL,
 			                                &mPosition, 0, nullptr, 0, 4);
 		} else {
@@ -967,14 +934,15 @@ BOOL TBossWanwan::receiveMessage(THitActor* sender, u32 message)
 
 	if (sender->isActorType(ACTOR_TYPE_WOOD_BARREL)) {
 		sender->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
-		mHitPoints = 0;
+		setHitPoints(0);
 		unk190++;
 		if (unk1A0 == 0) {
 			unk1A0++;
 		}
 
-		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    BWAN_JPA_MS_DOWNYUGE, getModel()->getAnmMtx(1), 0, nullptr);
+		MtxPtr jointMtx = getModel()->getAnmMtx(1);
+		gpMarioParticleManager->emitAndBindToMtxPtr(BWAN_JPA_MS_DOWNYUGE,
+		                                            jointMtx, 0, nullptr);
 
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_WANWAN_TO_COOL, &mPosition, 0,
 		                                nullptr, 0, 4);
@@ -986,8 +954,6 @@ BOOL TBossWanwan::receiveMessage(THitActor* sender, u32 message)
 // size match
 void TBossWanwan::takeBath()
 {
-	unk16C       = 0;
-	unk168       = 0.0f;
 	msInvincible = 1;
 	mPosition    = BW_BATH_POS;
 	JGeometry::TVec3<f32> colScale;
@@ -1020,8 +986,11 @@ void TBossWanwan::releasePicket()
 
 void TBossWanwan::changeBck(int index)
 {
+	if (index < 0)
+		return;
+
 	setBckFromIndex(index);
-	unk178 = 10.0f / getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd();
+	unk178           = 10.0f / mMActor->getFrameCtrl(ANM_TYPE_BCK)->getEnd();
 	const char* path = bwanwan_bastable[index];
 	setAnmSound(path);
 }
@@ -1059,7 +1028,7 @@ void TBossWanwan::calcRootMatrix()
 
 void TBossWanwan::reverseNextGraphNode()
 {
-	int prev         = unk124->mPrevIdx;
+	int prev         = unk124->getPrevIndex();
 	int curr         = unk124->mCurrIdx;
 	TGraphWeb* graph = unk124->unk0;
 
@@ -1077,9 +1046,9 @@ void TBossWanwan::reverseNextGraphNode()
 
 void TBossWanwan::rollNextGraphNode()
 {
-	int prev         = unk124->mPrevIdx;
-	int curr         = unk124->mCurrIdx;
-	TGraphWeb* graph = unk124->unk0;
+	int curr         = unk124->getCurGraphIndex();
+	int prev         = unk124->getPrevIndex();
+	TGraphWeb* graph = unk124->getGraph();
 
 	if (prev >= 0
 	    && graph->getGraphNode(prev).getRailNode()->mConnectionNum >= 2
@@ -1098,25 +1067,25 @@ void TBossWanwan::rollNextGraphNode()
 
 void TBossWanwan::slideToCurPathNode(float speed, float turnSpeed)
 {
-	JGeometry::TVec3<f32> pos = mCurrentTarget.getPoint();
+	JGeometry::TVec3<f32> pos = getCurrentTarget().getPoint();
+	JGeometry::TVec3<f32> vel;
 
 	pos.sub(mPosition);
 
 	f32 dist        = PSVECMag(&pos);
-	f32 targetAngle = MsGetRotFromZaxisY(pos);
-	targetAngle     = MsWrap<f32>(targetAngle, 0.0f, 360.0f);
+	f32 targetAngle = MsWrap(MsGetRotFromZaxisY(pos), 0.0f, 360.0f);
+	f32 diff        = MsAngleDiff(targetAngle, getRotation().y);
 
-	f32 diff = MsAngleDiff(targetAngle, mRotation.y);
-
+	f32 turnStep;
 	if (diff > 0.0f) {
-		diff = (diff > turnSpeed) ? turnSpeed : diff;
+		turnStep = MsMin(diff, turnSpeed);
 	} else {
-		diff = (diff > -turnSpeed) ? diff : -turnSpeed;
+		turnStep = MsMax(diff, -turnSpeed);
 	}
 
-	mRotation.y = MsWrap<f32>(mRotation.y + diff, 0.0f, 360.0f);
+	mRotation.y = MsWrap(mRotation.y + turnStep, 0.0f, 360.0f);
 
-	JGeometry::TVec3<f32> vel = mPositionDelta;
+	vel = mPositionDelta;
 
 	if (dist > 0.0f) {
 		pos.scale(speed / dist);
@@ -1130,25 +1099,24 @@ void TBossWanwan::control()
 {
 	TLiveActor::control();
 
-	if (isMarioInSight() || (mPicket->isTaken() && isHeadPulled())) {
+	if (isMarioInSight() != 0
+	    || (mPicket->isTaken() != 0 && isHeadPulled() != 0)) {
 		mPositionDelta += mPicketPullDelta;
 
-		JGeometry::TVec3<f32> pos = mPosition;
+		JGeometry::TVec3<f32> pos = getPosition();
+		pos -= mLeash->mRope->getPoint(3).unkC;
 
-		pos -= mLeash->mRope->mPoints[3].unkC;
+		f32 targetAngle = MsWrap(MsGetRotFromZaxisY(pos), 0.0f, 360.0f);
+		f32 diff        = MsAngleDiff(targetAngle, getRotation().y);
 
-		f32 targetAngle = MsGetRotFromZaxisY(pos);
-		targetAngle     = MsWrap<f32>(targetAngle, 0.0f, 360.0f);
-
-		f32 diff = MsAngleDiff(targetAngle, mRotation.y);
-
+		f32 turnStep;
 		if (diff > 0.0f) {
-			diff = MsMin(diff, mTurnSpeed * 4.0f);
+			turnStep = MsMin(diff, 4.0f * getTurnSpeed());
 		} else {
-			diff = MsMax(diff, -mTurnSpeed * 4.0f);
+			turnStep = MsMax(diff, 4.0f * -getTurnSpeed());
 		}
 
-		mRotation.y = MsWrap<f32>(mRotation.y + diff, 0.0f, 360.0f);
+		mRotation.y = MsWrap(mRotation.y + turnStep, 0.0f, 360.0f);
 	}
 
 	mPicketPullDelta.zero();
@@ -1179,17 +1147,17 @@ void TBossWanwan::emitEffects()
 
 		if (mHitPoints == 0) {
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_CAL_F,
-			                                &mLeash->mRope->mPoints->unkC, 0,
+			                                mLeash->mRope->getPoint(0).unkC, 0,
 			                                nullptr, 0, 4);
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_CAL_R,
-			                                &mPicket->mPosition, 0, nullptr, 0,
+			                                mPicket->mPosition, 0, nullptr, 0,
 			                                4);
 		} else {
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_ANG_F,
-			                                &mLeash->mRope->mPoints->unkC, 0,
+			                                mLeash->mRope->getPoint(0).unkC, 0,
 			                                nullptr, 0, 4);
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_ANG_R,
-			                                &mPicket->mPosition, 0, nullptr, 0,
+			                                mPicket->mPosition, 0, nullptr, 0,
 			                                4);
 		}
 	}
@@ -1262,10 +1230,12 @@ void TBossWanwan::emitEffects()
 
 void TBossWanwan::showMessage(u32 msg)
 {
-	if (!(unk198 & 4)) {
-		gpMarDirector->getConsole()->startAppearBalloon(msg, true);
+	u32 index = msg - VERSION_SELECT(0xE001A, GMSP01(0x1A));
+	u32 flag  = 1 << index;
+	if (!(unk198 & flag)) {
+		SMSGetMarDirector()->getConsole()->startAppearBalloon(msg, true);
 	}
-	unk198 |= 4;
+	unk198 |= flag;
 }
 
 void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -1301,7 +1271,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mHitPoints == 0
 		    || mHitPoints == getTBWParams()->mSLBWHitPointMax.get()) {
-			mLeash->mNodes[0]->mTemperature = hpRatio;
+			mLeash->getNode(0)->mTemperature = hpRatio;
 		}
 
 		emitEffects();
@@ -1310,9 +1280,10 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	mHits[0]->perform(cue, graphics);
 
 	if (cue & CUE_MOVE) {
-		mHits[1]->mPosition.set(mHits[0]->mPosition.x,
-		                        mHits[0]->mPosition.y - 500.0f,
-		                        mHits[0]->mPosition.z);
+		JGeometry::TVec3<f32> lowerHitPos(mHits[0]->mPosition.x,
+		                                  mHits[0]->mPosition.y - 500.0f,
+		                                  mHits[0]->mPosition.z);
+		mHits[1]->mPosition.set(lowerHitPos);
 	}
 
 	mHits[1]->perform(cue, graphics);
@@ -1325,31 +1296,23 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 
 		if (unk19C > 600) {
-			if (!(unk198 & 1)) {
-				gpMarDirector->getConsole()->startAppearBalloon(
-				    VERSION_SELECT(0xE001A, GMSP01(0x1A)), true);
-			}
-			unk198 |= 1;
+			showMessage(VERSION_SELECT(0xE001A, GMSP01(0x1A)));
 		}
 	}
 
 	if ((cue & CUE_MOVE) && unk1A0 == 0
-	    && gpMarDirector->getMoveTickCount() >= 28800) {
-		if (!(unk198 & 8)) {
-			gpMarDirector->getConsole()->startAppearBalloon(
-			    VERSION_SELECT(0xE001D, GMSP01(0x1D)), true);
-		}
-		unk198 |= 8;
+	    && SMSGetMarDirector()->getMoveTickCount() >= 28800) {
+		showMessage(VERSION_SELECT(0xE001D, GMSP01(0x1D)));
 	}
 
 	if (cue & CUE_MOVE) {
-		if (&TNerveBWDie::theNerve() != mSpine->getLatestNerve()
-		    && &TNerveBWJumpToBath::theNerve() != mSpine->getLatestNerve()) {
+		if (getLatestNerve() != &TNerveBWDie::theNerve()
+		    && getLatestNerve() != &TNerveBWJumpToBath::theNerve()) {
 			if (mHitPoints != 0) {
 				if (isMarioInSight() && unk194 == 0) {
 					unk184++;
 					if (unk184 > 600) {
-						mSpine->pushNerve(&TNerveBWShake::theNerve());
+						pushNerve(&TNerveBWShake::theNerve());
 						unk184 = 0;
 					}
 				}
@@ -1366,7 +1329,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 					}
 				}
 			} else {
-				if (gpMarDirector->getMoveTickCount() % 20 == 0) {
+				if (SMSGetMarDirector()->getMoveTickCount() % 20 == 0) {
 					if (mHitPoints < getTBWParams()->mSLBWHitPointMax.get()) {
 						mHitPoints++;
 					}
@@ -1377,13 +1340,12 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_MOVE) {
-		if (&TNerveBWGraphWander::theNerve() == mSpine->getLatestNerve()
+		if (getLatestNerve() == &TNerveBWGraphWander::theNerve()
 		    && mPicket->isTaken()) {
-			f32 pullDist       = mPicketPullDelta.length();
-			TRopePoint* points = mLeash->mRope->mPoints;
+			f32 pullDist = mPicketPullDelta.length();
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_BS_WANWAN_M_DRAG, &points[6].unkC, nullptr, pullDist, 0,
-			    0, nullptr, 0, 4);
+			    MSD_SE_BS_WANWAN_M_DRAG, mLeash->mRope->getPoint(6).unkC,
+			    nullptr, pullDist, 0, 0, nullptr, 0, 4);
 		}
 	}
 
@@ -1492,7 +1454,7 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 	    && boss->isHeadPulled()) {
 		TGraphTracer* tracer = boss->unk124;
 		TGraphWeb* graph     = tracer->unk0;
-		int prevIdx          = tracer->mPrevIdx;
+		int prevIdx          = tracer->getPrevIndex();
 
 		JGeometry::TVec3<f32> nodePos;
 		graph->getGraphNode(prevIdx).getPoint(&nodePos);
@@ -1507,10 +1469,10 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 			boss->reverseNextGraphNode();
 		}
 
-		u8 maxHp = boss->getTBWParams()->mSLBWHitPointMax.get();
-		boss->slideToCurPathNode(
-		    3.0f * (((f32)boss->mHitPoints / (f32)maxHp) * boss->mMarchSpeed),
-		    boss->mTurnSpeed);
+		f32 hpRatio = (f32)boss->getHitPoints()
+		              / (f32)boss->getTBWParams()->mSLBWHitPointMax.get();
+		boss->slideToCurPathNode(3.0f * (hpRatio * boss->getMarchSpeed()),
+		                         boss->getTurnSpeed());
 		return false;
 	}
 
@@ -1537,9 +1499,10 @@ DEFINE_NERVE(TNerveBWGraphWander, TLiveActor)
 		diff -= gpMarioOriginal->mPosition;
 		PSVECNormalize(&diff, &diff);
 
-		f32 pullFactor = 1.0f;
-		pullFactor -= (f32)((gpMarioOriginal->mIntendedMag / 32.0f) * 0.75)
-		              * -diff.dot(marioDir);
+		f32 pullFactor = gpMarioOriginal->mIntendedMag / 32.0f;
+		pullFactor *= 0.75;
+		pullFactor *= -diff.dot(marioDir);
+		pullFactor = 1.0f - pullFactor;
 
 		if (pullFactor < 0.0f) {
 			pullFactor = 0.0f;
@@ -1593,7 +1556,7 @@ DEFINE_NERVE(TNerveBWBark, TLiveActor)
 		if (!boss->unk194) {
 			boss->releasePicket();
 			SMSGetMSound()->startSoundActor(MSD_SE_BS_WANWAN_ESCAPE1,
-			                                &boss->mPicket->mPosition, 0,
+			                                &boss->mPicket->getPosition(), 0,
 			                                nullptr, 0, 4);
 		}
 	}
@@ -1604,12 +1567,7 @@ DEFINE_NERVE(TNerveBWBark, TLiveActor)
 
 	if (boss->mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 		spine->pushAfterCurrent(&TNerveBWGraphWander::theNerve());
-
-		if (!(boss->unk198 & 2)) {
-			gpMarDirector->getConsole()->startAppearBalloon(
-			    VERSION_SELECT(0xE001B, GMSP01(0x1B)), true);
-		}
-		boss->unk198 |= 2;
+		boss->showMessage(VERSION_SELECT(0xE001B, GMSP01(0x1B)));
 		return true;
 	}
 	return false;
@@ -1620,12 +1578,11 @@ DEFINE_NERVE(TNerveBWJump, TLiveActor)
 	TBossWanwan* boss = static_cast<TBossWanwan*>(spine->getBody());
 
 	if (spine->getTime() == 0) {
-		const JGeometry::TVec3<f32>& targetPos = boss->getGoal().getPoint();
+		JGeometry::TVec3<f32> vel = boss->calcVelocityToJumpToY(
+		    boss->getGoal().getPoint(), boss->getJumpSpeed(),
+		    boss->getGravityY());
 
-		f32 speed       = boss->unk124->unkC;
-		boss->mVelocity = boss->calcVelocityToJumpToY(targetPos, speed,
-		                                              boss->getGravityY());
-
+		boss->mVelocity = vel;
 		boss->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		boss->unk16C = 0;
 	}
@@ -1644,7 +1601,7 @@ DEFINE_NERVE(TNerveBWStun, TLiveActor)
 	TBossWanwan* boss = static_cast<TBossWanwan*>(spine->getBody());
 
 	if (boss->mPicket->isTaken() && boss->isHeadPulled()) {
-		TGraphWeb* graph = boss->unk124->unk0;
+		TGraphWeb* graph = boss->unk124->getGraph();
 		int prevIdx      = boss->unk124->mPrevIdx;
 
 		TGraphNode& prevNode = graph->getGraphNode(prevIdx);
@@ -1728,14 +1685,16 @@ DEFINE_NERVE(TNerveBWJumpToBath, TLiveActor)
 		                                0, nullptr, 0, 4);
 	}
 
-	JGeometry::TVec3<f32> targetPos = BW_BATH_POS;
-	JGeometry::TVec3<f32> diff      = targetPos;
-	diff.sub(boss->mPosition);
+	const JGeometry::TVec3<f32>& targetPos = BW_BATH_POS;
+	JGeometry::TVec3<f32> diff             = targetPos;
+	diff -= boss->mPosition;
 
-	if (diff.squared() < 10000.0f && boss->mPosition.y <= BW_BATH_POS.y) {
-		boss->mPosition = BW_BATH_POS;
-		spine->pushAfterCurrent(&TNerveBWDie::theNerve());
-		return true;
+	if (diff.squared() < 10000.0f) {
+		if (boss->mPosition.y <= BW_BATH_POS.y) {
+			boss->mPosition = BW_BATH_POS;
+			spine->pushAfterCurrent(&TNerveBWDie::theNerve());
+			return true;
+		}
 	}
 
 	boss->walkToCurPathNode(0.0f, boss->mTurnSpeed, 0.0f);
@@ -1748,7 +1707,8 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 	MActor* actor     = boss->getMActor();
 
 	if (spine->getTime() == 0) {
-		JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
+		JGeometry::TVec3<f32> zero;
+		zero.zero();
 		boss->mVelocity      = zero;
 		boss->mPositionDelta = zero;
 		boss->onLiveFlag(LIVE_FLAG_NO_BIND);
@@ -1757,9 +1717,9 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 		                             nullptr);
 	}
 
-	if (boss->mHitPoints != 0) {
+	if (boss->getHitPoints() != 0) {
 		boss->decHitPoints();
-		J3DFrameCtrl* ctrl = actor->getFrameCtrl(0);
+		J3DFrameCtrl* ctrl = actor->getFrameCtrl(ANM_TYPE_BCK);
 		ctrl->setFrame(0.0f);
 		ctrl->setRate(0.0f);
 		spine->pushAfterCurrent(&TNerveBWDie::theNerve());
@@ -1771,6 +1731,8 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 		    "bwanwan_down_camera", nullptr, -1, 0.0f, true, nullptr, 0, nullptr,
 		    JDrama::TFlagT<u16>(0));
 
+		boss->unk16C = 0;
+		boss->unk168 = 0.0f;
 		boss->takeBath();
 		boss->changeBck(1);
 		actor->setBtpFromIndex(0);
@@ -1785,8 +1747,8 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 		boss->isDefeated = TRUE;
 	}
 
-	if (actor->curAnmEndsNext(5, nullptr)) {
-		actor->getFrameCtrl(5)->setRate(0.0f);
+	if (actor->curAnmEndsNext(ANM_TYPE_BRK, nullptr)) {
+		actor->getFrameCtrl(ANM_TYPE_BRK)->setRate(0.0f);
 	}
 
 	return false;
@@ -1813,9 +1775,9 @@ DEFINE_NERVE(TNerveBWJumpAway, TLiveActor)
 	}
 
 	if (boss->isReachedToGoal()) {
-		boss->mPosition        = BW_HEAD_START;
-		boss->unk124->mPrevIdx = -1;
-		boss->unk124->mCurrIdx = -1;
+		boss->mPosition = BW_HEAD_START;
+		boss->unk124->reset();
+		boss->unk124->reset2();
 		boss->goToShortestNextGraphNode();
 
 		spine->pushAfterCurrent(&TNerveBWGraphWander::theNerve());
@@ -1850,7 +1812,7 @@ DEFINE_NERVE(TNerveBWFall, TLiveActor)
 	TBossWanwan* boss = static_cast<TBossWanwan*>(spine->getBody());
 	if (spine->getTime() == 0) {
 		JGeometry::TVec3<f32> vel = boss->calcVelocityToJumpToY(
-		    boss->mPicket->mPosition, 5.0f, boss->getGravityY());
+		    boss->mPicket->getPosition(), 5.0f, boss->getGravityY());
 
 		boss->setGoal(boss->mPicket->mPosition);
 
@@ -1861,9 +1823,9 @@ DEFINE_NERVE(TNerveBWFall, TLiveActor)
 
 	if (boss->isReachedToGoal()) {
 
-		boss->mPosition        = boss->mPicket->mPosition;
-		boss->unk124->mPrevIdx = -1;
-		boss->unk124->mCurrIdx = -1;
+		boss->mPosition = boss->mPicket->mPosition;
+		boss->unk124->reset();
+		boss->unk124->reset2();
 		boss->goToShortestNextGraphNode();
 
 		spine->pushAfterCurrent(&TNerveBWGraphWander::theNerve());

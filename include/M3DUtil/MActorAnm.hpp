@@ -51,7 +51,7 @@ public:
 
 	// fabricated
 	J3DFrameCtrl* getFrameCtrl() { return &mFrameCtrl; }
-	s32 getCurAnmIdx() { return mCurAnmIdx; }
+	int getCurAnmIdx() { return mCurAnmIdx; }
 	void setAnmData(MActorAnmDataBase* param_1) { mAnmData = param_1; }
 	void stopAnm() { mCurAnmIdx = -1; }
 

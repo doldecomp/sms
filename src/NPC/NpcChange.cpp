@@ -218,8 +218,9 @@ void TBaseNPC::changeNerveToMad_()
 
 void TBaseNPC::releaseTaken_()
 {
-	f32 fVar1 = mPtrSaveNormal->mThrowSpeedXZ.get();
-	s16 uVar4 = CLBDegToShortAngle(unk158->mRotation.y);
+	const TTakeActor* formerHolder = unk158;
+	f32 fVar1                      = mPtrSaveNormal->mThrowSpeedXZ.get();
+	s16 uVar4 = CLBDegToShortAngle(formerHolder->mRotation.y);
 	mVelocity.set(fVar1 * JMASSin(uVar4), mPtrSaveNormal->mThrowSpeedY.get(),
 	              fVar1 * JMASCos(uVar4));
 
@@ -354,7 +355,8 @@ void TBaseNPC::behaveToHitObject_(THitActor* param_1,
 		if (SMSGetMSound()->gateCheck(MSD_SE_NPC_FIRE_FIGHTING))
 			MSoundSESystem::MSoundSE::startSoundNpcActor(
 			    MSD_SE_NPC_FIRE_FIGHTING, &mPosition, 0, nullptr, 0, 4);
-		mBurnStrength -= mPtrSaveNormal->mSLFireDecSpeed.get();
+		f32 fireDecSpeed = mPtrSaveNormal->mSLFireDecSpeed.get();
+		mBurnStrength -= fireDecSpeed;
 		if (!isExtinguished_())
 			return;
 
@@ -368,8 +370,8 @@ void TBaseNPC::behaveToHitObject_(THitActor* param_1,
 		if (!SMSGetMarDirector()->isTalkOrDemoModeNow() && isPollutionNpc()
 		    && mSpine->getCurrentNerve() == &TNerveNPCWet::theNerve()) {
 			if (mPollutionAmount > 0.0f) {
-				mPollutionAmount
-				    -= mIndividualParams->mPollutionCleanSpeed.get();
+				f32 cleanSpeed = mIndividualParams->mPollutionCleanSpeed.get();
+				mPollutionAmount -= cleanSpeed;
 				if (mPollutionAmount <= 0.0f) {
 					mPollutionAmount = 0.0f;
 					mTalkForbidCount = 60;
@@ -409,7 +411,9 @@ void TBaseNPC::behaveToSandBomb_(const TLiveActor* param_1)
 		mPosition.y += fVar1;
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 		mVelocity = JGeometry::TVec3<f32>(0.0f, fVar1, 0.0f);
-		if (mSpine->getCurrentNerve() == &TNerveNPCWet::theNerve()) {
+
+		const TNerveBase<TLiveActor>* current = mSpine->getCurrentNerve();
+		if (current == &TNerveNPCWet::theNerve()) {
 			mSpine->setNext(&TNerveNPCBlown::theNerve());
 		} else {
 			mSpine->pushNerve(&TNerveNPCBlown::theNerve());
@@ -438,8 +442,10 @@ bool TBaseNPC::isNowCanTaken() const
 	    && !checkLiveFlag(LIVE_FLAG_DEAD | LIVE_FLAG_HIDDEN
 	                      | LIVE_FLAG_CLIPPED_OUT | LIVE_FLAG_TALK_REQUESTED
 	                      | LIVE_FLAG_SINK_BOTTOM)
-	    && !checkHitFilter(HIT_FILTER_NO_COLLISION) && isNerveCanGoToTaken()) {
-		result = true;
+	    && !checkHitFilter(HIT_FILTER_NO_COLLISION)) {
+		bool canGoToTaken = isNerveCanGoToTaken();
+		if (canGoToTaken)
+			result = true;
 	}
 	return result;
 }
@@ -460,8 +466,7 @@ void TBaseNPC::changeNerveProc_()
 			if (checkLiveFlag(LIVE_FLAG_TALK_REQUESTED)) {
 				bVar4 = true;
 				offLiveFlag(LIVE_FLAG_TALK_REQUESTED);
-				const TNerveBase<TLiveActor>* current
-				    = mSpine->getCurrentNerve();
+				const TNerveBase<TLiveActor>* current = getCurrentNerve();
 				if (current == &TNerveNPCWet::theNerve()
 				    || current == &TNerveNPCRecoverAfter::theNerve()
 				    || current == &TNerveNPCMad::theNerve()) {
@@ -523,7 +528,7 @@ void TBaseNPC::changeNerveProc_()
 
 	if (isNerveCanGoToSink()) {
 		unk1C4 = mPosition.y;
-		mVelocity.set(0.0f, 0.0f, 0.0f);
+		mVelocity.set(JGeometry::TVec3<f32>(0.0f));
 		offLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE
 		            | LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED);
 		onLiveFlag(LIVE_FLAG_SINKING | LIVE_FLAG_NO_BIND);
@@ -555,9 +560,10 @@ void TBaseNPC::setPosAndInitAfterSinkBottom()
 	mKeepAnmCtrl->reset();
 	unk1CC = 0;
 	unk1D0 = 0.0f;
+	const JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
 	if (cVar8 && isPollutionNpc() && !checkActionFlag(NPC_ACTION_UNK400)) {
 		onHitFilter(HIT_FILTER_NO_COLLISION);
-		mSpine->setDefaultNext();
+		mSpine->setNext(mSpine->getDefault());
 		mSpine->pushNerve(&TNerveNPCSink::theNerve());
 		mSpine->pushNerve(&TNerveNPCSink::theNerve());
 		onLiveFlag(LIVE_FLAG_NO_BIND | LIVE_FLAG_SINKING
@@ -565,10 +571,10 @@ void TBaseNPC::setPosAndInitAfterSinkBottom()
 		unk1C4 = mGroundHeight = gpMap->checkGroundIgnoreWaterSurface(
 		    pos.x, pos.y + getHeadHeight(), pos.z, &mGroundPlane);
 		pos.y = unk1C4 - mIndividualParams->mSinkHeight.get();
-		mVelocity.set(0.0f, 0.0f, 0.0f);
+		mVelocity.set(zero);
 	} else {
 		offHitFilter(HIT_FILTER_NO_COLLISION);
-		mSpine->setDefaultNext();
+		mSpine->setNext(mSpine->getDefault());
 		mSpine->pushNerve(mSpine->getDefault());
 		pos.y += 2.0f;
 		mVelocity.set(0.0f, 5.0f, 0.0f);
@@ -578,7 +584,7 @@ void TBaseNPC::setPosAndInitAfterSinkBottom()
 
 	mPosition.set(pos);
 	mRotation.set(unk1A0);
-	mPositionDelta.set(0.0f, 0.0f, 0.0f);
+	mPositionDelta.set(zero);
 	unk124->reset();
 	unk124->reset2();
 	goToShortestNextGraphNode();

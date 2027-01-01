@@ -73,9 +73,9 @@ TGKHitObj::TGKHitObj(TGateKeeperBase* owner, int joint_idx, const char* name)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 1, HIT_CATEGORY_PLAYER, 0.0f,
 	             0.0f, 150.0f, 200.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 }
 
 BOOL TGKHitObj::receiveMessage(THitActor* sender, u32 message)
@@ -248,6 +248,8 @@ void TBGKMtxCalc::calc(u16 param_1)
 		MTXCopy(mtx, J3DSys::mCurrentMtx);
 	} else if (param_1 == 0) {
 		MtxPtr mtx = mOwner->getMActor()->getModel()->getAnmMtx(param_1);
+		JGeometry::TVec3<f32> diff;
+		Mtx rot;
 		if (!SMSGetMarDirector()->isDemoModeNow()) {
 			if (!SMSGetMarDirector()->isTalkModeNow()
 			    && (mOwner->getMActor()->checkCurBckFromIndex(0xB)
@@ -255,14 +257,14 @@ void TBGKMtxCalc::calc(u16 param_1)
 			        || mOwner->getMActor()->checkCurBckFromIndex(0xF)
 			        || mOwner->getMActor()->checkCurBckFromIndex(0x10)
 			        || mOwner->getMActor()->checkCurBckFromIndex(0xC))) {
-				JGeometry::TVec3<f32> diff = SMS_GetMarioPos();
+				diff = SMS_GetMarioPos();
 				diff -= mOwner->mPosition;
 
-				f32 yaw2 = MsGetRotFromZaxisY(diff);
-				f32 cur2 = mOwner->mRotation.y + mOwner->getUnk180();
+				f32 yaw = MsGetRotFromZaxisY(diff);
+				f32 cur = mOwner->mRotation.y + mOwner->getUnk180();
 
-				f32 yaw = MsWrap(yaw2, -180.0f, 180.0f);
-				f32 cur = MsWrap(cur2, -180.0f, 180.0f);
+				yaw = MsWrap(yaw, -180.0f, 180.0f);
+				cur = MsWrap(cur, -180.0f, 180.0f);
 
 				f32 delta = MsAngleDiff(yaw, cur);
 				f32 turn;
@@ -271,13 +273,13 @@ void TBGKMtxCalc::calc(u16 param_1)
 				else
 					turn = MsMax(-3.0f, delta);
 
-				f32 newYaw     = (turn + cur) - mOwner->mRotation.y;
-				mOwner->unk180 = MsWrap(newYaw, 0.0f, 360.0f);
+				turn += cur;
+				f32 relativeYaw = turn - mOwner->mRotation.y;
+				mOwner->unk180  = MsWrap(relativeYaw, 0.0f, 360.0f);
 			}
 		}
 
-		Mtx rot;
-		MsMtxSetRotY(rot, mOwner->unk180);
+		MsMtxSetRotY(rot, mOwner->getUnk180());
 		MTXConcat(mtx, rot, mtx);
 		MTXCopy(mtx, J3DSys::mCurrentMtx);
 	}
@@ -291,9 +293,9 @@ TBGKObstacle::TBGKObstacle(TBiancoGateKeeper* owner, const char* name)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 1, HIT_CATEGORY_PLAYER, 800.0f,
 	             800.0f, 800.0f, 800.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 }
 
 TBiancoGateKeeper::TBiancoGateKeeper(const char* name)
@@ -357,16 +359,18 @@ void TBiancoGateKeeper::init(TLiveManager* manager)
 	initHitActor(ACTOR_TYPE_BIANCO_GATE_KEEPER, 5,
 	             HIT_CATEGORY_PLAYER | HIT_CATEGORY_WATER, 400.0f, 150.0f,
 	             400.0f, 150.0f);
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 
 	mSpine->initWith(&TNerveBGKSleep::theNerve());
 
 	J3DModel* model = mMActor->getModel();
-	if (model->getSkinDeform() == NULL)
-		model->setSkinDeform(new J3DSkinDeform, (J3DDeformAttachFlag)1);
+	if (model->getSkinDeform() == NULL) {
+		J3DSkinDeform* skinDeform = new J3DSkinDeform;
+		model->setSkinDeform(skinDeform, (J3DDeformAttachFlag)1);
+	}
 
 	unk178 = new TBGKMtxCalc(this);
 	mMActor->setBckMtxCalc(unk178);
@@ -375,7 +379,7 @@ void TBiancoGateKeeper::init(TLiveManager* manager)
 
 	MActorAnmData* anmData = mMActorKeeper->getMActorAnmData();
 	mMultiBtk              = new TMultiBtk(2, getModel()->getModelData());
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i <= 1; i++)
 		mMultiBtk->setNthData(i, anmData->getBtkAnmData()->getAnmPtr(i));
 
 	mObstacle = new TBGKObstacle(this, "TBGKObstacle");
@@ -488,7 +492,7 @@ void TBiancoGateKeeper::launchNamekuri()
 f32 TBiancoGateKeeper::getRumblePow()
 {
 	JGeometry::TVec3<f32> diff = mPosition;
-	diff -= SMS_GetMarioPos();
+	diff -= *gpMarioPos;
 	f32 dist = diff.length();
 	if (dist == 0.0f)
 		return 1.0f;
@@ -511,7 +515,8 @@ void TBiancoGateKeeper::deathRumble()
 	if (SMS_IsMarioTouchGround4cm()) {
 		J3DFrameCtrl* fc = mMActor->getFrameCtrl(ANM_TYPE_BCK);
 		if (fc != NULL) {
-			f32 t        = 1.0f - fc->getFrame() / (f32)fc->getEnd();
+			f32 t        = fc->getFrame() / (f32)fc->getEnd();
+			t            = 1.0f - t;
 			mRumblePower = t * getRumblePow();
 			SMSRumbleMgr->start(8, &mRumblePower);
 		}
@@ -617,24 +622,32 @@ void TBiancoGateKeeper::emitParticles()
 	if (!mSpine->isNerve(&TNerveBGKSleep::theNerve())) {
 		if (!mSpine->isNerve(&TNerveBGKLaunchGoro::theNerve())) {
 			J3DModel* model = getModel();
-			JPABaseEmitter* emitter;
-			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_BOTA, model->getAnmMtx(6), 1, this);
+			MtxPtr mtx      = model->getAnmMtx(6);
+			JPABaseEmitter* emitter
+			    = gpMarioParticleManager->emitAndBindToMtxPtr(
+			        GATEKEEPER_JPA_MS_GKPA_BOTA, mtx,
+			        TMarioParticleManager::EFFECT_LOOP_NORMAL, this);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(9);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, model->getAnmMtx(9), 1,
-			    (u8*)this + 1);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 1);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(5);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, model->getAnmMtx(5), 1,
-			    (u8*)this + 2);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_L, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 2);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
+
+			mtx     = model->getAnmMtx(8);
 			emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    GATEKEEPER_JPA_MS_GKPA_YODARE_S, model->getAnmMtx(8), 1,
-			    (u8*)this + 3);
+			    GATEKEEPER_JPA_MS_GKPA_YODARE_S, mtx,
+			    TMarioParticleManager::EFFECT_LOOP_NORMAL, (u8*)this + 3);
 			if (emitter)
 				SMSSetEmitterPolColor(emitter, 6);
 		}
@@ -725,17 +738,20 @@ void TBiancoGateKeeper::perform(u32 cue, JDrama::TGraphics* graphics)
 		                                0, nullptr, 0, 4);
 
 	if (cue & CUE_CALC_ANIM) {
-		mMActor->getModel()->getModelData()->getJointNodePointer(0)->setMtxCalc(
-		    unk178);
+		getMActor()
+		    ->getModel()
+		    ->getModelData()
+		    ->getJointNodePointer(0)
+		    ->setMtxCalc(unk178);
 	}
 
 	if (cue & CUE_ENTRY) {
 		if (isDamageFogSituation()) {
-			mMActor->offMakeDL();
-			SMS_AddDamageFogEffect(mMActor->getModel()->getModelData(),
+			getMActor()->offMakeDL();
+			SMS_AddDamageFogEffect(getMActor()->getModel()->getModelData(),
 			                       mPosition, graphics);
 		} else {
-			SMS_ResetDamageFogEffect(mMActor->getModel()->getModelData());
+			SMS_ResetDamageFogEffect(getMActor()->getModel()->getModelData());
 		}
 	}
 
@@ -745,7 +761,7 @@ void TBiancoGateKeeper::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_CALC_ANIM)
 		mMultiBtk->update();
 
-	if (cue & CUE_MOVE && !mHintShown && mMActor->checkCurBckFromIndex(7)
+	if (cue & CUE_MOVE && !mHintShown && getMActor()->checkCurBckFromIndex(7)
 	    && unk154 > 0) {
 		mHintTimer += 1;
 		if (mHintTimer > 160) {
@@ -777,29 +793,36 @@ DEFINE_NERVE(TNerveBGKSleep, TLiveActor)
 		}
 	}
 
-	if (SMSGetMarDirector()->getCurrentStage() == 2) {
+	bool launchGoro = SMSGetMarDirector()->getCurrentStage() == 2;
+	if (launchGoro) {
 		if (self->unk298 > 0)
 			self->unk298--;
 		if (self->unk298 == 0) {
-			int timer = self->getSaveParams()->mSLLaunchTimerNormal.get();
-			timer += (s32)(240.0f * MsRandF()) - 120;
+			int timer  = self->getSaveParams()->mSLLaunchTimerNormal.get();
+			int offset = (s32)(240.0f * MsRandF()) - 120;
+			timer += offset;
 			self->unk298 = timer;
 			spine->pushAfterCurrent(&TNerveBGKLaunchGoro::theNerve());
 			return true;
 		}
 	}
 
-	if (self->getMActor()->checkBckPass(18.0f))
+	BOOL emitSmoke = self->getMActor()->checkBckPass(18.0f);
+	if (emitSmoke) {
+		MtxPtr rootMtx = self->getModel()->getAnmMtx(0);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    GATEKEEPER_JPA_MS_GKPA_KEMURI_W, self->getModel()->getAnmMtx(0), 2,
-		    nullptr);
+		    GATEKEEPER_JPA_MS_GKPA_KEMURI_W, rootMtx,
+		    TMarioParticleManager::EFFECT_ONETIME_INDIRECT, nullptr);
+	}
 
-	if (self->unk17C >= 0xFF) {
+	bool fullySoaked = self->unk17C >= 0xFF;
+	if (fullySoaked) {
 		spine->pushAfterCurrent(&TNerveBGKAppear::theNerve());
 		return true;
 	}
 
-	if (self->unk154 > 0) {
+	int waterHits = self->unk154;
+	if (waterHits > 0) {
 		spine->pushAfterCurrent(&TNerveBGKSleepDamage::theNerve());
 		return true;
 	}
@@ -818,19 +841,21 @@ DEFINE_NERVE(TNerveBGKAppear, TLiveActor)
 		}
 		if (self->unk28A < 0xFF)
 			self->unk28A++;
-		if (self->unk28A == 2)
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0047,
-			                                                      true);
+		if (self->unk28A == 2) {
+			TGCConsole2* console = SMSGetMarDirector()->getConsole();
+			console->startAppearBalloon(0xE0047, true);
+		}
 	}
 
 	if (spine->getTime() == 8) {
+		MtxPtr smokeMtx = self->getModel()->getAnmMtx(12);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    GATEKEEPER_JPA_MS_GKPA_KEMURI, self->getModel()->getAnmMtx(12), 2,
-		    nullptr);
+		    GATEKEEPER_JPA_MS_GKPA_KEMURI, smokeMtx,
+		    TMarioParticleManager::EFFECT_ONETIME_INDIRECT, nullptr);
 		self->rumblePad();
 	}
 
-	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	if (self->getMActor()->curAnmEndsNext()) {
 		if (SMSGetMarDirector()->getCurrentStage() == 0)
 			spine->pushAfterCurrent(&TNerveBGKWait2::theNerve());
 		else
@@ -921,7 +946,8 @@ DEFINE_NERVE(TNerveBGKWait2, TLiveActor)
 	if (spine->getTime() == 0)
 		self->changeBck(0x11);
 
-	if (self->unk154 > 0) {
+	int waterHits = self->unk154;
+	if (waterHits > 0) {
 		self->decHitPoints();
 		if (self->getHitPoints() == 0)
 			spine->pushAfterCurrent(&TNerveBGKDie::theNerve());
@@ -937,11 +963,18 @@ DEFINE_NERVE(TNerveBGKWait2, TLiveActor)
 			self->changeBck(0x10);
 		} else if (actor->checkCurBckFromIndex(0x10)) {
 			self->unk288++;
-			if (self->unk288 == 2 && self->unk28A == 1
-			    && SMSGetMarDirector()->getCurrentStage() == 0)
-				SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0000,
-				                                                      true);
-			if (self->unk288 > self->getSaveParams()->mSLLoop2Dive.get()) {
+			int loops = self->unk288;
+			if (loops == 2) {
+				int appearances = self->unk28A;
+				if (appearances == 1
+				    && SMSGetMarDirector()->getCurrentStage() == 0) {
+					TGCConsole2* console = SMSGetMarDirector()->getConsole();
+					console->startAppearBalloon(0xE0000, true);
+				}
+			}
+
+			int loopLimit = self->getSaveParams()->mSLLoop2Dive.get();
+			if (self->unk288 > loopLimit) {
 				self->changeBck(0xC);
 				self->unk288 = 0;
 			}
@@ -963,19 +996,22 @@ DEFINE_NERVE(TNerveBGKSleepDamage, TLiveActor)
 	if (spine->getTime() == 0)
 		self->changeBck(4);
 
-	if (self->mVariant == TBiancoGateKeeper::VARIANT_GENERIC) {
+	bool launchGoro = self->mVariant == TBiancoGateKeeper::VARIANT_GENERIC;
+	if (launchGoro) {
 		if (self->unk298 > 0)
 			self->unk298--;
 		if (self->unk298 == 0) {
-			int timer = self->getSaveParams()->mSLLaunchTimerDamage.get();
-			timer += (s32)(240.0f * MsRandF()) - 120;
+			int timer  = self->getSaveParams()->mSLLaunchTimerDamage.get();
+			int offset = (s32)(240.0f * MsRandF()) - 120;
+			timer += offset;
 			self->unk298 = timer;
 			self->launchGorogoro();
 			self->rumblePad();
 		}
 	}
 
-	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	BOOL damageEnded = self->getMActor()->curAnmEndsNext();
+	if (damageEnded) {
 		spine->pushAfterCurrent(&TNerveBGKSleep::theNerve());
 		return true;
 	}
@@ -1043,7 +1079,7 @@ DEFINE_NERVE(TNerveBGKDie, TLiveActor)
 	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 		if ((self->mVariant == TBiancoGateKeeper::VARIANT_RICO_GATEKEEPER
 		     || self->mVariant == TBiancoGateKeeper::VARIANT_MAMMA_GATEKEEPER)
-		    && self->unk296 == 0) {
+		    && self->getUnk296() == 0) {
 			self->unk296 += 1;
 			self->setHitPoints(3);
 			if (self->mVariant == TBiancoGateKeeper::VARIANT_MAMMA_GATEKEEPER)
@@ -1068,16 +1104,19 @@ DEFINE_NERVE(TNerveBGKDive, TLiveActor)
 		self->changeBck(6);
 
 	if (spine->getTime() == 0xF0) {
+		MtxPtr rootMtx = self->getModel()->getAnmMtx(0);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    GATEKEEPER_JPA_MS_GKPA_KEMURI, self->getModel()->getAnmMtx(0), 2,
-		    nullptr);
+		    GATEKEEPER_JPA_MS_GKPA_KEMURI, rootMtx,
+		    TMarioParticleManager::EFFECT_ONETIME_INDIRECT, nullptr);
 		self->rumblePad();
 	}
 
-	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-		if (self->mVariant == TBiancoGateKeeper::VARIANT_GENERIC) {
-			int timer = self->getSaveParams()->mSLLaunchTimerNormal.get();
-			timer += (s32)(240.0f * MsRandF()) - 120;
+	if (self->getMActor()->curAnmEndsNext()) {
+		bool launchGoro = self->mVariant == TBiancoGateKeeper::VARIANT_GENERIC;
+		if (launchGoro) {
+			int timer  = self->getSaveParams()->mSLLaunchTimerNormal.get();
+			int offset = (s32)(240.0f * MsRandF()) - 120;
+			timer += offset;
 			self->unk298 = timer;
 			self->launchGorogoro();
 			self->rumblePad();
@@ -1101,12 +1140,13 @@ DEFINE_NERVE(TNerveBGKLaunchGoro, TLiveActor)
 		self->rumblePad();
 	}
 
-	if (self->unk17C >= 0xFF) {
+	bool fullySoaked = self->unk17C >= 0xFF;
+	if (fullySoaked) {
 		spine->pushAfterCurrent(&TNerveBGKAppear::theNerve());
 		return true;
 	}
 
-	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	if (self->getMActor()->curAnmEndsNext()) {
 		spine->pushAfterCurrent(&TNerveBGKSleep::theNerve());
 		return true;
 	}

@@ -19,6 +19,7 @@ class TBEelTears;
 class TBossEelTearsRecoverCollision;
 class TMapCollisionMove;
 class TCubeManagerBase;
+class TCubeGeneralInfo;
 class TCoin;
 
 class TBEelTearsSaveLoadParams : public TSpineEnemyParams {
@@ -54,10 +55,6 @@ public:
 	TBEelTearsDrop(TBEelTears*, int, SDLModelData*, const char*);
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
-	virtual BOOL receiveMessage(THitActor* sender, u32 message)
-	{
-		return THitActor::receiveMessage(sender, message);
-	}
 
 	void generate(JGeometry::TVec3<f32>&);
 
@@ -240,7 +237,7 @@ public:
 	/* 0x56 */ s16 mBlinkDelay;
 	/* 0x58 */ s16 mBlurTimer;
 	/* 0x5A */ s16 mBlurDuration;
-	/* 0x5C */ s32 mAnimationMode;
+	/* 0x5C */ s32 mCurrentBckIndex;
 	/* 0x60 */ s32 mPreviousBckIndex;
 	/* 0x64 */ f32 mBlendRatio;
 	/* 0x68 */ TBossEelEye* mPairedEye;
@@ -373,6 +370,8 @@ public:
 	void forceEat();
 	void updateTearsCnt();
 	void calcAndSetCollisionCubeBite_();
+	// fabricated
+	void calcAndSetCollisionCube(TCubeGeneralInfo* cube);
 	void generateBubble(JGeometry::TVec3<f32>&);
 
 	TBossEelSaveParams& getBossEelParams() const { return *mSaveParams; }

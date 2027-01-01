@@ -20,6 +20,7 @@ public:
 
 	// fabricated
 	const T& get() const { return value; }
+	T& get() { return value; }
 
 	T value;
 };

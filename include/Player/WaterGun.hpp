@@ -157,6 +157,12 @@ public:
 	}
 
 	// Fabricated
+	bool isEmitCanceled() const
+	{
+		return mFlags & WATER_GUN_FLAG_UNK4 ? true : false;
+	}
+
+	// Fabricated
 	void onFlag(u16 flag) { mFlags |= flag; }
 	void offFlag(u16 flag) { mFlags &= ~flag; }
 
@@ -198,7 +204,10 @@ public:
 	}
 
 	// Fabricated
-	void resetWaterToFull() { mCurrentWater = getMaxWater(); }
+	void resetWaterToFull()
+	{
+		mCurrentWater = getCurrentNozzle()->mAmountMax.get();
+	}
 
 	// Fabricated
 	s32 getCurrentWater() const { return mCurrentWater; }

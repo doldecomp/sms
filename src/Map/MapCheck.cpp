@@ -7,127 +7,107 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
-// fabricated
-static inline f32 skewProduct(f32 x1, f32 y1, f32 x2, f32 y2)
+// fabricated, either this or have to use gotos
+inline static bool checkWall(const TBGCheckData* data,
+                             TBGWallCheckRecord* record)
 {
-	return x1 * y2 - y1 * x2;
-}
+	f32 radius = record->getRadius();
 
-// either this or have to use gotos
-inline static bool someUnknownInline(TBGCheckData* r31, TBGWallCheckRecord* r29)
-{
-	f32 radius = r29->getRadius();
-
-	u32 flags = r29->getFlags();
+	u32 flags = record->getFlags();
 
 	if ((flags & TBGWallCheckRecord::IGNORE_WATER_THROUGH)
-	    && r31->isWaterThrough())
+	    && data->isWaterThrough())
 		return false;
 
 	if ((flags & TBGWallCheckRecord::IGNORE_WATER_SURFACE)
-	    && r31->isWaterSurface())
+	    && data->isWaterSurface())
 		return false;
 
-	f32 cz = r29->getCenter().z;
+	f32 cz = record->getCenter().z;
 
-	f32 d = r31->getPlaneDistance();
+	f32 d = data->getPlaneDistance();
 
 	f32 signedDist = d
-	                 + (r29->getCenter().x * r31->getNormal().x
-	                    + r29->getCenter().y * r31->getNormal().y
-	                    + cz * r31->getNormal().z);
+	                 + (record->getCenter().x * data->getNormal().x
+	                    + record->getCenter().y * data->getNormal().y
+	                    + cz * data->getNormal().z);
 
 	if (signedDist < -radius || radius < signedDist)
 		return false;
 
-	f32 y1 = r31->getPoint1().y;
-	f32 y2 = r31->getPoint2().y;
-	f32 y3 = r31->getPoint3().y;
+	// The triangle is projected along the dominant axis of its normal, so the
+	// horizontal coordinate is either -z or x.
+	f32 x, x1, x2, x3;
+	f32 y1 = data->getPoint1().y;
+	f32 y2 = data->getPoint2().y;
+	f32 y3 = data->getPoint3().y;
 
-	if (r31->checkFlag(BG_CHECK_FLAG_X_FACING)) {
-		if (r31->getNormal().x > 0.0f) {
-			cz = -cz;
+	if (data->checkFlag(BG_CHECK_FLAG_X_FACING)) {
+		if (data->getNormal().x > 0.0f) {
+			x  = -cz;
+			x1 = -data->getPoint1().z;
+			x2 = -data->getPoint2().z;
+			x3 = -data->getPoint3().z;
 
-			f32 z1 = -r31->getPoint1().z;
-			f32 z2 = -r31->getPoint2().z;
-			f32 z3 = -r31->getPoint3().z;
-
-			if (skewProduct(y1 - r29->getCenter().y, z1 - cz, y2 - y1, z2 - z1)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x1, y1, x2, y2) > 1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->getCenter().y, z2 - cz, y3 - y2, z3 - z2)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x2, y2, x3, y3) > 1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->getCenter().y, z3 - cz, y1 - y3, z1 - z3)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x3, y3, x1, y1) > 1.0f)
 				return false;
 		} else {
-			cz = -cz;
+			x  = -cz;
+			x1 = -data->getPoint1().z;
+			x2 = -data->getPoint2().z;
+			x3 = -data->getPoint3().z;
 
-			f32 z1 = -r31->getPoint1().z;
-			f32 z2 = -r31->getPoint2().z;
-			f32 z3 = -r31->getPoint3().z;
-
-			if (skewProduct(y1 - r29->getCenter().y, z1 - cz, y2 - y1, z2 - z1)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x1, y1, x2, y2) < -1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->getCenter().y, z2 - cz, y3 - y2, z3 - z2)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x2, y2, x3, y3) < -1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->getCenter().y, z3 - cz, y1 - y3, z1 - z3)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x3, y3, x1, y1) < -1.0f)
 				return false;
 		}
 	} else {
-		if (r31->getNormal().z > 0.0f) {
-			f32 x1 = r31->getPoint1().x;
-			f32 x2 = r31->getPoint2().x;
-			f32 x3 = r31->getPoint3().x;
+		if (data->getNormal().z > 0.0f) {
+			x  = record->getCenter().x;
+			x1 = data->getPoint1().x;
+			x2 = data->getPoint2().x;
+			x3 = data->getPoint3().x;
 
-			if (skewProduct(y1 - r29->getCenter().y, x1 - r29->getCenter().x,
-			                y2 - y1, x2 - x1)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x1, y1, x2, y2) > 1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->getCenter().y, x2 - r29->getCenter().x,
-			                y3 - y2, x3 - x2)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x2, y2, x3, y3) > 1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->getCenter().y, x3 - r29->getCenter().x,
-			                y1 - y3, x1 - x3)
-			    > 1.0f)
+			if (edgeCross(x, record->getCenter().y, x3, y3, x1, y1) > 1.0f)
 				return false;
 		} else {
-			f32 x1 = r31->getPoint1().x;
-			f32 x2 = r31->getPoint2().x;
-			f32 x3 = r31->getPoint3().x;
+			x  = record->getCenter().x;
+			x1 = data->getPoint1().x;
+			x2 = data->getPoint2().x;
+			x3 = data->getPoint3().x;
 
-			if (skewProduct(y1 - r29->getCenter().y, x1 - r29->getCenter().x,
-			                y2 - y1, x2 - x1)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x1, y1, x2, y2) < -1.0f)
 				return false;
 
-			if (skewProduct(y2 - r29->getCenter().y, x2 - r29->getCenter().x,
-			                y3 - y2, x3 - x2)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x2, y2, x3, y3) < -1.0f)
 				return false;
 
-			if (skewProduct(y3 - r29->getCenter().y, x3 - r29->getCenter().x,
-			                y1 - y3, x1 - x3)
-			    < -1.0f)
+			if (edgeCross(x, record->getCenter().y, x3, y3, x1, y1) < -1.0f)
 				return false;
 		}
 	}
 
 	if (!(flags & TBGWallCheckRecord::DONT_MOVE_XZ)) {
 		f32 push = radius - signedDist;
-		r29->mCenter.x += push * r31->getNormal().x;
-		r29->mCenter.z += push * r31->getNormal().z;
+		record->mCenter.x += push * data->getNormal().x;
+		record->mCenter.z += push * data->getNormal().z;
 	}
 
 	return true;
@@ -140,19 +120,20 @@ int TMapCollisionData::checkWallList(const TBGCheckList* param_1,
 		return 0;
 
 	TBGCheckData* data;
-	f32 f27 = param_2->getCenter().y;
+	f32 y   = param_2->getCenter().y;
 	int num = 0;
 	while (param_1) {
-		data    = param_1->mData;
-		param_1 = param_1->mNext;
+		f32 minY = param_1->mData->mMinY;
+		data     = param_1->mData;
+		param_1  = param_1->getNext();
 
-		if (data->mMinY > f27)
+		if (minY > y)
 			continue;
 
-		if (data->mMaxY < f27)
+		if (data->mMaxY < y)
 			return num;
 
-		if (!someUnknownInline(data, param_2))
+		if (!checkWall(data, param_2))
 			continue;
 
 		++num;
@@ -177,13 +158,15 @@ int TMapCollisionData::checkWalls(TBGWallCheckRecord* record) const
 	int gridX = worldToGridX(record->getCenter().x);
 	int gridZ = worldToGridZ(record->getCenter().z);
 
-	int num
-	    = checkWallList(getMoveCheckList(gridX, gridZ).getWallList(), record);
+	int num = checkWallList(
+	    getMoveCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_WALL].getNext(),
+	    record);
 	if (num >= record->getMaxResults())
 		return num;
 
-	num += checkWallList(getStaticCheckList(gridX, gridZ).getWallList(),
-	                     record);
+	num += checkWallList(
+	    getStaticCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_WALL].getNext(),
+	    record);
 	return num;
 }
 
@@ -191,10 +174,9 @@ f32 TMapCollisionData::checkRoofList(f32 x, f32 y, f32 z, u8 param_4,
                                      const TBGCheckList* head,
                                      const TBGCheckData** result)
 {
-	const TBGCheckData* data;
 	while (head) {
-		data = head->getData();
-		head = head->getNext();
+		const TBGCheckData* data = head->getData();
+		head                     = head->getNext();
 
 		if ((param_4 & IGNORE_WATER_THROUGH) && data->isWaterThrough())
 			continue;
@@ -202,29 +184,28 @@ f32 TMapCollisionData::checkRoofList(f32 x, f32 y, f32 z, u8 param_4,
 		f32 x1 = data->getPoint1().x;
 		f32 z1 = data->getPoint1().z;
 
-		if ((z1 - z) * (data->mPoint2.x - x1)
-		        - (x1 - x) * (data->mPoint2.z - z1)
-		    > 1.0f)
+		f32 x2 = data->getPoint2().x;
+		f32 z2 = data->getPoint2().z;
+		if (edgeCross(x, z, x1, z1, x2, z2) > 1.0f)
 			continue;
 
-		if ((data->mPoint2.z - z) * (data->mPoint3.x - data->mPoint2.x)
-		        - (data->mPoint2.x - x) * (data->mPoint3.z - data->mPoint2.z)
-		    > 1.0f)
+		f32 x3 = data->getPoint3().x;
+		f32 z3 = data->getPoint3().z;
+		if (edgeCross(x, z, x2, z2, x3, z3) > 1.0f)
 			continue;
 
-		if ((data->mPoint3.z - z) * (x1 - data->mPoint3.x)
-		        - (data->mPoint3.x - x) * (z1 - data->mPoint3.z)
-		    > 1.0f)
+		if (edgeCross(x, z, x3, z3, x1, z1) > 1.0f)
 			continue;
 
-		f32 tmp = (x * data->mNormal.x) + (z * data->mNormal.z)
-		          + data->mPlaneDistance;
-		f32 dVar10 = -tmp / data->mNormal.y;
+		f32 tmp = x * data->getNormal().x + z * data->getNormal().z
+		          + data->getPlaneDistance();
+		f32 resultY = -tmp / data->getNormal().y;
 
-		if (!(y - (dVar10 - -78.0f) > 0.0f)) {
-			*result = data;
-			return dVar10;
-		}
+		if (y - (resultY - -78.0f) > 0.0f)
+			continue;
+
+		*result = data;
+		return resultY;
 	}
 
 	*result = &mIllegalCheckData;
@@ -244,14 +225,16 @@ f32 TMapCollisionData::checkRoof(f32 x, f32 y, f32 z, u8 flags,
 	int gridZ = worldToGridZ(z);
 
 	const TBGCheckData* local_4c;
-	f32 dVar5 = checkRoofList(x, y, z, flags,
-	                          getMoveCheckList(gridX, gridZ).getRoofList(),
-	                          &local_4c);
+	f32 dVar5 = checkRoofList(
+	    x, y, z, flags,
+	    getMoveCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_ROOF].getNext(),
+	    &local_4c);
 
 	const TBGCheckData* local_50;
-	f32 dVar6 = checkRoofList(x, y, z, flags,
-	                          getStaticCheckList(gridX, gridZ).getRoofList(),
-	                          &local_50);
+	f32 dVar6 = checkRoofList(
+	    x, y, z, flags,
+	    getStaticCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_ROOF].getNext(),
+	    &local_50);
 
 	if (dVar5 < dVar6) {
 		*result = local_4c;
@@ -270,7 +253,7 @@ f32 TMapCollisionData::checkGroundList(f32 x, f32 y, f32 z, u8 flags,
 		const TBGCheckData* data = head->getData();
 		head                     = head->getNext();
 
-		if (data->mMinY > y)
+		if (data->getMinY() > y)
 			continue;
 
 		if ((flags & IGNORE_WATER_THROUGH) && data->isWaterThrough())
@@ -282,29 +265,28 @@ f32 TMapCollisionData::checkGroundList(f32 x, f32 y, f32 z, u8 flags,
 		f32 x1 = data->getPoint1().x;
 		f32 z1 = data->getPoint1().z;
 
-		if ((z1 - z) * (data->mPoint2.x - x1)
-		        - (x1 - x) * (data->mPoint2.z - z1)
-		    < -1.0f)
+		f32 x2 = data->getPoint2().x;
+		f32 z2 = data->getPoint2().z;
+		if (edgeCross(x, z, x1, z1, x2, z2) < -1.0f)
 			continue;
 
-		if ((data->mPoint2.z - z) * (data->mPoint3.x - data->mPoint2.x)
-		        - (data->mPoint2.x - x) * (data->mPoint3.z - data->mPoint2.z)
-		    < -1.0f)
+		f32 x3 = data->getPoint3().x;
+		f32 z3 = data->getPoint3().z;
+		if (edgeCross(x, z, x2, z2, x3, z3) < -1.0f)
 			continue;
 
-		if ((data->mPoint3.z - z) * (x1 - data->mPoint3.x)
-		        - (data->mPoint3.x - x) * (z1 - data->mPoint3.z)
-		    < -1.0f)
+		if (edgeCross(x, z, x3, z3, x1, z1) < -1.0f)
 			continue;
 
-		f32 tmp
-		    = x * data->mNormal.x + z * data->mNormal.z + data->mPlaneDistance;
-		f32 dVar10 = -tmp / data->mNormal.y;
+		f32 tmp = x * data->getNormal().x + z * data->getNormal().z
+		          + data->getPlaneDistance();
+		f32 resultY = -tmp / data->getNormal().y;
 
-		if (!(y - (dVar10 + -78.0f) < 0.0f)) {
-			*result = data;
-			return dVar10;
-		}
+		if (y - (resultY + -78.0f) < 0.0f)
+			continue;
+
+		*result = data;
+		return resultY;
 	}
 
 	*result = &mIllegalCheckData;
@@ -324,13 +306,15 @@ f32 TMapCollisionData::checkGround(f32 x, f32 y, f32 z, u8 flags,
 	int gridZ = worldToGridZ(z);
 
 	const TBGCheckData* local_60;
-	f32 dVar5 = checkGroundList(x, y, z, flags,
-	                            getMoveCheckList(gridX, gridZ).getGroundList(),
-	                            &local_60);
+	f32 dVar5 = checkGroundList(
+	    x, y, z, flags,
+	    getMoveCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_GROUND].getNext(),
+	    &local_60);
 
 	const TBGCheckData* local_64;
 	f32 dVar6 = checkGroundList(
-	    x, y, z, flags, getStaticCheckList(gridX, gridZ).getGroundList(),
+	    x, y, z, flags,
+	    getStaticCheckList(gridX, gridZ).unk0[BG_PLANE_TYPE_GROUND].getNext(),
 	    &local_64);
 
 	if (mGroundPlane != nullptr) {
@@ -431,10 +415,10 @@ static inline f32 crossFrom(const JGeometry::TVec2<f32>& origin,
                             const JGeometry::TVec2<f32>& p,
                             const JGeometry::TVec2<f32>& q)
 {
-	JGeometry::TVec2<f32> dq = q;
 	JGeometry::TVec2<f32> dp = p;
-	dq -= origin;
+	JGeometry::TVec2<f32> dq = q;
 	dp -= origin;
+	dq -= origin;
 	return dp.cross(dq);
 }
 
@@ -443,9 +427,12 @@ static bool LineInLineXZ(const JGeometry::TVec2<f32>& a0,
                          const JGeometry::TVec2<f32>& b0,
                          const JGeometry::TVec2<f32>& b1)
 {
-	if (crossFrom(a0, b1, a1) * crossFrom(a0, b0, a1) <= 0.0f
-	    && crossFrom(b0, a1, b1) * crossFrom(b0, a0, b1) <= 0.0f)
-		return true;
+	f32 side = crossFrom(a0, a1, b0) * crossFrom(a0, a1, b1);
+	if (side <= 0.0f) {
+		side = crossFrom(b0, b1, a0) * crossFrom(b0, b1, a1);
+		if (side <= 0.0f)
+			return true;
+	}
 
 	return false;
 }
@@ -477,43 +464,49 @@ const TBGCheckData* TMapCollisionData::intersectLine(
 	int maxGridX = worldToGridX(maxXi);
 	int maxGridZ = worldToGridZ(maxZi);
 
-	JGeometry::TVec2<f32> startXZ(start.x, start.z);
-	JGeometry::TVec2<f32> endXZ(end.x, end.z);
+	JGeometry::TVec2<f32> startXZ;
+	startXZ.x = start.x;
+	startXZ.y = start.z;
+	JGeometry::TVec2<f32> endXZ;
+	endXZ.x = end.x;
+	endXZ.y = end.z;
 
 	for (gridZ = minGridZ; gridZ <= maxGridZ; ++gridZ) {
 		for (gridX = minGridX; gridX <= maxGridX; ++gridX) {
 			if (gridX != minGridX || gridZ != minGridZ) {
 				JGeometry::TVec2<f32> corners[4];
-				corners[0].set<f32>(gridToWorldX(gridX), gridToWorldZ(gridZ));
-				corners[1].set<f32>(gridToWorldX(gridX + 1),
-				                    gridToWorldZ(gridZ));
-				corners[2].set<f32>(gridToWorldX(gridX),
-				                    gridToWorldZ(gridZ + 1));
-				corners[3].set<f32>(gridToWorldX(gridX + 1),
-				                    gridToWorldZ(gridZ + 1));
+				corners[0].set(gridToWorldX(gridX), gridToWorldZ(gridZ));
+				corners[1].set(gridToWorldX(gridX + 1), gridToWorldZ(gridZ));
+				corners[2].set(gridToWorldX(gridX), gridToWorldZ(gridZ + 1));
+				corners[3].set(gridToWorldX(gridX + 1),
+				               gridToWorldZ(gridZ + 1));
 
-				if (!LineInLineXZ(startXZ, endXZ, corners[1], corners[0])
-				    && !LineInLineXZ(startXZ, endXZ, corners[2], corners[0])
-				    && !LineInLineXZ(startXZ, endXZ, corners[3], corners[2])
-				    && !LineInLineXZ(startXZ, endXZ, corners[1], corners[3]))
+				if (!LineInLineXZ(startXZ, endXZ, corners[0], corners[1])
+				    && !LineInLineXZ(startXZ, endXZ, corners[0], corners[2])
+				    && !LineInLineXZ(startXZ, endXZ, corners[1], corners[3])
+				    && !LineInLineXZ(startXZ, endXZ, corners[2], corners[3]))
 					continue;
 			}
 
-			const TBGCheckData* hit = intersectLineList(
-			    getStaticCheckList(gridX, gridZ).getGroundList(), start, end,
-			    front_only, hit_pos);
+			const TBGCheckData* hit
+			    = intersectLineList(getStaticCheckList(gridX, gridZ)
+			                            .unk0[BG_PLANE_TYPE_GROUND]
+			                            .getNext(),
+			                        start, end, front_only, hit_pos);
 			if (hit)
 				return hit;
 
-			hit = intersectLineList(
-			    getStaticCheckList(gridX, gridZ).getWallList(), start, end,
-			    front_only, hit_pos);
+			hit = intersectLineList(getStaticCheckList(gridX, gridZ)
+			                            .unk0[BG_PLANE_TYPE_WALL]
+			                            .getNext(),
+			                        start, end, front_only, hit_pos);
 			if (hit)
 				return hit;
 
-			hit = intersectLineList(
-			    getStaticCheckList(gridX, gridZ).getRoofList(), start, end,
-			    front_only, hit_pos);
+			hit = intersectLineList(getStaticCheckList(gridX, gridZ)
+			                            .unk0[BG_PLANE_TYPE_ROOF]
+			                            .getNext(),
+			                        start, end, front_only, hit_pos);
 			if (hit)
 				return hit;
 		}

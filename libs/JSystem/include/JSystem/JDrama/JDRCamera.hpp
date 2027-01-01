@@ -71,8 +71,8 @@ public:
 class TLookAtCamera : public TCamera {
 public:
 	TLookAtCamera(const JGeometry::TVec3<f32>& position,
-	              const JGeometry::TVec3<f32>& target,
-	              const JGeometry::TVec3<f32>& up, f32 fovy, f32 aspect,
+	              const JGeometry::TVec3<f32>& up,
+	              const JGeometry::TVec3<f32>& target, f32 fovy, f32 aspect,
 	              f32 near, f32 far, const char* name)
 	    : TCamera(near, far, name)
 	{
@@ -111,8 +111,9 @@ public:
 
 class TOrthoProj : public TCamera {
 public:
-	TOrthoProj(f32 near, f32 far, f32 top, f32 bottom, f32 left, f32 right)
-	    : TCamera(near, far, "<TOrthoProj>")
+	TOrthoProj(f32 near, f32 far, f32 top, f32 bottom, f32 left, f32 right,
+	           const char* name = "<TOrthoProj>")
+	    : TCamera(near, far, name)
 	{
 		mField[0] = left;
 		mField[1] = top;

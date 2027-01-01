@@ -41,14 +41,14 @@ void TLightCommon::loadAfter()
 	    JDrama::TNameRefGen::search("Ambient Group"));
 	mLightAry = static_cast<JDrama::TLightAry*>(
 	    JDrama::TNameRefGen::search("Light Group"));
-	mLightPos  = &mLightAry->getLight(0)->mPosition;
+	mLightPos  = &mLightAry->getLights()[0].mPosition;
 	mShininess = 50.0f;
 	for (int i = 0; i < 4; ++i) {
-		unk31[i] = mLightAry->getLight(mLightIndex + i)->getColor();
-		unk44[i] = mLightAry->getLight(mLightIndex + i)->mPosition;
+		unk31[i] = mLightAry->getLights()[i + mLightIndex].getColor();
+		unk44[i] = mLightAry->getLights()[i + mLightIndex].mPosition;
 	}
-	unk29[0] = mAmbAry->getAmb(mAmbIndex)->getColor();
-	unk29[1] = mAmbAry->getAmb(mAmbIndex + 1)->getColor();
+	for (int i = 0; i < 2; ++i)
+		unk29[i] = mAmbAry->getAmbColors()[i + mAmbIndex].getColor();
 }
 
 GXColor TLightCommon::getLightColor(int index) const
@@ -59,7 +59,7 @@ GXColor TLightCommon::getLightColor(int index) const
 		return unk31[index];
 	}
 	index += mLightIndex;
-	GXColor color = mLightAry->getLight(index)->getColor();
+	GXColor color = mLightAry->getLights()[index].getColor();
 	color.a *= unk1C;
 	return color;
 }
@@ -72,7 +72,7 @@ GXColor TLightCommon::getAmbColor(int index) const
 		return unk29[index];
 	}
 	index += mAmbIndex;
-	GXColor color = mAmbAry->getAmb(index)->getColor();
+	GXColor color = mAmbAry->getAmbColors()[index].getColor();
 	color.a *= unk18;
 	return color;
 }
@@ -85,7 +85,7 @@ Vec* TLightCommon::getLightPosition(int index)
 		return unk44[index];
 	}
 	index += mLightIndex;
-	return &mLightAry->getLight(index)->mPosition;
+	return &mLightAry->getLights()[index].mPosition;
 }
 
 void TLightCommon::setLight(const JDrama::TGraphics* gfx, int index)
@@ -185,7 +185,6 @@ GXColor TLightMario::getAmbColor(int index) const
 	return color;
 }
 
-#pragma dont_inline on
 TLightDrawBuffer::TLightDrawBuffer(int param_1, u32 param_2, const char* name)
     : JDrama::TViewObj(name)
     , mLight(nullptr)
@@ -194,14 +193,15 @@ TLightDrawBuffer::TLightDrawBuffer(int param_1, u32 param_2, const char* name)
     , unk80(param_1)
 {
 	snprintf(unk1C, sizeof(unk1C), "%s%s", name, "opa");
-	mOpaDrawBufferObject
+	JDrama::TDrawBufObj* opa
 	    = new JDrama::TDrawBufObj(J3DMaterialMode_OpaTexEdge, param_2, unk1C);
+	mOpaDrawBufferObject = opa;
 
 	snprintf(unk4E, sizeof(unk4E), "%s%s", name, "xlu");
-	mXluDrawBufferObject
+	JDrama::TDrawBufObj* xlu
 	    = new JDrama::TDrawBufObj(J3DMaterialMode_Xlu, param_2, unk4E);
+	mXluDrawBufferObject = xlu;
 }
-#pragma dont_inline reset
 
 void TLightDrawBuffer::perform(u32 cue, JDrama::TGraphics* graphics)
 {
@@ -312,7 +312,8 @@ void TPlayerLightWithDBSet::makeDrawBuffer()
 	unk10          = new TLightDrawBuffer*[unk1C];
 	for (int i = 0; i < unk1C; ++i) {
 		unk10[i] = new TLightDrawBuffer(
-		    i, 0x80, TLightCommon::mAmbAry->getAmb(ambIndex + i)->getName());
+		    i, 0x80,
+		    TLightCommon::mAmbAry->getAmbColors()[ambIndex + i].getName());
 		TLightMario* light = new TLightMario();
 		unk10[i]->setLight(light);
 		unk10[i]->setAmbIndex(ambIndex);
@@ -331,7 +332,8 @@ void TObjectLightWithDBSet::makeDrawBuffer()
 	unk10          = new TLightDrawBuffer*[unk1C];
 	for (int i = 0; i < unk1C; ++i) {
 		unk10[i] = new TLightDrawBuffer(
-		    i, 0x100, TLightCommon::mAmbAry->getAmb(ambIndex + i)->getName());
+		    i, 0x100,
+		    TLightCommon::mAmbAry->getAmbColors()[ambIndex + i].getName());
 		TLightCommon* light = new TLightCommon();
 		unk10[i]->setLight(light);
 		unk10[i]->setAmbIndex(ambIndex);
@@ -433,8 +435,8 @@ void TLightWithDBSetManager::loadAfter()
 {
 	JDrama::TLightAry* group = static_cast<JDrama::TLightAry*>(
 	    JDrama::TNameRefGen::search("Light Group"));
-	mEffectLightColor = group->getLight(0)->getColor();
-	mEffectLightPos   = group->getLight(0)->mPosition;
+	mEffectLightColor = group->getLights()[0].getColor();
+	mEffectLightPos   = group->getLights()[0].mPosition;
 }
 
 void TLightWithDBSetManager::perform(u32 cue, JDrama::TGraphics* graphics)

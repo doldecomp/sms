@@ -29,9 +29,8 @@ void TEggGenerator::init(TLiveManager* manager)
 
 void TEggGenerator::control()
 {
-	if (VECSquareDistance(&mPosition, &gpMarioOriginal->mPosition)
-	    < 250000.0f) {
-		if (!gpMarioOriginal->mYoshi->isHatched())
+	if (VECSquareDistance(mPosition, gpMarioOriginal->mPosition) < 250000.0f) {
+		if (!gpMarioOriginal->getYoshi()->isHatched())
 			mMActor->setBckFromIndex(0);
 	}
 }

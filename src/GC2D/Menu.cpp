@@ -3,16 +3,15 @@
 #include <JSystem/J2D/J2DScreen.hpp>
 #include <JSystem/J2D/J2DTextBox.hpp>
 #include <System/MarioGamePad.hpp>
-#include <dolphin/gx.h>
 
 void TMenuBase::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_DRAW) {
+		const JDrama::TRect& rect = graphics->getScissor();
 		J2DOrthoGraph orthoGraph(graphics->getViewport());
 		orthoGraph.setup2D();
 		mScreen->draw(0, 0, &orthoGraph);
-		const JUTRect& rect = graphics->getScissor();
-		GXSetScissor(rect.x1, rect.y1, rect.getWidth(), rect.getHeight());
+		graphics->setScissor(rect);
 	}
 }
 
@@ -32,11 +31,11 @@ TMenuPlane::TMenuPlane(const TMarioGamePad* param_1, J2DPane* param_2,
     , mCancelInputMask(param_4)
     , mColumnStride(0)
 {
+	JSUTreeIterator<J2DPane> iterator;
 	J2DTextBox* foundTextBoxes[256];
 
-	JSUTreeIterator<J2DPane> iterator;
-	for (iterator = mRootPane->getPaneTree()->getFirstChild();
-	     iterator != mRootPane->getPaneTree()->getEndChild(); ++iterator) {
+	for (iterator = mRootPane->getFirstChild();
+	     iterator != mRootPane->getEndChild(); ++iterator) {
 		if (iterator->getTypeID() == 0x13
 		    && iterator->getUserInfo() != 'rset') {
 			J2DTextBox* textBox        = (J2DTextBox*)iterator.getObject();

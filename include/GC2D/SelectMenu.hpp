@@ -24,6 +24,9 @@ public:
 
 	void setStageColor(u8 param1);
 
+	inline void calcAnim();
+	inline void draw();
+
 	void perform(u32 cue, JDrama::TGraphics* graphics);
 
 	/* 0x10 */ s32 mRgbAnimCycle[3];
@@ -39,10 +42,15 @@ public:
 	void startMove();
 	void perform(u32 cue, JDrama::TGraphics* graphics);
 
+	// fabricated
+	inline void movement();
 	s8 getNextIndex();
 	s8 getPrevIndex();
 	void startOpenWindow();
 	void startCloseWindow();
+
+	// fabricated
+	void setGamePad(TMarioGamePad* pad) { mGamePad = pad; }
 
 public:
 	enum SelectMenuState {

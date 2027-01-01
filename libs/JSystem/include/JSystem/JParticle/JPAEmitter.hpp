@@ -93,7 +93,7 @@ public:
 	f32 getFovy();
 	f32 getAspect();
 
-	JPABaseParticle* newParticle();
+	JPAParticle* newParticle();
 	void deleteBaseParticle(JPABaseParticle*, JSUList<JPABaseParticle>*);
 	void deleteParticle(JPABaseParticle*);
 	void deleteAllParticle();
@@ -189,9 +189,13 @@ public:
 	f32 getRandomRF() { return mRng.get_ufloat_1() * 2.0f - 1.0f; }
 	f32 getRandomSF() { return mRng.get_ufloat_1() - 0.5f; }
 	// TODO: wrong!
-	s32 getRandomSS() { return (mRng.get() & 0xffff) - 0x8000; }
+	s32 getRandomSS() { return (mRng.get_bit32() & 0xffff) - 0x8000; }
 	// TODO: fake!
-	s16 getRandomRS() { return (mRng.get() & 0x7fff) - 0x4000; }
+	s16 getRandomRS()
+	{
+		s32 angle = mRng.get() & 0x7fff;
+		return angle - 0x4000;
+	}
 	JPADataBlockLinkInfo* getEmitterDataBlockInfoPtr() const
 	{
 		return mEmitterDataBlockInfo;
@@ -209,9 +213,15 @@ public:
 		JPAGetXYZRotateMtx(unk16C.x, unk16C.y, unk16C.z, mGlobalRotation);
 	}
 
-	void setRotation(const JGeometry::TVec3<f32>& rot)
+	void setRotation(const JGeometry::TVec3<s16>& rot)
 	{
 		setRotation(rot.x, rot.y, rot.z);
+	}
+
+	void setRotation(const JGeometry::TVec3<f32>& rot)
+	{
+		unk16C.set(rot);
+		JPAGetXYZRotateMtx(unk16C.x, unk16C.y, unk16C.z, mGlobalRotation);
 	}
 
 	void setGlobalAlpha(u8 alpha) { mGlobalPrmColor.a = alpha; }

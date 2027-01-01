@@ -11,6 +11,9 @@ public:
 	void setNextXFB(const void*);
 	void waitForRetrace(u16);
 
+	// fabricated
+	const GXRenderModeObj& getNextRenderMode() const { return mNextRenderMode; }
+
 	void setNextRenderMode(const GXRenderModeObj& render_mode)
 	{
 		mNextRenderMode = render_mode;

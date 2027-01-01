@@ -48,7 +48,6 @@ MActorAnmDataBase::MActorAnmDataBase(int anm_num)
 	mAnmNum      = anm_num;
 	mAnmNames    = new const char*[mAnmNum];
 	mAnmKeyCodes = new u16[mAnmNum];
-	mAnimations  = nullptr;
 }
 
 void MActorAnmDataBase::sortByFileNameRaw(void** anms)
@@ -91,12 +90,8 @@ MActorAnmData::MActorAnmData()
 	unk44            = 0;
 	mSampleModelData = nullptr;
 
-	mBckNum = 0;
-	mBlkNum = 0;
-	mBpkNum = 0;
-	mBtpNum = 0;
-	mBtkNum = 0;
-	mBrkNum = 0;
+	for (int i = ANM_TYPE_FIRST; i < ANM_TYPE_COUNT; ++i)
+		mAnmNums[i] = 0;
 }
 
 u16 MActorCalcKeyCode(const char* name)
@@ -145,7 +140,7 @@ void MActorAnmData::init(const char* anm_folder, const char** additional_files)
 	char anmFolder[256];
 	snprintf(anmFolder, 0xff, "%s%s", fullAnmPath, "/");
 
-	JKRFileFinder* fileFinder = JKRFileLoader::findFirstFile(fullAnmPath);
+	JKRFileFinder* fileFinder = JKRFindFirstFile(fullAnmPath);
 
 	JKRFileFinder* finder = fileFinder;
 	do {
@@ -158,29 +153,31 @@ void MActorAnmData::init(const char* anm_folder, const char** additional_files)
 
 	delete fileFinder;
 
-	if (mBckNum > 0)
-		mBckAnms = new MActorAnmDataEach<J3DAnmTransformKey>(mBckNum);
-	if (mBpkNum > 0)
-		mBpkAnms = new MActorAnmDataEach<J3DAnmColorKey>(mBpkNum);
-	if (mBtpNum > 0)
-		mBtpAnms = new MActorAnmDataEach<J3DAnmTexPattern>(mBtpNum);
-	if (mBtkNum > 0)
-		mBtkAnms = new MActorAnmDataEach<J3DAnmTextureSRTKey>(mBtkNum);
-	if (mBrkNum > 0)
-		mBrkAnms = new MActorAnmDataEach<J3DAnmTevRegKey>(mBrkNum);
-	if (mBlkNum > 0)
-		mBlkAnms = new MActorAnmDataEach<J3DAnmClusterKey>(mBlkNum);
+	if (mAnmNums[ANM_TYPE_BCK] > 0)
+		mBckAnms
+		    = new MActorAnmDataEach<J3DAnmTransformKey>(mAnmNums[ANM_TYPE_BCK]);
+	if (mAnmNums[ANM_TYPE_BPK] > 0)
+		mBpkAnms
+		    = new MActorAnmDataEach<J3DAnmColorKey>(mAnmNums[ANM_TYPE_BPK]);
+	if (mAnmNums[ANM_TYPE_BTP] > 0)
+		mBtpAnms
+		    = new MActorAnmDataEach<J3DAnmTexPattern>(mAnmNums[ANM_TYPE_BTP]);
+	if (mAnmNums[ANM_TYPE_BTK] > 0)
+		mBtkAnms = new MActorAnmDataEach<J3DAnmTextureSRTKey>(
+		    mAnmNums[ANM_TYPE_BTK]);
+	if (mAnmNums[ANM_TYPE_BRK] > 0)
+		mBrkAnms
+		    = new MActorAnmDataEach<J3DAnmTevRegKey>(mAnmNums[ANM_TYPE_BRK]);
+	if (mAnmNums[ANM_TYPE_BLK] > 0)
+		mBlkAnms
+		    = new MActorAnmDataEach<J3DAnmClusterKey>(mAnmNums[ANM_TYPE_BLK]);
 
-	mBckNum = 0;
-	mBlkNum = 0;
-	mBpkNum = 0;
-	mBtpNum = 0;
-	mBtkNum = 0;
-	mBrkNum = 0;
+	for (int i = ANM_TYPE_FIRST; i < ANM_TYPE_COUNT; ++i)
+		mAnmNums[i] = 0;
 
 	fileFinder = JKRFileLoader::findFirstFile(fullAnmPath);
 	do {
-		strstr(fileFinder->mBase.mFileName, "#");
+		strstr(fileFinder->mBase.getFileName(), "#");
 		addFileTable(fileFinder->mBase.mFileName);
 	} while (fileFinder->findNextFile());
 
@@ -208,17 +205,17 @@ void MActorAnmData::init(const char* anm_folder, const char** additional_files)
 void MActorAnmData::addFileNum(const char* name)
 {
 	if (strstr(name, ".bck"))
-		++mBckNum;
+		++mAnmNums[ANM_TYPE_BCK];
 	if (strstr(name, ".bpk"))
-		++mBpkNum;
+		++mAnmNums[ANM_TYPE_BPK];
 	if (strstr(name, ".btp"))
-		++mBtpNum;
+		++mAnmNums[ANM_TYPE_BTP];
 	if (strstr(name, ".btk"))
-		++mBtkNum;
+		++mAnmNums[ANM_TYPE_BTK];
 	if (strstr(name, ".brk"))
-		++mBrkNum;
+		++mAnmNums[ANM_TYPE_BRK];
 	if (strstr(name, ".blk"))
-		++mBlkNum;
+		++mAnmNums[ANM_TYPE_BLK];
 }
 
 char* MActorAnmData::getSimpleName(const char* file_name)
@@ -232,45 +229,51 @@ char* MActorAnmData::getSimpleName(const char* file_name)
 void MActorAnmData::addFileTable(const char* param_1)
 {
 	if (strstr(param_1, ".bck") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBckAnms->mAnmNames[mBckNum]    = simple_name;
-		mBckAnms->mAnmKeyCodes[mBckNum] = MActorCalcKeyCode(simple_name);
-		++mBckNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBckAnms->mAnmNames[mAnmNums[ANM_TYPE_BCK]] = simple_name;
+		mBckAnms->setKeyCode(mAnmNums[ANM_TYPE_BCK],
+		                     MActorCalcKeyCode(simple_name));
+		++mAnmNums[ANM_TYPE_BCK];
 	}
 
 	if (strstr(param_1, ".bpk") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBpkAnms->mAnmNames[mBpkNum]    = simple_name;
-		mBpkAnms->mAnmKeyCodes[mBpkNum] = MActorCalcKeyCode(simple_name);
-		++mBpkNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBpkAnms->mAnmNames[mAnmNums[ANM_TYPE_BPK]] = simple_name;
+		mBpkAnms->setKeyCode(mAnmNums[ANM_TYPE_BPK],
+		                     MActorCalcKeyCode(simple_name));
+		++mAnmNums[ANM_TYPE_BPK];
 	}
 
 	if (strstr(param_1, ".btp") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBtpAnms->mAnmNames[mBtpNum]    = simple_name;
-		mBtpAnms->mAnmKeyCodes[mBtpNum] = MActorCalcKeyCode(simple_name);
-		++mBtpNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBtpAnms->mAnmNames[mAnmNums[ANM_TYPE_BTP]] = simple_name;
+		mBtpAnms->setKeyCode(mAnmNums[ANM_TYPE_BTP],
+		                     MActorCalcKeyCode(simple_name));
+		++mAnmNums[ANM_TYPE_BTP];
 	}
 
 	if (strstr(param_1, ".btk") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBtkAnms->mAnmNames[mBtkNum]    = simple_name;
-		mBtkAnms->mAnmKeyCodes[mBtkNum] = MActorCalcKeyCode(simple_name);
-		++mBtkNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBtkAnms->mAnmNames[mAnmNums[ANM_TYPE_BTK]] = simple_name;
+		mBtkAnms->setKeyCode(mAnmNums[ANM_TYPE_BTK],
+		                     MActorCalcKeyCode(simple_name));
+		++mAnmNums[ANM_TYPE_BTK];
 	}
 
 	if (strstr(param_1, ".brk") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBrkAnms->mAnmNames[mBrkNum]    = simple_name;
-		mBrkAnms->mAnmKeyCodes[mBrkNum] = MActorCalcKeyCode(simple_name);
-		++mBrkNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBrkAnms->mAnmNames[mAnmNums[ANM_TYPE_BRK]] = simple_name;
+		mBrkAnms->setKeyCode(mAnmNums[ANM_TYPE_BRK],
+		                     MActorCalcKeyCode(simple_name));
+		++mAnmNums[ANM_TYPE_BRK];
 	}
 
 	if (strstr(param_1, ".blk") != nullptr) {
-		char* simple_name               = getSimpleName(param_1);
-		mBlkAnms->mAnmNames[mBlkNum]    = simple_name;
-		mBlkAnms->mAnmKeyCodes[mBlkNum] = MActorCalcKeyCode(simple_name);
-		++mBlkNum;
+		char* simple_name                           = getSimpleName(param_1);
+		mBlkAnms->mAnmNames[mAnmNums[ANM_TYPE_BLK]] = simple_name;
+		mBlkAnms->mAnmKeyCodes[mAnmNums[ANM_TYPE_BLK]]
+		    = MActorCalcKeyCode(simple_name);
+		++mAnmNums[ANM_TYPE_BLK];
 	}
 }
 

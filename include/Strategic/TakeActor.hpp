@@ -28,7 +28,13 @@ public:
 	}
 	virtual f32 getRadiusAtY(f32) const { return mDamageRadius; }
 
-	BOOL isTaken() const { return mHolder != nullptr ? TRUE : FALSE; }
+	BOOL isTaken() const
+	{
+		if (mHolder != nullptr)
+			return TRUE;
+		else
+			return FALSE;
+	}
 	bool isHolding() const { return mHeldObject != nullptr ? true : false; }
 	TTakeActor* getHolder() const { return mHolder; }
 	TTakeActor* getHeldObject() { return mHeldObject; }

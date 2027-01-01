@@ -100,9 +100,9 @@ inline JUTRect toWideScreen(s32 in_x1, s32 in_y1, s32 in_x2, s32 in_y2)
 
 void TGCLogoDir::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 {
-	unk14            = new JDrama::TDStageGroup(param_1);
-	mGamePad         = param_2;
-	mGamePad->mFlags = TMarioGamePad::PAD_FLAG_MENU_INPUT;
+	unk14                = new JDrama::TDStageGroup(param_1);
+	mGamePad             = param_2;
+	mGamePad->getFlags() = TMarioGamePad::PAD_FLAG_MENU_INPUT;
 
 	JDrama::TViewObjPtrListT<JDrama::TViewObj>* rootViewObjs
 	    = new JDrama::TViewObjPtrListT<JDrama::TViewObj>("root View Objs");
@@ -120,9 +120,9 @@ void TGCLogoDir::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 
 	group2d->getChildren().push_back(mLogoView);
 
-	mProgSelect           = new TProgSelect(0);
-	mProgSelect->mGamePad = mGamePad;
-	mProgSelect->unkC.on(0xffff);
+	mProgSelect = new TProgSelect(0);
+	mProgSelect->setGamePad(mGamePad);
+	mProgSelect->getPerformFlags().on(0xffff);
 	group2d->getChildren().push_back(mProgSelect);
 
 	JDrama::TDStageDisp* stageDisp = new JDrama::TDStageDisp("<DStageDisp>");
@@ -140,7 +140,7 @@ void TGCLogoDir::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 	group2d->getChildren().push_back(proj);
 
 	JDrama::TScreen* screen = new JDrama::TScreen(logoRendArea, "Screen 2D");
-	stageDisp->getUnk14()->getChildren().push_back(screen);
+	stageDisp->getChildren().push_back(screen);
 	screen->assignCamera(proj);
 	screen->assignViewObj(group2d);
 
@@ -151,22 +151,22 @@ void TGCLogoDir::setup(JDrama::TDisplay* param_1, TMarioGamePad* param_2)
 
 TGCLogoDir::~TGCLogoDir()
 {
-	mGamePad->offFlag(TMarioGamePad::PAD_FLAG_MENU_INPUT);
+	mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_MENU_INPUT);
 }
 
 static inline bool checkProgressiveSelect(TGCLogoDir* director)
 {
 	bool selected = false;
-	if (director->mProgSelect->unkC.check(0xffff) && VIGetTvFormat() == 0
-	    && VIGetDTVStatus() == 1) {
+	if (director->mProgSelect->getPerformFlags().check(0xffff)
+	    && VIGetTvFormat() == 0 && VIGetDTVStatus() == 1) {
 		if (OSGetProgressiveMode() == 1) {
-			director->mProgSelect->unkC = 0;
-			selected                    = true;
+			director->mProgSelect->getPerformFlags() = 0;
+			selected                                 = true;
 		} else if (director->mGamePad->getButton() & JUTGamePad::B) {
 			director->mBHoldTimer += 1;
 			if (director->mBHoldTimer / SMSGetVSyncTimesPerSec() > 1.0f) {
-				director->mProgSelect->unkC = 0;
-				selected                    = true;
+				director->mProgSelect->getPerformFlags() = 0;
+				selected                                 = true;
 			}
 		} else {
 			director->mBHoldTimer = 0;
@@ -190,7 +190,7 @@ int TGCLogoDir::direct()
 				break;
 			}
 
-			mProgSelect->unkC.on(0xffff);
+			mProgSelect->getPerformFlags().on(0xffff);
 			mLogoView->mLogoTex = mDolbyTexture;
 			mLogoView->mRect    = JUTRect(254, 201, 404, 271);
 			mLogoView->mColor   = JUtility::TColor(255, 255, 255, 255);
@@ -314,7 +314,7 @@ bool TGCLogoDir::direct_nlogo()
 		case STATE_ASK_PROGRESSIVE:
 			mProgSelect->setLang(
 			    TFlagManager::getInstance()->getFlag(MSF_LANGUAGE));
-			mProgSelect->unkC = 0;
+			mProgSelect->getPerformFlags() = 0;
 			break;
 		case STATE_FADE_OUT:
 			SMSGetApplication()->getFader()->startWipe(TSMSFader::WIPE_FADE_OUT,
@@ -331,8 +331,9 @@ bool TGCLogoDir::direct_nlogo()
 	switch (mState) {
 	case STATE_WAIT_FADE_IN:
 		if (SMSGetApplication()->getFader()->isFullyFadedIn()) {
-			nextState = !mProgSelect->unkC.check(0xffff) ? STATE_ASK_PROGRESSIVE
-			                                             : STATE_SHOW_LOGO;
+			nextState = !mProgSelect->getPerformFlags().check(0xffff)
+			                ? STATE_ASK_PROGRESSIVE
+			                : STATE_SHOW_LOGO;
 
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_MV_CHAO, 0, nullptr, 0);
 			mLogoShowTimer = 0;

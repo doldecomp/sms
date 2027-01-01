@@ -13,6 +13,7 @@
 #include <GC2D/BoundPane.hpp>
 #include <GC2D/ExPane.hpp>
 #include <GC2D/MessageUtil.hpp>
+#include <GC2D/ResourceTexture.hpp>
 #include <GC2D/ScrnFader.hpp>
 #include <JSystem/J2D/J2DOrthoGraph.hpp>
 #include <JSystem/JDrama/JDRGraphics.hpp>
@@ -21,6 +22,7 @@
 #include <MSound/MSound.hpp>
 #include <MSound/MSoundSE.hpp>
 #include <System/StageUtil.hpp>
+#include <GC2D/ShineTable.hpp>
 // rogue includes needed for matching sinit & bss
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
@@ -63,7 +65,7 @@ void TGuide::load(JSUMemoryInputStream& stream)
 	for (int i = 0; i < 10; ++i) {
 		char buffer[0x100];
 		snprintf(buffer, 0xff, "/guide/timg/coin_number_%d.bti", i);
-		unkC8[i] = new JUTTexture((const ResTIMG*)JKRGetResource(buffer));
+		unkC8[i] = new TResourceTexture(buffer);
 	}
 
 	unkF4 = unkBC->search('ss_i');
@@ -81,8 +83,7 @@ void TGuide::load(JSUMemoryInputStream& stream)
 	for (int i = 0; i < 2; ++i)
 		unk11C[i] = unkBC->search('sb_1' + i);
 
-	JUTTexture* cursor = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/guide/timg/guide_cursor_2.bti"));
+	JUTTexture* cursor = new TResourceTexture("/guide/timg/guide_cursor_2.bti");
 	for (int i = 0; i < 2; ++i) {
 		unk128[i]           = new TExPane(unkBC, 'cu_a' + i);
 		J2DPicture* picture = (J2DPicture*)unk128[i]->getPane();
@@ -90,7 +91,7 @@ void TGuide::load(JSUMemoryInputStream& stream)
 	}
 
 	for (int i = 0; i < 13; ++i) {
-		u32 tag   = (i / 10 << 8) + (i % 10 + '00');
+		u32 tag   = (i / 10 << 8) + i % 10 + '00';
 		unk168[i] = unkBC->search(tag);
 		unk1C0[i] = new TExPane(unkBC, (tag << 16) + '_0');
 		unk218[i] = unk1C0[i]->getPane()->getBounds();
@@ -113,30 +114,25 @@ void TGuide::load(JSUMemoryInputStream& stream)
 	                                       GMSP01("/cmn2d/stagename.bmg"),
 	                                       GMSP01_NX("/cmn2d/stagename.bmg")));
 
-	unk134              = (J2DPicture*)unkBC->search('10');
-	JUTTexture* texture = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/guide/timg/guide_draw_sun_2.bti"));
-	unk134->append(texture, 0.0f);
+	unk134 = (J2DPicture*)unkBC->search('10');
+	unk134->append(new TResourceTexture("/guide/timg/guide_draw_sun_2.bti"),
+	               0.0f);
 
-	unk138  = (J2DPicture*)unkBC->search('13');
-	texture = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/guide/timg/guide_draw_ship_2.bti"));
-	unk138->append(texture, 0.0f);
+	unk138 = (J2DPicture*)unkBC->search('13');
+	unk138->append(new TResourceTexture("/guide/timg/guide_draw_ship_2.bti"),
+	               0.0f);
 
-	unk13C  = (J2DPicture*)unkBC->search('16');
-	texture = new JUTTexture((const ResTIMG*)JKRGetResource(
-	    "/guide/timg/guide_draw_palmtree_2.bti"));
-	unk13C->append(texture, 0.0f);
+	unk13C = (J2DPicture*)unkBC->search('16');
+	unk13C->append(
+	    new TResourceTexture("/guide/timg/guide_draw_palmtree_2.bti"), 0.0f);
 
-	unk140  = (J2DPicture*)unkBC->search('17');
-	texture = new JUTTexture((const ResTIMG*)JKRGetResource(
-	    "/guide/timg/guide_draw_palmtree_1.bti"));
-	unk140->append(texture, 0.0f);
+	unk140 = (J2DPicture*)unkBC->search('17');
+	unk140->append(
+	    new TResourceTexture("/guide/timg/guide_draw_palmtree_1.bti"), 0.0f);
 
-	unk144  = (J2DPicture*)unkBC->search('18');
-	texture = new JUTTexture(
-	    (const ResTIMG*)JKRGetResource("/guide/timg/guide_draw_fish_2.bti"));
-	unk144->append(texture, 0.0f);
+	unk144 = (J2DPicture*)unkBC->search('18');
+	unk144->append(new TResourceTexture("/guide/timg/guide_draw_fish_2.bti"),
+	               0.0f);
 
 	unk148 = (J2DPicture*)unkBC->search('11');
 	unk14C = (J2DPicture*)unkBC->search('14');
@@ -234,8 +230,8 @@ void TGuide::resetObjects()
 	    = TFlagManager::getInstance()->getFlag(MSF_SHINE_COUNT) - totalShines;
 	changeBotStatus(-1);
 	resetScore();
-	unk128[0]->getPane()->show();
-	unk128[1]->getPane()->show();
+	for (int i = 0; i < ARRAY_COUNT(unk128); ++i)
+		unk128[i]->getPane()->show();
 }
 
 void TGuide::resetScore()
@@ -313,14 +309,15 @@ void TGuide::resetScore()
 	((J2DPicture*)unkBC->search('0s_1'))
 	    ->changeTexture(unkC8[airportShines]->getTexInfo(), 0);
 	totalShines += airportShines;
-	int shines     = TFlagManager::getInstance()->getFlag(MSF_SHINE_COUNT);
-	u8 plazaShines = shines - totalShines;
-	if (plazaShines > 99)
-		plazaShines = 99;
+	s32 shines = TFlagManager::getInstance()->getFlag(MSF_SHINE_COUNT);
+	// Shines not counted by any stage or the airstrip belong to the plaza.
+	totalShines = shines - totalShines;
+	if (totalShines > 99)
+		totalShines = 99;
 	((J2DPicture*)unkBC->search('1s_1'))
-	    ->changeTexture(unkC8[plazaShines / 10]->getTexInfo(), 0);
+	    ->changeTexture(unkC8[totalShines / 10]->getTexInfo(), 0);
 	((J2DPicture*)unkBC->search('1s_2'))
-	    ->changeTexture(unkC8[plazaShines % 10]->getTexInfo(), 0);
+	    ->changeTexture(unkC8[totalShines % 10]->getTexInfo(), 0);
 	if (shines > 999)
 		shines = 999;
 	J2DPicture* hundreds = (J2DPicture*)unkBC->search('lt_1');
@@ -358,7 +355,7 @@ void TGuide::resetScore()
 	unk47C = 255.0f
 	         * (1.0f
 	            - TFlagManager::getInstance()->getFlag(MSF_SHINE_COUNT) / 30
-	                  * 0.25f);
+	                  / 4.0f);
 	unk478->getPane()->setAlpha(unk47C);
 }
 
@@ -410,7 +407,7 @@ void TGuide::startMoveCursor2()
 
 void TGuide::linkSelect()
 {
-	mGamePad->onFlag(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
+	mGamePad->getFlags().on(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
 #ifdef VERSION_GMSP01_NX
 	if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_B)
 	    || (s_RunOnGC && (mGamePad->mButton.mTrigger & JUTGamePad::Z))
@@ -550,6 +547,7 @@ void TGuide::rotatePattern(J2DPicture* picture, s16 period, u32 frame,
 
 void TGuide::shinePattern(TBoundPane* pane, s16 period, u32 frame)
 {
+	int cycle = period * 2.0f;
 	int phase = frame % period;
 	if (phase == 0)
 		pane->setPanePosition(period / 2, JUTPoint(0, 0), JUTPoint(0, -5),
@@ -557,7 +555,7 @@ void TGuide::shinePattern(TBoundPane* pane, s16 period, u32 frame)
 	else if (phase == period / 2)
 		pane->setPanePosition(period / 2, JUTPoint(0, 0), JUTPoint(0, 5),
 		                      JUTPoint(0, 0));
-	u8 alpha = frame % (period * 2) < 130 ? 255 : 0;
+	u8 alpha = frame % cycle < 130 ? 255 : 0;
 	unk448->setAlpha(alpha);
 	pane->update();
 }
@@ -734,9 +732,10 @@ void TGuide::placeMario()
 	JGeometry::TVec3<f32> position = SMS_GetMarioPos();
 	position.set(position.x * unk434.getWidth() / 25000.0f, 0.0f,
 	             position.z * unk434.getHeight() / 21200.0f);
-	s32 x = 0.5f * unk434.getWidth() + position.x - 0.5f * unk430->getWidth()
+	JGeometry::TVec2<f32> offset(position.x, position.z);
+	s32 x = 0.5f * unk434.getWidth() + offset.x - 0.5f * unk430->getWidth()
 	        - 2.0f;
-	s32 y = 0.5f * unk434.getHeight() + position.z + 0.5f * unk430->getHeight();
+	s32 y = 0.5f * unk434.getHeight() + offset.y + 0.5f * unk430->getHeight();
 	if (x > unk434.getWidth() - unk430->getWidth())
 		x = unk434.getWidth() - unk430->getWidth();
 	if (x < 0)
@@ -885,7 +884,7 @@ void TGuide::perform(u32 cue, JDrama::TGraphics* graphics)
 	case STATE_CLOSE:
 		SMSGetApplication()->getFader()->startWipe(
 		    TSMSFader::WIPE_TWISTING_TILES_OUT, 1.0f, 0.0f);
-		mGamePad->offFlag(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
+		mGamePad->getFlags().off(TMarioGamePad::PAD_FLAG_GUIDE_INPUT);
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_WIPE_OUT, 0, nullptr, 0);
 		unk10 = STATE_CLOSING;
 		break;

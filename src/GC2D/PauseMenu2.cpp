@@ -26,6 +26,7 @@
 #include <System/MarDirector.hpp>
 #include <System/MarioGamePad.hpp>
 #include <System/StageUtil.hpp>
+#include <GC2D/ShineTable.hpp>
 #include <System/Particles.hpp>
 #include <stdio.h>
 #include <version.h>
@@ -68,7 +69,7 @@ void TPauseMenu2::load(JSUMemoryInputStream& pStream)
 	mScreen          = new J2DSetScreen("pause_1.blo", arch);
 	mScreen->setCullBack(GX_CULL_BACK);
 
-	if (SMSGetApplication()->getCurrArea().getStage() <= 1) {
+	if (SMSGetApplication()->getCurrArea().mStage <= 1) {
 		// Hide "Exit Area" option in Delfino Plaza.
 		mNumItems = 2;
 	}
@@ -135,7 +136,6 @@ void TPauseMenu2::load(JSUMemoryInputStream& pStream)
 			mStageName->add(0, 0xF);
 			mMenuPane->add(0, 0x1E);
 		} else {
-			// TODO: This doesn't match for some reason.
 			scenarioName
 			    = SMSGetMessageData(scenarioBmg, SMS_getNormalStage(shineID));
 		}
@@ -248,7 +248,8 @@ void TPauseMenu2::disappearWindow()
 	// Delete emitter and reset selected item back to its original size.
 	if (mFadeAnim == 0.0f && mEmitter != 0) {
 		gpEmitterManager4D2->forceDeleteEmitter(mEmitter);
-		mMenuItems[mSelectedItem]->place(mOrigItemBounds[mSelectedItem]);
+		JUTRect& bounds = mOrigItemBounds[mSelectedItem];
+		mMenuItems[mSelectedItem]->place(bounds);
 	}
 
 	if (mFadeAnim <= 10.0f) {
@@ -399,14 +400,13 @@ void TPauseMenu2::movement()
 
 			JUTRect itemBounds = mMenuItems[mSelectedItem]->getGlbBounds();
 
-			// TODO: This doesn't fully match.
-			gpEmitterManager4D2->createEmitter(
-			    JGeometry::TVec3<f32>(
-			        itemBounds.x1 + 0.5f * itemBounds.getWidth(),
-			        itemBounds.y1 + 0.5f * itemBounds.getHeight(), 0.0f),
-			    PARTICLE_MS_2D_PAUSE_SEL, nullptr, nullptr);
+			JGeometry::TVec3<f32> emitterPos(
+			    itemBounds.x1 + 0.5f * itemBounds.getWidth(),
+			    itemBounds.y1 + 0.5f * itemBounds.getHeight(), 0.0f);
+			gpEmitterManager4D2->createEmitter(emitterPos,
+			                                   PARTICLE_MS_2D_PAUSE_SEL);
 
-			mEmitter = gpEmitterManager4D2->unkC8[0][0];
+			mEmitter = gpEmitterManager4D2->unkC8[0];
 			mEmitter->setEmitterScale(
 			    JGeometry::TVec3<f32>(4.0f * emitterWidth, 1.0f, 1.0f));
 		}
@@ -461,11 +461,11 @@ void TPauseMenu2::draw(JDrama::TGraphics* gfx)
 	case UNK2:
 	case MENU_SAVING:
 	case MENU_DISAPPEARING: {
+		const JDrama::TRect& scissor  = gfx->getScissor();
 		const JDrama::TRect& viewport = gfx->getViewport();
 		J2DOrthoGraph graph(viewport);
 		graph.setup2D();
 		mScreen->draw(0, 0, &graph);
-		const JDrama::TRect& scissor = gfx->getScissor();
 		gfx->setScissor(scissor);
 	} break;
 
@@ -557,8 +557,10 @@ void TPauseMenu2::setDrawStart()
 		mMenuItems[i]->hide();
 	}
 
-	for (s32 i = 0; i < ARRAY_COUNT(mPauseLetters); ++i)
-		mPauseLetters[i]->rotate(u16(mOrigLetterAngles[i] + 180.0f));
+	for (s32 i = 0; i < ARRAY_COUNT(mPauseLetters); ++i) {
+		f32 rotation = 180.0f + mOrigLetterAngles[i];
+		mPauseLetters[i]->rotate(u16(rotation));
+	}
 
 	mMenuPane->setAlpha(255);
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)                      \
@@ -596,11 +598,11 @@ void TPauseMenu2::drawAppearPane(J2DPicture* picture, f32 anim, JUTRect& rect,
 		if (anim == 2.0f) {
 			JUTRect rect = picture->getGlbBounds();
 
-			// TODO: This doesn't fully match.
-			gpEmitterManager4D2->createEmitter(
-			    JGeometry::TVec3<f32>(rect.x1 + 0.5f * rect.getWidth(),
-			                          rect.y1 + 0.5f * rect.getHeight(), 0.0f),
-			    PARTICLE_MS_2D_PAUSE_SMO, nullptr, nullptr);
+			JGeometry::TVec3<f32> emitterPos(rect.x1 + 0.5f * rect.getWidth(),
+			                                 rect.y1 + 0.5f * rect.getHeight(),
+			                                 0.0f);
+			gpEmitterManager4D2->createEmitter(emitterPos,
+			                                   PARTICLE_MS_2D_PAUSE_SMO);
 		}
 
 		f32 normalisedAngle = 0.05f * anim;

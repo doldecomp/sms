@@ -35,10 +35,7 @@ public:
 
 	inline bool dataExists() const { return !!mData; }
 
-	inline bool isIndexValid(s32 entryIndex)
-	{
-		return entryIndex < mData->mNumEntries;
-	}
+	inline s32 getNumEntries() const { return mData->mNumEntries; }
 
 // JMAP value types, ignored in sunshine
 #define JMAP_VALUE_TYPE_LONG       0
@@ -100,6 +97,39 @@ private:
 
 public:
 	const JMapData* mData;
+};
+
+/**
+ * @brief Points at one entry of a ToolData table.
+ * Fabricated name: modeled on JMapInfoIter, which does the same job for this
+ * format in Mario Galaxy.
+ */
+class ToolDataIter {
+public:
+	ToolDataIter(const ToolData* toolData, int index)
+	    : mToolData(toolData)
+	    , mIndex(index)
+	{
+	}
+
+	bool isValid() const
+	{
+		bool result = false;
+		if (mToolData && mIndex >= 0)
+			result = true;
+		return result;
+	}
+
+	int getIndex() const { return mIndex; }
+
+	template <class T> BOOL GetValue(const char* key, T& pValueOut) const
+	{
+		return mToolData->GetValue(mIndex, key, pValueOut);
+	}
+
+private:
+	const ToolData* mToolData;
+	int mIndex;
 };
 } // namespace Koga
 #endif

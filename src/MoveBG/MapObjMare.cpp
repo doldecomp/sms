@@ -23,6 +23,7 @@
 #include <Map/MapWireManager.hpp>
 #include <MarioUtil/MathUtil.hpp>
 #include <MoveBG/ItemManager.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/MapObjBase.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <MoveBG/MapObjMare.hpp>
@@ -68,7 +69,7 @@ u32 TCogwheelScale::touchWater(THitActor* param_1)
 BOOL TCogwheelScale::receiveMessage(THitActor* sender, u32 message)
 {
 	if (message == HIT_MESSAGE_HIP_DROP) {
-		unk158->unk138 += unk150;
+		unk158->setSpeed(unk158->getSpeed() + unk150);
 		return TRUE;
 	}
 	return TMapObjBase::receiveMessage(sender, message);
@@ -79,13 +80,13 @@ void TCogwheelScale::touchPlayer(THitActor* param_1)
 	if (marioIsOn())
 		unk148 = unk13C;
 
-	if (mPosition.y - mCollisionHeightOffset > 150.0f + SMS_GetMarioPos().y) {
-		if ((unk154 && unk158->unk138 > 0.0f)
-		    || (!unk154 && unk158->unk138 < 0.0f)) {
+	if (getBottomY() > 150.0f + SMS_GetMarioPos().y) {
+		if ((unk154 && unk158->getSpeed() > 0.0f)
+		    || (!unk154 && unk158->getSpeed() < 0.0f)) {
 			unk158->rebound();
 			if (marioHeadAttack())
-				unk158->unk138
-				    = unk14C * (unk158->unk138 * SMS_GetMarioSpeedY());
+				unk158->setSpeed(unk14C
+				                 * (unk158->getSpeed() * SMS_GetMarioSpeedY()));
 		}
 	}
 	unk140 = 0.0f;
@@ -160,15 +161,14 @@ void TCogwheel::initDraw() const
 void TCogwheel::draw() const
 {
 	initDraw();
-	f32 yBot = unk154.y;
-	f32 dy   = unk150->mPosition.y - unk150->getObjCollisionHeightOffset();
-	f32 yTop = 600.0f + dy;
 	f32 x1   = unk154.x + mRopeWidthX;
 	f32 x0   = unk154.x - mRopeWidthX;
 	f32 z1   = unk154.z + mRopeWidthZ;
 	f32 z0   = unk154.z - mRopeWidthZ;
-	f32 vTop = mTexPosRate * (yTop - dy);
-	f32 vBot = mTexPosRate * (yBot - dy);
+	f32 yTop = 600.0f + unk150->getBottomY();
+	f32 yBot = unk154.y;
+	f32 vTop = mTexPosRate * (yTop - unk150->getBottomY());
+	f32 vBot = mTexPosRate * (yBot - unk150->getBottomY());
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 8);
 	GXPosition3f32(x0, yTop, z0);
 	GXTexCoord2f32(0.0f, vTop);
@@ -187,14 +187,13 @@ void TCogwheel::draw() const
 	GXPosition3f32(x0, yBot, z1);
 	GXTexCoord2f32(3.0f, vBot);
 	GXEnd();
-	dy   = unk164->mPosition.y - unk164->getObjCollisionHeightOffset();
-	yTop = 1200.0f + dy;
 	x1   = unk168.x + mRopeWidthX;
 	x0   = unk168.x - mRopeWidthX;
 	z1   = unk168.z + mRopeWidthZ;
 	z0   = unk168.z - mRopeWidthZ;
-	vBot = mTexPosRate * (yBot - dy);
-	vTop = mTexPosRate * (yTop - dy);
+	yTop = 1200.0f + unk164->getBottomY();
+	vTop = mTexPosRate * (yTop - unk164->getBottomY());
+	vBot = mTexPosRate * (yBot - unk164->getBottomY());
 	GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 8);
 	GXPosition3f32(x0, yTop, z0);
 	GXTexCoord2f32(0.0f, vTop);
@@ -252,9 +251,7 @@ void TCogwheel::control()
 {
 	TMapObjBase::control();
 	unk13C += unk138;
-	f32 panR = unk164->unk138 + unk164->unk140 + unk164->unk148;
-	f32 panL = unk150->unk138 + unk150->unk140 + unk150->unk148;
-	unk138 += (panL - panR) * unk140;
+	unk138 += (unk150->getTotalWeight() - unk164->getTotalWeight()) * unk140;
 	unk138 *= unk144;
 	if (unk13C < unk160 && unk138 < 0.0f) {
 		rebound();
@@ -283,7 +280,9 @@ void TCogwheel::control()
 void TCogwheel::initMapObj()
 {
 	TMapObjBase::initMapObj();
-	JGeometry::TVec2<f32> off(sRadius, 0.0f);
+	JGeometry::TVec2<f32> off;
+	off.x = sRadius;
+	off.y = 0.0f;
 	off.rotate(0.017453294f * mRotation.y);
 	f32 dx = off.x;
 	f32 dz = off.y;
@@ -384,8 +383,8 @@ void TMapObjElasticCode::draw() const
 	GXSetCullMode(GX_CULL_NONE);
 	GXSetLineWidth(24, GX_TO_ZERO);
 	GXBegin(GX_LINES, GX_VTXFMT0, 2);
-	GXPosition3f32(mInitialPosition.x, mInitialPosition.y + 1000.0f,
-	               mInitialPosition.z);
+	GXPosition3f32(getInitialPosition().x, getInitialPosition().y + 1000.0f,
+	               getInitialPosition().z);
 	GXPosition3f32(mPosition.x, mPosition.y, mPosition.z);
 	GXEnd();
 }
@@ -394,12 +393,13 @@ void TMapObjElasticCode::control()
 {
 	TMapObjBase::control();
 	mVelocity.y *= unk140;
-	mVelocity.y += unk13C * (mInitialPosition.y - mPosition.y) - getGravityY();
-	if (mHeldObject != nullptr) {
+	mVelocity.y
+	    += unk13C * (getInitialPosition().y - mPosition.y) - getGravityY();
+	if (getHeldObject() != nullptr) {
 		mVelocity.y -= unk138;
-		JGeometry::TVec3<f32> newPos = mHeldObject->mPosition;
+		JGeometry::TVec3<f32> newPos = getHeldObject()->mPosition;
 		newPos.y += getVelocity().y;
-		mHeldObject->moveRequest(newPos);
+		getHeldObject()->moveRequest(newPos);
 	}
 	mPosition.y += getVelocity().y;
 }
@@ -415,7 +415,7 @@ void TMapObjElasticCode::initMapObj()
 
 f32 TMapObjGrowTree::getGrowHeightFromRate(f32 rate) const
 {
-	if (mGrowStartFrame < mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
+	if (mGrowStartFrame < getAnmFrame(this, ANM_TYPE_BCK)
 	    && mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame() < mGrowEndFrame)
 		return rate * unk138 / (mGrowEndFrame - mGrowStartFrame);
 	return 0.0f;
@@ -430,8 +430,7 @@ void TMapObjGrowTree::updateHeight()
 			setDamageHeight(
 			    unk148
 			    + (unk138 - unk148)
-			          * (mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-			             - mGrowStartFrame)
+			          * (getAnmFrame(this, ANM_TYPE_BCK) - mGrowStartFrame)
 			          / (mGrowEndFrame - mGrowStartFrame));
 	} else {
 		setDamageHeight(unk148);
@@ -447,15 +446,13 @@ u32 TMapObjGrowTree::touchWater(THitActor* water)
 		mMActor->getFrameCtrl(ANM_TYPE_BCK)->setRate(0.0f);
 		mState = STATE_UNK2;
 	}
-	if (mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
+	if (getAnmFrame(this, ANM_TYPE_BCK)
 	    < mMActor->getFrameCtrl(ANM_TYPE_BCK)->getEnd()) {
 		soundBas(MSD_SE_OBJ_SANDBOMB_WATER_1, 3.0f, unk13C);
 		soundBas(MSD_SE_OBJ_SANDBOMB_WATER_2, 67.0f, unk13C);
 		soundBas(MSD_SE_OBJ_SANDBOMB_WATER_3, 103.0f, unk13C);
 		soundBas(MSD_SE_OBJ_SANDBOMB_WATER_4, 137.0f, unk13C);
-		mMActor->getFrameCtrl(ANM_TYPE_BCK)
-		    ->setFrame(unk13C
-		               + mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame());
+		addAnmFrame(this, ANM_TYPE_BCK, unk13C);
 		updateHeight();
 		if (mHeldObject) {
 			JGeometry::TVec3<f32> pos = mHeldObject->mPosition;
@@ -477,10 +474,8 @@ void TMapObjGrowTree::control()
 	    && mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame() > 0.0f) {
 		if (mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame() < mGrowEndFrame)
 			removeMapCollision();
-		mMActor->getFrameCtrl(ANM_TYPE_BCK)
-		    ->setFrame(mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-		               - unk140);
-		if (mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame() < 0.0f) {
+		addAnmFrame(this, ANM_TYPE_BCK, -unk140);
+		if (getAnmFrame(this, ANM_TYPE_BCK) < 0.0f) {
 			startAnim(0);
 			mState = STATE_NORMAL;
 		} else {
@@ -601,10 +596,12 @@ void TWireBell::draw() const
 void TWireBell::control()
 {
 	gpMapWireManager->getPointPosInNthWire(unk138, mPosition, &unk14C);
-	mPosition.set(unk14C.x, unk14C.y - unk13C, unk14C.z);
+	mPosition.x = unk14C.x;
+	mPosition.y = unk14C.y - unk13C;
+	mPosition.z = unk14C.z;
 	Mtx mtx;
 	MsMtxSetTRS(mtx, mPosition, mRotation, mScaling);
-	MTXCopy(mtx, getModel()->getAnmMtx(0));
+	getModel()->setAnmMtx(0, mtx);
 }
 
 void TWireBell::loadAfter()
@@ -650,9 +647,9 @@ void TMapObjPuncher::control()
 	switch (mState) {
 	case STATE_NORMAL:
 		break;
-	case STATE_UNK2:
-		soundBas(MSD_SE_OBJ_PUNCHER_RETURN, 101.0f,
-		         mMActor->getFrameCtrl(ANM_TYPE_BCK)->getRate());
+	case STATE_UNK2: {
+		f32 frameStep = getAnmFrameCtrl(this, ANM_TYPE_BCK)->getRate();
+		soundBas(MSD_SE_OBJ_PUNCHER_RETURN, 101.0f, frameStep);
 		if (animIsFinished()) {
 			JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 			emitAndScale(PARTICLE_MS_ENM_DISAP_A_W, 0, &mPosition, scale);
@@ -662,6 +659,7 @@ void TMapObjPuncher::control()
 			kill();
 		}
 		break;
+	}
 	}
 }
 
@@ -677,13 +675,17 @@ void TMapObjPuncher::load(JSUMemoryInputStream& param_1)
 
 void TMuddyBoat::moveByWater()
 {
-	if (SMS_GetMarioWaterGun()->getEmittedWaterCount() != 0) {
+	int waterCount = SMS_GetMarioWaterGun()->getEmittedWaterCount();
+	if (waterCount != 0) {
 		MtxPtr emitMtx = SMS_GetMarioWaterGun()->getEmitMtx(0);
 		JGeometry::TVec3<f32> dir(-emitMtx[0][0], 0.0f, -emitMtx[2][0]);
 		MsVECNormalize(&dir, &dir);
 
 		MtxPtr modelMtx = getModel()->getAnmMtx(0);
-		JGeometry::TVec3<f32> fwd(modelMtx[0][2], 0.0f, modelMtx[2][2]);
+		JGeometry::TVec3<f32> fwd;
+		fwd.x = modelMtx[0][2];
+		fwd.y = 0.0f;
+		fwd.z = modelMtx[2][2];
 
 		f32 dot = dir.dot(fwd);
 
@@ -693,11 +695,10 @@ void TMuddyBoat::moveByWater()
 		if (normal.x != 0.0f || normal.z != 0.0f)
 			MsVECNormalize(&normal, &normal);
 
-		JGeometry::TVec3<f32> delta;
-		delta.sub(dir, fwd);
-		JGeometry::TVec3<f32> turnVec;
-		turnVec.cross(fwd, delta);
-		f32 turn = turnVec.y * fwd.dot(normal);
+		f32 dx    = dir.x - fwd.x;
+		f32 dz    = dir.z - fwd.z;
+		f32 cross = fwd.z * dx - fwd.x * dz;
+		f32 turn  = cross * fwd.dot(normal);
 		if (turn > 0.0f)
 			unk14C += unk148 * (1.0f - fabsf(dot));
 		else
@@ -731,11 +732,6 @@ void TMuddyBoat::kill()
 	mState = STATE_UNK2;
 }
 
-static inline f32 fake(TMuddyBoat* boat)
-{
-	return boat->mPosition.y - boat->getObjCollisionHeightOffset();
-}
-
 void TMuddyBoat::touchWall(JGeometry::TVec3<f32>* param_1,
                            const TBGWallCheckRecord& param_2)
 {
@@ -743,7 +739,7 @@ void TMuddyBoat::touchWall(JGeometry::TVec3<f32>* param_1,
 
 	unk170.set(param_2.getCenter().x
 	               - wall->getNormal().x * (50.0f + param_2.getRadius()),
-	           100.0f + fake(this),
+	           100.0f + getBottomY(),
 	           param_2.getCenter().z
 	               - wall->getNormal().z * (50.0f + param_2.getRadius()));
 
@@ -798,11 +794,11 @@ void TMuddyBoat::bind()
 	center.set(pos.x + mtx[0][2] * unk160, bottom, pos.z + mtx[2][2] * unk160);
 	if (bindToWall(center, unk158, &pos))
 		return;
-	center.set(pos.x - mtx[0][2] * unk164, fake(this),
+	center.set(pos.x - mtx[0][2] * unk164, getBottomY(),
 	           pos.z - mtx[2][2] * unk164);
 	if (bindToWall(center, unk15C, &pos))
 		return;
-	center.set(pos.x, fake(this), pos.z);
+	center.set(pos.x, getBottomY(), pos.z);
 	if (bindToWall(center, unk154, &pos))
 		return;
 	mPositionDelta = pos - mPosition;
@@ -831,28 +827,28 @@ void TMuddyBoat::control()
 	case STATE_UNK2: {
 		if (!animIsFinished())
 			break;
-		mStateTimer = unk168;
+		startStateTimer(unk168);
 		onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 		sleep();
 		mState = STATE_UNK3;
 		break;
 	}
 	case STATE_UNK3: {
-		if (isStateTimerEngaged())
-			break;
-		awake();
-		makeObjDead();
-		makeObjDefault();
-		makeObjAppeared();
-		JGeometry::TVec3<f32> scale(2.0f * mScaling.x, 2.0f * mScaling.y,
-		                            3.0f * mScaling.z);
-		unk170.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
-		           mPosition.z);
-		emitAndSRT(PARTICLE_MS_ENM_DISAP_A, 0, &unk170, mRotation, scale);
-		emitAndSRT(PARTICLE_MS_ENM_DISAP_B, 0, &unk170, mRotation, scale);
-		SMSGetMSound()->startSoundActor(MSD_SE_SMOKE_EFFECT, &mPosition, 0,
-		                                nullptr, 0, 4);
-		mState = STATE_NORMAL;
+		bool delayElapsed = !isStateTimerEngaged();
+		if (delayElapsed) {
+			awake();
+			makeObjDead();
+			makeObjDefault();
+			makeObjAppeared();
+			JGeometry::TVec3<f32> scale(2.0f * mScaling.x, 2.0f * mScaling.y,
+			                            3.0f * mScaling.z);
+			unk170.set(mPosition.x, getBottomY(), mPosition.z);
+			emitAndSRT(PARTICLE_MS_ENM_DISAP_A, 0, &unk170, mRotation, scale);
+			emitAndSRT(PARTICLE_MS_ENM_DISAP_B, 0, &unk170, mRotation, scale);
+			SMSGetMSound()->startSoundActor(MSD_SE_SMOKE_EFFECT, &mPosition, 0,
+			                                nullptr, 0, 4);
+			mState = STATE_NORMAL;
+		}
 		break;
 	}
 	}
@@ -860,10 +856,13 @@ void TMuddyBoat::control()
 
 void TMuddyBoat::calc()
 {
-	f32 waveY = mPosition.y - mCollisionHeightOffset;
-	waveY += gpMapObjWave->getWaveHeight(mPosition.x, mPosition.z);
-	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), mPosition.x, waveY, mPosition.z,
-	               0.0f, mRotation.y, 0.0f);
+	f32 bottom = mPosition.y - mCollisionHeightOffset;
+	JGeometry::TVec3<f32> pos(
+	    mPosition.x,
+	    bottom + gpMapObjWave->getWaveHeight(mPosition.x, mPosition.z),
+	    mPosition.z);
+	MsMtxSetXYZRPH(getModel()->getAnmMtx(0), pos.x, pos.y, pos.z, 0.0f,
+	               mRotation.y, 0.0f);
 
 	JGeometry::TMatrix34<JGeometry::SMatrix34C<f32> > scaleMtx;
 	scaleMtx.identity();

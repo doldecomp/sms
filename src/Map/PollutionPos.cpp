@@ -24,8 +24,9 @@ int TPollutionPos::getEdgeDegree(int x, int y) const
 
 f32 TPollutionPos::getDepthWorld(int x, int y) const
 {
-	if (getDepth(x, y) < 0xff) {
-		return depthToWorld(getDepth(x, y));
+	int d = getDepth(x, y);
+	if (d < 0xff) {
+		return depthToWorld(d);
 	} else {
 		return -9999.0f;
 	}
@@ -36,8 +37,9 @@ bool TPollutionPos::isSame(int x, int z, f32 y) const
 	if (!isInArea(x, z))
 		return false;
 
-	int d = getDepth(x, z);
-	if (d < 0xff) {
+	int d         = getDepth(x, z);
+	bool hasDepth = d < 0xff;
+	if (hasDepth) {
 		s32 iVar1 = worldToDepth(y);
 		int uVar4 = mOwner->getUnk48();
 		if (d - uVar4 <= iVar1 && iVar1 <= d + uVar4)

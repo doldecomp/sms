@@ -69,13 +69,15 @@ void TYumboSeed::perform(u32 cue, JDrama::TGraphics* graphics)
 		matrix.identity33();
 		matrix.setTrans(mPosition);
 		unk6C->getModel()->setBaseScale(mScaling);
-		unk6C->getModel()->setBaseTRMtx(matrix);
+		MtxPtr baseMtx = unk6C->getModel()->getBaseTRMtx();
+		MTXCopy(matrix, baseMtx);
 		unk6C->getModel()->calc();
 	}
 	if (cue & CUE_MOVE) {
-		unk78.y -= ((TYumboParams*)unk68->getSaveParam())->mSeedGravityY.get();
+		unk78.y -= ((TYumboParams*)unk68->getSaveParams())->mSeedGravityY.get();
 		mPosition += unk78;
-		unk78.scale(((TYumboParams*)unk68->getSaveParam())->mSeedAirFric.get());
+		unk78.scale(
+		    ((TYumboParams*)unk68->getSaveParams())->mSeedAirFric.get());
 		checkHitActors();
 		if (--unk74 == 0) {
 			unk70 |= 1;
@@ -274,13 +276,13 @@ bool TYumbo::isFindOutMario() const
 
 bool TYumbo::isWantToAppear() const
 {
-	f32 height = ((TYumboParams*)getSaveParam())->getSLGiveUpHeight();
+	f32 height = getSaveParams()->mSLGiveUpHeight.get();
 	if (height <= abs(SMS_GetMarioPos().y - mPosition.y))
 		return true;
 	JGeometry::TVec3<f32> diff = SMS_GetMarioPos();
 	diff -= mPosition;
 	diff.y     = 0.0f;
-	f32 length = ((TYumboParams*)getSaveParam())->getSLGiveUpLength();
+	f32 length = getSaveParams()->mSLGiveUpLength.get();
 	return length * length < diff.squared();
 }
 
@@ -313,7 +315,7 @@ void TYumbo::shotSeeds()
 
 	f32 angle = MsGetRotFromZaxisY(dir);
 	JGeometry::TQuat4<f32> yaw;
-	yaw.setEulerY(-(0.017453294f * angle));
+	yaw.setEulerY(-MsDegToRad(angle));
 	yaw.rotate(dir, dir);
 
 	JGeometry::TQuat4<f32> spin;
@@ -519,8 +521,8 @@ DEFINE_NERVE(TNerveYumboAttack, TLiveActor)
 		spine->pushAfterCurrent(&TNerveYumboAppearing::theNerve());
 		return true;
 	}
-	TYumboParams* params = (TYumboParams*)self->getSaveParam();
-	if (params->mSeedLife.get() / 16 < spine->getTime()) {
+	if (((TYumboParams*)self->getSaveParams())->mSeedLife.get() / 16
+	    < spine->getTime()) {
 		spine->pushAfterCurrent(this);
 		return true;
 	}
@@ -537,7 +539,7 @@ DEFINE_NERVE(TNerveYumboFreeze, TLiveActor)
 		                                &self->mPosition, 0, nullptr, 0, 4);
 	}
 
-	TYumboParams* params = (TYumboParams*)self->getSaveParam();
+	TYumboParams* params = (TYumboParams*)self->getSaveParams();
 	if (params->mRecoverTimer.get() < spine->getTime()) {
 		spine->pushAfterCurrent(&TNerveYumboDancing::theNerve());
 		return true;

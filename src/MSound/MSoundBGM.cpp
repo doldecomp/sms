@@ -9,13 +9,13 @@ f32 MSBgm::smMainVolume = 0.75f;
 
 void MSBgm::init()
 {
-	u16 count = MSGMSound->mData->mSeTable.mSoundMax[MSoundCategory_Bgm];
+	u32 category = MSGMSound->getSoundCategory(JAISoundID_Type_Sequence);
+	u16 count    = MSGMSound->mData->mSeTable.mSoundMax[category];
 	for (u32 i = 1; i < count; ++i)
 		new MSBgm(i);
 
-	smBgmInTrack[0] = nullptr;
-	smBgmInTrack[1] = nullptr;
-	smBgmInTrack[2] = nullptr;
+	for (int i = 0; i < 3; ++i)
+		smBgmInTrack[i] = nullptr;
 }
 
 MS_SCENE_WAVE MSBgm::getSceneNo(u32 param)

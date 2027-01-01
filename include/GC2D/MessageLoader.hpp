@@ -23,6 +23,8 @@ public:
 
 	u16 getMessageNum() const { return unk0; }
 	const u8* getMessageData() const { return (u8*)unk4; }
+	// fabricated
+	u32 getMessageOffset(u16 index) const { return unk8[index].unk0; }
 
 public:
 	/* 0x0 */ u16 unk0;

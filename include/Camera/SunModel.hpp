@@ -4,6 +4,7 @@
 #include <JSystem/J3D/J3DGraphBase/Components/J3DGXColorS10.hpp>
 #include <JSystem/J3D/J3DGraphAnimator/J3DAnimation.hpp>
 #include <JSystem/JDrama/JDRActor.hpp>
+#include <Camera/cameralib.hpp>
 
 class J3DModel;
 class TMapStaticObj;
@@ -37,14 +38,12 @@ public:
 	u8 getUnk191() { return unk191; }
 	f32 getUnk194() { return unk194; }
 
-	// TODO: incorrect! Maybe a cameralib inline or even TVec3?
+	// fabricated
+	const JGeometry::TVec2<f32>& getCenterFPos() const { return unkF8[0]; }
+
 	bool isInBounds(f32 bounds)
 	{
-		const JGeometry::TVec2<f32>& pos = unkF8[0];
-		return -bounds <= pos.x && pos.x <= bounds && -bounds <= pos.y
-		               && pos.y <= bounds
-		           ? true
-		           : false;
+		return CLBIsInBounds(getCenterFPos(), bounds);
 	}
 	f32 getUnkAC() { return unkAC; }
 
@@ -52,7 +51,10 @@ private:
 	void calcOtherFPosFromCenterAndRadius_(JGeometry::TVec2<f32>*,
 	                                       const JGeometry::TVec2<f32>&, f32);
 
+	// fabricated
+	void calcScreenPos_();
 	void calcDispRatioAndScreenPos_();
+	void calcSunPosition_();
 
 public:
 	/* 0x44 */ J3DModelData* unk44;

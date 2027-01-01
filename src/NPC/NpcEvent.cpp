@@ -53,9 +53,7 @@ static void evGetAddressFromViewObjName(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(1, &arg_num);
 	const char* name = interp->pop().getDataString();
-	JDrama::TViewObj* viewObj
-	    = static_cast<JDrama::TViewObj*>(JDrama::TNameRefGen::search(name));
-	interp->push((int)viewObj);
+	interp->push((int)JDrama::TNameRefGen::search(name));
 }
 
 static void evCheckCurNerve4Npc(TSpcTypedInterp<TEventWatcher>* interp,
@@ -81,7 +79,7 @@ static void evIsGameModeNormal(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(0, &arg_num);
 	int result = 0;
-	if (SMSGetMarDirector()->isGameplayModeNow())
+	if (SMSGetMarDirector()->getGameMode() == TMarDirector::GAME_MODE_NORMAL)
 		result = 1;
 	interp->push(result);
 }
@@ -96,9 +94,8 @@ static void ev__ForceStartTalk(TSpcTypedInterp<TEventWatcher>* interp,
 	if (!SMSGetMarDirector()->isTalkOrDemoModeNow()
 	    && SMS_IsMarioTouchGround4cm()
 	    && !gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_JUMPING)) {
-
-		SMSGetMarDirector()->setTalkingNPC(
-		    (TBaseNPC*)interp->pop().getDataInt());
+		TBaseNPC* npc = (TBaseNPC*)interp->pop().getDataInt();
+		SMSGetMarDirector()->setTalkingNPC(npc);
 		SMSGetMarDirector()->setNextGameMode(
 		    TMarDirector::GAME_MODE_TALK_START);
 
@@ -115,8 +112,10 @@ static void ev__ForceStartTalkExceptNpc(TSpcTypedInterp<TEventWatcher>* interp,
 {
 	interp->verifyArgNum(1, &arg_num);
 	int result = 0;
-	// TODO: uuuh...
-	(void)interp->pop();
+
+	// The argument is read, but the talk always uses the dummy NPC.
+	TSpcSlice arg = interp->pop();
+	int value     = arg.getDataInt();
 
 	if (!SMSGetMarDirector()->isTalkOrDemoModeNow()
 	    && SMS_IsMarioTouchGround4cm()
@@ -222,59 +221,59 @@ static void evResetFruitNum(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 static void evGetFruitNum(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(2, &arg_num);
-	int fVar4                 = interp->pop().getDataInt();
+	s32 fruitType             = interp->pop().getDataInt();
 	TFruitBasketEvent* basket = (TFruitBasketEvent*)interp->pop().getDataInt();
 
-	int iVar3 = 0;
-	switch (fVar4) {
+	int fruitIdx = 0;
+	switch (fruitType) {
 	case 0:
-		iVar3 = 0;
+		fruitIdx = 0;
 		break;
 
 	case 1:
-		iVar3 = 4;
+		fruitIdx = 4;
 		break;
 
 	case 2:
-		iVar3 = 3;
+		fruitIdx = 3;
 		break;
 
 	case 3:
-		iVar3 = 1;
+		fruitIdx = 1;
 		break;
 	}
 
-	int num = basket->getFruitNum(iVar3);
+	int num = basket->getFruitNum(fruitIdx);
 	interp->push(num);
 }
 
 static void evSetFruitType(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(3, &arg_num);
-	int fVar5                 = interp->pop().getDataInt();
-	int fVar4                 = interp->pop().getDataInt();
+	s32 enabled               = interp->pop().getDataInt();
+	s32 fruitType             = interp->pop().getDataInt();
 	TFruitBasketEvent* basket = (TFruitBasketEvent*)interp->pop().getDataInt();
 
-	if (fVar5 != 0) {
-		int r28;
-		switch (fVar4) {
+	if (enabled != 0) {
+		u32 actorType;
+		switch (fruitType) {
 		case 0:
-			r28 = ACTOR_TYPE_FRUIT_BANANA;
+			actorType = ACTOR_TYPE_FRUIT_BANANA;
 			break;
 
 		case 1:
-			r28 = ACTOR_TYPE_FRUIT_COCONUT;
+			actorType = ACTOR_TYPE_FRUIT_COCONUT;
 			break;
 
 		case 2:
-			r28 = ACTOR_TYPE_FRUIT_PINE;
+			actorType = ACTOR_TYPE_FRUIT_PINE;
 			break;
 
 		case 3:
-			r28 = ACTOR_TYPE_FRUIT_DURIAN;
+			actorType = ACTOR_TYPE_FRUIT_DURIAN;
 			break;
 		}
-		basket->unk150 = r28;
+		basket->unk150 = actorType;
 	} else {
 		basket->unk150 = 0;
 	}
@@ -288,7 +287,7 @@ static void evFireStartDemoCamera(TSpcTypedInterp<TEventWatcher>* interp,
 	const char* cameraName = interp->pop().getDataString();
 	SMSGetMarDirector()->fireStartDemoCamera(cameraName, nullptr, -1, 0.0f,
 	                                         true, nullptr, 0, nullptr,
-	                                         JDrama::TFlagT<u16>());
+	                                         JDrama::TFlagT<u16>(0));
 	interp->push();
 }
 
@@ -372,26 +371,25 @@ static s32 ReviveSunflowerCallBack(uintptr_t param_1, u32 param_2)
 void TNpcEvent::reviveOneSunflower()
 {
 	if (mDownSunflowerNum > 0) {
-		static const char* sViewObjName = "ひまわり";
-
-		char acStack_50[0x40];
-
-		int idx = 5 - mDownSunflowerNum;
-		snprintf(acStack_50, 0x40, "%s%d", sViewObjName, idx);
-
-		TBaseNPC* npc
-		    = static_cast<TBaseNPC*>(JDrama::TNameRefGen::search(acStack_50));
-		--mDownSunflowerNum;
-		JGeometry::TVec3<f32>* position = &npc->unk1B8;
-
 		static const char* sCameraNames[] = {
 			"ひまわりカメラ0", "ひまわりカメラ1", "ひまわりカメラ2",
 			"ひまわりカメラ3", "ひまわりカメラ4",
 		};
 
+		static const char* sViewObjName = "ひまわり";
+
+		int idx = 5 - mDownSunflowerNum;
+		char buffer[0x40];
+		snprintf(buffer, sizeof(buffer), "%s%d", sViewObjName, idx);
+		JDrama::TNameRef* ref = JDrama::TNameRefGen::search(buffer);
+		--mDownSunflowerNum;
+
+		TBaseNPC* npc                         = static_cast<TBaseNPC*>(ref);
+		const JGeometry::TVec3<f32>* position = &npc->unk1B8;
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    sCameraNames[idx], position, -1, 0.0f, true,
-		    &ReviveSunflowerCallBack, (uintptr_t)npc, nullptr, 0);
+		    &ReviveSunflowerCallBack, (uintptr_t)npc, nullptr,
+		    JDrama::TFlagT<u16>());
 
 		if (mDownSunflowerNum == 0) {
 			gpItemManager->makeShineAppearWithDemo(

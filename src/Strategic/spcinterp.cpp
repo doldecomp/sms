@@ -239,7 +239,7 @@ void TSpcInterp::execadd()
 		result.setDataFloat(arg1.getDataFloat() + arg2.getDataFloat());
 		mProcessStack.push(result);
 	} else {
-		push(arg1.getDataInt() + arg2.getDataInt());
+		mProcessStack.push(arg1.getDataInt() + arg2.getDataInt());
 	}
 }
 
@@ -254,7 +254,7 @@ void TSpcInterp::execsub()
 		result.setDataFloat(arg1.getDataFloat() - arg2.getDataFloat());
 		mProcessStack.push(result);
 	} else {
-		push(arg1.getDataInt() - arg2.getDataInt());
+		mProcessStack.push(arg1.getDataInt() - arg2.getDataInt());
 	}
 }
 
@@ -269,7 +269,7 @@ void TSpcInterp::execmul()
 		result.setDataFloat(arg1.getDataFloat() * arg2.getDataFloat());
 		mProcessStack.push(result);
 	} else {
-		push(arg1.getDataInt() * arg2.getDataInt());
+		mProcessStack.push(arg1.getDataInt() * arg2.getDataInt());
 	}
 }
 
@@ -284,7 +284,7 @@ void TSpcInterp::execdiv()
 		result.setDataFloat(arg1.getDataFloat() / arg2.getDataFloat());
 		mProcessStack.push(result);
 	} else {
-		push(arg1.getDataInt() / arg2.getDataInt());
+		mProcessStack.push(arg1.getDataInt() / arg2.getDataInt());
 	}
 }
 
@@ -407,15 +407,14 @@ void TSpcInterp::execcall()
 {
 	u32 address = fetchU32();
 	s32 argNum  = fetchS32();
-	u32 counter = mProgramCounter;
 
-	mContextStack.push(counter);
+	mContextStack.push(mProgramCounter);
 	mContextStack.push(mStorageStack.size());
 
 	for (int i = 0; i < argNum; ++i)
 		mStorageStack.push(TSpcSlice());
 	for (int i = 0; i < argNum; ++i)
-		mStorageStack.setFromTop(i, mProcessStack.pop());
+		mStorageStack.getFromTop(i) = pop();
 	mProgramCounter = address;
 }
 

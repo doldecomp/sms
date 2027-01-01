@@ -85,8 +85,8 @@ bool TDolpicEventRiccoMammaGate::isFinishedAll() const
 
 void TDolpicEventRiccoMammaGate::rising()
 {
-	f32 scale
-	    = TMapObjBase::getJointScaleY(mEventBuildingJoint) + mScaleUpSpeed;
+	f32 scale = TMapObjBase::getJointScaleY(mEventBuildingJoint);
+	scale += mScaleUpSpeed;
 
 	TPosition3f mtx;
 	mtx.identity();
@@ -128,7 +128,7 @@ bool TDolpicEventRiccoMammaGate::control()
 
 bool TDolpicEventRiccoMammaGate::watch()
 {
-	if (!TFlagManager::getInstance()->getBool(mTriggerFlag)) {
+	if (!TFlagManager::getInstance()->getBool(getTriggerFlag())) {
 		SMS_ShowJoint(mEventBuildingJoint->getMesh(), true);
 		TMapObjBase::setJointScaleY(mEventBuildingJoint, mScaleUpSpeed);
 
@@ -184,9 +184,9 @@ void TDolpicEventRiccoMammaGate::loadAfter()
 		mRisenBuildingCollision->setUp();
 		mState = STATE_FINISHED;
 		if (mTriggerFlag == MSF_RICCO_UNLOCKABLE)
-			gpPollution->getCounterLayer().offLayer(0);
+			gpPollution->offLayer(0);
 		else
-			gpPollution->getCounterLayer().offLayer(1);
+			gpPollution->offLayer(1);
 	}
 }
 
@@ -196,8 +196,7 @@ void TDolpicEventRiccoMammaGate::load(JSUMemoryInputStream& stream)
 	stream.readString();
 	stream >> mMarioStartPos.x >> mMarioStartPos.y >> mMarioStartPos.z;
 	f32 unused;
-	stream >> unused;
-	stream >> mMarioStartAngle;
+	stream >> unused >> mMarioStartAngle;
 
 	int idx;
 	if (strcmp("イベント（リコゲート）", getName()) == 0) {
@@ -212,7 +211,7 @@ void TDolpicEventRiccoMammaGate::load(JSUMemoryInputStream& stream)
 	    = TMapObjBase::newAndInitBuildingCollisionMove(idx + 1, nullptr);
 	mRisenBuildingCollision
 	    = TMapObjBase::newAndInitBuildingCollisionWarp(idx + 1, nullptr);
-	if (TFlagManager::getInstance()->getBool(mTriggerFlag)) {
+	if (TFlagManager::getInstance()->getBool(getTriggerFlag())) {
 		mEventBuildingJoint = getBuilding(idx + 1)->getJoint();
 		TMapObjBase::setJointScaleY(mEventBuildingJoint, 0.008f);
 		TMapObjBase::setJointTransY(mEventBuildingJoint, 295.0f);

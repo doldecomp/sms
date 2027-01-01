@@ -86,10 +86,10 @@ void TBGTentacleMtxCalc::calc(u16 param_1)
 		MtxPtr mtx2 = mOwner->getUnk2C()->getModel()->getAnmMtx(param_1 - 1);
 		JGeometry::TVec3<f32> vec2(mtx2[0][3], mtx2[1][3], mtx2[2][3]);
 
-		vec2 -= vec1;
+		JGeometry::TVec3<f32> dir = vec2 - vec1;
 
-		if (!vec2.isZero()) {
-			VECNormalize(&vec2, &local_68);
+		if (!dir.isZero()) {
+			VECNormalize(&dir, &local_68);
 		} else {
 			local_68.set(1.0f, 0.0f, 0.0f);
 		}
@@ -114,7 +114,7 @@ void TBGTentacleMtxCalc::calc(u16 param_1)
 		MtxPtr mtx1 = mOwner->getUnk2C()->getModel()->getAnmMtx(param_1 - 1);
 		JGeometry::TVec3<f32> vec1(mtx1[0][2], mtx1[1][2], mtx1[2][2]);
 
-		local_74.cross(local_68, vec1);
+		local_74.cross2(local_68, vec1);
 
 		if (local_74.squared() < 0.01f) {
 			local_74.set(mtx1[0][1], mtx1[1][1], mtx1[2][1]);
@@ -141,7 +141,7 @@ void TBGTentacleMtxCalc::calc(u16 param_1)
 	}
 
 	JGeometry::TVec3<f32> local_80;
-	local_80.cross(local_68, local_74);
+	local_80.cross2(local_68, local_74);
 
 	if (!local_80.isZero()) {
 		VECNormalize(&local_80, &local_80);
@@ -157,18 +157,21 @@ void TBGTentacleMtxCalc::calc(u16 param_1)
 		fVar1 *= __frsqrte(fVar1);
 	}
 
-	f32 fVar13 = MsClamp(fVar1, 0.7f, 1.2f);
+	if (fVar1 > 1.2f)
+		fVar1 = 1.2f;
+	else if (fVar1 < 0.7f)
+		fVar1 = 0.7f;
 
-	local_68.scale(fVar13);
-	local_74.scale(fVar13);
-	local_80.scale(fVar13);
+	local_68.scale(fVar1);
+	local_74.scale(fVar1);
+	local_80.scale(fVar1);
 
 	if (mOwner->getState() == TBGTentacle::TSTATE_STUN
 	    && (param_1 == iVar8 || param_1 == uVar9 - 2)) {
 		local_74.set(0.0f, 0.3f, 0.0f);
-		local_68.cross(local_74, local_80);
+		local_68.cross2(local_74, local_80);
 		VECNormalize(&local_68, &local_68);
-		local_80.cross(local_68, local_74);
+		local_80.cross2(local_68, local_74);
 		VECNormalize(&local_80, &local_80);
 		local_80.scale(2.0f);
 	}
@@ -190,14 +193,15 @@ TBGTakeHit::TBGTakeHit(TBGTentacle* owner, const char* name)
     : TTakeActor(name)
     , mOwner(owner)
 {
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 
 	TBGTentacle::TTentacleParams* pTVar3 = mOwner->getParams();
 	initHitActor(ACTOR_TYPE_BOSS_GESSO_TENTACLE, 1, HIT_CATEGORY_PLAYER,
 	             pTVar3->mAttackRadius.get(), pTVar3->mAttackHeight.get(),
-	             pTVar3->mDamageRadius.get(), pTVar3->mDamageHeight.get());
+	             pTVar3->mDamageRadius.get(),
+	             mOwner->getParams()->mDamageHeight.get());
 	offHitFilter(HIT_FILTER_NO_COLLISION);
 	unk74.zero();
 }
@@ -210,9 +214,9 @@ MtxPtr TBGTakeHit::getTakingMtx() { return unk80; }
 // TODO: fake
 static inline JGeometry::TVec3<f32> fromPolar(f32 theta, f32 radius)
 {
-	return JGeometry::TVec3<f32>(radius * JMASSin(theta * (65536.0f / 360.0f)),
-	                             0.0f,
-	                             radius * JMASCos(theta * (65536.0f / 360.0f)));
+	f32 c = radius * MsCos(theta);
+	f32 s = radius * MsSin(theta);
+	return JGeometry::TVec3<f32>(s, 0.0f, c);
 }
 
 BOOL TBGTakeHit::moveRequest(const JGeometry::TVec3<f32>& where_to)
@@ -221,17 +225,19 @@ BOOL TBGTakeHit::moveRequest(const JGeometry::TVec3<f32>& where_to)
 	gpMap->isTouchedOneWallAndMoveXZ(&local_EC.x, local_EC.y, &local_EC.z,
 	                                 150.0f);
 
-	// TODO: tentacle inline?
-	JGeometry::TVec3<f32> delta = local_EC;
-	TBGTentacle* ten            = mOwner;
-	delta -= ten->mOwner->getPosition();
-	f32 totalLenLimit = ten->getParams()->mTotalLenLimit.value;
+	bool overLimit;
+	{
+		JGeometry::TVec3<f32> delta = local_EC;
+		delta -= mOwner->mOwner->getPosition();
+		f32 totalLenLimit = mOwner->getParams()->mTotalLenLimit.get();
+		overLimit         = delta.length() > totalLenLimit;
+	}
 
-	if (delta.length() > totalLenLimit) {
-		unk74 = fromPolar(
-		    gpMarioOriginal->getIntendedYaw(),
-		    gpMarioOriginal->getIntendedMag()
-		        * mOwner->mOwner->getSaveParams()->getSLTentacleStretch());
+	if (overLimit) {
+		f32 stretch
+		    = mOwner->getOwner()->getSaveParams()->getSLTentacleStretch();
+		unk74 = fromPolar(gpMarioOriginal->getIntendedYaw(),
+		                  stretch * gpMarioOriginal->mIntendedMag);
 
 		JGeometry::TVec3<f32> local_44 = mOwner->getOwner()->getPosition();
 		local_44 -= local_EC;
@@ -298,36 +304,22 @@ void TBGTakeHit::perform(u32 cue, JDrama::TGraphics* graphics)
 			MtxPtr mtx
 			    = model->getAnmMtx(model->getModelData()->getJointNum() - 1);
 
-			JGeometry::TVec3<f32> vec1(mtx[0][0], mtx[1][0], mtx[2][0]);
+			JGeometry::TVec3<f32> jointVec(mtx[0][0], mtx[1][0], mtx[2][0]);
+			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
+			JGeometry::TVec3<f32> xDir;
+			jointVec.cross2(up, jointVec);
+			xDir.normalize(jointVec);
 
-			JGeometry::TVec3<f32> vec2;
-			vec2.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), vec1);
-			vec2.normalize();
+			JGeometry::TVec3<f32> zDir;
+			zDir.cross3(xDir, up);
+			zDir.normalize();
 
-			JGeometry::TVec3<f32> vec3;
-			vec3.cross(vec2, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
-			vec3.normalize();
+			unk80.setXYZDir(xDir, up, zDir);
 
-			unk80.mMtx[0][0] = vec2.x;
-			unk80.mMtx[1][0] = vec2.y;
-			unk80.mMtx[2][0] = vec2.z;
-
-			unk80.mMtx[0][1] = 0.0f;
-			unk80.mMtx[1][1] = 1.0f;
-			unk80.mMtx[2][1] = 0.0f;
-
-			unk80.mMtx[0][2] = vec3.x;
-			unk80.mMtx[1][2] = vec3.y;
-			unk80.mMtx[2][2] = vec3.z;
-
-			vec3.scale(mDamageRadius);
-
-			JGeometry::TVec3<f32> tip(mtx[0][3], mtx[1][3], mtx[2][3]);
-			tip += vec3;
-
-			unk80.mMtx[0][3] = tip.x;
-			unk80.mMtx[1][3] = tip.y;
-			unk80.mMtx[2][3] = tip.z;
+			zDir.scale(mDamageRadius);
+			jointVec.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+			jointVec += zDir;
+			unk80.setTrans(jointVec);
 
 			JGeometry::TVec3<f32> local_8c
 			    = mOwner->getLastNode()->getVelocity();
@@ -336,7 +328,7 @@ void TBGTakeHit::perform(u32 cue, JDrama::TGraphics* graphics)
 
 			if (!unk74.isZero()) {
 				// TODO: one more inlining layer?!
-				mOwner->getLastNode()->addVelocity(unk74);
+				mOwner->getLastNode()->addForce(unk74);
 				local_8c += unk74;
 			}
 
@@ -367,8 +359,10 @@ void TBGTakeHit::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mOwner->getState() != TBGTentacle::TSTATE_HELD
 		    && mOwner->getState() != TBGTentacle::TSTATE_AMPUTEE
-		    && mHolder != nullptr)
-			mHolder->receiveMessage(this, HIT_MESSAGE_DETACH);
+		    && mHolder != nullptr) {
+			TTakeActor* holder = mHolder;
+			holder->receiveMessage(this, HIT_MESSAGE_DETACH);
+		}
 	}
 }
 
@@ -378,9 +372,9 @@ TBGAttackHit::TBGAttackHit(TBGTentacle* owner, f32 pos_on_spline,
     , mOwner(owner)
     , mPosOnSpline(pos_on_spline)
 {
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	initHitActor(ACTOR_TYPE_BOSS_GESSO_TAKE_HIT, 1, HIT_CATEGORY_PLAYER, 50.0f,
 	             50.0f, 50.0f, 50.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
@@ -456,15 +450,9 @@ void TBGTentacle::TNode::calcVelocity(TBGTentacle* param_1,
 		}
 	} else {
 		if (fVar5 < nodeLen) {
-			f32 m = nodeLen - fVar5;
-			if (m > speedMax)
-				m = speedMax;
-			fVar5 += m;
+			fVar5 += MsMin(nodeLen - fVar5, speedMax);
 		} else {
-			f32 m = fVar5 - nodeLen;
-			if (m > speedMax)
-				m = speedMax;
-			fVar5 -= m;
+			fVar5 -= MsMin(fVar5 - nodeLen, speedMax);
 		}
 
 		local_8C.scale(fVar5);
@@ -509,30 +497,30 @@ void TBGTentacle::TNode::calcPosition(TBGTentacle* param_1)
 
 	JGeometry::TVec3<f32> local_1c = unk18;
 	local_1c -= mPosition;
-	f32 len = local_1c.squared();
-	if (len > 0.01f) {
-
-		// TODO: inline?
+	if (local_1c.squared() > 0.01f) {
 		f32 fVar2;
-		if (len > 100000000.0f) {
+		if (local_1c.squared() > 100000000.0f) {
 			fVar2 = 1.0f;
 		} else {
-			if (param_1->mState == TSTATE_SYNCBODY) {
+			if (param_1->getState() == TSTATE_SYNCBODY) {
+				f32 maxPull = 0.5f;
 				if (param_1->mTimeInCurrentState < 60)
-					fVar2 = (param_1->mTimeInCurrentState * 0.5f) / 60.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 60.0f;
 				else
-					fVar2 = 0.5f;
-			} else if (param_1->mState == TSTATE_ATTACK
-			           || param_1->mState == TSTATE_UNKA) {
+					fVar2 = maxPull;
+			} else if (param_1->getState() == TSTATE_ATTACK
+			           || param_1->getState() == TSTATE_UNKA) {
+				f32 maxPull = 0.4f;
 				if (param_1->mTimeInCurrentState < 180)
-					fVar2 = (param_1->mTimeInCurrentState * 0.4f) / 180.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 180.0f;
 				else
-					fVar2 = 0.4f;
-			} else if (param_1->mState == TSTATE_REST) {
+					fVar2 = maxPull;
+			} else if (param_1->getState() == TSTATE_REST) {
+				f32 maxPull = 0.05f;
 				if (param_1->mTimeInCurrentState < 120)
-					fVar2 = (param_1->mTimeInCurrentState * 0.05f) / 120.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 120.0f;
 				else
-					fVar2 = 0.05f;
+					fVar2 = maxPull;
 			} else {
 				fVar2 = VECMag(&local_1c);
 				fVar2 = fVar2 * 0.00025f;
@@ -600,7 +588,7 @@ void TBGTentacle::incDamage()
 void TBGTentacle::throwMario(THitActor* param_1, THitActor* param_2)
 {
 	JGeometry::TVec3<f32> local_e0 = param_1->getPosition();
-	local_e0 -= param_2->getPosition();
+	local_e0 -= param_2->mPosition;
 
 	local_e0.normalize();
 	local_e0.scale(2.0f);
@@ -674,7 +662,8 @@ void TBGTentacle::beatNode(int index, const JGeometry::TVec3<f32>& param_2)
 	for (int i = index + 1; i < mNodeNum; ++i) {
 		mNodes[i].calcVelocity(this, &mNodes[i - 1], fVar1);
 
-		if (mNodes[i].isUnk24()) {
+		bool fixed = mNodes[i].isUnk24();
+		if (fixed) {
 			for (int j = i - 1; j >= 0; --j)
 				mNodes[j].calcVelocity(this, &mNodes[j + 1], fVar1);
 			break;
@@ -684,12 +673,28 @@ void TBGTentacle::beatNode(int index, const JGeometry::TVec3<f32>& param_2)
 	for (int i = index - 1; i >= 0; --i) {
 		mNodes[i].calcVelocity(this, &mNodes[i + 1], fVar1);
 
-		if (mNodes[i].isUnk24()) {
+		bool fixed = mNodes[i].isUnk24();
+		if (fixed) {
 			for (int j = i + 1; j < mNodeNum; ++j)
 				mNodes[j].calcVelocity(this, &mNodes[j - 1], fVar1);
 			break;
 		}
 	}
+}
+
+// fabricated
+inline f32 TBGTentacle::getAttackSpeed() const
+{
+	if (mOwner->getAttackMode() == TBossGesso::ASTATE_UNISON)
+		return mOwner->getSaveParams()->mSLUnisonAttackSpeed.get();
+
+	if (mOwner->getAttackMode() == TBossGesso::ASTATE_DOUBLE)
+		return mOwner->getSaveParams()->mSLDoubleAttackSpeed.get();
+
+	if (mOwner->getAttackMode() == TBossGesso::ASTATE_SKIP_ROPE)
+		return mOwner->getSaveParams()->mSLSkipRopeAttackSpeed.get();
+
+	return 1.0f;
 }
 
 void TBGTentacle::setAttackTarget()
@@ -720,7 +725,7 @@ void TBGTentacle::setAttackTarget()
 		local_148 -= mOwner->mPosition;
 
 		JGeometry::TVec3<f32> local_3c;
-		local_3c.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), local_148);
+		local_3c.cross2(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), local_148);
 		local_3c.normalize();
 
 		unk84 += local_3c * iVar9 * 80.0f;
@@ -750,7 +755,7 @@ void TBGTentacle::setAttackTarget()
 	}
 
 	J3DFrameCtrl* ctrl = unk80->getFrameCtrl(0);
-	ctrl->setRate(mOwner->getAttackSpeed() * SMSGetAnmFrameRate());
+	ctrl->setRate(getAttackSpeed() * SMSGetAnmFrameRate());
 	unk4C = 0;
 }
 
@@ -855,40 +860,40 @@ void TBGTentacle::returnToDefaultState()
 
 void TBGTentacle::moveNode()
 {
-	f32 fVar1 = mParams->mVibrationSpeed.get();
-	f32 fVar2 = mParams->mVibrationForce.get();
+	f32 force = mParams->mVibrationForce.get();
+	f32 speed = mParams->mVibrationSpeed.get();
 
 	if (mState == TSTATE_AMPUTEE) {
-		fVar2 *= mParams->mDamagePropF.get();
-		fVar1 *= mParams->mDamagePropS.get();
-		unk40 = MsWrap(unk40 + fVar1, 0.0f, 360.0f);
-		unk44 = MsWrap(unk44 + fVar1 * 1.3f, 0.0f, 360.0f);
+		force *= mParams->mDamagePropF.get();
+		speed *= mParams->mDamagePropS.get();
+		unk40 = MsWrap(unk40 + speed, 0.0f, 360.0f);
+		unk44 = MsWrap(unk44 + speed * 1.3f, 0.0f, 360.0f);
 	} else {
-		unk40 = MsWrap(unk40 + fVar1, 0.0f, 360.0f);
-		unk44 = MsWrap(unk44 + fVar1 * 1.3f, 0.0f, 360.0f);
+		unk40 = MsWrap(unk40 + speed, 0.0f, 360.0f);
+		unk44 = MsWrap(unk44 + speed * 1.3f, 0.0f, 360.0f);
 	}
 
 	JGeometry::TVec3<f32> local_88;
 	switch (mIndex) {
 	case 0:
-		local_88.x = MsSin(unk40) * -1.9f * fVar2;
-		local_88.y = MsSin(unk40) * 1.0f * fVar2;
-		local_88.z = MsCos(unk44) * 1.8f * fVar2;
+		local_88.x = MsSin(unk40) * -1.9f * force;
+		local_88.y = MsSin(unk40) * 1.0f * force;
+		local_88.z = MsCos(unk44) * 1.8f * force;
 		break;
 	case 1:
-		local_88.x = MsSin(unk40) * -1.0f * fVar2;
-		local_88.y = MsSin(unk44) * 0.8f * fVar2;
-		local_88.z = MsCos(unk44) * 1.1f * fVar2;
+		local_88.x = MsSin(unk40) * -1.0f * force;
+		local_88.y = MsSin(unk44) * 0.8f * force;
+		local_88.z = MsCos(unk44) * 1.1f * force;
 		break;
 	case 3:
-		local_88.x = MsSin(unk40) * 1.0f * fVar2;
-		local_88.y = MsSin(unk44) * 0.8f * fVar2;
-		local_88.z = MsCos(unk44) * 1.1f * fVar2;
+		local_88.x = MsSin(unk40) * 1.0f * force;
+		local_88.y = MsSin(unk44) * 0.8f * force;
+		local_88.z = MsCos(unk44) * 1.1f * force;
 		break;
 	default:
-		local_88.x = MsSin(unk40) * 1.9f * fVar2;
-		local_88.y = MsSin(unk40) * 1.0f * fVar2;
-		local_88.z = MsCos(unk44) * 1.8f * fVar2;
+		local_88.x = MsSin(unk40) * 1.9f * force;
+		local_88.y = MsSin(unk40) * 1.0f * force;
+		local_88.z = MsCos(unk44) * 1.8f * force;
 		break;
 	}
 
@@ -914,7 +919,7 @@ void TBGTentacle::moveNode()
 	for (int i = 0; i < mNodeNum; ++i) {
 		mNodes[i].calcPosition(this);
 
-		if (i <= 1 && mOwner->getAttackMode() == 6)
+		if ((i == 0 || i == 1) && mOwner->getAttackMode() == 6)
 			continue;
 
 		TNode* node = &mNodes[i];
@@ -925,31 +930,34 @@ void TBGTentacle::moveNode()
 		                                 150.0f);
 
 		const TBGCheckData* pTStack_b0;
-		f32 dVar16;
+		f32 groundY;
 		if ((SMSGetMarDirector()->getCurrentStage() == 3
 		     && SMSGetMarDirector()->getCurrentScenario() == 0)
 		    || SMSGetMarDirector()->getCurrentStage() == 59) {
-			dVar16 = gpMap->checkGround(local_ac.x, local_ac.y + 200.0f,
-			                            local_ac.z, &pTStack_b0);
+			groundY = gpMap->checkGround(local_ac.x, local_ac.y + 200.0f,
+			                             local_ac.z, &pTStack_b0);
 		} else if (mOwner->is2ndFightNow()) {
-			dVar16 = mOwner->mPosition.y;
+			groundY = mOwner->mPosition.y;
 		} else if (SMSGetMarDirector()->getCurrentStage() == 9
 		           && SMSGetMarDirector()->getCurrentScenario() == 1) {
-			dVar16
+			groundY
 			    = gpMap->checkGround(local_ac.x, mOwner->mPosition.y + 500.0f,
 			                         local_ac.z, &pTStack_b0);
-			f32 fVar15 = mOwner->mPosition.y;
-			if (dVar16 < fVar15)
-				dVar16 = fVar15;
+			f32 ownerY = mOwner->mPosition.y;
+			if (groundY < ownerY)
+				groundY = ownerY;
 		} else {
-			dVar16
+			groundY
 			    = gpMap->checkGround(local_ac.x, mOwner->mPosition.y + 500.0f,
 			                         local_ac.z, &pTStack_b0);
 		}
 
-		if (local_ac.y < dVar16 + 20.0f) {
-			mNodes[i].setVelocity(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
-			local_ac.y = dVar16 + 20.0f;
+		groundY += 20.0f;
+		if (local_ac.y < groundY) {
+			JGeometry::TVec3<f32> zero;
+			zero.zero();
+			mNodes[i].setVelocity(zero);
+			local_ac.y = groundY;
 		}
 
 		if (mState == TSTATE_STUN && local_ac.y < mOwner->mPosition.y) {
@@ -978,45 +986,40 @@ void TBGTentacle::moveNode()
 void TBGTentacle::moveConstraint()
 {
 	switch (mState) {
-	case TSTATE_ATTACK:
+	case TSTATE_ATTACK: {
 		for (int i = 0; i < mNodeNum; ++i) {
 			MtxPtr mtx = unk80->getModel()->getAnmMtx(i);
-			JGeometry::TVec3<f32> pos;
-			pos.x = mtx[0][3];
-			pos.y = mtx[1][3];
-			pos.z = mtx[2][3];
+			JGeometry::TVec3<f32> pos(mtx[0][3], mtx[1][3], mtx[2][3]);
 			mNodes[i].setUnk18(pos);
 		}
-		int iVar10;
+
+		int homingTime;
 		if (mOwner->beakHeld()) {
-			iVar10 = mOwner->getSaveParams()->mSLBeakHoming.value;
+			homingTime = mOwner->getSaveParams()->mSLBeakHoming.get();
+		} else if (mOwner->getAttackMode() == TBossGesso::ASTATE_UNISON) {
+			homingTime = mOwner->getSaveParams()->mSLUnisonHoming.get();
 		} else {
-			if (mOwner->getAttackMode() == 2) {
-				iVar10 = mOwner->getSaveParams()->mSLUnisonHoming.value;
-			} else {
-				iVar10 = mOwner->getSaveParams()->mSLSingleHoming.value;
-			}
+			homingTime = mOwner->getSaveParams()->mSLSingleHoming.get();
 		}
 
-		if (mTimeInCurrentState < iVar10 && mOwner->getAttackMode() != 2) {
+		if (mTimeInCurrentState < homingTime
+		    && mOwner->getAttackMode() != TBossGesso::ASTATE_UNISON) {
 			unk84.x = SMS_GetMarioPos().x;
 			unk84.z = SMS_GetMarioPos().z;
 		}
 		break;
+	}
 
 	case TSTATE_UNKA:
 		for (int i = 0; i < mNodeNum; ++i) {
 			MtxPtr mtx = unk80->getModel()->getAnmMtx(i);
-			JGeometry::TVec3<f32> pos;
-			pos.x = mtx[0][3];
-			pos.y = mtx[1][3];
-			pos.z = mtx[2][3];
+			JGeometry::TVec3<f32> pos(mtx[0][3], mtx[1][3], mtx[2][3]);
 			mNodes[i].setUnk18(pos);
 		}
 		break;
 
 	case TSTATE_STUN:
-		if (mOwner->getAttackMode() == 6)
+		if (mOwner->getAttackMode() == TBossGesso::ASTATE_UNK6)
 			return;
 	// FALLTHROUGH
 	case TSTATE_WAIT:
@@ -1030,20 +1033,17 @@ void TBGTentacle::moveConstraint()
 			}
 		} else {
 			static int jntidx[] = { 8, 14, 28, 34 };
-			int iVar15          = jntidx[mIndex];
+			int firstJoint      = jntidx[mIndex];
 			for (int i = 0; i < mNodeNum; ++i) {
-				MtxPtr mtx = mOwner->getModel()->getAnmMtx(i + iVar15);
-				JGeometry::TVec3<f32> pos;
-				pos.x = mtx[0][3];
-				pos.y = mtx[1][3];
-				pos.z = mtx[2][3];
+				MtxPtr mtx = mOwner->getModel()->getAnmMtx(i + firstJoint);
+				JGeometry::TVec3<f32> pos(mtx[0][3], mtx[1][3], mtx[2][3]);
 				mNodes[i].setUnk18(pos);
 			}
 		}
 		break;
 
 	case TSTATE_GUARD: {
-		JGeometry::TVec3<f32> local_58 = mNodes[0].getPosition();
+		JGeometry::TVec3<f32> local_58 = getFirstNode()->getPosition();
 		mNodes[0].setUnk18(local_58);
 		for (int i = 1; i < mNodeNum; ++i) {
 			local_58.x -= getNodeLen() * 1.3f;
@@ -1082,7 +1082,7 @@ void TBGTentacle::decideOwnState()
 
 		if (mState == TSTATE_STUN
 		    && mTimeInCurrentState
-		           >= mOwner->getSaveParams()->getSLStunTime()) {
+		           >= mOwner->getSaveParams()->mSLStunTime.get()) {
 			returnToDefaultState();
 		}
 	} // FALLTHROUGH
@@ -1091,7 +1091,7 @@ void TBGTentacle::decideOwnState()
 	case TSTATE_REST:
 		if (mState == TSTATE_REST
 		    && mTimeInCurrentState
-		           >= mOwner->getSaveParams()->getSLRestTime()) {
+		           >= mOwner->getSaveParams()->mSLRestTime.get()) {
 			returnToDefaultState();
 		}
 		break;
@@ -1161,10 +1161,12 @@ void TBGTentacle::calcAtkParticleAndSE()
 		}
 	}
 
-	f32 fVar2 = mOwner->getSaveParams()->mSLBlurScale.value;
-	int iVar5 = unk80->checkCurBckFromIndex(23)
-	                ? 7
-	                : mOwner->getSaveParams()->mSLBlurJoint.get();
+	f32 fVar2 = mOwner->getSaveParams()->mSLBlurScale.get();
+	int iVar5;
+	if (unk80->checkCurBckFromIndex(23))
+		iVar5 = 7;
+	else
+		iVar5 = mOwner->getSaveParams()->mSLBlurJoint.get();
 
 	MTXCopy(unk80->getModel()->getAnmMtx(3), unk50);
 	MTXScaleApply(unk50, unk50, fVar2, fVar2, fVar2);
@@ -1205,8 +1207,8 @@ void TBGTentacle::calcAtkParticleAndSE()
 				mOwner->unk1AC = 0xF0;
 
 				SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_VO_ATTACK,
-				                                &mOwner->mPosition, 0, nullptr,
-				                                0, 4);
+				                                &mOwner->getPosition(), 0,
+				                                nullptr, 0, 4);
 			}
 		}
 	}
@@ -1255,8 +1257,9 @@ void TBGTentacle::decideAtkColExists()
 
 void TBGTentacle::calcAttackGuideAnm()
 {
-	if (mState != TSTATE_ATTACK && mState != TSTATE_SYNCBODY
-	    && mState != TSTATE_UNKA)
+	int state = getState();
+	if (state != TSTATE_ATTACK && state != TSTATE_SYNCBODY
+	    && state != TSTATE_UNKA)
 		return;
 
 	JGeometry::TVec3<f32> local_30 = getFirstNode()->getPosition();
@@ -1265,7 +1268,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	JGeometry::TVec3<f32> local_b4 = MsGetRotFromZaxis(local_3c);
 
 	f32 zScale;
-	if (mState == TSTATE_UNKA) {
+	if (getState() == TSTATE_UNKA) {
 		zScale = 1.0f;
 	} else if (unk80->checkCurBckFromIndex(20)) {
 		zScale = local_3c.length() * (1.0f / 1500.0f);
@@ -1281,7 +1284,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	            local_b4.y, local_b4.z, 1.0f, 1.0f, zScale);
 
 	Mtx local_a8;
-	if (mState == TSTATE_UNKA) {
+	if (getState() == TSTATE_UNKA) {
 		static const f32 zangle[] = { 80.0f, 60.0f, -80.0f, -60.0f };
 		MsMtxSetRotZ(local_a8, zangle[mIndex]);
 	} else if (mOwner->getAttackMode() == 2 || mOwner->getAttackMode() == 1) {
@@ -1296,7 +1299,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	}
 
 	MTXConcat(afStack_78, local_a8, afStack_78);
-	unk80->getModel()->setBaseTRMtx(afStack_78);
+	MTXCopy(afStack_78, unk80->getModel()->getBaseTRMtx());
 	unk80->calcAnm();
 	calcAtkParticleAndSE();
 }
@@ -1366,19 +1369,21 @@ void TBGTentacle::perform(u32 cue, JDrama::TGraphics* graphics)
 		unk2C->setLightData(mOwner->getGroundPlane(), mOwner->getPosition());
 
 		if (mState == TSTATE_AMPUTEE) {
-			if (mTimeInCurrentState
-			        >= mOwner->getSaveParams()->getSLAmputeeTime() - 240
+			int blinkStart = mOwner->getSaveParams()->getSLAmputeeTime() - 240;
+			if (mTimeInCurrentState >= blinkStart
 			    && mTimeInCurrentState % 6 >= 3) {
 				cue &= ~CUE_ENTRY;
 			}
 		}
 	}
 
-	if ((cue & CUE_MOVE) && mState == TSTATE_AMPUTEE
-	    && mTimeInCurrentState
-	           < mOwner->getSaveParams()->getSLAmputeeTime() - 240) {
-		SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_TAKEN_HAND,
-		                                &mTakeHit->mPosition, 0, nullptr, 0, 4);
+	if ((cue & CUE_MOVE) && mState == TSTATE_AMPUTEE) {
+		int blinkStart = mOwner->getSaveParams()->getSLAmputeeTime() - 240;
+		if (mTimeInCurrentState < blinkStart) {
+			SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_TAKEN_HAND,
+			                                &mTakeHit->getPosition(), 0,
+			                                nullptr, 0, 4);
+		}
 	}
 
 	if (mState != TSTATE_HIDE)

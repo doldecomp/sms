@@ -77,6 +77,15 @@ public:
 		KILLER_FAST   = 2,
 	};
 
+	enum {
+		TIMER_LIFETIME            = 0,
+		TIMER_LAUNCH              = 1,
+		TIMER_CHASE_STRAIGHT      = 2,
+		TIMER_NO_KILLER_COLLISION = 3,
+		TIMER_NO_COLLISION        = 4,
+		TIMER_COUNT               = 5,
+	};
+
 	TBathtubKiller(const char* name = "バスタブキラー");
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
@@ -161,11 +170,7 @@ public:
 	/* 0x1FC */ f32 mColorPhase;
 	/* 0x200 */ f32 mMinChaseHeight;
 	/* 0x204 */ f32 mMaxChaseHeight;
-	/* 0x208 */ int mLifetimeTimer;
-	/* 0x20C */ int mLaunchTimer;
-	/* 0x210 */ int mChaseStraightTimer;
-	/* 0x214 */ int mNoKillerCollisionTimer;
-	/* 0x218 */ int mNoCollisionTimer;
+	/* 0x208 */ s32 mTimers[TIMER_COUNT];
 	/* 0x21C */ int mHitMario;
 	/* 0x220 */ TPosition3f mSmokeMatrix;
 };

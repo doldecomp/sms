@@ -112,7 +112,7 @@ void TMapCollisionBase::initAllCheckData(s16 default_additional_data,
                                          const f32* vertices, u16 param_3,
                                          const TLiveActor* actor)
 {
-	mCheckDatas   = gpMapCollisionData->getCheckDataPoolTop();
+	mCheckDatas   = TMapCollisionData::getInstance()->getCheckDataPoolTop();
 	mCheckDataNum = 0;
 
 	for (s16 i = 0; i < mCollisionGroupNum; ++i) {
@@ -127,7 +127,8 @@ void TMapCollisionBase::initAllCheckData(s16 default_additional_data,
 		s16* indexIt          = thing->mIndices;
 		s16* additionalDataIt = thing->mAdditionalDatas;
 
-		TBGCheckData* checkData = gpMapCollisionData->allocCheckData(numTris);
+		TBGCheckData* checkData
+		    = TMapCollisionData::getInstance()->allocCheckData(numTris);
 		for (int j = 0; j < numTris; ++j) {
 			checkData->mBGType = bgType;
 			checkData->mActor  = actor;

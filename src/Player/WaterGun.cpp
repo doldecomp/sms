@@ -144,10 +144,9 @@ static BOOL RotateCtrl(J3DNode* node, BOOL param_2)
 {
 	if (!param_2 && gpMarioForCallBack != nullptr) {
 		Mtx mtx;
-		s16 angle = gpMarioForCallBack->getWaterGun()->getPropellerAngle();
-		// Unused stack space
-		// volatile u32 unused2[2];
-		MsMtxSetRotRPH(mtx, SHORTANGLE2DEG(angle), 0.0f, 0.0f);
+		const TWaterGun* waterGun = gpMarioForCallBack->getWaterGun();
+		MsMtxSetRotRPH(mtx, CLBShortAngleToDeg(waterGun->getPropellerAngle()),
+		               0.0f, 0.0f);
 		MTXConcat(J3DSys::mCurrentMtx, mtx, J3DSys::mCurrentMtx);
 	}
 	return true;
@@ -157,10 +156,9 @@ static BOOL WaterGunDivingCtrlL(J3DNode* node, BOOL param_2)
 {
 	if (!param_2) {
 		Mtx mtx;
-		// Unused stack space
-		// volatile u32 unused2[2];
-		s16 angle = -gpMarioForCallBack->getWaterGun()->getHoverAngleL();
-		MsMtxSetRotRPH(mtx, 0.0f, 0.0f, SHORTANGLE2DEG(angle));
+		const TWaterGun* waterGun = gpMarioForCallBack->getWaterGun();
+		MsMtxSetRotRPH(mtx, 0.0f, 0.0f,
+		               CLBShortAngleToDeg(-waterGun->getHoverAngleL()));
 		MTXConcat(J3DSys::mCurrentMtx, mtx, J3DSys::mCurrentMtx);
 	}
 	return true;
@@ -170,10 +168,9 @@ static BOOL WaterGunDivingCtrlR(J3DNode* node, BOOL param_2)
 {
 	if (!param_2) {
 		Mtx mtx;
-		// Unused stack space
-		// volatile u32 unused2[2];
-		s16 angle = -gpMarioForCallBack->getWaterGun()->getHoverAngleR();
-		MsMtxSetRotRPH(mtx, 0.0f, 0.0f, SHORTANGLE2DEG(angle));
+		const TWaterGun* waterGun = gpMarioForCallBack->getWaterGun();
+		MsMtxSetRotRPH(mtx, 0.0f, 0.0f,
+		               CLBShortAngleToDeg(-waterGun->getHoverAngleR()));
 		MTXConcat(J3DSys::mCurrentMtx, mtx, J3DSys::mCurrentMtx);
 	}
 	return true;
@@ -340,22 +337,16 @@ void TNozzleBase::emit(int param_1)
 
 		mEmitNum -= emittedNum;
 
-		s32 flag = 0x40;
-
-		// This is a complete fake match...
-		// But idk why it would take a ref here?
-		f32& refEmitPow = emitInfo->mPow.value;
-		s32& flagRef    = emitInfo->mFlag.value;
-
 		emitInfo->mNum.set(emittedNum);
 		emitInfo->mAttack = mAttack;
 
 		f32 emitPow  = mEmitPow.get();
 		f32 emitCtrl = mEmitCtrl.get();
-		emitInfo->mPow.set(emitPow * unk378 * emitCtrl
-		                   + emitPow * (1.0f - emitCtrl));
+		emitInfo->mPow.get()
+		    = emitPow * unk378 * emitCtrl + emitPow * (1.0f - emitCtrl);
 
-		flagRef = flag;
+		s32& flagRef = emitInfo->mFlag.value;
+		flagRef      = 0x40;
 		if (mFludd->hasFlag(TWaterGun::WATER_GUN_FLAG_UNK2)) {
 			flagRef |= 0x80;
 		}
@@ -365,18 +356,20 @@ void TNozzleBase::emit(int param_1)
 		if (emittedWater != 0) {
 			mFludd->depleteWater(emittedWater * mDecRate.get());
 
-			// TODO: This section doesn't quite match here nor in derived
-			// classes. There may be some weird inlining going on here?
-			TMario* mario                    = mFludd->getMario();
 			const JGeometry::TVec3<f32>& dir = emitInfo->mDir.get();
-			f32 backwardComponent = -dir.x * JMASSin(mario->mFaceAngle.y)
-			                        - dir.z * JMASCos(mario->mFaceAngle.y);
-			f32 reactionPow = refEmitPow * mReactionPow.get();
-			mario->addVelocity(backwardComponent * reactionPow);
+
+			f32 dirX           = dir.x;
+			f32 dirZ           = dir.z;
+			f32 sinAngle       = JMASSin(mFludd->getMario()->getFaceAngleY());
+			f32 cosAngle       = JMASCos(mFludd->getMario()->getFaceAngleY());
+			f32 directionScale = -dirX * sinAngle - dirZ * cosAngle;
+			f32 reactionPow    = emitInfo->mPow.get() * mReactionPow.get();
+
+			mFludd->getMario()->addVelocity(directionScale * reactionPow);
 
 			mFludd->getMario()->mVel.x -= dir.x * reactionPow;
 			mFludd->getMario()->mVel.z -= dir.z * reactionPow;
-			f32 velocityY = -dir.y * refEmitPow * mReactionY.get();
+			f32 velocityY = -dir.y * emitInfo->mPow.get() * mReactionY.get();
 			mFludd->getMario()->mVel.y += velocityY;
 		}
 	}
@@ -390,7 +383,9 @@ bool TNozzleBase::isAnmEnd() const
 	if (ctrl->checkState(J3DFrameCtrl::STATE_COMPLETED_ONCE
 	                     | J3DFrameCtrl::STATE_LOOPED_ONCE))
 		finished = true;
-	if (ctrl->getFrame() > (ctrl->getEnd() - 0.1f))
+	f32 endFrame = ctrl->getEnd();
+	f32 frame    = ctrl->getFrame();
+	if (frame > endFrame - 0.1f)
 		finished = true;
 	return finished;
 }
@@ -459,25 +454,26 @@ void TNozzleBase::animation(int nozzleType)
 	case ANIM_STATE_CHANGE_START: {
 		mMActor->setBck(bckChangeStart);
 
-		// Use external tween value
-		ctrl->setFrame(-(2.0f * (mFludd->getSwitchProgress() - 0.5f) - 1.0f)
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = -(2.0f * (mFludd->getSwitchProgress() - 0.5f) - 1.0f);
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		break;
 	}
 
-	case ANIM_STATE_CHANGE_END:
+	case ANIM_STATE_CHANGE_END: {
 		mMActor->setBck(bckChangeEnd);
 
-		// Use external tween value
-		ctrl->setFrame(2.0f * (mFludd->getSwitchProgress() - 0.5f)
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 2.0f * (mFludd->getSwitchProgress() - 0.5f);
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 
 		if (mFludd->getSwitchProgress() >= 1.0f)
 			mAnimationState = ANIM_STATE_SHOOT_START;
 
 		break;
+	}
 	}
 }
 
@@ -635,21 +631,18 @@ void TNozzleTrigger::emit(int param_1)
 
 		emitInfo->mNum.set(local37cInt);
 
-		f32& refEmitPow  = emitInfo->mPow.value;
-		s32& refEmitFlag = emitInfo->mFlag.value;
-
 		s16 attackMin = mAttackMin.get();
 		s16 attack    = mAttack.get();
-		emitInfo->mAttack.set(pressure * (f32)(attack - attackMin)
-		                      + (f32)attackMin);
+		emitInfo->mAttack.get()
+		    = pressure * (f32)(attack - attackMin) + (f32)attackMin;
 
-		f32 emitPowMin = mEmitPowMin.get();
-		f32 emitPow    = mEmitPow.get();
-		emitInfo->mPow.set(pressure * (emitPow - emitPowMin) + emitPowMin);
+		f32 emitPowMin       = mEmitPowMin.get();
+		f32 emitPow          = mEmitPow.get();
+		emitInfo->mPow.get() = pressure * (emitPow - emitPowMin) + emitPowMin;
 
-		refEmitFlag = 0x40;
+		emitInfo->mFlag.get() = 0x40;
 		if (mFludd->hasFlag(TWaterGun::WATER_GUN_FLAG_UNK2)) {
-			refEmitFlag = (refEmitFlag | 0x80);
+			emitInfo->mFlag.get() = emitInfo->mFlag.get() | 0x80;
 		}
 
 		u8 emittedWater = gpModelWaterManager->emitRequest(*emitInfo);
@@ -669,21 +662,17 @@ void TNozzleTrigger::emit(int param_1)
 			f32 reaction
 			    = pressure * (reactionPow - reactionPowMin) + reactionPowMin;
 
-			s16 faceAngleY     = mFludd->mMario->mFaceAngle.y;
 			f32 dirX           = emitInfo->mDir.get().x;
 			f32 dirZ           = emitInfo->mDir.get().z;
-			f32 cosAngle       = JMASCos(faceAngleY);
-			f32 sinAngle       = JMASSin(faceAngleY);
-			f32 directionScale = (-dirX * sinAngle - cosAngle * dirZ);
+			f32 sinAngle       = JMASSin(mFludd->getMario()->getFaceAngleY());
+			f32 cosAngle       = JMASCos(mFludd->getMario()->getFaceAngleY());
+			f32 directionScale = -dirX * sinAngle - dirZ * cosAngle;
+			f32 power          = reaction * emitInfo->mPow.get();
 
-			f32 velocity = reaction;
-			velocity *= directionScale;
-			velocity *= refEmitPow;
-
-			mFludd->getMario()->addVelocity(velocity);
+			mFludd->getMario()->addVelocity(directionScale * power);
 
 			JGeometry::TVec3<f32> const& dirVec = emitInfo->mDir.get();
-			f32 accelY = -dirVec.y * refEmitPow * mReactionY.get();
+			f32 accelY = -dirVec.y * emitInfo->mPow.get() * mReactionY.get();
 			mFludd->getMario()->mVel.y += accelY;
 		}
 	}
@@ -767,8 +756,9 @@ void TNozzleTrigger::animation(int nozzleType)
 	case ANIM_STATE_CHANGE_START: {
 		mMActor->setBck(bckChangeStart);
 
-		ctrl->setFrame(-(2.0f * (mFludd->getSwitchProgress() - 0.5f) - 1.0f)
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = -(2.0f * (mFludd->getSwitchProgress() - 0.5f) - 1.0f);
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		break;
 	}
@@ -776,8 +766,9 @@ void TNozzleTrigger::animation(int nozzleType)
 	case ANIM_STATE_CHANGE_END: {
 		mMActor->setBck(bckChangeEnd);
 
-		ctrl->setFrame(2.0f * (mFludd->getSwitchProgress() - 0.5f)
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 2.0f * (mFludd->getSwitchProgress() - 0.5f);
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 
 		if (mFludd->getSwitchProgress() >= 1.0f)
@@ -829,7 +820,7 @@ TNozzleDeform::TNozzleDeform(const char* name, const char* prm,
 
 void TNozzleDeform::movement(const TMarioControllerWork& controllerWork)
 {
-	if (!mFludd->hasWater()) {
+	if (mFludd->getCurrentWater() <= 0) {
 		return;
 	}
 
@@ -846,9 +837,11 @@ void TNozzleDeform::movement(const TMarioControllerWork& controllerWork)
 
 void TNozzleDeform::emit(int param_1)
 {
-
-	if (param_1 == TWaterGun::Yoshi && mFludd->getMario()->mYoshi->mType == 0) {
-		return;
+	if (param_1 == TWaterGun::Yoshi) {
+		TYoshi* yoshi = mFludd->getMario()->getYoshi();
+		if (yoshi->mType == TYoshi::GREEN) {
+			return;
+		}
 	}
 
 	bool hasWater = mFludd->getCurrentWater() > 0.0f;
@@ -875,26 +868,24 @@ void TNozzleDeform::emit(int param_1)
 
 		emitInfo->mNum.set(local37cInt);
 
-		f32& refEmitPow  = emitInfo->mPow.value;
-		s32& refEmitFlag = emitInfo->mFlag.value;
-
 		s16 attackMin = mAttackMin.get();
 		s16 attack    = mAttack.get();
-		emitInfo->mAttack.set(localUnk378 * (f32)(attack - attackMin)
-		                      + (f32)attackMin);
+		emitInfo->mAttack.get()
+		    = localUnk378 * (f32)(attack - attackMin) + (f32)attackMin;
 
 		f32 dirTrembleMin = mDirTrembleMin.get();
 		f32 dirTremble    = mDirTremble.get();
-		emitInfo->mDirTremble.set(localUnk378 * (dirTremble - dirTrembleMin)
-		                          + dirTrembleMin);
+		emitInfo->mDirTremble.get()
+		    = localUnk378 * (dirTremble - dirTrembleMin) + dirTrembleMin;
 
 		f32 emitPowMin = mEmitPowMin.get();
 		f32 emitPow    = mEmitPow.get();
-		emitInfo->mPow.set(localUnk378 * (emitPow - emitPowMin) + emitPowMin);
+		emitInfo->mPow.get()
+		    = localUnk378 * (emitPow - emitPowMin) + emitPowMin;
 
-		refEmitFlag = 0x40;
+		emitInfo->mFlag.get() = 0x40;
 		if (mFludd->hasFlag(TWaterGun::WATER_GUN_FLAG_UNK2)) {
-			refEmitFlag = (refEmitFlag | 0x80);
+			emitInfo->mFlag.get() = emitInfo->mFlag.get() | 0x80;
 		}
 
 		f32 sizeMinPressure = mSizeMinPressure.get();
@@ -914,7 +905,7 @@ void TNozzleDeform::emit(int param_1)
 			}
 		}
 
-		emitInfo->mSize.set(emitSizeLerp * (size - sizeMin) + sizeMin);
+		emitInfo->mSize.get() = emitSizeLerp * (size - sizeMin) + sizeMin;
 
 		u8 emittedWater = gpModelWaterManager->emitRequest(*emitInfo);
 
@@ -933,17 +924,17 @@ void TNozzleDeform::emit(int param_1)
 			f32 reaction
 			    = localUnk378 * (reactionPow - reactionPowMin) + reactionPowMin;
 
-			s16 faceAngleY = mFludd->getMario()->mFaceAngle.y;
-			f32 dirX       = emitInfo->mDir.get().x;
-			f32 dirZ       = emitInfo->mDir.get().z;
-			f32 cosAngle   = JMASCos(faceAngleY);
-			f32 sinAngle   = JMASSin(faceAngleY);
-			f32 faceDot    = (-cosAngle * dirZ - dirX * sinAngle);
+			f32 dirX           = emitInfo->mDir.get().x;
+			f32 dirZ           = emitInfo->mDir.get().z;
+			f32 sinAngle       = JMASSin(mFludd->getMario()->getFaceAngleY());
+			f32 cosAngle       = JMASCos(mFludd->getMario()->getFaceAngleY());
+			f32 directionScale = -dirX * sinAngle - dirZ * cosAngle;
+			f32 power          = reaction * emitInfo->mPow.get();
 
-			mFludd->getMario()->addVelocity(reaction * faceDot * refEmitPow);
+			mFludd->getMario()->addVelocity(directionScale * power);
 
 			JGeometry::TVec3<f32> const& dirVec = emitInfo->mDir.get();
-			f32 accelY = -dirVec.y * refEmitPow * mReactionY.get();
+			f32 accelY = -dirVec.y * emitInfo->mPow.get() * mReactionY.get();
 			mFludd->getMario()->mVel.y += accelY;
 		}
 	}
@@ -1034,15 +1025,18 @@ void TNozzleDeform::animation(int param)
 	case 4: {
 		mMActor->setBck(1);
 
-		ctrl->setFrame(2.0f * mFludd->getSwitchProgress() * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 2.0f * mFludd->getSwitchProgress();
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		break;
 	}
 	case 5: {
 		mMActor->setBck(0);
 
-		ctrl->setFrame((1.0f - 2.0f * mFludd->getSwitchProgress())
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 1.0f - 2.0f * mFludd->getSwitchProgress();
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		if (mFludd->getSwitchProgress() <= 0.0f) {
 			mAnimationState = 0;
@@ -1053,21 +1047,25 @@ void TNozzleDeform::animation(int param)
 	case 6: {
 		mMActor->setBck(3);
 
-		ctrl->setFrame(2.0f * mFludd->getSwitchProgress() * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 2.0f * mFludd->getSwitchProgress();
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		break;
 	}
-	case 7:
+	case 7: {
 		mMActor->setBck(2);
 
-		ctrl->setFrame((1.0f - 2.0f * mFludd->getSwitchProgress())
-		               * ctrl->getEnd());
+		f32 endFrame = ctrl->getEnd();
+		f32 progress = 1.0f - 2.0f * mFludd->getSwitchProgress();
+		ctrl->setFrame(progress * endFrame);
 		ctrl->setRate(0.0f);
 		if (mFludd->getSwitchProgress() <= 0.0f) {
 			mAnimationState = 2;
 			mFludd->resetHouseProgress();
 		}
 		break;
+	}
 	}
 
 	if (mFludd->getEmittedWaterCount() != 0) {
@@ -1399,9 +1397,9 @@ TWaterGun::TDeParams::TDeParams()
 MtxPtr TWaterGun::getEmitMtx(int jointIndex)
 {
 	MtxPtr result = nullptr;
-	if (mMario->onYoshi()) {
-		result = mMario->getYoshi()->mActor->getModel()->getAnmMtx(
-		    mMario->getYoshi()->mJointIdxTongue);
+	if (getMario()->onYoshi()) {
+		result = getMario()->getYoshi()->mActor->getModel()->getAnmMtx(
+		    getMario()->getYoshi()->mJointIdxTongue);
 	} else {
 		// This entire block is likely an inlined function.
 		s32 flag = nozzleBmdData.getFlags(mCurrentNozzle, jointIndex);
@@ -1413,8 +1411,8 @@ MtxPtr TWaterGun::getEmitMtx(int jointIndex)
 			    nozzleBmdData.getJointIndex(mCurrentNozzle, jointIndex));
 			break;
 		case 3:
-			result = mMario->getYoshi()->mActor->getModel()->getAnmMtx(
-			    mMario->getYoshi()->mJointIdxTongue);
+			result = getMario()->getYoshi()->mActor->getModel()->getAnmMtx(
+			    getMario()->getYoshi()->mJointIdxTongue);
 			break;
 		default:
 			break;
@@ -1453,7 +1451,7 @@ void TWaterGun::changeNozzle(TNozzleType nozzleType, bool animate)
 	// Could this entire thing be an inline or am i going crazy?
 	// I tried re-using getUsedRatio, which would make sense, but that
 	// breaks it's used in MarioCheckCol...
-	f32 usedRatio = (f32)mCurrentWater / getCurrentNozzle()->mAmountMax.get();
+	f32 usedRatio = (f32)mCurrentWater / getMaxWater();
 	if (nozzleType == Spray) {
 		if (animate == true) {
 			mSwitchToSecondNozzleProgress = 0.0f;
@@ -1733,31 +1731,29 @@ f32 TWaterGun::getPressureMax()
 
 void TWaterGun::getWillBeEmitted() { }
 
-// TODO: Figure out why inline happens
-#pragma dont_inline on
 void TWaterGun::getEmitPosDirSpeed(int index, JGeometry::TVec3<f32>* pos,
                                    JGeometry::TVec3<f32>* dir,
                                    JGeometry::TVec3<f32>* speed)
 {
-	// TODO: Fix unused stack space
-	// volatile u32 unused2[6];
-
 	MtxPtr nozzleEmitMtx = getEmitMtx(index);
-	pos->set(mEmitPos[index]);
+	pos->x               = mEmitPos[index].x;
+	pos->y               = mEmitPos[index].y;
+	pos->z               = mEmitPos[index].z;
 
 	if (nozzleEmitMtx != nullptr) {
 		dir->x = nozzleEmitMtx[0][0];
 		dir->y = nozzleEmitMtx[1][0];
 		dir->z = nozzleEmitMtx[2][0];
 	} else {
-		dir->set(0.0f, 0.0f, 1.0f);
+		dir->x = 0.0f;
+		dir->y = 0.0f;
+		dir->z = 1.0f;
 	}
 
-	speed->x = mMario->mVel.x * 0.125f;
+	speed->x = mMario->getVelocity().x * 0.125f;
 	speed->y = 0.0f;
-	speed->z = mMario->mVel.z * 0.125f;
+	speed->z = mMario->getVelocity().z * 0.125f;
 }
-#pragma dont_inline off
 
 void TWaterGun::rotateProp(f32 rotation)
 {
@@ -1816,13 +1812,13 @@ void TWaterGun::emit()
 		}
 	}
 
-	if (hasFlag(WATER_GUN_FLAG_UNK4)) {
+	if (isEmitCanceled()) {
 		offFlag(WATER_GUN_FLAG_UNK4);
 		return;
 	}
 
 	u8 currentNozzleType       = mCurrentNozzle;
-	TNozzleBase* currentNozzle = getNozzle(currentNozzleType);
+	TNozzleBase* currentNozzle = getCurrentNozzle();
 	for (int i = 0; i < nozzleBmdData.getEmitterCount(currentNozzleType); ++i) {
 		currentNozzle->emit(i);
 	}
@@ -1832,13 +1828,13 @@ void TWaterGun::emit()
 		case Spray:
 			SMSGetMSound()->startSoundActorWithInfo(
 			    MSD_SE_PO_NORMAL_NOZZLE_IMI, &getEmitPos(0), nullptr,
-			    getNozzle(mCurrentNozzle)->getUnk374(), 0, 0, nullptr, 0, 4);
+			    getCurrentNozzle()->getUnk374(), 0, 0, nullptr, 0, 4);
 
 		case Yoshi:
 		case Turbo:
 			SMSGetMSound()->startSoundActorWithInfo(
 			    MSD_SE_PO_WATER_HI, &getEmitPos(0), nullptr,
-			    getNozzle(mCurrentNozzle)->getUnk378(), 0, 0, nullptr, 0, 4);
+			    getCurrentNozzle()->getUnk378(), 0, 0, nullptr, 0, 4);
 			break;
 
 		case Underwater:

@@ -100,11 +100,12 @@ int getWarpPointNo(const char* name)
 	return point_name_table[i].unk4;
 }
 
-void loadWarpPointPos(JSUMemoryInputStream& stream, int count, Vec* points)
+void loadWarpPointPos(JSUMemoryInputStream& stream, int pairCount, Vec* points)
 {
-	for (int i = 0; i < count; ++i) {
+	for (int i = 0; i < pairCount * 2; ++i) {
 		const char* name = stream.readString();
-		Vec& point       = points[getWarpPointNo(name)];
+		int pointNo      = getWarpPointNo(name);
+		Vec& point       = points[pointNo];
 		stream >> point.x >> point.y >> point.z;
 
 		u32 dummy;
@@ -115,23 +116,28 @@ void loadWarpPointPos(JSUMemoryInputStream& stream, int count, Vec* points)
 
 void TMapWarp::init(JSUMemoryInputStream& stream)
 {
-	mWarpPairCount = stream.readU32();
+	u32 value;
+	stream >> value;
+	mWarpPairCount = value;
 	if (!mWarpPairCount)
 		return;
 
-	mCurrentModelIndex = stream.readU32();
+	stream >> value;
+	mCurrentModelIndex = value;
 	mWarpInfos         = new TMapWarpInfo[mWarpPairCount * 2];
 
-	u32 local_1d0[20];
-	u32 local_180[20];
 	JGeometry::TVec3<f32> local_130[20];
+	u32 local_180[20];
+	u32 local_1d0[20];
 
 	for (int i = 0; i < mWarpPairCount; ++i) {
-		local_1d0[i] = stream.readU32();
-		local_180[i] = stream.readU32();
+		stream >> value;
+		local_1d0[i] = value;
+		stream >> value;
+		local_180[i] = value;
 	}
 
-	loadWarpPointPos(stream, mWarpPairCount * 2, local_130);
+	loadWarpPointPos(stream, mWarpPairCount, local_130);
 
 	for (int i = 0; i < mWarpPairCount; ++i) {
 		mWarpInfos[2 * i].mWarpOffset.x

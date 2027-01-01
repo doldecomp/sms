@@ -35,10 +35,11 @@ void TSunMgr::load(JSUMemoryInputStream& stream)
 	u32 local_24[4];
 	stream >> local_24[0] >> local_24[1] >> local_24[2] >> local_24[3] >> unk20;
 
-	u32 col1 = local_24[0] << 8 | local_24[1];
-	u32 col2 = local_24[2] << 8 | local_24[3];
-	mSilhouetteColor.set(col1);
-	unk1C.set(col2);
+	u32 rgba[2];
+	rgba[0] = local_24[0] << 8 | local_24[1];
+	rgba[1] = local_24[2] << 8 | local_24[3];
+	mSilhouetteColor.set(rgba[0]);
+	unk1C.set(rgba[1]);
 
 	TSunModel* sun
 	    = static_cast<TSunModel*>(JDrama::TNameRefGen::search("太陽モデル"));
@@ -60,7 +61,7 @@ void TSunMgr::load(JSUMemoryInputStream& stream)
 		    = (TStagePositionInfo*)gpPositionHolder->searchF(
 		        JDrama::TNameRef::calcKeyCode(cSunWarpPointName),
 		        cSunWarpPointName);
-		unk24 = sunWarpPoint->unkC;
+		unk24 = sunWarpPoint->getPosition();
 	}
 }
 
@@ -77,9 +78,12 @@ void TSunMgr::perform(u32 cue, JDrama::TGraphics* graphics)
 		return;
 
 	// Transition to noki bay
-	f32 dx = SMS_GetMarioPos().x - unk24.x;
-	f32 dz = SMS_GetMarioPos().z - unk24.z;
-	if (dx * dx + dz * dz < 160000.0f && gpSunModel->isInBounds(0.3f)) {
+	JGeometry::TVec2<f32> offset(SMS_GetMarioX(), SMS_GetMarioZ());
+	JGeometry::TVec2<f32> warpXZ;
+	warpXZ.x = unk24.x;
+	warpXZ.y = unk24.z;
+	offset -= warpXZ;
+	if (offset.squared() < 160000.0f && gpSunModel->isInBounds(0.3f)) {
 		SMSGetMarDirector()->setNextStage(9, nullptr);
 		MSound* sound = SMSGetMSound();
 		if (sound->unk7C != nullptr) {

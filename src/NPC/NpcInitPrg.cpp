@@ -170,8 +170,8 @@ void TBaseNPC::init(TLiveManager* manager)
 	onLiveFlag(LIVE_FLAG_AIRBORNE);
 	onLiveFlag(LIVE_FLAG_IGNORE_WATER_IN_GROUND_CHECKS);
 	if (SMSGetMarDirector()->getCurrentStage() != 8
-	    || (strcmp(mName, cNotUseFastCubeViewObjName0) != 0
-	        && strcmp(mName, cNotUseFastCubeViewObjName1) != 0)) {
+	    || (strcmp(getName(), cNotUseFastCubeViewObjName0) != 0
+	        && strcmp(getName(), cNotUseFastCubeViewObjName1) != 0)) {
 		onLiveFlag(LIVE_FLAG_ENABLE_FAST_CUBE_CULLING);
 	}
 
@@ -207,7 +207,7 @@ void TBaseNPC::init(TLiveManager* manager)
 	if (mNeckJointIndex != -1) {
 		unk230 = new TNpcUnk230Struct;
 		extern int NPCNeckCallBack(J3DNode * param_1, int param_2);
-		mMActor->setJointCallback(mNeckJointIndex, &NPCNeckCallBack);
+		getMActor()->setJointCallback(mNeckJointIndex, &NPCNeckCallBack);
 	}
 
 	setHappyEffectMtxPtr_(jointNameTab);
@@ -271,11 +271,11 @@ inline void TBaseNPC::initBaseActionFlag_()
 			mLodAnm->setIndividualBck(sIndividualHoldArrowBck);
 	} else if (isMare()) {
 		setMareActionFlag_();
-	} else if (mActorType == ACTOR_TYPE_NPC_KINOPIO
-	           || mActorType == ACTOR_TYPE_NPC_KINOJII) {
+	} else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO
+	           || getActorType() == ACTOR_TYPE_NPC_KINOJII) {
 		setKinoActionFlag_();
 		if (checkActionFlag(NPC_ACTION_UNK100)) {
-			switch (mActorType) {
+			switch (getActorType()) {
 			case ACTOR_TYPE_NPC_KINOPIO:
 				mLodAnm->setIndividualBck(sIndividualKinopioBck);
 				mLodAnm->setIndividualBtp(sIndividualKinopioBtp);
@@ -327,20 +327,22 @@ inline void TBaseNPC::initIndividualAnm_()
 		{ 0, 3 },
 	};
 
-	switch (mActorType) {
+	switch (getActorType()) {
 	case ACTOR_TYPE_NPC_RACCOON_DOG:
-		if (strcmp(mName, cManiyaParentViewObjName) == 0) {
+		if (strcmp(getName(), cManiyaParentViewObjName) == 0) {
 			onActionFlag(NPC_ACTION_UNK800);
 			mLodAnm->setIndividualBck(sIndividualParentRaccoonDogAnmBck);
-		} else if (strcmp(mName, cManiyaChildViewObjName) == 0) {
+		} else if (strcmp(getName(), cManiyaChildViewObjName) == 0) {
 			onActionFlag(NPC_ACTION_UNK800);
 			onLiveFlag(LIVE_FLAG_DONT_TALK);
 			mLodAnm->setIndividualBck(sIndividualChildRaccoonDogAnmBck);
 		}
 		break;
 
-	case ACTOR_TYPE_NPC_MARE_MA:
-		switch ((int)(MsRandF() * 3.0f)) {
+	case ACTOR_TYPE_NPC_MARE_MA: {
+		f32 choice    = 3.0f * MsRandF();
+		int variation = (int)choice;
+		switch (variation) {
 		case 0:
 			mLodAnm->setIndividualBck(sIndividualMareMA0Bck);
 			mLodAnm->setIndividualBtp(sIndividualMareMA0Btp);
@@ -351,60 +353,39 @@ inline void TBaseNPC::initIndividualAnm_()
 			break;
 		}
 		break;
-
-	case ACTOR_TYPE_NPC_MARE_WA:
-		switch ((int)(MsRandF() * 2.0f)) {
+	}
+	case ACTOR_TYPE_NPC_MARE_WA: {
+		f32 choice    = 2.0f * MsRandF();
+		int variation = (int)choice;
+		switch (variation) {
 		case 0:
 			mLodAnm->setIndividualBck(sIndividualMareWA0Bck);
 			break;
 		}
 		break;
 	}
+	}
 }
 
-void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
+// fabricated
+// NOTE: see above for inline motivation
+inline void TBaseNPC::initBodyColor_(const TNpcInitInfo* initInfo,
+                                     const J3DGXColorS10* colors)
 {
-	int iVar15                         = mActorType - ACTOR_TYPE_NPC_MONTE_M;
-	const TNpcInitInfo* initInfo       = SMSGetNpcInitData(iVar15);
-	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(iVar15);
+	int modelDataNum = mManager->getModelDataNum();
+	int i, j;
 
-	J3DGXColorS10 local_78[2];
-	for (int i = 0; i < 2; ++i) {
-		local_78[i].color.r = stream.readS32();
-		local_78[i].color.g = stream.readS32();
-		local_78[i].color.b = stream.readS32();
-		local_78[i].color.a = 0xff;
-	}
-
-	if (isPollutionNpc()) {
-		mPollutionAmount = local_78[0].color.b * (1.0f / 255);
-		unk174.a = mPollutionAmount * mIndividualParams->mPollutionMax.get();
-	}
-
-	int uVar21   = stream.readS32();
-	unk16C       = stream.readS32();
-	int uVar20   = stream.readS32();
-	f32 local_a0 = stream.readS32();
-	f32 local_a4 = stream.readS32();
-	int local_a8 = stream.readU32();
-
-	if (uVar21 < 0)
-		uVar21 = 0;
-	if (uVar20 < 0)
-		uVar20 = 0;
-
-	{
-		int uVar16           = mManager->getModelDataNum();
-		s16* indices         = &local_78[0].color.r;
-		const GXColor* color = getPtrInitPollutionColor();
-		for (int i = 0; i < uVar16; ++i) {
-			for (int j = 0; j < 2; ++j) {
-				s16 tmp = indices[j];
-				if (initInfo->mBodyAndClothColorChanges[j][i]) {
-					SMS_InitChangeNpcColor(
-					    mMActorKeeper->getMActor(i),
-					    initInfo->mBodyAndClothColorChanges[j][i], tmp, color);
-				}
+	const s16* colorIndices       = &colors->color.r;
+	const GXColor* pollutionColor = getPtrInitPollutionColor();
+	for (i = 0; i < modelDataNum; ++i) {
+		for (j = 0; j < 2; ++j) {
+			const TColorChangeInfo* const* ccInfos
+			    = initInfo->mBodyAndClothColorChanges[j];
+			s16 colorIndex = colorIndices[j];
+			if (ccInfos[i]) {
+				const TColorChangeInfo* ccInfo = ccInfos[i];
+				SMS_InitChangeNpcColor(mMActorKeeper->getMActor(i), ccInfo,
+				                       colorIndex, pollutionColor);
 			}
 		}
 	}
@@ -423,14 +404,52 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 			}
 		}
 	}
+}
 
-	if (mActorType == ACTOR_TYPE_NPC_PEACH) {
-		uVar21 |= 0x6;
-		if (uVar21 & 0x10) {
-			uVar21 |= 0x60;
+void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
+{
+	int iVar15                   = getActorType() - ACTOR_TYPE_NPC_MONTE_M;
+	const TNpcInitInfo* initInfo = SMSGetNpcInitData(iVar15);
+	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(iVar15);
+
+	J3DGXColorS10 colors[2];
+	for (int i = 0; i < 2; ++i) {
+		colors[i].color.r = stream.readS32();
+		colors[i].color.g = stream.readS32();
+		colors[i].color.b = stream.readS32();
+		colors[i].color.a = 0xff;
+	}
+
+	if (isPollutionNpc()) {
+		f32 initialPollution = colors[0].color.b;
+		mPollutionAmount     = initialPollution * (1.0f / 255);
+		unk174.a = mPollutionAmount * mIndividualParams->mPollutionMax.get();
+	}
+
+	int partsFlag, coinId, throwFlag;
+	f32 throwSpeed, throwAngle;
+
+	partsFlag  = stream.readS32();
+	unk16C     = stream.readS32();
+	throwFlag  = stream.readS32();
+	throwSpeed = stream.readS32();
+	throwAngle = stream.readS32();
+	coinId     = stream.readU32();
+
+	if (partsFlag < 0)
+		partsFlag = 0;
+	if (throwFlag < 0)
+		throwFlag = 0;
+
+	initBodyColor_(initInfo, colors);
+
+	if (getActorType() == ACTOR_TYPE_NPC_PEACH) {
+		partsFlag |= 0x6;
+		if (partsFlag & 0x10) {
+			partsFlag |= 0x60;
 			peachParasolIn_();
 		} else {
-			uVar21 &= ~0x60;
+			partsFlag &= ~0x60;
 		}
 	}
 
@@ -438,8 +457,8 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 	    && isSunflower())
 		sunflowerDownIn_();
 
-	if (uVar21 > 0)
-		unk168 = new TNpcParts(uVar21, &local_78[1], this);
+	if (partsFlag > 0)
+		unk168 = new TNpcParts(partsFlag, &colors[1], this);
 
 	if (anmInitInfo->mIndividualBtp != nullptr)
 		mLodAnm->setIndividualBtp(anmInitInfo->mIndividualBtp);
@@ -447,22 +466,21 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 	initBaseActionFlag_();
 	initIndividualAnm_();
 
-	if (uVar20 & 0x1)
-		mThrowCtrl = new TNpcThrow(local_a0, local_a4);
+	if (throwFlag & 0x1)
+		mThrowCtrl = new TNpcThrow(throwSpeed, throwAngle);
 
 	bool bVar4 = isNormalMonteM() && checkActionFlag(NPC_ACTION_BURNING)
 	                 ? true
 	                 : false;
 
 	bool bVar3 = true;
-	if (local_a8 == 2000 || local_a8 == 200
-	    || (local_a8 >= 0 && local_a8 < 50)) {
-		bool bVar5 = local_a8 >= 0 && local_a8 < 50
-		                     && TFlagManager::getInstance()->getBlueCoinFlag(
-		                         SMSGetApplication()->getCurrArea().getStage(),
-		                         local_a8)
-		                 ? true
-		                 : false;
+	if (coinId == 2000 || coinId == 200 || (coinId >= 0 && coinId < 50)) {
+		bool bVar5
+		    = coinId >= 0 && coinId < 50
+		              && TFlagManager::getInstance()->getBlueCoinFlag(
+		                  SMSGetApplication()->getCurrArea().getStage(), coinId)
+		          ? true
+		          : false;
 
 		if (bVar4 && bVar5) {
 			bVar3 = false;
@@ -470,20 +488,21 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 			              | NPC_ACTION_RUN);
 		} else {
 			if (bVar5)
-				local_a8 = 2000;
-			mCoinCtrl = new TNpcCoin(local_a8);
+				coinId = 2000;
+			mCoinCtrl = new TNpcCoin(coinId);
 		}
 	}
 
 	if (bVar4 && bVar3) {
-		bool b = (uVar21 & NPC_ACTION_UNK800) != 0;
+		bool b = (partsFlag & NPC_ACTION_UNK800) != 0;
 		setSmokeEffectMtxPtr_(b);
 	}
 
 	npcWaitIn();
 	randomizeBckAndBtpFrame_();
 
-	f32 fVar1 = mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+	J3DFrameCtrl* bckCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	f32 fVar1             = bckCtrl->getFrame();
 	if (unk168 != nullptr) {
 		if (isJellyFishMare())
 			unk168->addJellyFishParts(fVar1);

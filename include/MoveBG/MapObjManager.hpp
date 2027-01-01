@@ -102,6 +102,9 @@ public:
 	MActor* getYellowGesso() { return mYellowGesso; }
 	MActor* getGreenGesso() { return mGreenGesso; }
 
+	// fabricated
+	void setUnkD0(const JGeometry::TVec3<f32>& v) { unkD0.set(v); }
+
 protected:
 	/* 0x40 */ MActorAnmData* unk40;
 	/* 0x44 */ JGeometry::TVec3<f32> unk44;

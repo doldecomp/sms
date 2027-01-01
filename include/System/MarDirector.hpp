@@ -1,6 +1,7 @@
 #ifndef SYSTEM_MAR_DIRECTOR_HPP
 #define SYSTEM_MAR_DIRECTOR_HPP
 
+#include <macros.h>
 #include <JSystem/JDrama/JDRViewObjPtrList.hpp>
 #include <JSystem/JDrama/JDRActor.hpp>
 #include <JSystem/JDrama/JDRDisplay.hpp>
@@ -38,7 +39,11 @@ class TDemoCannon;
 class TMarDirector;
 
 extern TMarDirector* gpMarDirector;
-inline TMarDirector* SMSGetMarDirector() { return gpMarDirector; }
+inline TMarDirector* SMSGetMarDirector()
+{
+	ASSERTLINE(__LINE__, gpMarDirector != NULL);
+	return gpMarDirector;
+}
 
 enum {
 	// Some kind of light-related cues?
@@ -139,6 +144,17 @@ public:
 	u8 getCurrentStage() { return mStage; }
 	u8 getCurrentScenario() { return mScenario; }
 	BOOL checkFlag(u16 flag) const { return mFlags & flag; }
+	// Fabricated. First/last tick bits, as performers read them from
+	// JDrama::TGraphics::unk0
+	JDrama::TFlagT<u16> getSimulationTickFlags() const
+	{
+		JDrama::TFlagT<u16> flags;
+		if (checkFlag(DIRECTOR_FLAG_FIRST_SIMULATION_TICK))
+			flags.on(1);
+		if (checkFlag(DIRECTOR_FLAG_LAST_SIMULATION_TICK))
+			flags.on(2);
+		return flags;
+	}
 	void onFlag(u16 flag) { mFlags |= flag; }
 	void offFlag(u16 flag) { mFlags &= ~flag; }
 	bool checkDemoFlag(int flag) const { return mDemoFlags & flag; }
@@ -208,15 +224,14 @@ public:
 	}
 	int getRestTime() { return unk120 - getTime(); }
 	s64 checkStopwatch() { return OSCheckStopwatch(&unkE8); }
-	s64 getStartTime() { return unkC8; }
-	// TODO: very likely a fakematch
-	static s64 diffMs(s64 now, s64 start)
-	{
-		return OSTicksToMilliseconds(now) - OSTicksToMilliseconds(start);
-	}
 	f32 getTimerTime()
 	{
-		return diffMs(checkStopwatch(), getStartTime()) * 0.1f;
+		OSTime start  = unkC8;
+		OSTime now    = checkStopwatch();
+		s64 startMs   = OSTicksToMilliseconds(start);
+		s64 nowMs     = OSTicksToMilliseconds(now);
+		s64 elapsedMs = nowMs - startMs;
+		return elapsedMs * 0.1f;
 	}
 	void startTimer() { unkC8 = OSCheckStopwatch(&unkE8); }
 	void resetStopwatch() { OSResetStopwatch(&unkE8); }

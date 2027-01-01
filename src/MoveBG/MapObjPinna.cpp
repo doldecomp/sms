@@ -22,6 +22,8 @@
 #include <MarioUtil/RandomUtil.hpp>
 #include <MoveBG/ItemManager.hpp>
 #include <MoveBG/Item.hpp>
+#include <MoveBG/MapObjFence.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <MoveBG/MapObjPinna.hpp>
 #include <Player/MarioAccess.hpp>
@@ -67,12 +69,9 @@ void TFerrisWheel::control()
 			mState = STATE_NORMAL;
 	}
 	if (unk140 > VERSION_FRAME_RATE / 4.0f) {
-		MSound* sound = SMSGetMSound();
-		sound->startSoundActor(MSD_SE_OBJ_MAHRE_GATE_LIGHT, &mPosition, 0,
-		                       &sound->unk80, 0, 4);
+		SMSGetMSound()->startFerrisWheelSound(&mPosition);
 	}
-	J3DFrameCtrl* frameCtrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
-	frameCtrl->setFrame(frameCtrl->getFrame() + unk140);
+	addAnmFrame(this, ANM_TYPE_BCK, unk140);
 	for (int i = 0; i < unk138; ++i) {
 		TMapObjBase* gondola = unk13C[i];
 		MtxPtr mtx           = getModel()->getAnmMtx(i + 1);
@@ -116,11 +115,11 @@ TFerrisWheel::TFerrisWheel(const char* param_1)
 
 void THorizontalViking::updateTrans()
 {
-	f32 sin     = sinf(3.14f * (unk148 / 180.0f));
-	mPosition.x = unk138 * sin + mInitialPosition.x;
-	f32 cos     = cosf(3.14f * (unk148 / 180.0f));
-	mPosition.y
-	    = mCollisionHeightOffset + (unk138 * (1.0f - cos) + mInitialPosition.y);
+	mPosition.x = unk138 * sin(3.14f * (unk148 / 180.0f)) + mInitialPosition.x;
+	f32 offset  = mCollisionHeightOffset;
+	mPosition.y = offset
+	              + (unk138 * (1.0f - cos(3.14f * (unk148 / 180.0f)))
+	                 + mInitialPosition.y);
 }
 
 void THorizontalViking::moveNormal()
@@ -383,10 +382,15 @@ void TPinnaShell::control()
 		}
 		break;
 	}
-	mPosition.set(
-	    0.7f * (unk74[0][3] - unk8C->mPosition.x) + unk8C->mPosition.x,
-	    unk74[1][3] - 100.0f,
-	    0.7f * (unk74[2][3] - unk8C->mPosition.z) + unk8C->mPosition.z);
+	TPosition3f* joint = (TPosition3f*)unk74;
+	TShellCup* cup     = unk8C;
+	JGeometry::TVec3<f32> pos;
+	pos.x = joint->ref(0, 3);
+	pos.y = joint->ref(1, 3);
+	pos.z = joint->ref(2, 3);
+	mPosition.set(0.7f * (pos.x - cup->mPosition.x) + cup->mPosition.x,
+	              pos.y - 100.0f,
+	              0.7f * (pos.z - cup->mPosition.z) + cup->mPosition.z);
 	unk88->mPosition.set(mPosition);
 	if (mColCount != 0) {
 		Mtx mtx;
@@ -464,9 +468,9 @@ void TShellCup::loadAfter()
 
 	unk498 = static_cast<TCoin*>(
 	    TMapObjBaseManager::newAndRegisterObj("coin_blue"));
-	unk49C = gpItemManager->newAndRegisterCoinReal();
-	unk4A0 = gpItemManager->newAndRegisterCoinReal();
-	unk498->setEventId(2);
+	unk49C           = gpItemManager->newAndRegisterCoinReal();
+	unk4A0           = gpItemManager->newAndRegisterCoinReal();
+	unk498->mEventId = 2;
 	if (!SMS_isGetBlueCoin(unk498->getEventId())) {
 		unk498->makeObjAppeared();
 		unk138[0].unk80 = unk498;
@@ -489,7 +493,7 @@ void TShellCup::initMapObj()
 		unk138[i].unk74 = getModel()->getAnmMtx(i + 1);
 		unk138[i].unk78
 		    = getModel()->getModelData()->getJointNodePointer(i + 1);
-		unk138[i].unk7C = MsRandF() * 1200.0f;
+		unk138[i].unk7C = MsRandI(1200);
 		unk138[i].unk8C = this;
 		TMapObjBase::joinToGroup("オブジェクトグループ", &unk138[i]);
 		unk138[i].unk84 = new TMapCollisionMove;
@@ -532,9 +536,9 @@ void TMerrygoround::control()
 		unk144[i]->mPosition.set(mtx[0][3], mtx[1][3] - 600.0f, mtx[2][3]);
 	}
 	if (SMS_IsMarioOnYoshi())
-		unk1A0->offHitFilter(HIT_FILTER_NO_COLLISION);
+		unk1A0->mHitFilter &= ~HIT_FILTER_NO_COLLISION;
 	else
-		unk1A0->onHitFilter(HIT_FILTER_NO_COLLISION);
+		unk1A0->mHitFilter |= HIT_FILTER_NO_COLLISION;
 	MtxPtr mtx = getModel()->getAnmMtx(unk1A4);
 	unk1A0->mPosition.set(mtx[0][3], mtx[1][3] - 600.0f, mtx[2][3]);
 }
@@ -547,8 +551,8 @@ void TMerrygoround::initMapObj()
 	int eggCount  = 0;
 	int poleCount = 0;
 	for (u16 i = 1; i < getModel()->getModelData()->getJointNum(); ++i) {
-		const char* name
-		    = getModel()->getModelData()->getJointName()->getName(i);
+		const JUTNameTab* names = getModel()->getModelData()->getJointName();
+		const char* name        = names->getName(i);
 		if (strstr(name, "egg")) {
 			unk140[eggCount] = i;
 			eggCount++;
@@ -598,8 +602,8 @@ TMerrygoround::TMerrygoround(const char* param_1)
 
 void TChangeStageMerrygoround::touchPlayer(THitActor* param_1)
 {
-	if (!isStateTimerEngaged()) {
-		if (SMS_GetYoshi()->mType == 1) {
+	if (isStateTimerEngaged() == false) {
+		if (SMS_GetYoshi()->mType == TYoshi::ORANGE) {
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_COLLECT_YOSHI, 0,
 			                                   nullptr, 0);
 			TMapObjChangeStage::touchPlayer(param_1);
@@ -701,10 +705,11 @@ void TAmiKing::moveObject()
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_AMIKING_DIVE, &mPosition, 0,
 		                                nullptr, 0, 4);
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_DNK_SHIBIRE_B, mMActor->getModel()->getAnmMtx(0), 0,
+		    PARTICLE_MS_DNK_SHIBIRE_B, getMActor()->getModel()->getAnmMtx(0), 0,
 		    nullptr);
 		if (emitter) {
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(4.0f, 4.0f, 4.0f));
+			JGeometry::TVec3<f32> scale(4.0f, 4.0f, 4.0f);
+			emitter->setGlobalScale(scale);
 		}
 		TEffectColumWater* effect
 		    = (TEffectColumWater*)gpConductor->makeOneEnemyAppear(
@@ -719,23 +724,26 @@ void TAmiKing::moveObject()
 		    mPosition.y, mPosition.z);
 		TFerrisWheel* wheel = static_cast<TFerrisWheel*>(
 		    JDrama::TNameRefGen::search("FerrisWheel"));
-		SMSGetMarDirector()->fireStartDemoCamera(
+		TMarDirector* director = SMSGetMarDirector();
+		director->fireStartDemoCamera(
 		    "観覧車正常化カメラ", &wheel->mPosition, -1, 0.0f, true,
 		    TFerrisWheel::becomeCalmlyCallback, (uintptr_t)wheel, nullptr,
-		    JDrama::TFlagT<u16>(0));
+		    JDrama::TFlagT<u16>());
 		kill();
 	} else {
-		TMapObjBase* obj = (TMapObjBase*)mGroundPlane->getActor();
-		if (obj && obj->isActorType(ACTOR_TYPE_FENCE_REVOLVE_INNER)
-		    && (obj->isState(3) || obj->isState(5) || obj->isState(4)
-		        || obj->isState(6))) {
+		if (mGroundPlane->getActor() == nullptr)
+			return;
+		u32 type = mGroundPlane->getActor()->getActorType();
+		if (type == ACTOR_TYPE_FENCE_REVOLVE_INNER
+		    && ((TRevolvingFenceInner*)mGroundPlane->getActor())->isTurning()) {
 			unk138 = 1;
 			setVelocityAndFlag10(5.0f, 10.0f, -10.0f);
 			mMActor->setBck("amiking_flying1_start");
 			setAnmSound(nullptr);
-			SMSGetMarDirector()->fireStartDemoCamera(
-			    "観覧車ボス撃沈カメラ", &mPosition, -1, 0.0f, true, nullptr, 0,
-			    nullptr, JDrama::TFlagT<u16>(0));
+			TMarDirector* director = SMSGetMarDirector();
+			director->fireStartDemoCamera("観覧車ボス撃沈カメラ", &mPosition,
+			                              -1, 0.0f, true, nullptr, 0, nullptr,
+			                              JDrama::TFlagT<u16>());
 		}
 	}
 }
@@ -752,7 +760,7 @@ void TAmiKing::calcRootMatrix()
 	gpMarioParticleManager->emitAndBindToMtxPtr(
 	    MAPOBJ_AMIKING, getModel()->getAnmMtx(0), 1, this);
 	if (!unk138) {
-		MtxPtr jointMtx = getMActor()->getModel()->getAnmMtx(6);
+		MtxPtr jointMtx = mMActor->getModel()->getAnmMtx(6);
 		unk13C.set(jointMtx[0][3], jointMtx[1][3], jointMtx[2][3]);
 		JGeometry::TVec3<f32> offset(0.0f, 0.0f, 200.0f);
 		Mtx mtx;
@@ -761,8 +769,11 @@ void TAmiKing::calcRootMatrix()
 		unk13C += offset;
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_POI_ZZZ, &unk13C, 1, this);
-		if (emitter)
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+		if (emitter) {
+			Vec scale;
+			scale.x = scale.y = scale.z = 2.0f;
+			emitter->setGlobalScale(scale);
+		}
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_AMIKING_SPARK, &mPosition, 0,
 		                                nullptr, 0, 4);
 	} else {

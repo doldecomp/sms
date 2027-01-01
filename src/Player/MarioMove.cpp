@@ -48,13 +48,20 @@ f32 TMario::getJumpSlideControl() const
 
 bool TMario::canSquat() const
 {
-	if (checkFlag(MARIO_FLAG_HAS_FLUDD) && mWaterGun
-	    && !mWaterGun->checkCurrentNozzleRocketType(TWaterGun::Rocket)
-	    && mWaterGun->getCurrentNozzleType() != TWaterGun::Turbo
-	    && (mInput & INPUT_R_OR_L_HELD))
-		return true;
-	else
-		return false;
+	BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd && mWaterGun) {
+		BOOL rocket
+		    = mWaterGun->checkCurrentNozzleRocketType(TWaterGun::Rocket);
+		if (!rocket) {
+			int nozzleType = mWaterGun->getCurrentNozzleType();
+			if (nozzleType != TWaterGun::Turbo) {
+				BOOL squatInput = !!(mInput & INPUT_R_OR_L_HELD);
+				if (squatInput)
+					return true;
+			}
+		}
+	}
+	return false;
 }
 
 bool TMario::isUnderWater() const
@@ -71,7 +78,8 @@ bool TMario::isInvincible() const
 	if (mInvincibilityFrames > 0)
 		return true;
 
-	if (checkFlag(MARIO_FLAG_NPC_TALKING))
+	BOOL talking = checkFlag(MARIO_FLAG_NPC_TALKING);
+	if (talking)
 		return true;
 
 	if (mStatus == MARIO_STATUS_YOSHI_EJECT)
@@ -137,9 +145,9 @@ BOOL TMario::moveRequest(const JGeometry::TVec3<f32>& pos)
 	mHeadMtx[0][3] += offset.x;
 	mHeadMtx[1][3] += offset.y;
 	mHeadMtx[2][3] += offset.z;
-	unk1F0[0][3] += offset.x;
-	unk1F0[1][3] += offset.y;
-	unk1F0[2][3] += offset.z;
+	unk1F0.mMtx[0][3] += offset.x;
+	unk1F0.mMtx[1][3] += offset.y;
+	unk1F0.mMtx[2][3] += offset.z;
 	unk220[0][3] += offset.x;
 	unk220[1][3] += offset.y;
 	unk220[2][3] += offset.z;
@@ -227,7 +235,7 @@ BOOL TMario::canBendBody()
 
 void TMario::isSpeedZero() { }
 
-void TMario::changePos(const Vec& pos) { static_cast<Vec&>(mPosition) = pos; }
+void TMario::changePos(const Vec& pos) { mPosition = pos; }
 
 void TMario::setNormalAttackArea()
 {
@@ -254,12 +262,14 @@ TBGCheckData* TMario::checkWallPlane(Vec* pos, f32 yOff, f32 radius)
 	if (gpMap->isTouchedWallsAndMoveXZ(&record) == true) {
 		for (int i = 0; i < record.getResultWallsNum(); i++) {
 			TBGCheckData* wall = record.getResultWall(i);
-			if (wall->mActor == unk2C0) {
+			if (wall->getActor() == unk2C0) {
 				result = wall;
 				break;
 			}
 
-			f32 dist = wall->getNormal().dot(*pos) + wall->getPlaneDistance();
+			const JGeometry::TVec3<f32>& normal = wall->getNormal();
+			f32 dist = normal.x * pos->x + normal.y * pos->y + normal.z * pos->z
+			           + wall->getPlaneDistance();
 			if (dist < 0.0f)
 				dist = -dist;
 			if (dist < bestDist) {
@@ -433,6 +443,7 @@ void TMario::setPlayerJumpSpeed(f32 speed_mult, f32 force)
 u32 TMario::setStatusToJumping(u32 status, u32 arg)
 {
 	u32 nextStatus = status;
+	f32 jumpMult   = 1.0f;
 
 	unk2BC = mPosition.y;
 	if (mFootPrintTimer > mDeParams.mFootPrintTimerMax.get() / 2)
@@ -454,7 +465,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 				mVel.y += -unkBC + getGroundJumpPower();
 
 				if (mGroundPlane->mActor != nullptr)
-					((THitActor*)mGroundPlane->mActor)
+					((TLiveActor*)mGroundPlane->mActor)
 					    ->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 
 				startVoice(MSD_SE_MV24_JUMP_SPECIAL_01);
@@ -626,15 +637,15 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 
 	case MARIO_STATUS_WIRE_ROLL_JUMP: {
 		if (arg == 0) {
-			f32 jumpPower = (f32)unkF6 * mWireParams.mJumpRate.get() * 1.0f;
-			mVel.y        = jumpPower * JMASSin(0xE000);
-
-			setPlayerVelocity(jumpPower * -JMASCos(0xE000));
+			f32 jumpPower = (f32)unkF6 * mWireParams.mJumpRate.get();
+			mVel.y        = jumpPower * jumpMult * JMASSin(0xE000);
+			mForwardVel   = jumpPower * jumpMult * -JMASCos(0xE000);
+			setPlayerVelocity(mForwardVel);
 		} else {
-			f32 jumpPower = (f32)unkF6 * mWireParams.mJumpRate.get() * 1.0f;
-			mVel.y        = jumpPower * JMASSin(0x6000);
-
-			setPlayerVelocity(jumpPower * -JMASCos(0x6000));
+			f32 jumpPower = (f32)unkF6 * mWireParams.mJumpRate.get();
+			mVel.y        = jumpPower * jumpMult * JMASSin(0x6000);
+			mForwardVel   = jumpPower * jumpMult * -JMASCos(0x6000);
+			setPlayerVelocity(mForwardVel);
 		}
 		startVoice(MSD_SE_MV24_JUMP_SPECIAL_01);
 		break;
@@ -654,14 +665,14 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 	}
 
 	if (isSinking()) {
-		f32 scale = ((mGraffitoParams.mSinkJumpRateMax.get()
-		              - mGraffitoParams.mSinkJumpRateMin.get())
-		             * (1.0f - (mSinkTimer / mGraffitoParams.mSinkTime.get())))
-		            + mGraffitoParams.mSinkJumpRateMin.get();
+		f32 width = mGraffitoParams.mSinkJumpRateMax.get()
+		            - mGraffitoParams.mSinkJumpRateMin.get();
+		f32 scale
+		    = width * getSinkRate() + mGraffitoParams.mSinkJumpRateMin.get();
 
 		mVel.y *= scale;
 		mForwardVel *= scale;
-		mSinkTimer -= (1.0f - (mSinkTimer / mGraffitoParams.mSinkTime.get()))
+		mSinkTimer -= getSinkRate()
 		              * (mGraffitoParams.mSinkTime.get()
 		                 * mGraffitoParams.mSinkRecover.get());
 
@@ -671,8 +682,7 @@ u32 TMario::setStatusToJumping(u32 status, u32 arg)
 
 	if (onYoshi()) {
 		mVel.y *= mYoshiParams.mJumpYoshiMult.get();
-		mYoshi->mFlutterState = TYoshi::FLUTTER_STATE_READY;
-		mYoshi->mFlutterTimer = mYoshi->mMaxFlutterTimer;
+		mYoshi->readyFlutter();
 	}
 
 	unk104 = mPosition.y;
@@ -831,7 +841,9 @@ void TMario::checkGraffitoFire()
 	if (checkFlag(MARIO_FLAG_GAME_OVER))
 		return;
 
-	if (mPosition.y - mGroundHeight > mGraffitoParams.mFireHeight.get())
+	f32 fireHeight = mGraffitoParams.mFireHeight.get();
+	bool aboveFire = mPosition.y - mGroundHeight > fireHeight;
+	if (aboveFire)
 		return;
 
 	if (mStatus == MARIO_STATUS_FIRE_DOWN
@@ -902,17 +914,20 @@ void TMario::checkGraffitoSlip()
 				changePlayerStatus(MARIO_STATUS_OIL_RUN, 0, false);
 		}
 
-		if (!checkFlag(MARIO_FLAG_DIRTY))
-			mStandingOnGraffitoTimer = mDirtyParams.mFogTimeYellow.get()
-			                           + mDirtyParams.mFogTimeRed.get();
+		if (!checkFlag(MARIO_FLAG_DIRTY)) {
+			int fogCycleTime = mDirtyParams.mFogTimeYellow.get()
+			                   + mDirtyParams.mFogTimeRed.get();
+			mStandingOnGraffitoTimer = fogCycleTime;
+		}
 
 		mStandingOnGraffitoTimer -= 1;
 		if (mStandingOnGraffitoTimer != 0) {
 			if (mStandingOnGraffitoTimer == mDirtyParams.mFogTimeRed.get())
 				floorDamageExec(1, 3, 0, mMotorParams.mMotorReturn.get());
 		} else {
-			mStandingOnGraffitoTimer = mDirtyParams.mFogTimeYellow.get()
-			                           + mDirtyParams.mFogTimeRed.get();
+			int fogCycleTime = mDirtyParams.mFogTimeYellow.get()
+			                   + mDirtyParams.mFogTimeRed.get();
+			mStandingOnGraffitoTimer = fogCycleTime;
 		}
 	} else if (mStatus == MARIO_STATUS_OIL_SLIP
 	           || mStatus == MARIO_STATUS_OIL_SLOPE) {
@@ -923,12 +938,8 @@ void TMario::checkGraffitoSlip()
 
 void TMario::checkGraffitoElec()
 {
-	(void)0;
-	(void)0;
-	(void)0;
-	(void)0;
-
-	if (!checkFlag(MARIO_FLAG_DIRTY))
+	BOOL wasDirty = checkFlag(MARIO_FLAG_DIRTY);
+	if (!wasDirty)
 		mStandingOnGraffitoTimer = mDeParams.mGraffitoNoDmgTime.get();
 
 	if (mStandingOnGraffitoTimer != 0) {
@@ -939,15 +950,19 @@ void TMario::checkGraffitoElec()
 	if (isInvincible())
 		return;
 
-	if (((mStatus & MARIO_STATUS_TYPE_MASK) == MARIO_STATUS_TYPE_WAITING
-	     || (mStatus & MARIO_STATUS_TYPE_MASK) == MARIO_STATUS_TYPE_RUNNING)
-	    && mFootPrintTimer <= 0) {
-		changePlayerStatus(MARIO_STATUS_ELECTRIC_DAMAGE, 0, false);
-		SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_ELEC, &mPosition, 0,
-		                                nullptr, 0, 4);
-		SMSGetMSound()->startSoundActor(MSD_SE_EF_LIGHTNING, &mPosition, 0,
-		                                nullptr, 0, 4);
-	}
+	u32 statusType = mStatus & MARIO_STATUS_TYPE_MASK;
+	if (statusType != MARIO_STATUS_TYPE_WAITING
+	    && statusType != MARIO_STATUS_TYPE_RUNNING)
+		return;
+
+	if (mFootPrintTimer > 0)
+		return;
+
+	changePlayerStatus(MARIO_STATUS_ELECTRIC_DAMAGE, 0, false);
+	SMSGetMSound()->startSoundActor(MSD_SE_MA_DAMAGE_ELEC, &mPosition, 0,
+	                                nullptr, 0, 4);
+	SMSGetMSound()->startSoundActor(MSD_SE_EF_LIGHTNING, &mPosition, 0, nullptr,
+	                                0, 4);
 }
 
 void TMario::checkGraffito()
@@ -958,8 +973,9 @@ void TMario::checkGraffito()
 	if (onYoshi())
 		return;
 
-	if (mPlayerType == PLAYER_TYPE_SHADOW_MARIO
-	    || mPlayerType == PLAYER_TYPE_MONTE_MAN)
+	if (mPlayerType == PLAYER_TYPE_SHADOW_MARIO)
+		return;
+	if (mPlayerType == PLAYER_TYPE_MONTE_MAN)
 		return;
 
 	JGeometry::TVec3<f32> pos;
@@ -982,25 +998,25 @@ void TMario::checkGraffito()
 		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
 			isDirty = 0;
 		pos.x += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.z += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.x -= 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.x -= 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.z += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.x += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		pos.x += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 		break;
 	}
@@ -1016,25 +1032,25 @@ void TMario::checkGraffito()
 		isDirty = 1;
 
 		pos.z -= 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 
 		pos.x += 32.0f;
 		pos.z += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 
 		pos.x -= 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 
 		pos.x -= 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 
 		pos.z += 32.0f;
 		pos.x += 32.0f;
-		if (!gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (!gpPollution->isPolluted(pos))
 			isDirty = 0;
 
 		break;
@@ -1044,7 +1060,7 @@ void TMario::checkGraffito()
 		pos.x = mPosition.x;
 		pos.y = mGroundHeight;
 		pos.z = mPosition.z;
-		if (gpPollution->isPolluted(pos.x, pos.y, pos.z))
+		if (gpPollution->isPolluted(pos))
 			isDirty = 1;
 		else
 			isDirty = 0;
@@ -1057,7 +1073,8 @@ void TMario::checkGraffito()
 		break;
 	}
 
-	if (onYoshi() && isDirty == 1)
+	BOOL ridingYoshi = onYoshi();
+	if (ridingYoshi && isDirty == 1)
 		getOffYoshi(true);
 
 	switch (mPollutionTypeStandingOn) {
@@ -1093,7 +1110,8 @@ void TMario::checkGraffito()
 	else
 		offFlag(MARIO_FLAG_DIRTY);
 
-	if (isTouchGround4cm()) {
+	BOOL grounded = isTouchGround4cm();
+	if (grounded) {
 		if (isDirty == 1)
 			SMS_EmitSinkInPollutionEffect(mPosition, mGroundPlane->getNormal(),
 			                              false);
@@ -1104,10 +1122,12 @@ void TMario::checkGraffito()
 		if (mFootPrintTimer <= mDeParams.mFootPrintTimerMax.get() / 2)
 			return;
 
-		if (!mGroundPlane->isLegal())
+		BOOL validGround = mGroundPlane->isLegal();
+		if (!validGround)
 			return;
 
-		if (checkFlag(MARIO_FLAG_IN_ANY_WATER))
+		BOOL inWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
+		if (inWater)
 			return;
 
 		emitDirtyFootPrint();
@@ -1148,7 +1168,8 @@ void TMario::thinkDirty()
 		mFootPrintTimer = 0;
 	}
 
-	if (checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER)) {
+	bool nearGroundWaterParticle = checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER);
+	if (nearGroundWaterParticle) {
 		mDirty -= mDirtyParams.mDecWaterHit.get();
 		mFootPrintTimer = 0;
 	}
@@ -1185,20 +1206,22 @@ void TMario::checkSink()
 	if (mGroundPlane->isIllegalData())
 		return;
 
-	if (mGroundHeight + 100.0f < mPosition.y) {
+	f32 escapeHeight = mGroundHeight + 100.0f;
+	if (escapeHeight < mPosition.y) {
 		mSinkTimer = 0.0f;
 		return;
 	}
 
 	if (mPollutionTypeStandingOn == POLLUTION_TYPE_SINK) {
-		if (checkFlag(MARIO_FLAG_DIRTY)) {
+		BOOL dirty = checkFlag(MARIO_FLAG_DIRTY);
+		if (dirty) {
 			mSinkTimer += 1.0f;
 			mFootPrintTimer = mDeParams.mFootPrintTimerMax.get();
-			if (mHealth > 0
-			    && mSinkTimer > mGraffitoParams.mSinkTime.get()
-			                        * mGraffitoParams.mSinkDmgDepth.get()) {
-				mSinkTimer = mGraffitoParams.mSinkTime.get()
-				             * mGraffitoParams.mSinkDmgDepth.get();
+			if (mHealth > 0) {
+				f32 sinkLimit = mGraffitoParams.mSinkTime.get()
+				                * mGraffitoParams.mSinkDmgDepth.get();
+				if (mSinkTimer > sinkLimit)
+					mSinkTimer = sinkLimit;
 			}
 
 			if (SMSGetMarDirector()->getMoveTickCount()
@@ -1222,7 +1245,8 @@ void TMario::checkSink()
 	}
 
 	if (mPollutionTypeStandingOn == POLLUTION_TYPE_INSTAKILL) {
-		if (checkFlag(MARIO_FLAG_DIRTY)) {
+		BOOL dirty = checkFlag(MARIO_FLAG_DIRTY);
+		if (dirty) {
 			unk374 -= mJumpParams.mGravity.get();
 			unk378 += unk374;
 			mVel.set(0.0f, 0.0f, 0.0f);
@@ -1249,16 +1273,22 @@ static void startForceJumpSound2(Vec* param_1, u32 param_2, f32 param_3,
 
 void TMario::checkEnforceJump()
 {
-	if (mGroundPlane->isLegal() && mGroundPlane->isBounceOnLanding()
-	    && isTouchGround4cm() && (mPrevStatus & MARIO_STATUS_FLAG_JUMPING)) {
+	if (!mGroundPlane->isLegal())
+		return;
+	if (!mGroundPlane->isBounceOnLanding())
+		return;
+	if (!isTouchGround4cm())
+		return;
 
+	bool wasJumping = (mPrevStatus & MARIO_STATUS_FLAG_JUMPING) != 0;
+	if (wasJumping) {
 		startForceJumpSound2(&mPosition, mSoundFlags, 0.0f,
 		                     mGroundPlane->getData());
 		startVoice(MSD_SE_MV24_JUMP_SPECIAL_01);
 		changePlayerStatus(MARIO_STATUS_FORCE_JUMP, 0, 0);
 		rumbleStart(0x15, mMotorParams.mMotorWall.get());
-		if (mGroundPlane->mActor != nullptr)
-			((THitActor*)mGroundPlane->mActor)
+		if (mGroundPlane->getActor() != nullptr)
+			((TLiveActor*)mGroundPlane->getActor())
 			    ->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 	}
 }
@@ -1279,7 +1309,7 @@ void TMario::checkReturn()
 
 void TMario::checkThrowObject()
 {
-	if (mModel->unkC[0].checkPass(4.0f)) {
+	if (mModel->getFrameCtrl(0).checkPass(4.0f)) {
 		startVoice(MSD_SE_MV15_EXERT_INST_01);
 		dropObject();
 	}
@@ -1287,9 +1317,9 @@ void TMario::checkThrowObject()
 
 int TMario::getDizzyAngle()
 {
-	return JMASSin(mDizzyTimer * mGraffitoParams.mDizzyAngleRate.get())
-	       * mGraffitoParams.mDizzyAngleY.get() * mDizzyTimer
-	       / mGraffitoParams.mDizzyWalkCtMax.get();
+	f32 angle = JMASSin(mDizzyTimer * mGraffitoParams.mDizzyAngleRate.get())
+	            * mGraffitoParams.mDizzyAngleY.get();
+	return angle * mDizzyTimer / mGraffitoParams.mDizzyWalkCtMax.get();
 }
 
 f32 TMario::getDizzyPower()
@@ -1324,9 +1354,10 @@ void TMario::checkController(JDrama::TGraphics*)
 	unk108->mStickVS16 = (s16)(128.0f * mGamePad->mCompSPos[1]);
 
 	if (isSinking()) {
+		f32 range = mGraffitoParams.mSinkMoveMax.get()
+		            - mGraffitoParams.mSinkMoveMin.get();
 		f32 sinkScale
-		    = (mGraffitoParams.mSinkMoveMax.get()
-		       - mGraffitoParams.mSinkMoveMin.get())
+		    = range
 		          * (1.0f - (mSinkTimer / (f32)mGraffitoParams.mSinkTime.get()))
 		      + mGraffitoParams.mSinkMoveMin.get();
 		unk108->mStickHS16 *= sinkScale;
@@ -1394,10 +1425,9 @@ void TMario::checkController(JDrama::TGraphics*)
 		unk108->mStickDist = 64.0f;
 	}
 
-	{
-		f32 norm     = unk108->mStickDist / 64.0f;
-		mIntendedMag = 32.0f * (norm * norm);
-	}
+	mIntendedMag = 32.0f
+	               * ((0.015625f * unk108->mStickDist)
+	                  * (0.015625f * unk108->mStickDist));
 
 	if (mDizzyTimer > 0)
 		mDizzyTimer -= 1;
@@ -1411,8 +1441,10 @@ void TMario::checkController(JDrama::TGraphics*)
 	}
 
 	if (mIntendedMag > 0.0f) {
-		mIntendedYaw = matan(-unk108->mStickV, unk108->mStickH)
-		               + (gpCamera->unk258 + yawJitter);
+		s16 stickYaw = matan(-unk108->mStickV, unk108->mStickH);
+		s16 baseYaw  = gpCamera->unk258;
+		baseYaw += yawJitter;
+		mIntendedYaw = stickYaw + baseYaw;
 	} else {
 		mIntendedYaw = mFaceAngle.y;
 	}
@@ -1471,7 +1503,7 @@ void TMario::checkController(JDrama::TGraphics*)
 
 		if (mWaterGun->getCurrentNozzleType() == TWaterGun::Turbo
 		    && (mStatus == MARIO_STATUS_WAIT || mStatus == MARIO_STATUS_RUN)) {
-			f32 propRot = mIntendedMag * 0.03125f;
+			f32 propRot = mIntendedMag / 32.0f;
 
 			((TNozzleTurbo*)mWaterGun->getCurrentNozzle())->unk714 = propRot;
 		}
@@ -1633,16 +1665,10 @@ void TMario::checkCurrentPlane()
 		           record.getResultWall(1)->getNormal())
 		           < -0.9f) {
 
-			JGeometry::TVec3<f32> normal1
-			    = record.getResultWall(0)->getNormal();
-			JGeometry::TVec3<f32> normal2
-			    = record.getResultWall(1)->getNormal();
-
-			f32 planeDist1 = record.getResultWall(0)->getPlaneDistance();
-			f32 planeDist2 = record.getResultWall(1)->getPlaneDistance();
-
-			f32 dist1 = normal1.dot(mPosition) + planeDist1;
-			f32 dist2 = normal2.dot(mPosition) + planeDist2;
+			f32 dist1 = record.getResultWall(0)->getDistance(
+			    JGeometry::TVec3<f32>(mPosition));
+			f32 dist2 = record.getResultWall(1)->getDistance(
+			    JGeometry::TVec3<f32>(mPosition));
 
 			if ((record.getResultWall(0)->getActor() != nullptr
 			     && record.getResultWall(0)->getActor()->getActorType()
@@ -1711,15 +1737,13 @@ void TMario::checkRideMovement()
 
 	TBGCheckData* wall = checkWallPlane(&pos, 50.0f, unk15C);
 
-	const TLiveActor* groundActor = mGroundPlane->getActor();
+	if (mGroundPlane->getActor() != nullptr
+	    && !checkStatusType(MARIO_STATUS_FLAG_JUMPING) && isTouchGround4cm())
+		actor = mGroundPlane->getActor();
 
-	if (groundActor != nullptr && !checkStatusType(MARIO_STATUS_FLAG_JUMPING)
-	    && (isTouchGround4cm()))
-		actor = groundActor;
-
-	if (groundActor != nullptr && mStatus == MARIO_STATUS_HIP_DROP
+	if (mGroundPlane->getActor() != nullptr && mStatus == MARIO_STATUS_HIP_DROP
 	    && (mStatusState == 2 || mStatusState == 3))
-		actor = groundActor;
+		actor = mGroundPlane->getActor();
 
 	if (checkStatusType(MARIO_STATUS_FLAG_UNK20000000) && wall != nullptr
 	    && wall->getActor() != nullptr)
@@ -1816,7 +1840,23 @@ BOOL TMario::talkMove()
 	return FALSE;
 }
 
-void TMario::view1stMove() { }
+BOOL TMario::view1stMove()
+{
+	BOOL ret = FALSE;
+	if (gpMarioOriginal == this) {
+		if (gpCamera->isLButtonCamera()
+		    && !((mStatus & MARIO_STATUS_TYPE_AND_ID_MASK)
+		             >= (MARIO_STATUS_HANGING & MARIO_STATUS_TYPE_AND_ID_MASK)
+		         && (MARIO_STATUS_HANG_JUMPING & MARIO_STATUS_TYPE_AND_ID_MASK)
+		                >= (mStatus & MARIO_STATUS_TYPE_AND_ID_MASK))
+		    && !SMSGetMarDirector()->isTalkStartModeNow()) {
+			ret          = TRUE;
+			mFaceAngle.y = (gpCamera->getUnk258() + 0x8000)
+			               - gpCamera->getOffsetAngleY();
+		}
+	}
+	return ret;
+}
 
 void TMario::calcGroundMtx(const JGeometry::TVec3<f32>& param_1)
 {
@@ -1975,7 +2015,7 @@ void TMario::thinkWaterSurface()
 		return;
 
 	BOOL wasInWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
-	bool isInWater  = false;
+	BOOL isInWater  = FALSE;
 	if (checkFlag(MARIO_FLAG_IN_ANY_WATER) == true)
 		isInWater = true;
 	else
@@ -2162,9 +2202,13 @@ void TMario::thinkParams()
 	mRotation.y = SHORTANGLE2DEG(mFaceAngle.y);
 	if (mInvincibilityFrames > 0)
 		mInvincibilityFrames -= 1;
-	if (!checkFlag(MARIO_FLAG_GAME_OVER)) {
-		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
-			if (!isUnderWater()) {
+
+	BOOL gameOver = checkFlag(MARIO_FLAG_GAME_OVER);
+	if (!gameOver) {
+		BOOL inWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
+		if (inWater) {
+			BOOL underWater = isUnderWater();
+			if (!underWater) {
 				if (mWaterFloor->isThing5() && mWaterFloor->isThing5()
 				    && !checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
 					floorDamageExec(getDmgMapCode(mWaterFloor->getData()));
@@ -2175,7 +2219,7 @@ void TMario::thinkParams()
 			mHotTimerMax = mDeParams.mHotTimer.get();
 		} else {
 			if (mCap) {
-				if (!(mCap->unk4 & 1 ? true : false)) {
+				if (!mCap->isModelActive(TMarioCap::E_CAP_MODEL_HAT)) {
 					mHotTimer += 1;
 					if (mHotTimer > mHotTimerMax) {
 						decHP(1);
@@ -2237,9 +2281,8 @@ void TMario::thinkYoshiHeadCollision()
 
 	JGeometry::TVec3<f32> headPos = mPosition;
 
-	f32 front = mYoshiParams.mHeadFront.get();
-	headPos.x += front * JMASSin(mFaceAngle.y);
-	headPos.z += front * JMASCos(mFaceAngle.y);
+	headPos.x += JMASSin(mFaceAngle.y) * mYoshiParams.mHeadFront.get();
+	headPos.z += JMASCos(mFaceAngle.y) * mYoshiParams.mHeadFront.get();
 
 	TBGWallCheckRecord record(headPos.x, headPos.y + 100.0f, headPos.z,
 	                          mYoshiParams.mHeadRadius.get(), 4, 0);
@@ -2281,6 +2324,10 @@ void TMario::thinkSound()
 
 void TMario::checkWet()
 {
+	TWaterEmitInfo* emitInfo;
+	const TBGCheckData* floor;
+	f32 tmp;
+
 	if (isMario() == 0)
 		return;
 
@@ -2292,8 +2339,6 @@ void TMario::checkWet()
 
 	mWetWaterParticleTimer -= 1;
 
-	const TBGCheckData* floor;
-	f32 tmp;
 	checkGroundPlane(mPosition.x, mPosition.y + 320.0f, mPosition.z, &tmp,
 	                 &floor);
 
@@ -2309,11 +2354,10 @@ void TMario::checkWet()
 	if (mWetWaterParticleTimer & 7)
 		return;
 
-	unk158->mPos.value = mPosition;
-	unk158->mPos.value.y += 5.0f;
-	// Why??? Are we missing THAT many inlines?
-	(Vec&)unk158->mV.value
-	    = (Vec) { mVel.x * 0.3f, mVel.y * 0.3f, mVel.z * 0.3f };
+	emitInfo             = unk158;
+	emitInfo->mPos.get() = mPosition;
+	unk158->mPos.get().y += 5.0f;
+	unk158->mV.get() = (Vec) { mVel.x * 0.3f, mVel.y * 0.3f, mVel.z * 0.3f };
 	gpModelWaterManager->emitRequest(*unk158);
 }
 
@@ -2371,10 +2415,9 @@ void TMario::gunExec()
 		local_34.z = JMASCos(mFaceAngle.y);
 
 		for (int i = 0; i < mGraffitoParams.mFootEraseTimes.get(); ++i) {
-			f32 fVar1 = mGraffitoParams.mFootEraseSize.get();
-			JGeometry::TVec3<f32> local_90
-			    = mPosition + local_34 * mGraffitoParams.mFootEraseFront.get();
-			gpPollution->clean(local_90.x, local_90.y, local_90.z, fVar1);
+			gpPollution->clean(
+			    mPosition + local_34 * mGraffitoParams.mFootEraseFront.get(),
+			    mGraffitoParams.mFootEraseSize.get());
 		}
 	}
 }
@@ -2387,17 +2430,7 @@ void TMario::playerControl(JDrama::TGraphics* param_1)
 
 	talkMove();
 
-	if (gpMarioOriginal == this) {
-		if (gpCamera->isLButtonCamera()
-		    && !((mStatus & MARIO_STATUS_TYPE_AND_ID_MASK)
-		             >= (MARIO_STATUS_HANGING & MARIO_STATUS_TYPE_AND_ID_MASK)
-		         && (MARIO_STATUS_HANG_JUMPING & MARIO_STATUS_TYPE_AND_ID_MASK)
-		                >= (mStatus & MARIO_STATUS_TYPE_AND_ID_MASK))
-		    && !SMSGetMarDirector()->isTalkStartModeNow()) {
-			mFaceAngle.y = (gpCamera->getUnk258() + 0x8000)
-			               - gpCamera->getOffsetAngleY();
-		}
-	}
+	view1stMove();
 
 	checkPlayerAction(param_1);
 	checkCollision();

@@ -1,6 +1,7 @@
 #ifndef ANIMAL_ANIMAL_BASE_HPP
 #define ANIMAL_ANIMAL_BASE_HPP
 
+#include <Camera/cameralib.hpp>
 #include <Enemy/Enemy.hpp>
 #include <MarioUtil/RandomUtil.hpp>
 
@@ -16,8 +17,9 @@ struct TRandomIntervalTimer {
 
 	void set(int lo, int hi)
 	{
-		unk0 = 0;
-		unk4 = MsRandI(lo, hi);
+		unk0         = 0;
+		int interval = MsRandI(lo, hi);
+		unk4         = interval + 1;
 	}
 
 	void update()
@@ -31,6 +33,14 @@ struct TRandomIntervalTimer {
 	int unk0;
 	int unk4;
 };
+
+// fabricated
+// Scales a speed to the current frame rate.
+inline f32 getFrameSpeed(f32 speed)
+{
+	f32 rate = SMSGetAnmFrameRate();
+	return speed * rate;
+}
 
 class TAnimalBase : public TSpineEnemy {
 public:
@@ -52,9 +62,6 @@ public:
 	// UNUSED (fully inlined in the original; present in mario.MAP)
 	void animalWalkIn();
 	void flyToCurPathNode(f32, f32);
-
-	// fabricated
-	TAnimalManagerBase* getManager() { return (TAnimalManagerBase*)mManager; }
 
 public:
 	/* 0x150 */ TRandomIntervalTimer* mFrameTimer;

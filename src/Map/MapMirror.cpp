@@ -17,11 +17,17 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
+// fabricated, only the extra constructor level around TPartition3 is certain:
+// TMirrorModelManager::perform calls TVec3() out of line because of it
+class TMirrorPlane : public JGeometry::TPartition3<f32> {
+public:
+	TMirrorPlane(f32 x, f32 y, f32 z, f32 dist) { set(x, y, z, dist); }
+};
+
 void TMirrorCamera::makeMirrorViewMtx()
 {
-	// TODO: this bastard need to call TVec3() out of line >:(
-	JGeometry::TPartition3<f32> plane(mPlane.mNormal.x, mPlane.mNormal.y,
-	                                  mPlane.mNormal.z, -mPlane.mDist);
+	TMirrorPlane plane(mPlane.mNormal.x, mPlane.mNormal.y, mPlane.mNormal.z,
+	                   -mPlane.mDist);
 	plane.reflect(mPosition, gpCamera->unk124);
 	JGeometry::TVec3<f32> at;
 	plane.reflect(at, gpCamera->unk148);
@@ -87,10 +93,12 @@ TMirrorCamera::TMirrorCamera(const char* name)
 	mFrameBuffer->mipmapCount     = 1;
 	mFrameBuffer->imageDataOffset = sizeof(ResTIMG);
 
-	GXInitTexObj(&mFrameBufferTexObj,
-	             (u8*)mFrameBuffer + mFrameBuffer->imageDataOffset,
-	             mFrameBuffer->width, mFrameBuffer->height,
-	             (GXTexFmt)mFrameBuffer->format, GX_REPEAT, GX_REPEAT, 0);
+	void* image     = (u8*)mFrameBuffer + mFrameBuffer->imageDataOffset;
+	GXTexFmt format = (GXTexFmt)mFrameBuffer->format;
+	u16 height      = mFrameBuffer->height;
+	u16 width       = mFrameBuffer->width;
+	GXInitTexObj(&mFrameBufferTexObj, image, width, height, format, GX_REPEAT,
+	             GX_REPEAT, GX_FALSE);
 
 	GXInitTexObjLOD(&mFrameBufferTexObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f,
 	                GX_FALSE, GX_FALSE, GX_ANISO_1);
@@ -103,8 +111,7 @@ TMirrorCamera::TMirrorCamera(const char* name)
 
 static u8 getVertexFormat(const J3DModelData* model_data, GXAttr attr)
 {
-	const GXVtxAttrFmtList* list
-	    = model_data->getVertexData().getVtxAttrFmtList();
+	const GXVtxAttrFmtList* list = model_data->mVertexData.getVtxAttrFmtList();
 	for (; list->attr != GX_VA_NULL; ++list)
 		if (list->attr == attr)
 			return list->type;
@@ -144,19 +151,14 @@ void TMirrorModel::initPlaneInfo()
 	    = getVertexFormat(mMActor->getModel()->getModelData(), GX_VA_NRM);
 
 	if (normComp == GX_S16) {
-		S16Vec* v = (S16Vec*)mMActor->getModel()
-		                ->getModelData()
-		                ->getVertexData()
-		                .getVtxNormArray();
+		S16Vec* v
+		    = (S16Vec*)mMActor->getModel()->getModelData()->getVtxNormArray();
 		// BUG: probably meant to do a float division here?
 		mPlane.mNormal.x = v->x / 16384;
 		mPlane.mNormal.y = v->y / 16384;
 		mPlane.mNormal.z = v->z / 16384;
 	} else if (normComp == GX_F32) {
-		Vec* v = (Vec*)mMActor->getModel()
-		             ->getModelData()
-		             ->getVertexData()
-		             .getVtxNormArray();
+		Vec* v = (Vec*)mMActor->getModel()->getModelData()->getVtxNormArray();
 		mPlane.mNormal.x = v->x;
 		mPlane.mNormal.y = v->y;
 		mPlane.mNormal.z = v->z;
@@ -197,7 +199,9 @@ void TMirrorModel::init(const char* name)
 	mtx.identity();
 	mMActor->getModel()->setBaseTRMtx(mtx);
 	mMActor->calc();
-	mMActor->getModel()->getModelData()->getMaterialNodePointer(0)->change();
+	J3DMaterial* material
+	    = mMActor->getModel()->getModelData()->getMaterialNodePointer(0);
+	material->change();
 
 	if (!gpMirrorModelManager->getMirrorCamera())
 		gpMirrorModelManager->findMirrorCamera();
@@ -217,8 +221,12 @@ TMirrorModel::TMirrorModel()
 
 void TMirrorModelObj::setPlane()
 {
-	MtxPtr mtx = mMActor->getModel()->getAnmMtx(0);
-	Vec* v     = (Vec*)mMActor->getModel()->getModelData()->getVtxPosArray();
+	MActor* mirrorActor = mMActor;
+	MtxPtr mtx          = mirrorActor->getModel()->getAnmMtx(0);
+	Vec* v              = (Vec*)mirrorActor->getModel()
+	             ->getModelData()
+	             ->getVertexData()
+	             .getVtxPosArray();
 
 	JGeometry::TVec3<f32> sampleVtx;
 	sampleVtx.x = v->x;
@@ -288,7 +296,7 @@ void TMirrorModelManager::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (isMirrorActive()) {
 		if (cue & CUE_CALC_ANIM)
-			mMirrorModels[mActiveMirrorModelIdx]->calc();
+			mMirrorModels[getActiveMirrorIdx()]->calc();
 
 		if (cue & CUE_CALC_VIEW)
 			mMirrorModels[mActiveMirrorModelIdx]->calcView();

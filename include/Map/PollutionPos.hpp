@@ -28,19 +28,19 @@ public:
 	// fabricated
 	u32 index(int x, int z) const
 	{
-		// clang-format off
-    return
-        (z & 3U) * 8
-      + ((x >> 3) + ((z >> 2) << (mLog2Width - 3))) * 0x20
-      + (x & 7U);
-		// clang-format on
+		// 8-bit texture, stored as 8x4 texel blocks of 0x20 bytes each
+		int blockX         = x >> 3;
+		int blockZ         = z >> 2;
+		int log2BlocksWide = mLog2Width - 3;
+		return (z & 3U) * 8 + (blockX + (blockZ << log2BlocksWide)) * 0x20
+		       + (x & 7U);
 	}
 	int getDepth(int x, int z) const { return mHeightMap[index(x, z)]; }
 	void setDepth(int x, int z, int v) const { mHeightMap[index(x, z)] = v; }
 
 	bool isInArea(int x, int z) const
 	{
-		if (x < 0 || mWidth <= x || z < 0 || mHeight <= z)
+		if (x < 0 || getWidth() <= x || z < 0 || getHeight() <= z)
 			return false;
 		return true;
 	}

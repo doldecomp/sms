@@ -2,6 +2,32 @@
 #define ENEMY_BOSS_HANACHAN_SUB_HPP
 
 #include <JSystem/JGeometry.hpp>
+#include <Strategic/HitActor.hpp>
+
+// NOTE: unrelated to the TWaterHitActor in Player/ModelWaterManager.hpp, see
+// the comment there. Never include both headers in one file.
+class TWaterHitActor : public THitActor {
+public:
+	TWaterHitActor(const char* name)
+	    : THitActor(name)
+	    , mWaterHitCounter(0)
+	{
+	}
+	virtual BOOL receiveMessage(THitActor* sender, u32 message);
+	void onWaterHitCounter();
+	// fabricated
+	void updateWaterHitCounter()
+	{
+		if (mWaterHitCounter >= 1)
+			--mWaterHitCounter;
+	}
+
+	// fabricated
+	s16 getWaterHitCounter() const { return mWaterHitCounter; }
+
+public:
+	/* 0x68 */ s16 mWaterHitCounter;
+};
 
 struct TSpherePoint {
 	/* 0x0 */ JGeometry::TVec3<f32> mPreviousPosition;
@@ -18,6 +44,9 @@ public:
 	            f32 gravity, f32 revisionScale, f32 initialDirection);
 	void moveHead(const JGeometry::TVec3<f32>& position);
 	BOOL setDegreeZAndRevisionPosXZ(int index, f32 degreeZ);
+
+	// fabricated
+	const TSpherePoint& getPoint(int index) const { return mPoints[index]; }
 
 private:
 	// fabricated
@@ -48,6 +77,9 @@ public:
 	/* 0x8 */ f32 mVelocityDamping;
 	/* 0xC */ f32 mGravity;
 	/* 0x10 */ f32 mCollisionRadius;
+	// fabricated
+	f32 getRevisionScale() const { return mRevisionScale; }
+
 	/* 0x14 */ f32 mRevisionScale;
 	/* 0x18 */ f32 mInitialDirection;
 };

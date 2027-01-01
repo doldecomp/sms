@@ -78,10 +78,10 @@ public:
 		JGeometry::TVec3<f32> marioPos = *gpMarioPos;
 		f32 marioDz                    = marioPos.z - cz;
 		f32 marioDx                    = marioPos.x - cx;
-		f32 marioAngle                 = MsAtan2(marioDz, marioDx);
+		f32 marioAngle                 = MsAtan2(marioDx, marioDz);
 		f32 dz                         = self->mPosition.z - cz;
 		f32 dx                         = self->mPosition.x - cx;
-		f32 selfAngle                  = MsAtan2(dz, dx);
+		f32 selfAngle                  = MsAtan2(dx, dz);
 		f32 diff = MsRepeat(selfAngle - marioAngle, -180.0f, 180.0f);
 
 		f32 angle;
@@ -116,17 +116,11 @@ TBathtubPeach::TBathtubPeach(const char* name)
 	offLiveFlag(LIVE_FLAG_NO_BIND);
 }
 
-// fabricated
-inline void clampMove(TBathtubPeach* s, JGeometry::TVec2<f32>& d)
-{
-	if (d.squared() >= s->getParam()->speed.get() * s->getParam()->speed.get())
-		d.setLength(s->getParam()->speed.get());
-}
-
 void TBathtubPeach::goTo(const JGeometry::TVec3<f32>& target)
 {
 	JGeometry::TVec2<f32> d(target.x - mPosition.x, target.z - mPosition.z);
-	clampMove(this, d);
+	if (d.squared() >= getParam()->getSpeed() * getParam()->getSpeed())
+		d.setLength(getParam()->getSpeed());
 	mPosition.x += d.x;
 	mPosition.z += d.y;
 }
@@ -138,7 +132,7 @@ void TBathtubPeach::faceTo(const JGeometry::TVec3<f32>& target, f32 speed)
 	if (dx * dx + dz * dz <= 0.0000038146973f)
 		return;
 
-	f32 yaw  = MsAtan2(dz, dx) - 90.0f;
+	f32 yaw  = MsAtan2(dx, dz) - 90.0f;
 	f32 diff = MsRepeat(yaw - mRotation.y, -180.0f, 180.0f);
 	if (diff < -speed)
 		mRotation.y = MsRepeat(mRotation.y - speed, -180.0f, 180.0f);
@@ -214,7 +208,7 @@ void TBathtubPeach::calcRootMatrix()
 
 TBathtubPeachParams* TBathtubPeach::getParam() const
 {
-	return (TBathtubPeachParams*)((TEnemyManager*)mManager)->getSaveParam();
+	return ((TBathtubPeachManager*)mManager)->getSaveParam();
 }
 
 TBathtubPeachManager::TBathtubPeachManager(const char* name)

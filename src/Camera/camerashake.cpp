@@ -9,14 +9,6 @@
 
 TCameraShake* gpCameraShake;
 
-// fabricated
-static void unitVecTo(const Vec& from, const Vec& to,
-                      JGeometry::TVec3<f32>* out)
-{
-	out->set(to.x - from.x, to.y - from.y, to.z - from.z);
-	out->normalize();
-}
-
 #pragma strength off
 
 TCameraShake::TCameraShake()
@@ -119,20 +111,11 @@ void TCameraShake::execShake(const JGeometry::TVec3<f32>& origin,
                              JGeometry::TVec3<f32>* pos,
                              JGeometry::TVec3<f32>* up)
 {
-	bool anyActive                = false;
 	JGeometry::TVec3<f32> origPos = *pos;
 
 	mRollAccum = 0;
 
-	TCamShakeInfo* it = mShakeInfo;
-	for (int i = 0; i < ARRAY_COUNT(mShakeInfo); ++i, ++it) {
-		if (it->isActive()) {
-			anyActive = true;
-			break;
-		}
-	}
-
-	if (anyActive) {
+	if (isShaking()) {
 		f32 r;
 		s16 vAngle, hAngle;
 		CLBCrossToPolar(origin, *pos, &r, &vAngle, &hAngle);
@@ -149,22 +132,8 @@ void TCameraShake::execShake(const JGeometry::TVec3<f32>& origin,
 				mRollAccum
 				    += (s16)(it->mAngleZ.mAmp
 				             * JMASSin((s16)(it->mAngleZ.mVel * it->mFrame)));
-				it->mFrame += 1;
 
-				bool finished = false;
-				if (it->mIsKeep != 0) {
-					it->mDuration += 1;
-					it->mIsKeep = 0;
-				} else {
-					it->mIsDecreasing = 1;
-					it->mAngleX.mAmp -= it->mAngleX.mDec;
-					it->mAngleY.mAmp -= it->mAngleY.mDec;
-					it->mAngleZ.mAmp -= it->mAngleZ.mDec;
-					if (it->mFrame >= it->mDuration)
-						finished = true;
-				}
-
-				if (finished)
+				if (it->advance())
 					it->reset();
 			}
 		}

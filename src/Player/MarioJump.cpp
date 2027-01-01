@@ -33,7 +33,7 @@ BOOL TMario::startJumpWall()
 
 void TMario::checkJumpingThrowStart()
 {
-	if (mHeldObject != nullptr)
+	if (getHeldObject() != nullptr)
 		if (mInput & INPUT_B_PRESSED ? true : false)
 			changePlayerStatus(MARIO_STATUS_JUMP_THROW, 0, 0);
 }
@@ -62,7 +62,27 @@ void TMario::doSlipJumping()
 	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
 }
 
-void TMario::doSpinJumping() { }
+void TMario::doSpinJumping()
+{
+	if (mInput & INPUT_STICK_ACTIVE) {
+		u16 angleDiff = mIntendedYaw - mFaceAngle.y;
+		f32 velIncrement
+		    = 0.03125f * mIntendedMag * mJumpParams.mFireDownControl.get();
+
+		mForwardVel += velIncrement * JMASCos(angleDiff);
+		mFaceAngle.y += 1024.0f * (velIncrement * JMASSin(angleDiff));
+
+		if (mForwardVel < 0.0f) {
+			mFaceAngle.y += 0x8000;
+			mForwardVel *= -1.0f;
+		}
+		if (mForwardVel > 32.0f)
+			mForwardVel -= 2.0f;
+	}
+
+	mVel.x = mSlideVelX = mForwardVel * JMASSin(mFaceAngle.y);
+	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
+}
 
 void TMario::setJumpingAttackArea()
 {
@@ -84,8 +104,9 @@ void TMario::doJumping()
 		f32 mag       = mIntendedMag;
 		s16 angleDiff = mIntendedYaw - mFaceAngle.y;
 
-		if (mStatus == MARIO_STATUS_ROCKET && checkFlag(MARIO_FLAG_HAS_FLUDD)) {
-			if (mWaterGun->isEmitting())
+		if (mStatus == MARIO_STATUS_ROCKET) {
+			BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+			if (hasFludd && mWaterGun->isEmitting())
 				mag = 2.5f * mIntendedMag;
 		}
 
@@ -104,8 +125,13 @@ void TMario::doJumping()
 			accelControl = getJumpAccelControl();
 		}
 
-		mForwardVel += mag * JMASCos(angleDiff) * accelControl;
-		sideVel = mag * JMASSin(angleDiff) * getJumpSlideControl();
+		f32 forward = mag * JMASCos(angleDiff);
+		mForwardVel += accelControl * forward;
+
+		f32 sn           = JMASSin(angleDiff);
+		f32 slideControl = getJumpSlideControl();
+		f32 side         = mag * sn;
+		sideVel          = side * slideControl;
 	}
 
 	if (mForwardVel > 32.0f)
@@ -125,17 +151,20 @@ void TMario::doJumping()
 
 bool TMario::askStrongGroundTouch()
 {
-	bool isStrong = true;
-	if (checkUnk114(UNK114_FLAG_UNK100) == true)
+	bool isStrong         = true;
+	bool ignoreFallDamage = checkUnk114(UNK114_FLAG_UNK100);
+	if (ignoreFallDamage == true)
 		isStrong = false;
 
-	if (unk2A8.y - mPosition.y <= mDeParams.mDamageFallHeight.get())
+	f32 fallHeight = unk2A8.y - mPosition.y;
+	if (fallHeight <= mDeParams.mDamageFallHeight.get())
 		isStrong = false;
 
 	if (onYoshi())
 		isStrong = false;
 
-	if (mGroundPlane->isThing4())
+	bool safeGround = mGroundPlane->isThing4();
+	if (safeGround)
 		isStrong = false;
 
 	if (mVel.y > -70.0f)
@@ -160,12 +189,13 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 
 	case 1: {
 		if (mGroundPlane->getActor() != nullptr)
-			((THitActor*)mGroundPlane->getActor())
+			((TLiveActor*)mGroundPlane->getActor())
 			    ->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 
 		bool didTrample = false;
 
-		if (askStrongGroundTouch()) {
+		bool strongLanding = askStrongGroundTouch();
+		if (strongLanding) {
 			if (checkFlag(MARIO_FLAG_ON_SAND)) {
 				sinkInSandEffect();
 				return changePlayerStatus(MARIO_STATUS_FOOT_DOWN, 0, 0);
@@ -329,11 +359,7 @@ BOOL TMario::jumping()
 		jumpingBasic(MARIO_STATUS_THROWN_DOWN, ANIM_THROWN, 0);
 		break;
 	case MARIO_STATUS_FORCE_JUMP: {
-		int anim;
-		if (mVel.y >= 0.0f)
-			anim = ANIM_2JMP1;
-		else
-			anim = ANIM_2JMP2;
+		int anim = mVel.y >= 0.0f ? ANIM_2JMP1 : ANIM_2JMP2;
 		jumpingBasic(MARIO_STATUS_JUMP_SLIP, anim, 3);
 		break;
 	}
@@ -351,11 +377,7 @@ BOOL TMario::secJumping()
 		rumbleStart(0x14, mMotorParams.mMotorWall.get());
 	}
 
-	int anim;
-	if (mVel.y >= 0.0f)
-		anim = ANIM_2JMP1;
-	else
-		anim = ANIM_2JMP2;
+	int anim = mVel.y >= 0.0f ? ANIM_2JMP1 : ANIM_2JMP2;
 
 	if (jumpingCommonEvents())
 		return 1;
@@ -676,8 +698,11 @@ BOOL TMario::catchStop()
 BOOL TMario::slipFalling()
 {
 	mStatusTimer += 1;
-	if (mStatusTimer > 120 && mPosition.y - mGroundHeight > 500.0f)
-		return changePlayerStatus(MARIO_STATUS_LANDING, 1, false);
+	if (mStatusTimer > 120) {
+		f32 height = mPosition.y - mGroundHeight;
+		if (height > 500.0f)
+			return changePlayerStatus(MARIO_STATUS_LANDING, 1, false);
+	}
 
 	doSlipJumping();
 
@@ -712,24 +737,7 @@ BOOL TMario::fireDowning()
 	if (!(mInput & INPUT_STICK_ACTIVE))
 		mForwardVel = FConverge(mForwardVel, 0.0f, 0.35f, 0.35f);
 
-	if (mInput & INPUT_STICK_ACTIVE) {
-		u16 angleDiff = mIntendedYaw - mFaceAngle.y;
-		f32 velIncrement
-		    = 0.03125f * mIntendedMag * mJumpParams.mFireDownControl.get();
-
-		mForwardVel += velIncrement * JMASCos(angleDiff);
-		mFaceAngle.y += 1024.0f * (velIncrement * JMASSin(angleDiff));
-
-		if (mForwardVel < 0.0f) {
-			mFaceAngle.y += 0x8000;
-			mForwardVel *= -1.0f;
-		}
-		if (mForwardVel > 32.0f)
-			mForwardVel -= 2.0f;
-	}
-
-	mVel.x = mSlideVelX = mForwardVel * JMASSin(mFaceAngle.y);
-	mVel.z = mSlideVelZ = mForwardVel * JMASCos(mFaceAngle.y);
+	doSpinJumping();
 
 	switch (jumpProcess(0)) {
 	case 1:
@@ -908,14 +916,17 @@ BOOL TMario::rocketCheck()
 	if (mStatus == MARIO_STATUS_ROCKET_LANDING)
 		bVar2 = false;
 
-	if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+	bool hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd) {
 		if (mWaterGun->getCurrentNozzle()->mRocketType.get() != 1)
 			bVar2 = false;
 
-		if (!isUpperState(UPPER_STATE_PUMPING))
+		bool pumping = isUpperState(UPPER_STATE_PUMPING);
+		if (!pumping)
 			bVar2 = false;
 
-		if (!mWaterGun->isEmitting())
+		bool emitting = mWaterGun->isEmitting();
+		if (!emitting)
 			bVar2 = false;
 	} else {
 		bVar2 = false;
@@ -931,13 +942,15 @@ BOOL TMario::rocketCheck()
 
 BOOL TMario::rocketing()
 {
-	if (!checkFlag(MARIO_FLAG_HAS_FLUDD))
+	BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (!hasFludd)
 		return changePlayerStatus(MARIO_STATUS_ROCKET_LANDING, 0, 0);
 
-	if (mWaterGun->getCurrentNozzle()->mRocketType.get() != 1)
+	if (!mWaterGun->checkCurrentNozzleRocketType(TWaterGun::Rocket))
 		return changePlayerStatus(MARIO_STATUS_ROCKET_LANDING, 0, 0);
 
-	if (!isUpperState(UPPER_STATE_PUMPING) || !mWaterGun->isEmitting())
+	BOOL pumping = isUpperState(UPPER_STATE_PUMPING);
+	if (!pumping || !mWaterGun->isEmitting())
 		return changePlayerStatus(MARIO_STATUS_ROCKET_LANDING, 0, 0);
 
 	if (mInput & INPUT_STICK_ACTIVE) {
@@ -950,33 +963,36 @@ BOOL TMario::rocketing()
 			    || angleDiff < -0x6AAA || angleDiff > 0x6AAA) {
 				s16 nozzleAngle;
 				if (angleDiff >= -0x4000 && angleDiff <= 0x4000) {
-					nozzleAngle = (s16)(0.03125f * -mag
-					                    * mWaterGun->getCurrentNozzle()
-					                          ->getSideAngleMaxFront()
-					                    * JMASCos(angleDiff));
+					f32 maxAngle
+					    = mWaterGun->getCurrentNozzle()->getSideAngleMaxFront();
+					f32 deflection = 0.03125f * -mag;
+					f32 tilt       = deflection * maxAngle;
+					nozzleAngle    = tilt * JMASCos(angleDiff);
 				} else {
-					nozzleAngle = (s16)(0.03125f * -mag
-					                    * mWaterGun->getCurrentNozzle()
-					                          ->getSideAngleMaxBack()
-					                    * JMASCos(angleDiff));
+					f32 maxAngle
+					    = mWaterGun->getCurrentNozzle()->getSideAngleMaxBack();
+					f32 deflection = 0.03125f * -mag;
+					f32 tilt       = deflection * maxAngle;
+					nozzleAngle    = tilt * JMASCos(angleDiff);
 				}
 				mWaterGun->setHoverAngleTargetL(nozzleAngle);
 				mWaterGun->setHoverAngleTargetR(nozzleAngle);
-				mForwardVel += mag * JMASCos(angleDiff)
-				               * mDivingParams.mAccelControl.get();
+				f32 forward = mag * JMASCos(angleDiff);
+				mForwardVel += forward * mDivingParams.mAccelControl.get();
 			} else {
-				s16 nozzleAngle = (s16)(0.03125f * -mag
-				                        * mWaterGun->getCurrentNozzle()
-				                              ->getSideAngleMaxSide()
-				                        * JMASSin(angleDiff));
-				if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+				f32 maxAngle
+				    = mWaterGun->getCurrentNozzle()->getSideAngleMaxSide();
+				f32 deflection  = 0.03125f * -mag;
+				f32 tilt        = deflection * maxAngle;
+				s16 nozzleAngle = tilt * JMASSin(angleDiff);
+				hasFludd        = checkFlag(MARIO_FLAG_HAS_FLUDD);
+				if (hasFludd) {
 					mWaterGun->setHoverAngleTargetL(-nozzleAngle);
 					mWaterGun->setHoverAngleTargetR(nozzleAngle);
 					s16 rotSp = mHoverParams.mRotSp.get();
+					s16 diff  = mIntendedYaw - mFaceAngle.y;
 					mFaceAngle.y
-					    = mIntendedYaw
-					      - IConverge((s16)(mIntendedYaw - mFaceAngle.y), 0,
-					                  rotSp, rotSp);
+					    = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 				}
 			}
 			break;
@@ -992,10 +1008,12 @@ BOOL TMario::rocketing()
 	mVel.z     = mSlideVelZ;
 
 	switch (mWaterGun->getCurrentNozzleType()) {
-	case TWaterGun::Hover:
-		mVel.y = (unk314 - mPosition.y) * mHoverParams.mAccelRate.get();
+	case TWaterGun::Hover: {
+		f32 heightDiff = unk314 - mPosition.y;
+		mVel.y         = heightDiff * mHoverParams.mAccelRate.get();
 		mForwardVel *= mHoverParams.mBrake.get();
 		break;
+	}
 	}
 
 	switch (jumpProcess(2)) {
@@ -1164,26 +1182,26 @@ BOOL TMario::hipAttacking()
 				}
 			}
 
-			if (mGroundPlane->mActor != nullptr) {
+			if (mGroundPlane->getActor() != nullptr) {
 				if (!onYoshi()
-				    && mGroundPlane->mActor->mActorType
+				    && mGroundPlane->getActor()->getActorType()
 				           == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
 					emitParticle(PARTICLE_MS_M_AMIATTACK, &mPosition);
 					f32 oldY    = mPosition.y;
 					mPosition.y = oldY - 160.0f;
-					((THitActor*)mGroundPlane->mActor)
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
 					startVoice(MSD_SE_MV28_SPRISE_SMALL_01);
 					return changePlayerStatus(MARIO_STATUS_KICK_ROOF_ROLL_DOWN,
 					                          0, 0);
 				}
 				if (mStatusState == 2) {
-					((THitActor*)mGroundPlane->mActor)
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				} else {
-					((THitActor*)mGroundPlane->mActor)
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
-					((THitActor*)mGroundPlane->mActor)
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				}
 			}
@@ -1235,33 +1253,33 @@ BOOL TMario::diving()
 
 		if ((angleDiff > -0x1555 && angleDiff < 0x1555) || angleDiff < -0x6AAA
 		    || angleDiff > 0x6AAA) {
-			s16 nozzleAngle
-			    = (s16)(0.03125f * -mag
-			            * mWaterGun->getCurrentNozzle()->getSideAngleMaxSide()
-			            * JMASCos(angleDiff));
-			if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+			f32 maxAngle = mWaterGun->getCurrentNozzle()->getSideAngleMaxSide();
+			f32 tilt     = 0.03125f * -mag * maxAngle;
+			s16 nozzleAngle = tilt * JMASCos(angleDiff);
+			BOOL hasFludd   = checkFlag(MARIO_FLAG_HAS_FLUDD);
+			if (hasFludd) {
 				mWaterGun->setHoverAngleTargetL(nozzleAngle);
 				mWaterGun->setHoverAngleTargetR(nozzleAngle);
-				mForwardVel += mag * JMASCos(angleDiff)
-				               * mDivingParams.mAccelControl.get();
+				f32 forward = mag * JMASCos(angleDiff);
+				mForwardVel += forward * mDivingParams.mAccelControl.get();
 			}
 		} else {
-			s16 nozzleAngle
-			    = 0.03125f * -mag
-			      * mWaterGun->getCurrentNozzle()->getSideAngleMaxSide()
-			      * JMASSin(angleDiff);
-			if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+			f32 maxAngle = mWaterGun->getCurrentNozzle()->getSideAngleMaxSide();
+			f32 tilt     = 0.03125f * -mag * maxAngle;
+			s16 nozzleAngle = tilt * JMASSin(angleDiff);
+			BOOL hasFludd   = checkFlag(MARIO_FLAG_HAS_FLUDD);
+			if (hasFludd) {
 				mWaterGun->setHoverAngleTargetL(-nozzleAngle);
 				mWaterGun->setHoverAngleTargetR(nozzleAngle);
 				s16 rotSp    = mDivingParams.mRotSp.get();
-				mFaceAngle.y = mIntendedYaw
-				               - IConverge((s16)(mIntendedYaw - mFaceAngle.y),
-				                           0, rotSp, rotSp);
+				s16 diff     = mIntendedYaw - mFaceAngle.y;
+				mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 			}
 		}
 		setAnimation(ANIM_DIVE_WAIT, 1.0f);
 	} else {
-		if (isTouchGround4cm()) {
+		BOOL grounded = isTouchGround4cm();
+		if (grounded) {
 			setPlayerVelocity(0.0f);
 			switch (mAnimationId) {
 			case ANIM_WAIT:
@@ -1277,7 +1295,8 @@ BOOL TMario::diving()
 		} else {
 			setAnimation(ANIM_DIVE_WAIT, 1.0f);
 		}
-		if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+		BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+		if (hasFludd) {
 			mWaterGun->setHoverAngleTargetL(0);
 			mWaterGun->setHoverAngleTargetR(0);
 		}

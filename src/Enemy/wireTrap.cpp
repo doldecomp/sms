@@ -69,12 +69,9 @@ void TWireTrap::load(JSUMemoryInputStream& stream)
 	TSpineEnemy::load(stream);
 
 	s32 param1;
-	stream >> param1;
 	s32 fInitialMode;
-	stream >> fInitialMode;
-	stream >> mTargetValue;
 	s32 isBlue;
-	stream >> isBlue;
+	stream >> param1 >> fInitialMode >> mTargetValue >> isBlue;
 
 	unk17C = param1 / 10.0f;
 	if (fInitialMode == -1) {
@@ -169,9 +166,9 @@ void TWireTrap::behaveHitWater(THitActor* actor)
 	dir *= mWireDirectionMultiplier;
 
 	if (0.0f <= diff.dot(dir)) {
-		mHitCooldownSpeed = getWaterPow();
+		mHitCooldownSpeed = getDataParams()->mInWaterPowerRate.get();
 	} else {
-		mHitCooldownSpeed = -getWaterPow();
+		mHitCooldownSpeed = -getDataParams()->mInWaterPowerRate.get();
 	}
 }
 
@@ -217,44 +214,26 @@ void TWireTrap::calcRootMatrix()
 
 	emitEffects();
 
+	TPosition3f matrix;
+	JGeometry::TQuat4<f32> roll;
+	JGeometry::TQuat4<f32> quat;
+
 	JGeometry::TVec3<f32> dir = getDirAtWirePos();
 	dir.scale(mWireDirectionMultiplier);
+	SMS_CalcToDirMatrix(matrix, dir, JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f));
 
-	JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
-	TPosition3f matrix;
-	SMS_CalcToDirMatrix(matrix, dir, up);
-
-	JGeometry::TQuat4<f32> quat;
 	matrix.getQuat(quat);
 
 	// Spin about the wire. The angle is the float at +0x38 on the base.
 	mRotation.z += -17.75f;
 	mRotation.z = MsRepeat(mRotation.z, 0.0f, 360.0f);
-	f32 halfRad = 0.5f * DEG_TO_RAD(mRotation.z);
-	f32 s       = sinf(halfRad);
-	f32 c       = cosf(halfRad);
+	roll.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f),
+	               MsDegToRad(mRotation.z));
+	quat.mul(quat, roll);
+	matrix.setQuat(quat);
+	matrix.setTrans(mPosition);
 
-	// quat * (0, 0, s, c), expanded.
-	f32 rx = quat.x * c + quat.y * s;
-	f32 ry = quat.y * c - quat.x * s;
-	f32 rz = quat.z * c + quat.w * s;
-	f32 rw = quat.w * c - quat.z * s;
-
-	matrix.mMtx[0][0] = 1.0f - 2.0f * ry * ry - 2.0f * rz * rz;
-	matrix.mMtx[0][1] = 2.0f * rx * ry - 2.0f * rw * rz;
-	matrix.mMtx[0][2] = 2.0f * rx * rz + 2.0f * rw * ry;
-	matrix.mMtx[1][0] = 2.0f * rx * ry + 2.0f * rw * rz;
-	matrix.mMtx[1][1] = 1.0f - 2.0f * rx * rx - 2.0f * rz * rz;
-	matrix.mMtx[1][2] = 2.0f * ry * rz - 2.0f * rw * rx;
-	matrix.mMtx[2][0] = 2.0f * rx * rz - 2.0f * rw * ry;
-	matrix.mMtx[2][1] = 2.0f * ry * rz + 2.0f * rw * rx;
-	matrix.mMtx[2][2] = 1.0f - 2.0f * rx * rx - 2.0f * ry * ry;
-
-	matrix.mMtx[0][3] = mPosition.x;
-	matrix.mMtx[1][3] = mPosition.y;
-	matrix.mMtx[2][3] = mPosition.z;
-
-	MTXCopy(matrix.mMtx, getModel()->getBaseTRMtx());
+	getModel()->setBaseTRMtx(matrix);
 
 	JGeometry::TVec3<f32> baseScale = mScaling;
 	baseScale *= mModelScaleMultiplier;
@@ -263,9 +242,9 @@ void TWireTrap::calcRootMatrix()
 
 void TWireTrap::moveObject()
 {
-	if (mHitCooldownTimer > 0) {
+	if (isHitCooldownActive()) {
 		mHitCooldownTimer -= 1;
-		if (mHitCooldownTimer <= 0) {
+		if (!isHitCooldownActive()) {
 			mHitCooldownSpeed = 0.0f;
 		}
 	}
@@ -283,10 +262,7 @@ const JGeometry::TVec3<f32> TWireTrap::calcMomentum()
 {
 	JGeometry::TVec3<f32> dir = getWireDir();
 
-	f32 speedScale
-	    = mHitCooldownTimer > 0
-	          ? 1.0f + ((mHitCooldownSpeed * (f32)mHitCooldownTimer) / 30.0f)
-	          : 1.0f;
+	f32 speedScale = isHitCooldownActive() ? 1.0f + getWaterPow() : 1.0f;
 
 	dir *= mWireDirectionMultiplier * speedScale;
 	dir *= unk17C;
@@ -295,7 +271,8 @@ const JGeometry::TVec3<f32> TWireTrap::calcMomentum()
 
 f32 TWireTrap::getWaterPow() const
 {
-	return getDataParams()->mInWaterPowerRate.get();
+	f32 power = mHitCooldownSpeed * mHitCooldownTimer;
+	return power / 30.0f;
 }
 
 bool TWireTrap::doReturnMove()
@@ -384,9 +361,10 @@ void TWireTrap::checkHitActors()
 			SMS_SendMessageToMario(this, HIT_MESSAGE_ELECTRIC_SHOCK);
 			break;
 		case ACTOR_TYPE_WIRE_TRAP: {
-			TWireTrap* otherTrap = (TWireTrap*)*it;
-			if (otherTrap == this)
+			if (*it == this)
 				break;
+
+			TWireTrap* otherTrap = (TWireTrap*)*it;
 
 			const JGeometry::TVec3<f32> dir      = calcMomentum();
 			const JGeometry::TVec3<f32> otherDir = otherTrap->calcMomentum();
@@ -418,6 +396,7 @@ void TWireTrap::emitEffects()
 
 void TWireTrap::setMoveMode(int mode)
 {
+	mInitialMode = mode;
 	mSpine->reset();
 	mSpine->setNext(getNerveFromMode(mode));
 }
@@ -491,8 +470,8 @@ void TWireTrapManager::createModelData()
 {
 	static const TModelDataLoadEntry entry[] = {
 		{ "wire_trap.bmd",
-		  J3DMLF_MaterialPEFull | J3DMLF_MaterialTexGenFull
-		      | J3DMLF_UseUniqueMaterials | (4 << J3DMLF_TevStageNumShift),
+		  J3DMLF_MaterialPEFull | J3DMLF_UseUniqueMaterials
+		      | (1 << J3DMLF_TevStageNumShift),
 		  0 },
 		{ nullptr, 0, 0 },
 	};

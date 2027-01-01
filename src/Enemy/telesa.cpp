@@ -117,7 +117,7 @@ void TTelesaManager::createEnemies(int param_1)
 	                     ->getIndex("_mat_body");
 
 	for (int i = 0; i < mObjNum; ++i) {
-		TTelesa* telesa          = (TTelesa*)unk18[i];
+		TTelesa* telesa          = (TTelesa*)getObj(i);
 		telesa->mTelesaFadeColor = cTelesaColorStart;
 		for (u16 i = 0; i < 4; ++i) {
 			if (i != bodyMatIdx)
@@ -149,7 +149,7 @@ void TTelesaManager::telesaForceKill()
 {
 	bool anyKilled = false;
 	for (int i = 0; i < mObjNum; ++i) {
-		TTelesa* telesa = (TTelesa*)unk18[i];
+		TSpineEnemy* telesa = getObj(i);
 		if (!telesa->checkLiveFlag(LIVE_FLAG_DEAD)) {
 			telesa->kill();
 			anyKilled = true;
@@ -157,8 +157,8 @@ void TTelesaManager::telesaForceKill()
 	}
 	if (anyKilled) {
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_TELESA_DISAPPEAR,
-		                                &getObj(0)->mPosition, 0, nullptr, 0,
-		                                4);
+		                                &getObj(0)->getPosition(), 0, nullptr,
+		                                0, 4);
 	}
 }
 
@@ -218,7 +218,7 @@ void TTelesa::load(JSUMemoryInputStream& stream)
 {
 	TSmallEnemy::load(stream);
 	reset();
-	mDampenedGroundHeight = mPosition.y;
+	mDampenedGroundHeight = getPosition().y;
 	setTypeNormal();
 }
 
@@ -230,7 +230,7 @@ void TTelesa::init(TLiveManager* manager)
 	offHitFilter(HIT_CATEGORY_ENEMY);
 	onHitFilter(HIT_CATEGORY_BOSS);
 	unk194 = (TTelesaSaveLoadParams*)getSaveParam();
-	mSpine->initWith(&TNerveWalkerGraphWander::theNerve());
+	getSpine()->initWith(&TNerveWalkerGraphWander::theNerve());
 	onLiveFlag(LIVE_FLAG_NO_SHADOW);
 
 	setFlyParam(1.0f);
@@ -239,11 +239,12 @@ void TTelesa::init(TLiveManager* manager)
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
 	const ResTIMG* img    = tex->getTexture()->getTexInfo();
 	J3DSkinDeform* deform = new J3DSkinDeform;
-	mMActor->getModel()->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
-	mMActor->resetDL();
-	SMS_ChangeTextureAll(mMActor->getModel()->getModelData(), "H_ma_rak_dummy",
-	                     *img);
-	mMActor->setLightType(LIGHT_TYPE_INDIRECT);
+	getMActor()->getModel()->setSkinDeform(deform,
+	                                       J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	getMActor()->resetDL();
+	SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(),
+	                     "H_ma_rak_dummy", *img);
+	getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
 	if (mInstanceIndex == 0) {
 		for (u8 i = 0; i < getModel()->getModelData()->getJointNum(); ++i)
 			;
@@ -287,14 +288,13 @@ void TTelesa::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (!checkLiveFlag(LIVE_FLAG_OUT_OF_AREA | LIVE_FLAG_DEAD)) {
 		if (mImitatedBmd) {
 			if (cue & CUE_CALC_ANIM) {
-				const TBGCheckData* pTStack_5c;
+				TPosition3f mtx;
+				const TBGCheckData* groundPlane;
 				f32 ground = gpMap->checkGround(mPosition.x, mPosition.y,
-				                                mPosition.z, &pTStack_5c);
-				Mtx afStack_58;
-				MtxPtr afStackPtr = afStack_58;
-				MsMtxSetXYZRPH(afStackPtr, mPosition.x, ground, mPosition.z,
+				                                mPosition.z, &groundPlane);
+				MsMtxSetXYZRPH(mtx, mPosition.x, ground, mPosition.z,
 				               mRotation.x, mRotation.y, mRotation.z);
-				mImitatedBmd->getMActor()->getModel()->setBaseTRMtx(afStackPtr);
+				mImitatedBmd->getMActor()->getModel()->setBaseTRMtx(mtx);
 				mImitatedBmd->getMActor()->getModel()->setBaseScale(
 				    JGeometry::TVec3<f32>(1.0f, 1.0f, 1.0f));
 			}
@@ -351,14 +351,16 @@ void TTelesa::setBehavior()
 
 void TTelesa::attackToMario()
 {
-	if (checkLiveFlag(LIVE_FLAG_HIDDEN)
-	    || !(mPosition.y + mAttackHeight - 50.0f < SMS_GetMarioPos().y)) {
-		SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
-		if (mIsAttacker) {
-			if (mSpine->getCurrentNerve()
-			    != &TNerveWalkerPostAttack::theNerve())
-				; // huh???
-		}
+	if (!checkLiveFlag(LIVE_FLAG_HIDDEN)) {
+		f32 maxAttackY = mPosition.y + mAttackHeight - 50.0f;
+		if (maxAttackY < SMS_GetMarioPos().y)
+			return;
+	}
+
+	SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
+	if (mIsAttacker) {
+		if (mSpine->getCurrentNerve() != &TNerveWalkerPostAttack::theNerve())
+			; // huh???
 	}
 }
 
@@ -379,7 +381,8 @@ void TTelesa::behaveToWater(THitActor* param_1)
 			fVar1 = unk194->mSLTelesaPowerByWater.get();
 			mPosition.y += 30.0f;
 		}
-		mVelocity = local_20 * fVar1;
+		local_20  = local_20 * fVar1;
+		mVelocity = local_20;
 
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 
@@ -437,7 +440,8 @@ void TTelesa::calcRootMatrix()
 {
 	if (mSpine->getCurrentNerve() != &TNerveTelesaDie::theNerve()) {
 		for (u16 i = 0;
-		     i < mMActor->getModel()->getModelData()->getMaterialNum(); ++i) {
+		     i < getMActor()->getModel()->getModelData()->getMaterialNum();
+		     ++i) {
 			Mtx44 afStack_94;
 			SMS_GetLightPerspectiveForEffectMtx(afStack_94);
 			mMActor->getModel()
@@ -450,15 +454,15 @@ void TTelesa::calcRootMatrix()
 
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_TLS_YODARE_L, mMActor->getModel()->getAnmMtx(4), 1,
-		        this)) {
+		        PARTICLE_MS_TLS_YODARE_L, getMActor()->getModel()->getAnmMtx(4),
+		        1, this)) {
 			emitter->setGlobalAlpha(mTelesaFadeColor.a);
 		}
 
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToMtxPtr(
-		        PARTICLE_MS_TLS_YODARE_S, mMActor->getModel()->getAnmMtx(3), 1,
-		        this)) {
+		        PARTICLE_MS_TLS_YODARE_S, getMActor()->getModel()->getAnmMtx(3),
+		        1, this)) {
 			emitter->setGlobalAlpha(mTelesaFadeColor.a);
 		}
 	}
@@ -479,7 +483,7 @@ void TTelesa::bind()
 	if (checkLiveFlag(LIVE_FLAG_NO_BIND))
 		return;
 
-	JGeometry::TVec3<f32> nextPos = mPosition;
+	JGeometry::TVec3<f32> nextPos = getPosition();
 	nextPos.y -= mCurrentFlyHeight + mFlyBobOffsetY;
 	nextPos += mPositionDelta;
 	nextPos += mVelocity;
@@ -497,9 +501,11 @@ void TTelesa::bind()
 
 		if (!mIsAttacker
 		    && mSpine->getCurrentNerve() != &TNerveTelesaDie::theNerve()) {
-			if (unk124->getGraph() && !unk124->getGraph()->isDummy()) {
+			if (getGraph() && !getGraph()->isDummy()) {
 				JGeometry::TVec3<f32> VStack_24;
-				unk124->getCurrent().getPoint(&VStack_24);
+				getGraph()
+				    ->getGraphNode(getTracer()->getCurGraphIndex())
+				    .getPoint(&VStack_24);
 				mGroundHeight = VStack_24.y;
 			}
 		}
@@ -507,11 +513,12 @@ void TTelesa::bind()
 		mGroundHeight += 1.0f;
 	}
 
-	if (nextPos.y <= mGroundHeight + 0.05f) {
+	bool landed = nextPos.y <= getGroundHeight() + 0.05f;
+	if (landed) {
 		offLiveFlag(LIVE_FLAG_AIRBORNE);
 		mVelocity.set(0.0f, 0.0f, 0.0f);
 		if (mSpine->getCurrentNerve() == &TNerveTelesaDie::theNerve())
-			nextPos.y = mGroundHeight;
+			nextPos.y = getGroundHeight();
 	} else {
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 	}
@@ -522,7 +529,8 @@ void TTelesa::bind()
 
 BOOL TTelesa::isReachedToGoal() const
 {
-	JGeometry::TVec3<f32> local_c = mGoal.getPoint();
+	JGeometry::TVec3<f32> local_c;
+	getGoal().getPoint(&local_c);
 	local_c -= mPosition;
 	local_c.y = 0.0f;
 
@@ -688,7 +696,8 @@ void TTelesa::initAttacker(THitActor* param_1)
 	mIsAttacker = true;
 	mSpine->initWith(&TNerveTelesaAttackMario::theNerve());
 
-	MtxPtr mtx = ((TLiveActor*)param_1)->getModel()->getAnmMtx(5);
+	TLiveActor* spawner = (TLiveActor*)param_1;
+	MtxPtr mtx          = spawner->getModel()->getAnmMtx(5);
 	mPosition.set(mtx[0][3], mtx[1][3] - 150.0f, mtx[2][3]);
 	mDampenedGroundHeight = mPosition.y;
 
@@ -761,12 +770,14 @@ void TTelesa::setAttackPoint()
 {
 	JGeometry::TVec3<f32> pos = mPosition;
 
-	f32 dx = SMS_GetMarioPos().x - mPosition.x;
-	f32 dz = SMS_GetMarioPos().z - mPosition.z;
-	f32 r  = TMsRange<f32>(0.7f, 1.6f).rand();
+	JGeometry::TVec3<f32> marioDelta;
+	marioDelta.sub(SMS_GetMarioPos(), mPosition);
 
-	pos.x += dx * r;
-	pos.z += dz * r;
+	TMsRange<f32> range(0.7f, 1.6f);
+	f32 rate = range.rand();
+
+	pos.x += marioDelta.x * rate;
+	pos.z += marioDelta.z * rate;
 
 	setGoal(pos);
 }
@@ -950,7 +961,8 @@ void TMarioModokiTelesa::load(JSUMemoryInputStream& stream)
 
 	stream >> mImitationIndex;
 
-	SDLModelData* modelToUse = ((TTelesaManager*)mManager)->mModokiTelesaModel;
+	TTelesaManager* manager  = (TTelesaManager*)getManager();
+	SDLModelData* modelToUse = manager->mModokiTelesaModel;
 	switch (mImitationIndex) {
 		// NOTE: IMITATION_INDEX_NOT_IMITATING=0 stands for no model change
 
@@ -1018,7 +1030,7 @@ void TMarioModokiTelesa::load(JSUMemoryInputStream& stream)
 
 	mImitatedBmd = new TSharedParts(this, 0, modelToUse, 3);
 	reset();
-	mDampenedGroundHeight = mPosition.y;
+	mDampenedGroundHeight = getPosition().y;
 	setTypeNormal();
 }
 
@@ -1032,14 +1044,14 @@ void TMarioModokiTelesa::init(TLiveManager* manager)
 void TMarioModokiTelesa::imitateAnm()
 {
 	if (mImitationIndex == IMITATION_INDEX_NOT_IMITATING)
-		mImitatedBmd->getMActor()->setBckFromIndex(0);
+		getImitatedBmd()->getMActor()->setBckFromIndex(0);
 }
 
 DEFINE_NERVE(TNerveTelesaImitate, TLiveActor)
 {
 	TTelesa* self = (TTelesa*)spine->getBody();
 
-	TSharedParts* imitatedItem = self->mImitatedBmd;
+	TSharedParts* imitatedItem = self->getImitatedBmd();
 
 	if (SMSGetApplication()->getCurrArea().getStage() != 7
 	    && SMSGetApplication()->getCurrArea().getStage() != 14) {
@@ -1239,14 +1251,14 @@ void TKageMarioModoki::load(JSUMemoryInputStream& stream)
 void TKageMarioModoki::init(TLiveManager* manager)
 {
 	TWalkerEnemy::init(manager);
-	mSpine->initWith(&TNerveKageMarioModokiWait::theNerve());
-	mMActor->resetDL();
-	mMActor->setLightType(LIGHT_TYPE_INDIRECT);
+	getSpine()->initWith(&TNerveKageMarioModokiWait::theNerve());
+	getMActor()->resetDL();
+	getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
 
 	TScreenTexture* tex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
 	const ResTIMG* img = tex->getTexture()->getTexInfo();
-	SMS_ChangeTextureAll(mMActor->getModel()->getModelData(),
+	SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(),
 	                     "H_kagemario_dummy", *img);
 }
 
@@ -1263,18 +1275,19 @@ DEFINE_NERVE(TNerveKageMarioModokiWait, TLiveActor)
 		if (JPABaseEmitter* emitter
 		    = gpMarioParticleManager->emitAndBindToPosPtr(
 		        PARTICLE_MS_TLS_CHANGE, &self->mPosition, 0, nullptr)) {
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+			JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
+			emitter->setGlobalScale(scale);
 		}
 
 		self->onLiveFlag(LIVE_FLAG_DEAD);
 		self->onHitFilter(HIT_FILTER_NO_COLLISION);
-		TTelesa* telesa = (TTelesa*)gpConductor->makeOneEnemyAppear(
+		TSpineEnemy* telesa = gpConductor->makeOneEnemyAppear(
 		    self->mPosition, "テレサマネージャー",
 		    TConductor::RECYCLE_OFFSCREEN);
 
 		if (telesa) {
 			telesa->reset();
-			telesa->unk124->unk0 = self->unk124->unk0;
+			telesa->getTracer()->setGraph(self->unk124->getGraph());
 		}
 
 		return true;

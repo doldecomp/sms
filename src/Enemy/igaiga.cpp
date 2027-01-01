@@ -99,24 +99,31 @@ void TRollEnemy::reset()
 	gpCurRollEnemy = this;
 	TWalkerEnemy::reset();
 
-	unk194 = TMsRange<f32>(0.0f, 360.0f).rand();
+	TMsRange<f32> range(0.0f, 360.0f);
+	unk194 = range.rand();
 	unk158 = 1.0f;
 
 	JGeometry::TVec3<f32> point;
-	getTracer()->getGraph()->getGraphNode(0).getPoint(&point);
+	int startIndex = 0;
+	const TGraphNode& firstNode
+	    = getTracer()->getGraph()->getGraphNode(startIndex);
+	firstNode.getPoint(&point);
 	mPosition = point;
 	mPosition.y += 10.0f;
 
-	getTracer()->getGraph()->getGraphNode(1).getPoint(&point);
+	const TGraphNode& nextNode
+	    = getTracer()->getGraph()->getGraphNode(startIndex + 1);
+	nextNode.getPoint(&point);
 
-	JGeometry::TVec3<f32> dir;
-	dir.sub(point, mPosition);
-	mRotation.y = MsWrap(MsGetRotFromZaxisY(dir), 0.0f, 360.0f);
+	JGeometry::TVec3<f32> dir(point.x - mPosition.x, point.y - mPosition.y,
+	                          point.z - mPosition.z);
+	f32 yaw     = MsGetRotFromZaxisY(dir);
+	mRotation.y = MsWrap(yaw, 0.0f, 360.0f);
 
 	unk198                = 1.5f * mMarchSpeed;
 	unk19C                = mMarchSpeed;
 	unk1A0                = 0.0f;
-	getTracer()->mCurrIdx = 0;
+	getTracer()->mCurrIdx = startIndex;
 }
 
 void TRollEnemy::walkBehavior(int param_1, f32 param_2)
@@ -134,7 +141,8 @@ void TRollEnemy::walkBehavior(int param_1, f32 param_2)
 			unk1A8 = false;
 			if (unk1A0 > unk1B0) {
 				bound();
-				mVelocity = JGeometry::TVec3<f32>(0.0f, unk1A0, 0.0f);
+				JGeometry::TVec3<f32> velocity(0.0f, unk1A0, 0.0f);
+				setVelocity(velocity);
 				onLiveFlag(LIVE_FLAG_AIRBORNE);
 				mPosition.y += 5.0f;
 				unk1A0 = 0.0f;
@@ -142,7 +150,8 @@ void TRollEnemy::walkBehavior(int param_1, f32 param_2)
 			}
 		}
 	}
-	if (mPosition.y < mGroundHeight + 30.0f)
+	f32 rollHeight = mGroundHeight + 30.0f;
+	if (mPosition.y < rollHeight)
 		rollSE();
 	if (mStayCount > 300) {
 		onLiveFlag(TSmallEnemy::LIVE_FLAG_MELT_ON_DEATH);
@@ -160,10 +169,10 @@ void TRollEnemy::behaveToWater(THitActor* param_1)
 		mScaledBodyRadius *= rate;
 		mScaling.x = mScaling.y = mScaling.z *= rate;
 
-		f32 attackRadius = getSaveParams()->getSLAttackRadius();
-		f32 attackHeight = getSaveParams()->getSLAttackHeight();
-		f32 damageRadius = getSaveParams()->getSLDamageRadius();
-		f32 damageHeight = getSaveParams()->getSLDamageHeight();
+		f32 attackRadius = getSaveParams()->mSLAttackRadius.get();
+		f32 attackHeight = getSaveParams()->mSLAttackHeight.get();
+		f32 damageRadius = getSaveParams()->mSLDamageRadius.get();
+		f32 damageHeight = getSaveParams()->mSLDamageHeight.get();
 		f32 scale        = mBodyScale / unk154;
 		setHitParams(attackRadius * scale, attackHeight * scale,
 		             damageRadius * scale, damageHeight * scale);
@@ -178,11 +187,11 @@ void TRollEnemy::attackToMario()
 void TRollEnemy::flagJump()
 {
 	JGeometry::TVec3<f32> point;
-	getTracer()->getCurrent().getPoint(&point);
+	getGraph()->getGraphNode(getTracer()->getCurGraphIndex()).getPoint(&point);
 
 	mPosition.y += 30.0f;
 
-	f32 jumpSpeed = getTracer()->unkC;
+	f32 jumpSpeed = getJumpSpeed();
 	JGeometry::TVec3<f32> velocity
 	    = calcVelocityToJumpToY(point, jumpSpeed, getGravityY());
 
@@ -218,7 +227,7 @@ void TRollEnemy::setBehavior()
 	if (mPosition.y > mGroundHeight + 50.0f)
 		return;
 
-	if (mSpine->getTime() % getSaveParams()->getSLPolluteInterval() != 0)
+	if (mSpine->getTime() % getSaveParams()->mSLPolluteInterval.get() != 0)
 		return;
 	if (checkLiveFlag(LIVE_FLAG_DEAD))
 		return;
@@ -230,18 +239,18 @@ void TRollEnemy::setBehavior()
 	f32 range = 2.0f;
 	if (!checkLiveFlag(LIVE_FLAG_HIDDEN)) {
 		if (!mIsAmpPolluter) {
-			range = getSaveParams()->getSLPolluteRange();
+			range = getSaveParams()->mSLPolluteRange.get();
 		} else {
-			s32 min   = getSaveParams()->getSLPolluteRMin();
-			s32 max   = getSaveParams()->getSLPolluteRMax();
-			s32 cycle = getSaveParams()->getSLPolluteCycle();
-			f32 angle = 180.0f * (f32)(mSpine->getTime() % cycle) / (f32)cycle;
-			range = (f32)min + mBodyScale * ((f32)(max - min) * MsSin(angle));
+			s32 min   = getSaveParams()->mSLPolluteRMin.get();
+			s32 max   = getSaveParams()->mSLPolluteRMax.get();
+			s32 cycle = getSaveParams()->mSLPolluteCycle.get();
+			f32 wave  = MsSin(180.0f * (mSpine->getTime() % cycle) / cycle);
+			range     = min + mBodyScale * (wave * (max - min));
 		}
 	}
 
-	gpPollution->stampGround(
-	    1, mPosition.x + unk1AC * mPositionDelta.x, mPosition.y,
+	gpPollution->polluteGround(
+	    mPosition.x + unk1AC * mPositionDelta.x, mPosition.y,
 	    mPosition.z + unk1AC * mPositionDelta.z, 32.0f * range);
 }
 
@@ -317,12 +326,14 @@ static BOOL RollEnemyBodyCallback(J3DNode* param_1, BOOL param_2)
 		if (gpCurRollEnemy == nullptr || !gpCurRollEnemy->isRolling())
 			return TRUE;
 
-		Mtx rot;
-		MtxPtr mtx = gpCurRollEnemy->getModel()->getAnmMtx(
-		    ((J3DJoint*)param_1)->getJntNo());
+		int jntNo  = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mtx = gpCurRollEnemy->getModel()->getAnmMtx(jntNo);
+
+		TRotation3f rot;
 		MsMtxSetRotX(rot, gpCurRollEnemy->unk194);
 
-		mtx[1][3] += TRollEnemy::mTransYOffset;
+		TPosition3f* body = (TPosition3f*)mtx;
+		body->ref(1, 3) += TRollEnemy::mTransYOffset;
 
 		MTXConcat(mtx, rot, mtx);
 		MTXConcat(J3DSys::mCurrentMtx, rot, J3DSys::mCurrentMtx);
@@ -389,8 +400,10 @@ bool TIgaiga::isRolling()
 void TIgaiga::behaveToWater(THitActor* param_1)
 {
 	mSprayedByWaterCooldown = 0;
-	if (unk1E4 < unk1A4->mSLExpandMax.get())
-		unk1E4 *= unk1A4->mSLExpandRate.get();
+	if (unk1E4 < unk1A4->mSLExpandMax.get()) {
+		f32 rate = unk1A4->mSLExpandRate.get();
+		unk1E4 *= rate;
+	}
 	unk165 = true;
 	if (mSpine->getCurrentNerve() != &TNerveIgaigaWaterHit::theNerve())
 		mSpine->pushNerve(&TNerveIgaigaWaterHit::theNerve());
@@ -429,10 +442,10 @@ void TIgaiga::moveObject()
 	TWalkerEnemy::moveObject();
 	unk1CC = MsClamp(unk1CC - 0.0002f, 0.5f, 1.0f);
 
-	f32 attackRadius = getSaveParams()->getSLAttackRadius();
-	f32 attackHeight = getSaveParams()->getSLAttackHeight();
-	f32 damageRadius = getSaveParams()->getSLDamageRadius();
-	f32 damageHeight = getSaveParams()->getSLDamageHeight();
+	f32 attackRadius = getSaveParams()->mSLAttackRadius.get();
+	f32 attackHeight = getSaveParams()->mSLAttackHeight.get();
+	f32 damageRadius = getSaveParams()->mSLDamageRadius.get();
+	f32 damageHeight = getSaveParams()->mSLDamageHeight.get();
 	f32 baseScale    = unk154 * unk1CC;
 	mBodyScale = MsClamp(unk1E4 * baseScale, baseScale, 3.0f * mBodyScale);
 	f32 scale  = mBodyScale / unk154;
@@ -443,9 +456,15 @@ void TIgaiga::moveObject()
 	             damageRadius * scale, damageHeight * scale);
 	mMarchSpeed = unk1A4->mSLMarchSpeedLow.get();
 	mTurnSpeed  = unk1A4->mSLTurnSpeedLow.get();
-	if (getTracer()->getCurrent().checkFlag(TRailNode::FLAG_TERMINAL)) {
-		JGeometry::TVec3<f32> point;
-		getTracer()->getCurrent().getPoint(&point);
+
+	JGeometry::TVec3<f32> point;
+	const TRailNode* rail = getGraph()
+	                            ->getGraphNode(getTracer()->getCurGraphIndex())
+	                            .getRailNode();
+	if (rail->mFlags & TRailNode::FLAG_TERMINAL) {
+		getGraph()
+		    ->getGraphNode(getTracer()->getCurGraphIndex())
+		    .getPoint(&point);
 		if (mPosition.y < point.y + 50.0f) {
 			kill();
 			unk1BC = true;
@@ -474,10 +493,10 @@ void TIgaiga::walkBehavior(int param_1, f32 param_2)
 	f32 x = mPositionDelta.x;
 	f32 z = mPositionDelta.z;
 	if (unk1A8) {
-		x = getVelocity().x;
 		z = getVelocity().z;
+		x = getVelocity().x;
 	}
-	f32 speed = JGeometry::TVec2<f32>(x, z).length();
+	f32 speed = JGeometry::TUtil<f32>::sqrt(x * x + z * z);
 	unk194 += 4.0f * (speed / (mBodyRadius * unk1CC * unk1E4));
 
 	if (unk1B4) {
@@ -486,9 +505,13 @@ void TIgaiga::walkBehavior(int param_1, f32 param_2)
 			unk1B4 = 0;
 	}
 
-	if (!isAirborne() && mGroundPlane && mGroundPlane->getActor())
-		((TLiveActor*)mGroundPlane->getActor())
-		    ->receiveMessage(this, HIT_MESSAGE_ATTACK);
+	if (!isAirborne() && mGroundPlane) {
+		const TLiveActor* actor = mGroundPlane->getActor();
+		if (actor != nullptr) {
+			TLiveActor* target = (TLiveActor*)actor;
+			target->receiveMessage(this, HIT_MESSAGE_ATTACK);
+		}
+	}
 	if (unk138 && unk138->getActor())
 		((TLiveActor*)unk138->getActor())
 		    ->receiveMessage(this, HIT_MESSAGE_ATTACK);
@@ -563,7 +586,9 @@ void TIgaiga::setMeltAnm()
 		emitter->setGlobalScale(scale);
 
 	setBckAnm(5);
-	if (TMsRange<f32>(0.0f, 1.0f).rand() < 0.2f)
+
+	TMsRange<f32> itemRange(0.0f, 1.0f);
+	if (itemRange.rand() < 0.2f)
 		gpItemManager->makeObjAppear(mPosition.x, mPosition.y + 20.0f,
 		                             mPosition.z, ACTOR_TYPE_BOTTLE_LARGE,
 		                             true);
@@ -598,7 +623,10 @@ void TIgaiga::rollMove()
 	if (isReachedToGoalXZ()) {
 		if (jumpToNextGraphNode() >= 0)
 			flagJump();
-		if (getTracer()->getCurrent().checkFlag(TRailNode::FLAG_TERMINAL))
+		if (getTracer()
+		        ->getGraph()
+		        ->getGraphNode(getTracer()->getCurGraphIndex())
+		        .checkFlag(TRailNode::FLAG_TERMINAL))
 			return;
 		goToRandomNextGraphNode();
 	}
@@ -622,8 +650,8 @@ void TIgaiga::bound()
 
 void TIgaiga::waterExplosion()
 {
-	TIgaigaManager* manager    = (TIgaigaManager*)getManager();
-	manager->unk68->mPos.value = mPosition;
+	TIgaigaManager* manager    = (TIgaigaManager*)mManager;
+	manager->unk68->mPos.get() = mPosition;
 	gpModelWaterManager->emitRequest(*manager->unk68);
 }
 
@@ -737,21 +765,24 @@ TSmallEnemy* TGorogoroManager::createEnemyInstance() { return new TGorogoro; }
 void TGorogoroManager::initSetEnemies()
 {
 	unk6C = new TGorogoroPolluteModelManager("ゴロゴロモデル汚染");
-	unk6C->init((TLiveActor*)unk18[0]);
+	unk6C->init(getObj(0));
 
 	static const char* graphlist[] = { "gorogoro0", "gorogoro1" };
+	TGraphWeb* graph;
 	for (int i = 0; i < mObjNum; ++i) {
-		TGraphWeb* graph = gpConductor->getGraphByName(graphlist[i % 2]);
+		int graphIdx = i % 2;
+		graph        = gpConductor->getGraphByName(graphlist[graphIdx]);
 		if (graph->isDummy())
 			graph = gpConductor->getGraphByName(graphlist[0]);
 
 		if (!graph->isDummy()) {
-			TGorogoro* gorogoro = (TGorogoro*)unk18[i];
+			TGorogoro* gorogoro         = (TGorogoro*)getObj(i);
+			const TGraphNode& firstNode = graph->getFirstGraphNode();
 			JGeometry::TVec3<f32> point;
-			graph->getGraphNode(0).getPoint(&point);
+			firstNode.getPoint(&point);
 			gorogoro->getTracer()->init(graph);
 			gorogoro->mPosition = point;
-			gorogoro->unk1E8    = graph->unk8 - 1;
+			gorogoro->unk1E8    = graph->getNodeNum() - 1;
 		}
 	}
 }
@@ -770,7 +801,16 @@ void TGorogoroManager::createModelData()
 
 BOOL TGorogoroManager::inArea(const JGeometry::TVec3<f32>& param_1)
 {
-	return unk70 ? unk70->contain(param_1) : TRUE;
+	return unk70 == nullptr ? FALSE : unk70->contain(param_1);
+}
+
+// fabricated
+inline BOOL TGorogoroManager::isMarioInArea()
+{
+	// Without an area manager the whole stage counts as the area.
+	if (unk70)
+		return inArea(SMS_GetMarioPos()) ? TRUE : FALSE;
+	return TRUE;
 }
 
 void TGorogoroManager::perform(u32 cue, JDrama::TGraphics* graphics)
@@ -781,7 +821,7 @@ void TGorogoroManager::perform(u32 cue, JDrama::TGraphics* graphics)
 		    = ((TRollEnemySaveLoadParams*)mParams)->mSLGenerateInterval.get();
 		if (unk60 > interval) {
 			unk60 = 0;
-			if (inArea(SMS_GetMarioPos())) {
+			if (isMarioInArea()) {
 				for (int i = 0; i < getActiveObjNum(); ++i) {
 					TGorogoro* gorogoro = (TGorogoro*)getObj(i);
 					if (!gorogoro->checkLiveFlag(LIVE_FLAG_DEAD))
@@ -793,9 +833,9 @@ void TGorogoroManager::perform(u32 cue, JDrama::TGraphics* graphics)
 								unk68 = false;
 								gorogoro->reset();
 								gorogoro->setGenerateGraphIdx(10);
-								TGorogoro* other = (TGorogoro*)getObj(1);
-								other->reset();
-								other->setGenerateGraphIdx(16);
+								gorogoro = (TGorogoro*)getObj(1);
+								gorogoro->reset();
+								gorogoro->setGenerateGraphIdx(16);
 							} else {
 								gorogoro->reset();
 							}
@@ -846,20 +886,20 @@ void TGorogoro::init(TLiveManager* manager)
 	                 | TMirrorActor::MIRROR_ACTOR_FLAG_UNK10);
 	mTevKColor.a = 0xFF;
 
-	ResTIMG* img
-	    = (ResTIMG*)JKRGetResource("/scene/map/pollution/H_ma_rak.bti");
+	ResTIMG* img = (ResTIMG*)JKRFileLoader::getGlbResource(
+	    "/scene/map/pollution/H_ma_rak.bti");
 	if (img) {
 		SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(), "M_dummy",
 		                     *img);
-		SMS_ChangeTextureAll(mirror->mMirrorModel->getModelData(), "M_dummy",
-		                     *img);
+		SMS_ChangeTextureAll(mirror->getMirrorModel()->getModelData(),
+		                     "M_dummy", *img);
 	}
 
 	for (u16 i = 0;
 	     i < getMActor()->getModel()->getModelData()->getMaterialNum(); ++i) {
 		SMS_InitPacket_OneTevKColor(getMActor()->getModel(), i, GX_KCOLOR0,
 		                            &mTevKColor);
-		SMS_InitPacket_OneTevKColor(mirror->mMirrorModel, i, GX_KCOLOR0,
+		SMS_InitPacket_OneTevKColor(mirror->getMirrorModel(), i, GX_KCOLOR0,
 		                            &mTevKColor);
 	}
 
@@ -985,15 +1025,17 @@ void TGorogoro::boundSE()
 
 void TGorogoro::walkBehavior(int param_1, f32 param_2)
 {
-	if (mPosition.y > mGroundHeight)
+	if (mPosition.y > getGroundHeight())
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 
 	if (!checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-		if (mGroundPlane && mGroundPlane->getActor()
-		    && mGroundPlane->getActor()->mActorType
+		if (getGroundPlane() != nullptr
+		    && getGroundPlane()->getActor() != nullptr
+		    && getGroundPlane()->getActor()->getActorType()
 		           == ACTOR_TYPE_BIA_WATERMILL01) {
-			((TBiancoWatermill*)mGroundPlane->getActor())
-			    ->turnByEnemy(this, mGroundPlane);
+			TBiancoWatermill* mill
+			    = (TBiancoWatermill*)getGroundPlane()->getActor();
+			mill->turnByEnemy(this, getGroundPlane());
 			TRollEnemy::walkBehavior(param_1, 0.2f * param_2);
 			return;
 		}
@@ -1001,25 +1043,29 @@ void TGorogoro::walkBehavior(int param_1, f32 param_2)
 		const TBGCheckData* roof;
 		gpMap->checkRoof(mPosition.x, mPosition.y + mHeadHeight, mPosition.z,
 		                 &roof);
-		if (roof && roof->getActor()
-		    && roof->getActor()->mActorType == ACTOR_TYPE_BIA_WATERMILL01) {
-			((TBiancoWatermill*)roof->getActor())->turnByEnemy(this, roof);
+		if (roof != nullptr && roof->getActor() != nullptr
+		    && roof->getActor()->getActorType() == ACTOR_TYPE_BIA_WATERMILL01) {
+			TBiancoWatermill* mill = (TBiancoWatermill*)roof->getActor();
+			mill->turnByEnemy(this, roof);
 			TRollEnemy::walkBehavior(param_1, 0.3f * param_2);
 			return;
 		}
 
-		if (unk138 && unk138->getActor()) {
+		if (unk138 != nullptr && unk138->getActor() != nullptr) {
 			TBGWallCheckRecord record(mPosition.x, mPosition.y + mHeadHeight,
 			                          mPosition.z, getWallRadius(), 4, 0);
 			if (gpMap->isTouchedWallsAndMoveXZ(&record)) {
 				for (int i = 0; i < record.getResultWallsNum(); ++i) {
-					const TLiveActor* actor
-					    = record.getResultWall(i)->getActor();
-					if (actor
-					    && actor->mActorType == ACTOR_TYPE_BIA_WATERMILL01) {
-						((TBiancoWatermill*)actor)
-						    ->turnByEnemy(this, record.getResultWall(i));
-					}
+					if (record.getResultWall(i)->getActor() == nullptr)
+						continue;
+					if (record.getResultWall(i)->getActor()->getActorType()
+					    != ACTOR_TYPE_BIA_WATERMILL01)
+						continue;
+
+					TBiancoWatermill* mill
+					    = (TBiancoWatermill*)record.getResultWall(i)
+					          ->getActor();
+					mill->turnByEnemy(this, record.getResultWall(i));
 				}
 				TRollEnemy::walkBehavior(param_1, 0.2f * param_2);
 				return;
@@ -1032,7 +1078,7 @@ void TGorogoro::walkBehavior(int param_1, f32 param_2)
 	unk194 += 0.4f * mMarchSpeed;
 
 	if (mSpine->getCurrentNerve() != &TNerveGorogoroDie::theNerve()
-	    && mPosition.y < mGroundHeight + 10.0f
+	    && mPosition.y < getGroundHeight() + 10.0f
 	    && getGroundPlane()->isWaterSurface()) {
 		onLiveFlag(TSmallEnemy::LIVE_FLAG_MELT_ON_DEATH);
 		onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);

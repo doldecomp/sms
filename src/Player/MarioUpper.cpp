@@ -69,30 +69,30 @@ BOOL TMario::checkPumpEnable()
 void TMario::stateMachineUpper()
 {
 	switch (mUpperState) {
-	case UPPER_STATE_PUMPING:
+	case UPPER_STATE_PUMPING: {
 		if (!checkPumpEnable()) {
-			mModel->unkC[1].setFrame(0.0f);
+			mModel->getFrameCtrl(1).setFrame(0.0f);
 			mUpperState = UPPER_STATE_IDLE;
 		}
 		if (unk108->mAnalogR == 0.0f) {
 			mUpperState   = UPPER_STATE_HOLDING_PUMP;
 			mPumpCooldown = mUpperBodyParams.mPumpWaitTime.get();
 		}
-		if (!checkFlag(MARIO_FLAG_IN_ANY_WATER) && mWaterGun != nullptr
-		    && mWaterGun->isEmitting()) {
+		BOOL inWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
+		if (!inWater && mWaterGun != nullptr && mWaterGun->isEmitting())
 			emitSweatSometimes();
-		}
 		break;
+	}
 
 	case UPPER_STATE_HOLDING_PUMP:
 		if (!checkPumpEnable()) {
-			mModel->unkC[1].setFrame(0.0f);
+			mModel->getFrameCtrl(1).setFrame(0.0f);
 			mUpperState = UPPER_STATE_IDLE;
 		}
 		if (mPumpCooldown != 0) {
 			mPumpCooldown -= 1;
 		} else {
-			mModel->unkC[1].setFrame(0.0f);
+			mModel->getFrameCtrl(1).setFrame(0.0f);
 			mUpperState = UPPER_STATE_IDLE;
 		}
 		checkPumping();
@@ -109,10 +109,14 @@ void TMario::stateMachineUpper()
 			emitSweatSometimes();
 		break;
 
-	case UPPER_STATE_FIXED_ANIMATION:
-		if (mModel->someAnimationCompleted())
+	case UPPER_STATE_FIXED_ANIMATION: {
+		bool finished = mModel->getFrameCtrl(1).checkState(
+		    J3DFrameCtrl::STATE_COMPLETED_ONCE
+		    | J3DFrameCtrl::STATE_LOOPED_ONCE);
+		if (finished)
 			mUpperState = UPPER_STATE_IDLE;
 		break;
+	}
 
 	case UPPER_STATE_UNK3:
 	case UPPER_STATE_IDLE:

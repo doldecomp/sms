@@ -14,6 +14,7 @@
 #include <MarioUtil/PacketUtil.hpp>
 #include <MarioUtil/RandomUtil.hpp>
 #include <MoveBG/ItemManager.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <MoveBG/MapObjMessenger.hpp>
 #include <Player/MarioAccess.hpp>
@@ -44,10 +45,11 @@ void TBigWindmill::control()
 	                                        0, 0, &unk148, 0, 4);
 	f32 angle = mRotation.z + sAngleAdd;
 	for (int i = 0; i < ARRAY_COUNT(unk138); ++i) {
-		MtxPtr mtx = unk138[i]->getModel()->getAnmMtx(0);
-		mtx[0][3]  = mPosition.x + sRadius * cosf(0.017453294f * angle);
-		mtx[1][3]  = mPosition.y + sRadius * sinf(0.017453294f * angle)
-		            - getObjCollisionHeightOffset();
+		MtxPtr mtx       = unk138[i]->getModel()->getAnmMtx(0);
+		mtx[0][3]        = mPosition.x + sRadius * cos(angle * 0.017453294f);
+		f32 heightOffset = getObjCollisionHeightOffset();
+		mtx[1][3]
+		    = mPosition.y + sRadius * sin(angle * 0.017453294f) - heightOffset;
 		mtx[2][3] = mPosition.z - sSubZ;
 		unk138[i]->mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 		angle += 90.0f;
@@ -192,10 +194,10 @@ void TBiancoWatermillVertical::control()
 	unk140->mRotation.y = MsWrap(unk140->mRotation.y, 0.0f, 360.0f);
 	SMSGetMSound()->startSoundActorWithInfo(MSD_SE_OBJ_BI_STEPMILL_WIND,
 	                                        &mPosition, nullptr, fabsf(unk138),
-	                                        0, 0, &unk148, 0, 4);
+	                                        0, 0, &unk148[0], 0, 4);
 	SMSGetMSound()->startSoundActorWithInfo(
 	    MSD_SE_OBJ_BI_STEPMILL_MOVE, &unk140->mPosition, nullptr,
-	    fabsf(bridgeSpeed), 0, 0, &unk14C, 0, 4);
+	    fabsf(bridgeSpeed), 0, 0, &unk148[1], 0, 4);
 }
 
 void TBiancoWatermillVertical::loadAfter()
@@ -224,9 +226,9 @@ TBiancoWatermillVertical::TBiancoWatermillVertical(const char* param_1)
     , unk13C(0.0f)
     , unk140(nullptr)
     , unk144(0)
-    , unk148(nullptr)
-    , unk14C(nullptr)
 {
+	for (int i = 0; i < ARRAY_COUNT(unk148); ++i)
+		unk148[i] = nullptr;
 }
 
 f32 TBiancoMiniWindmill::mRotWaterAccel = 0.01f;
@@ -242,10 +244,11 @@ u32 TBiancoMiniWindmill::touchWater(THitActor* param_1)
 	if (waterPos.y < mPosition.y + sMessengerPosY - 300.0f)
 		return 1;
 	const JGeometry::TVec3<f32>& waterSpeed = getWaterSpeed(param_1);
-	MtxPtr mtx                              = getModel()->getAnmMtx(0);
-	if (waterSpeed.x * mtx[0][2] + waterSpeed.y * mtx[1][2]
-	        + waterSpeed.z * mtx[2][2]
-	    > 0.0f)
+	J3DModel* model                         = getModel();
+	MtxPtr mtx                              = model->getAnmMtx(0);
+	JGeometry::TVec3<f32> front;
+	((TPosition3f*)mtx)->getZDir(front);
+	if (waterSpeed.dot(front) > 0.0f)
 		return 0;
 	unk154 += mRotWaterAccel;
 	if (unk154 > mRotSpeedMax) {
@@ -266,9 +269,11 @@ void TBiancoMiniWindmill::calc()
 	MsMtxSetRotZ(mtxP, unk150);
 	MTXConcat(getModel()->getAnmMtx(0), mtxP, mtxP);
 	MtxPtr srcMtx = getModel()->getAnmMtx(1);
-	for (int i = 0; i < 3; ++i)
-		mtxP[i][3] = srcMtx[i][3];
-	MTXCopy(mtxP, getModel()->getAnmMtx(1));
+	mtxP[0][3]    = srcMtx[0][3];
+	mtxP[1][3]    = srcMtx[1][3];
+	mtxP[2][3]    = srcMtx[2][3];
+	MtxPtr dstMtx = getModel()->getAnmMtx(1);
+	MTXCopy(mtxP, dstMtx);
 #if !defined(VERSION_GMSJ01)
 	if (SMSGetMSound()->getDistPowFromCamera(unk15C->mPosition) < 36000000.0f)
 		SMSGetMSound()->startSoundActorWithInfo(
@@ -335,10 +340,10 @@ void TLeafBoat::touchActor(THitActor* param_1)
 void TLeafBoat::touchWall(JGeometry::TVec3<f32>* param_1,
                           TBGWallCheckRecord* param_2)
 {
-	int wallsNum = param_2->getResultWallsNum();
-	for (int i = 0; i < wallsNum; ++i) {
-		TBGCheckData* data = param_2->getResultWall(i);
-		if (getVelocity().dot(data->getNormal()) < 0.0f) {
+	for (int i = 0; i < param_2->getResultWallsNum(); ++i) {
+		const TBGCheckData* data = param_2->getResultWall(i);
+		f32 dot                  = getVelocity().dot(data->getNormal());
+		if (dot < 0.0f) {
 			f32 dist
 			    = param_1->dot(data->getNormal()) + data->getPlaneDistance();
 			param_1->x += (mBodyRadius - dist) * data->getNormal().x;
@@ -358,9 +363,10 @@ void TLeafBoat::bind()
 	position.x += getVelocity().x;
 	position.z += getVelocity().z;
 	const TBGCheckData* ground;
-	f32 height = gpMap->checkGroundIgnoreWaterSurface(
-	    position.x, mPosition.y - mCollisionHeightOffset, position.z, &ground);
-	if (height > mPosition.y - mCollisionHeightOffset - 50.0f) {
+	f32 bottom = getBottomY();
+	f32 height = gpMap->checkGroundIgnoreWaterSurface(position.x, bottom,
+	                                                  position.z, &ground);
+	if (height > getBottomY() - 50.0f) {
 		JGeometry::TVec3<f32> reflection = getVelocity();
 		calcReflectingVelocity(ground, 1.0f, &reflection);
 		mVelocity.x *= -1.0f;
@@ -369,7 +375,7 @@ void TLeafBoat::bind()
 	}
 	JGeometry::TVec3<f32> center;
 	center.x = position.x;
-	center.y = position.y - mCollisionHeightOffset;
+	center.y = position.y - getObjCollisionHeightOffset();
 	center.z = position.z;
 	TBGWallCheckRecord walls(center, mBodyRadius, 4,
 	                         TBGWallCheckRecord::DONT_MOVE_XZ);
@@ -378,9 +384,10 @@ void TLeafBoat::bind()
 	mPositionDelta = position - mPosition;
 	f32 dx         = SMS_GetMarioPos().x - mPosition.x;
 	f32 dz         = SMS_GetMarioPos().z - mPosition.z;
-	if (SMS_GetMarioPos().y <= mPosition.y - mCollisionHeightOffset
-	    && mPosition.y - mCollisionHeightOffset - 100.0f < SMS_GetMarioPos().y
-	    && dx * dx + dz * dz < mBodyRadius * mBodyRadius)
+	f32 radius     = mBodyRadius;
+	if (SMS_GetMarioPos().y <= getBottomY()
+	    && getBottomY() - 100.0f < SMS_GetMarioPos().y
+	    && dx * dx + dz * dz < radius * radius)
 		SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 }
 
@@ -391,7 +398,8 @@ void TLeafBoat::control()
 		mVelocity.y -= unk154;
 	if (marioIsOn()) {
 		mVelocity.y -= unk150;
-		if (SMS_GetMarioWaterGun()->getEmittedWaterCount() > 0) {
+		int waterCount = SMS_GetMarioWaterGun()->getEmittedWaterCount();
+		if (waterCount > 0) {
 			MtxPtr mtx = SMS_GetMarioWaterGun()->getEmitMtx(0);
 			mVelocity.x -= mtx[0][0] * unk144;
 			mVelocity.z -= mtx[2][0] * unk144;
@@ -409,9 +417,7 @@ void TLeafBoat::control()
 		mVelocity.z += mtx[2][2] * speed;
 	}
 	mPosition.y += mVelocity.y;
-	mVelocity.y
-	    += unk158
-	       * (mInitialPosition.y - (mPosition.y - mCollisionHeightOffset));
+	mVelocity.y += unk158 * (mInitialPosition.y - getBottomY());
 	mVelocity.y *= unk15C;
 	mVelocity.x *= unk148;
 	mVelocity.z *= unk148;
@@ -422,8 +428,7 @@ void TLeafBoat::calc()
 	if (unk144 != 0.0f) {
 		if (unk160 > 8) {
 			if (fabsf(mVelocity.x) + fabsf(mVelocity.z) > 0.1f) {
-				unk164.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
-				           mPosition.z);
+				unk164.set(mPosition.x, getBottomY(), mPosition.z);
 				JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_B, 3, &unk164, scale);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_A, 1, &unk164, scale);
@@ -476,7 +481,7 @@ void TLeafBoatRotten::control()
 	case STATE_NORMAL:
 		break;
 	case STATE_UNK2: {
-		f32 ratio = (f32)mStateTimer / unk170;
+		f32 ratio = (f32)getStateTimer() / unk170;
 		unk178.r  = (u8)((255 - mRottenColor.r) * ratio + mRottenColor.r);
 		unk178.g  = (u8)((255 - mRottenColor.g) * ratio + mRottenColor.g);
 		unk178.b  = (u8)((255 - mRottenColor.b) * ratio + mRottenColor.b);
@@ -541,7 +546,8 @@ void TLampSeesaw::load(JSUMemoryInputStream& param_1)
 	f32 height;
 	TMapObjBase::load(param_1);
 	param_1 >> height;
-	unk13C = mInitialPosition.y - height;
+	const f32 minY = mInitialPosition.y - height;
+	unk13C         = minY;
 	param_1 >> unk140;
 	unk140 *= 0.0001f;
 }
@@ -562,8 +568,9 @@ void TLampSeesawMain::pushDown(f32 param_1)
 void TLampSeesawMain::move()
 {
 	if (mPosition.y + unk144 < unk13C
-	    || unk138->mPosition.y - unk144 < unk138->unk13C) {
-		if (fabsf(unk144) < unk150)
+	    || unk138->mPosition.y - unk144 < unk138->getUnk13C()) {
+		const f32 speed = fabsf(unk144);
+		if (speed < unk150)
 			unk144 = 0.0f;
 		else
 			unk144 *= -unk14C;
@@ -589,25 +596,29 @@ void TLampSeesawMain::control()
 	case STATE_NORMAL:
 		break;
 
-	case STATE_UNK2:
+	case STATE_UNK2: {
 		move();
-		if (fabsf(unk144) < unk150)
+		const f32 speed = fabsf(unk144);
+		if (speed < unk150)
 			mState = STATE_UNK3;
 		break;
+	}
 
-	case STATE_UNK3:
+	case STATE_UNK3: {
 		if (unk144 < 0.0f)
 			unk144 = -unk150;
 		else
 			unk144 = unk150;
 		move();
-		if (fabsf(unk144) <= unk150) {
+		const f32 speed = fabsf(unk144);
+		if (speed <= unk150) {
 			if (fabsf(mInitialPosition.y - mPosition.y) < unk150) {
 				unk144 = 0.0f;
 				mState = STATE_NORMAL;
 			}
 		}
 		break;
+	}
 	}
 }
 
@@ -627,7 +638,9 @@ void TLampSeesawMain::loadAfter()
 	buffer2[len + 2] = buffer[2];
 	buffer2[len + 3] = buffer[3];
 
-	unk138 = static_cast<TLampSeesaw*>(JDrama::TNameRefGen::search(buffer2));
+	TLampSeesaw* partner
+	    = static_cast<TLampSeesaw*>(JDrama::TNameRefGen::search(buffer2));
+	unk138         = partner;
 	unk138->unk138 = this;
 }
 
@@ -644,12 +657,12 @@ void TBiancoBell::stopToRing() { }
 
 void TBiancoBell::ring()
 {
-	if (getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame() == 0.0f
-	    || getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-	               + getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getRate()
-	           >= getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd() - 1.0f) {
+	if (getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame() == 0.0f
+	    || getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame()
+	               + getAnmFrameCtrl(this, ANM_TYPE_BCK)->getRate()
+	           >= getAnmFrameCtrl(this, ANM_TYPE_BCK)->getEnd() - 1.0f) {
 		startAnim(unk138);
-		getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
 		if (unk13A)
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_BI_BELL, &mPosition, 0,
 			                                nullptr, 0, 4);
@@ -658,12 +671,12 @@ void TBiancoBell::ring()
 
 void TBiancoBell::ringSingle()
 {
-	if (getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame() == 0.0f
-	    || getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getFrame()
-	               + getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getRate()
-	           >= getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd() - 1.0f) {
+	if (getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame() == 0.0f
+	    || getAnmFrameCtrl(this, ANM_TYPE_BCK)->getFrame()
+	               + getAnmFrameCtrl(this, ANM_TYPE_BCK)->getRate()
+	           >= getAnmFrameCtrl(this, ANM_TYPE_BCK)->getEnd() - 1.0f) {
 		startAnim(4);
-		getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
+		getAnmFrameCtrl(this, ANM_TYPE_BCK)->setRate(SMSGetAnmFrameRate());
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_BI_BELL, &mPosition, 0,
 		                                nullptr, 0, 4);
 	}
@@ -760,10 +773,11 @@ void TBellWatermill::control()
 			unk1A0 = 0;
 		}
 	}
-	mPosition.y = unk170 + mInitialPosition.y + mCollisionHeightOffset;
+	f32 modelY  = unk170 + getInitialPosition().y;
+	mPosition.y = modelY + getObjCollisionHeightOffset();
 	unk190      = 0;
 	mRotation.z = unk154;
-	Mtx mtx;
+	TPosition3f mtx;
 	MsMtxSetRotZ(mtx, mRotation.z);
 	if (mRotation.y != 0.0f) {
 		MsMtxSetRotZ(mtx, mRotation.z);
@@ -774,12 +788,7 @@ void TBellWatermill::control()
 		MsMtxSetRotZ(mtx, mRotation.z);
 	}
 
-	MtxPtr ptr = mtx;
-	ptr[0][3]  = mPosition.x;
-	ptr[1][3]  = mPosition.y;
-	ptr[2][3]  = mPosition.z;
-	ptr[1][3] -= mCollisionHeightOffset;
-	getModel()->setAnmMtx(0, ptr);
+	setModelMtxTrans(mtx);
 }
 
 void TBellWatermill::loadAfter()
@@ -831,14 +840,18 @@ void TWoodLog::control()
 	marioPos.set(SMS_GetMarioPos());
 	JGeometry::TVec3<f32> local;
 	MTXMultVec(inv, &marioPos, &local);
-	if (SMS_IsMarioStatusTypeSwimming() && -232.0f < local.y
-	    && -141.0f < local.x && local.x < 141.0f && -441.0f < local.z
-	    && local.z < 441.0f) {
+	JGeometry::TVec3<f32> world;
+	f32 minY = -232.0f;
+	f32 minX = -141.0f;
+	f32 maxX = 141.0f;
+	f32 minZ = -441.0f;
+	f32 maxZ = 441.0f;
+	if (SMS_IsMarioStatusTypeSwimming() && minY < local.y && minX < local.x
+	    && local.x < maxX && minZ < local.z && local.z < maxZ) {
 		if (local.x > 0.0f)
-			local.x = 141.0f;
+			local.x = maxX;
 		else
-			local.x = -141.0f;
-		JGeometry::TVec3<f32> world;
+			local.x = minX;
 		MTXMultVec(getModel()->getAnmMtx(0), &local, &world);
 		SMS_MarioMoveRequest(world);
 	}

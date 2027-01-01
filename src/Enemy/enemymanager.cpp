@@ -125,9 +125,9 @@ TSpineEnemy* TEnemyManager::createEnemy()
 	if (!enemy)
 		return nullptr;
 
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(enemy);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(enemy);
 
 	enemy->init(this);
 
@@ -139,8 +139,8 @@ void TEnemyManager::createEnemies(int count)
 	if (count + getObjNum() > getCapacity())
 		count = getCapacity() - getObjNum();
 
-	if (mParams != nullptr) {
-		int instanceNum = mParams->mSLInstanceNum.get();
+	if (getSaveParam() != nullptr) {
+		int instanceNum = getSaveParam()->mSLInstanceNum.get();
 		if (count + getObjNum() > instanceNum)
 			count = instanceNum - getObjNum();
 	}
@@ -197,9 +197,10 @@ void TEnemyManager::updateAnmSoundShared()
 		return;
 
 	for (int i = 0; i < getObjNum(); ++i) {
-		TSpineEnemy* enemy = getObj(i);
-		if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT)) {
-			int idx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
+		if (!getObj(i)->checkLiveFlag(LIVE_FLAG_HIDDEN
+		                              | LIVE_FLAG_CLIPPED_OUT)) {
+			TSpineEnemy* enemy = getObj(i);
+			int idx            = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
 			for (int i = 0; i < mSharedMActorSetNum; ++i) {
 				if (idx < 0 || idx == mSharedMActorSets[i].getIdx()) {
 					// unused (mistake)
@@ -213,9 +214,9 @@ void TEnemyManager::updateAnmSoundShared()
 						          .getMActor(enemy->getInstanceIndex())
 						          ->getFrameCtrl(ANM_TYPE_BCK);
 
-						enemy->getAnmSound()->animeLoop((Vec*)&enemy->mPosition,
-						                                ctrl->getFrame(),
-						                                ctrl->getRate(), 0, 4);
+						enemy->getAnmSound()->animeLoop(
+						    (Vec*)&enemy->getPosition(), ctrl->getFrame(),
+						    ctrl->getRate(), 0, 4);
 					}
 					break;
 				}
@@ -226,12 +227,12 @@ void TEnemyManager::updateAnmSoundShared()
 
 void TEnemyManager::copyFromShared()
 {
-	Mtx afStack_88;
-	MTXCopy(j3dSys.getViewMtx(), afStack_88);
+	Mtx modelViewMtx;
+	Mtx savedViewMtx;
+	MTXCopy(j3dSys.getViewMtx(), savedViewMtx);
 
-	s32 r29 = getActiveObjNum();
-
-	for (int i = 0; i < r29; ++i) {
+	int num = getActiveObjNum();
+	for (int i = 0; i < num; ++i) {
 		TSpineEnemy* enemy = getObj(i);
 		if (!enemy->checkLiveFlag(TSpineEnemy::LIVE_FLAG_USE_SHARED_ANIMATION)
 		    || enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT))
@@ -239,7 +240,7 @@ void TEnemyManager::copyFromShared()
 
 		int anmIdx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
 		for (int j = 0; j < mSharedMActorSetNum; ++j) {
-			if (anmIdx >= 0 && anmIdx != mSharedMActorSets[j].unk8)
+			if (anmIdx >= 0 && anmIdx != mSharedMActorSets[j].getIdx())
 				continue;
 
 			J3DModel* model = mSharedMActorSets[j]
@@ -248,9 +249,8 @@ void TEnemyManager::copyFromShared()
 			MtxPtr src = enemy->getModel()->getBaseTRMtx();
 			MTXScaleApply(src, src, enemy->mScaling.x, enemy->mScaling.y,
 			              enemy->mScaling.z);
-			Mtx afStack_58;
-			MTXConcat(afStack_88, src, afStack_58);
-			j3dSys.setViewMtx(afStack_58);
+			MTXConcat(savedViewMtx, src, modelViewMtx);
+			j3dSys.setViewMtx(modelViewMtx);
 
 			model->viewCalc();
 
@@ -269,7 +269,7 @@ void TEnemyManager::copyFromShared()
 		}
 	}
 
-	j3dSys.setViewMtx(afStack_88);
+	j3dSys.setViewMtx(savedViewMtx);
 }
 
 void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
@@ -277,13 +277,7 @@ void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
 	if (unk30 & 1)
 		TTimeRec::snapCPUTime(JUtility::TColor(0xff, 0xff, 0xff, 0xff));
 
-	int num2     = getActiveObjNum();
-	int aliveNum = 0;
-	for (int i = 0; i < num2; ++i)
-		if (!getObj(i)->checkLiveFlag(LIVE_FLAG_DEAD))
-			++aliveNum;
-
-	if (aliveNum <= 0) {
+	if (countLivingEnemy() <= 0) {
 		if ((unk30 & 1))
 			TTimeRec::snapCPUTime(0);
 		return;
@@ -307,7 +301,7 @@ void TEnemyManager::performShared(u32 cue, JDrama::TGraphics* graphics)
 
 	int num = getActiveObjNum();
 	if (cue & CUE_MOVE) {
-		for (int i = num; i < mObjNum; ++i)
+		for (int i = num; i < getObjNum(); ++i)
 			getObj(i)->onHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
@@ -378,12 +372,10 @@ void TEnemyManager::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	int num = getActiveObjNum();
-	if (cue & CUE_MOVE) {
-		for (int i = num; i < mObjNum; ++i)
-			getObj(i)->onLiveFlag(LIVE_FLAG_DEAD);
-	} else {
-		for (s32 i = num; i < mObjNum; ++i)
-			; // TODO: debug print or something?
+	for (int i = num; i < getObjNum(); ++i) {
+		TSpineEnemy* enemy = getObj(i);
+		if (cue & CUE_MOVE)
+			enemy->onHitFilter(HIT_FILTER_NO_COLLISION);
 	}
 
 	for (int i = 0; i < num; ++i)
@@ -459,16 +451,16 @@ void TEnemyManager::killChildren()
 void TEnemyManager::killChildrenWithin(const JGeometry::TVec3<f32>& position,
                                        f32 radius)
 {
-	if (!mObjNum)
+	if (!getObjNum())
 		return;
 
 	if (!getObj(0)->isHitCategory(HIT_CATEGORY_ENEMY)
 	    && !getObj(0)->isHitCategory(HIT_CATEGORY_BOSS))
 		return;
 
-	for (int i = 0; i < mObjNum; ++i) {
+	for (int i = 0; i < getObjNum(); ++i) {
 		TSpineEnemy* enemy = getObj(i);
-		if (VECSquareDistance((Vec*)&position, (Vec*)&enemy->mPosition)
+		if (VECSquareDistance((Vec*)&position, (Vec*)&enemy->getPosition())
 		    <= radius * radius)
 			enemy->onLiveFlag(LIVE_FLAG_DEAD | LIVE_FLAG_UNK40);
 	}
@@ -500,23 +492,23 @@ bool TEnemyManager::copyAnmMtx(TSpineEnemy* enemy)
 	enemy->updateAnmSound();
 	enemy->getMActor()->frameUpdate();
 
-	Mtx afStack_5C;
-	MtxPtr wtf = afStack_5C;
+	TPosition3f jointMtx;
 	MtxPtr mtx = enemy->getMActor()->getModel()->getBaseTRMtx();
 
-	mtx[0][0] *= enemy->mScaling.x;
-	mtx[0][1] *= enemy->mScaling.y;
-	mtx[0][2] *= enemy->mScaling.z;
-	mtx[1][0] *= enemy->mScaling.x;
-	mtx[1][1] *= enemy->mScaling.y;
-	mtx[1][2] *= enemy->mScaling.z;
-	mtx[2][0] *= enemy->mScaling.x;
-	mtx[2][1] *= enemy->mScaling.y;
-	mtx[2][2] *= enemy->mScaling.z;
+	const JGeometry::TVec3<f32>& scale = enemy->getScaling();
+	mtx[0][0] *= scale.x;
+	mtx[0][1] *= scale.y;
+	mtx[0][2] *= scale.z;
+	mtx[1][0] *= scale.x;
+	mtx[1][1] *= scale.y;
+	mtx[1][2] *= scale.z;
+	mtx[2][0] *= scale.x;
+	mtx[2][1] *= scale.y;
+	mtx[2][2] *= scale.z;
 
 	for (int i = 0; i < unk50; ++i) {
-		MTXConcat(mtx, unk48[f][i], afStack_5C);
-		enemy->getMActor()->getModel()->setAnmMtx(i, wtf);
+		MTXConcat(mtx, unk48[f][i], jointMtx);
+		enemy->getMActor()->getModel()->setAnmMtx(i, jointMtx);
 	}
 
 	if (enemy->getMActor()->getModel()->getModelData()->getWEvlpMtxNum())

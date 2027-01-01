@@ -12,6 +12,9 @@ class TBathtubParams : public TParams {
 public:
 	TBathtubParams();
 
+	// fabricated
+	s32 getTrampleRelease() const { return trampleRelease.get(); }
+
 public:
 	/* 0x008 */ TParamRT<u8> resetGrip;
 	/* 0x01C */ TParamRT<s32> trampleRelease;
@@ -91,6 +94,7 @@ public:
 
 	// fabricated
 	bool getUnk29A() { return unk29A; }
+	TBathtubParams* getParams() const { return unk16C; }
 
 public:
 	/* 0x138 */ MActorAnmData* unk138;

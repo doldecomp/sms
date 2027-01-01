@@ -100,6 +100,9 @@ public:
 	void setTypeCanSee();
 	void changeTevKColor();
 
+	// fabricated
+	TSharedParts* getImitatedBmd() const { return mImitatedBmd; }
+
 	static f32 mFlyAngMax;
 
 public:

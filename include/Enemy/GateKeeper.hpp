@@ -113,6 +113,9 @@ public:
 	void resetUnk290() { unk290 = 0; }
 	void tickUnk290() { unk290 += 1; }
 
+	// fabricated
+	s8 getUnk296() const { return unk296; }
+
 	f32 getUnk180() const { return unk180; }
 
 public:

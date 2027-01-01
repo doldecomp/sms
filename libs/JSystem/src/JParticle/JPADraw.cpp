@@ -44,14 +44,14 @@ BOOL JPADraw::initialize(JPABaseEmitter* emitter,
 	GXColor white = { 0xff, 0xff, 0xff, 0xff };
 
 	if (mDrawCtx.mBaseShape->isEnablePrm()) {
-		if (!mDrawCtx.mBaseShape->isEnablePrmAnm())
+		if (mDrawCtx.mBaseShape->isEnablePrmAnm() == 0)
 			mPrmColor = mDrawCtx.mBaseShape->getPrmColor();
 	} else {
 		mPrmColor = white;
 	}
 
 	if (mDrawCtx.mBaseShape->isEnableEnv()) {
-		if (!mDrawCtx.mBaseShape->isEnableEnvAnm())
+		if (mDrawCtx.mBaseShape->isEnableEnvAnm() == 0)
 			mEnvColor = mDrawCtx.mBaseShape->getEnvColor();
 	} else {
 		mEnvColor = white;
@@ -1015,7 +1015,7 @@ void JPADraw::drawParticle()
 
 	JSUList<JPABaseParticle>* particles
 	    = mDrawCtx.mBaseEmitter->getParticleList();
-	if (mDrawCtx.mBaseShape->getListOrder()) {
+	if (mDrawCtx.mBaseShape->getListOrder() == 0) {
 		JSULink<JPABaseParticle>* link;
 		for (link = particles->getFirst(); link; link = link->getNext()) {
 			JPABaseParticle* particle = link->getObject();
@@ -1075,7 +1075,7 @@ void JPADraw::drawChild()
 
 	JSUList<JPABaseParticle>* particles
 	    = mDrawCtx.mBaseEmitter->getChildParticleList();
-	if (mDrawCtx.mBaseShape->getListOrder()) {
+	if (mDrawCtx.mBaseShape->getListOrder() == 0) {
 		JSULink<JPABaseParticle>* link;
 		for (link = particles->getFirst(); link; link = link->getNext()) {
 			JPABaseParticle* particle = link->getObject();
@@ -1137,7 +1137,7 @@ void JPADraw::zDrawParticle()
 
 	JSUList<JPABaseParticle>* particles
 	    = mDrawCtx.mBaseEmitter->getParticleList();
-	if (mDrawCtx.mBaseShape->getListOrder()) {
+	if (mDrawCtx.mBaseShape->getListOrder() == 0) {
 		JSULink<JPABaseParticle>* link;
 		for (link = particles->getFirst(); link; link = link->getNext()) {
 			JPABaseParticle* particle = link->getObject();
@@ -1193,7 +1193,7 @@ void JPADraw::zDrawChild()
 
 	JSUList<JPABaseParticle>* particles
 	    = mDrawCtx.mBaseEmitter->getChildParticleList();
-	if (mDrawCtx.mBaseShape->getListOrder()) {
+	if (mDrawCtx.mBaseShape->getListOrder() == 0) {
 		JSULink<JPABaseParticle>* link;
 		for (link = particles->getFirst(); link; link = link->getNext()) {
 			JPABaseParticle* particle = link->getObject();
@@ -1258,19 +1258,22 @@ void JPADraw::loadYBBMtx(MtxPtr mtx)
 	JUT_ASSERT(!v.isZero());
 	v.normalize();
 
+	f32 cos = v.y;
+	f32 sin = v.z;
+
 	cb.unk38[0][0] = 1.0f;
 	cb.unk38[0][1] = 0.0f;
 	cb.unk38[0][2] = 0.0f;
 	cb.unk38[0][3] = mtx[0][3];
 
 	cb.unk38[1][0] = 0.0f;
-	cb.unk38[1][1] = v.y;
-	cb.unk38[1][2] = -v.z;
+	cb.unk38[1][1] = cos;
+	cb.unk38[1][2] = -sin;
 	cb.unk38[1][3] = mtx[1][3];
 
 	cb.unk38[2][0] = 0.0f;
-	cb.unk38[2][1] = v.z;
-	cb.unk38[2][2] = v.y;
+	cb.unk38[2][1] = sin;
+	cb.unk38[2][2] = cos;
 	cb.unk38[2][3] = mtx[2][3];
 
 	MTXIdentity(cb.unk68);

@@ -258,19 +258,14 @@ void TEnemyMario::initModel()
 	mMultiMtxEffect->setup(mModel->getModel(), "Mario");
 }
 
-// TODO: wrong, fake!
-static inline const TGraphWeb* getTracerGraph(const TGraphTracer* tracer)
+bool TEnemyMario::canJumpToNode() const
 {
-	return tracer->getGraph();
-}
-
-BOOL TEnemyMario::canJumpToNode() const
-{
-	int nodeIndex = getTracerGraph(mEMario->getTracer())
-	                    ->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
-	return getTracerGraph(mEMario->getTracer())
-	    ->getGraphNode(nodeIndex)
-	    .checkFlag(TRailNode::FLAG_JUMP_END);
+	int nodeIndex = mEMario->getGraph()->findNearestNodeIndex(
+	    mPosition, TRailNode::FLAG_ALL);
+	TGraphWeb* graph          = mEMario->getGraph();
+	const TGraphNode& node    = graph->getGraphNode(nodeIndex);
+	const TRailNode* railNode = node.getRailNode();
+	return (railNode->mFlags & TRailNode::FLAG_JUMP_END) != 0;
 }
 
 bool TEnemyMario::isDispPencil() const { return false; }
@@ -331,7 +326,8 @@ void TEnemyMario::initEnemyValues()
 		break;
 	case 4:
 		specialModelData = J3DModelLoaderDataBase::load(
-		    JKRGetResource(bmdFileNames[modelIndex]), 0x10040000);
+		    JKRFileLoader::getGlbResource(bmdFileNames[modelIndex]),
+		    0x10040000);
 		mPlayerType = PLAYER_TYPE_MONTE_MAN;
 		break;
 	}
@@ -470,7 +466,7 @@ void TEnemyMario::initEnemyValues()
 				         "/scene/map/map/pad%d/tutorial%s.pad", mPadIndex,
 				         replayFileNames[i]);
 			}
-			u8* replayData   = (u8*)JKRGetResource(replayPath);
+			u8* replayData   = (u8*)JKRFileLoader::getGlbResource(replayPath);
 			mInputReplays[i] = new TMarioInputReplay;
 			mInputReplays[i]->init(replayData);
 		}
@@ -511,10 +507,9 @@ void TEnemyMario::initEnemyValues()
 		mReplayIndex = mEMario->getStartIndex(2);
 		break;
 	}
-	mEMario->getTracer()
-	    ->getGraph()
-	    ->getGraphNode(mReplayIndex)
-	    .getPoint(&mPosition);
+	const TGraphNode& startNode
+	    = mEMario->unk124->getGraph()->getGraphNode(mReplayIndex);
+	startNode.getPoint(&mPosition);
 	mEMario->mPosition = mPosition;
 	if (numReplays > 0) {
 		mInputReplays[mReplayIndex]->reset();
@@ -532,7 +527,8 @@ void TEnemyMario::initEnemyValues()
 				snprintf(runAwayPath, sizeof(runAwayPath),
 				         "/scene/map/map/pad/tutorial%s.pad",
 				         recordFileNamesDolpic1[i]);
-				u8* replayData          = (u8*)JKRGetResource(runAwayPath);
+				u8* replayData
+				    = (u8*)JKRFileLoader::getGlbResource(runAwayPath);
 				mRunAwayInputReplays[i] = new TMarioInputReplay;
 				mRunAwayInputReplays[i]->init(replayData);
 			} else {
@@ -592,14 +588,15 @@ void TEnemyMario::initEnemyValues()
 
 void TEnemyMario::kill() { }
 
-f32 TEnemyMario::getStickPower() { }
+// NOTE: Always zero in retail, so setStickToAngle never tilts the stick.
+f32 TEnemyMario::getStickPower() { return 0.0f; }
 
 void TEnemyMario::setStickAgainstMario() { }
 
 void TEnemyMario::setStickToAngle(s16 angle, f32 power)
 {
-	unk108->mStickHS16 = (JMASSin(angle) * 64.0f) * power;
-	unk108->mStickVS16 = (-JMASCos(angle) * 64.0f) * power;
+	unk108->mStickHS16 = JMASSin(angle) * getStickPower() * power;
+	unk108->mStickVS16 = -JMASCos(angle) * getStickPower() * power;
 }
 
 void TEnemyMario::resetReplayStatus()
@@ -612,17 +609,18 @@ void TEnemyMario::resetReplayStatus()
 
 void TEnemyMario::startMonteReplay(u32 replayIndex)
 {
-	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	int nodeIndex = mEMario->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
+	const TGraphNode& currentNode
+	    = mEMario->getGraph()->getGraphNode(nodeIndex);
 	JGeometry::TVec3<f32> currentPoint;
-	mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex).getPoint(
-	    &currentPoint);
+	currentNode.getPoint(&currentPoint);
 	mPosition = currentPoint;
+
+	const TGraphNode& nextNode
+	    = mEMario->getGraph()->getGraphNode(nodeIndex + 1);
 	JGeometry::TVec3<f32> nextPoint;
-	mEMario->getTracer()
-	    ->getGraph()
-	    ->getGraphNode(nodeIndex + 1)
-	    .getPoint(&nextPoint);
+	nextNode.getPoint(&nextPoint);
 	f32 xDifference = nextPoint.x - currentPoint.x;
 	f32 zDifference = nextPoint.z - currentPoint.z;
 	mFaceAngle.y    = matan(zDifference, xDifference);
@@ -658,9 +656,9 @@ bool TEnemyMario::tryTake()
 	if (mHeldObject != nullptr && mStatus != MARIO_STATUS_TAKE)
 		return TRUE;
 
-	for (int i = 0; i < mEMario->getColNum(); ++i) {
-		THitActor* actor = mEMario->getCollision(i);
-		u32 actorType    = actor->getActorType();
+	for (s32 i = 0; i < mEMario->getColNum(); ++i) {
+		THitActor* actor = mEMario->mCollisions[i];
+		int actorType    = actor->mActorType;
 		if (actorType == ACTOR_TYPE_NPC_PEACH
 		    || actorType == ACTOR_TYPE_BACK_NOZZLE_ITEM
 		    || actorType == ACTOR_TYPE_ROCKET_NOZZLE_ITEM
@@ -776,7 +774,9 @@ void TEnemyMario::emWalkGraph()
 			mEMario->goToRandomEscapeGraphNode();
 	}
 	const JGeometry::TVec3<f32>& goal = mEMario->getCurrentTarget().getPoint();
-	u16 angle = matan(goal.z - mPosition.z, goal.x - mPosition.x);
+	f32 xDifference                   = goal.x - mPosition.x;
+	f32 zDifference                   = goal.z - mPosition.z;
+	u16 angle                         = matan(zDifference, xDifference);
 	setStickToAngle(angle, 1.0f);
 	++mEMDoingTimer;
 	if (mEMDoingTimer % 100 == 0)
@@ -908,10 +908,12 @@ void TEnemyMario::emReplay()
 		return;
 	}
 
-	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	int nodeIndex = mEMario->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
-	if (mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex).checkFlag(
-	        TRailNode::FLAG_TERMINAL)) {
+	TGraphWeb* graph          = mEMario->getGraph();
+	const TGraphNode& node    = graph->getGraphNode(nodeIndex);
+	const TRailNode* railNode = node.getRailNode();
+	if (railNode->mFlags & TRailNode::FLAG_TERMINAL) {
 		changeEMDoing(EM_DOING_WAITING_MARIO);
 		return;
 	}
@@ -958,15 +960,14 @@ void TEnemyMario::emReplayJumpToNearestNode()
 	}
 
 	++mEMDoingTimer;
-	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	int nodeIndex = mEMario->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
-	TGraphNode* currentNode
-	    = &mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex);
+	TGraphNode* currentNode = &mEMario->getGraph()->getGraphNode(nodeIndex);
 	JGeometry::TVec3<f32> currentPoint;
 	currentNode->getPoint(&currentPoint);
-	mPosition.x += 0.05f * (currentPoint.x - mPosition.x);
-	mPosition.z += 0.05f * (currentPoint.z - mPosition.z);
-	mPosition.y += 0.05f * (currentPoint.y - mPosition.y);
+	mPosition.x = mPosition.x + 0.05f * (currentPoint.x - mPosition.x);
+	mPosition.z = mPosition.z + 0.05f * (currentPoint.z - mPosition.z);
+	mPosition.y = mPosition.y + 0.05f * (currentPoint.y - mPosition.y);
 
 	if (mStatus != MARIO_STATUS_WAIT)
 		if (canJumpToNode())
@@ -979,24 +980,21 @@ void TEnemyMario::emReplayJumpToNearestNode()
 
 	JGeometry::TVec3<f32> marioDirection(*gpMarioPos - currentPoint);
 	marioDirection.normalize();
+	JGeometry::TVec3<f32> nextPoint;
 	TGraphNode* nextNode = nullptr;
 	f32 smallestDot      = 1.0f;
 
 	if (mSettingParams->mRandomFlag.get() == 0) {
-		TReplayLink* links = replayLinks[nodeIndex];
 		for (int i = 0; i < 3; ++i) {
-			TReplayLink& link = links[i];
+			TReplayLink& link = replayLinks[nodeIndex][i];
 			if (link.mNodeIndex == 0xFF) {
 				continue;
 			}
 
 			TGraphNode* candidate
-			    = &mEMario->getTracer()->getGraph()->getGraphNode(
-			        link.mNodeIndex);
-			JGeometry::TVec3<f32> candidatePoint;
-			candidate->getPoint(&candidatePoint);
-			JGeometry::TVec3<f32> candidateDirection(candidatePoint
-			                                         - currentPoint);
+			    = &mEMario->getGraph()->getGraphNode(link.mNodeIndex);
+			candidate->getPoint(&nextPoint);
+			JGeometry::TVec3<f32> candidateDirection(nextPoint - currentPoint);
 			candidateDirection.normalize();
 			f32 dot = marioDirection.dot(candidateDirection);
 			if (dot < smallestDot) {
@@ -1015,14 +1013,10 @@ void TEnemyMario::emReplayJumpToNearestNode()
 			if (links[i].mNodeIndex == 0xFF) {
 				continue;
 			}
-
-			JGeometry::TVec3<f32> candidatePoint;
-			mEMario->getTracer()
-			    ->getGraph()
+			mEMario->getGraph()
 			    ->getGraphNode(links[i].mNodeIndex)
-			    .getPoint(&candidatePoint);
-			JGeometry::TVec3<f32> candidateDirection(candidatePoint
-			                                         - currentPoint);
+			    .getPoint(&nextPoint);
+			JGeometry::TVec3<f32> candidateDirection(nextPoint - currentPoint);
 			candidateDirection.normalize();
 			dots[validCount]       = marioDirection.dot(candidateDirection);
 			validLinks[validCount] = i;
@@ -1040,8 +1034,9 @@ void TEnemyMario::emReplayJumpToNearestNode()
 			weights[i] /= weightTotal;
 		}
 
-		f32 choice   = MsRandF();
-		int selected = 0;
+		f32 choice = MsRandF();
+		// BUG: stays uninitialized if no weight brings choice down to zero
+		int selected;
 		for (int i = 0; i < validCount; ++i) {
 			choice -= weights[i];
 			if (choice <= 0.0f) {
@@ -1052,17 +1047,17 @@ void TEnemyMario::emReplayJumpToNearestNode()
 
 		mReplayIndex
 		    = replayLinks[nodeIndex][validLinks[selected]].mReplayIndex;
-		nextNode = &mEMario->getTracer()->getGraph()->getGraphNode(
-		    links[validLinks[selected]].mNodeIndex);
+		nextNode = &mEMario->getGraph()->getGraphNode(
+		    replayLinks[nodeIndex][validLinks[selected]].mNodeIndex);
 	}
 
-	JGeometry::TVec3<f32> nextPoint;
 	if (nextNode != nullptr) {
 		nextNode->getPoint(&nextPoint);
 	}
-	mPosition = currentPoint;
-	mFaceAngle.y
-	    = matan(nextPoint.z - currentPoint.z, nextPoint.x - currentPoint.x);
+	mPosition       = currentPoint;
+	f32 xDifference = nextPoint.x - currentPoint.x;
+	f32 zDifference = nextPoint.z - currentPoint.z;
+	mFaceAngle.y    = matan(zDifference, xDifference);
 	resetReplayStatus();
 	mInputReplays[mReplayIndex]->reset();
 	mInputReplays[mReplayIndex]->start();
@@ -1073,20 +1068,21 @@ void TEnemyMario::emPreDownAnimation()
 {
 	changePlayerStatus(MARIO_STATUS_NOMOTION, 0, true);
 	setAnimation(ANIM_SDWNF, 1.0f);
-	if (getMotionFrameCtrl().getFrame() > 25.0f) {
+	J3DFrameCtrl& frameCtrl = getMotionFrameCtrl();
+	if (frameCtrl.getFrame() > 25.0f) {
 		mEMDoingTimer = 0;
 		mEMDoing      = EM_DOING_DOWN_ANIMATION;
 	}
 }
 
-#pragma dont_inline on
 void TEnemyMario::emDownAnimation()
 {
 	changePlayerStatus(MARIO_STATUS_NOMOTION, 0, true);
 	setAnimation(ANIM_FALL_DOWN_WAIT, 1.0f);
 
-	if (SMSGetMarDirector()->isInnerDemoModeNow()
-	    || SMSGetMarDirector()->isTalkingDemoModeNow()
+	if (SMSGetMarDirector()->getGameMode() == TMarDirector::GAME_MODE_INNER_DEMO
+	    || SMSGetMarDirector()->getGameMode()
+	           == TMarDirector::GAME_MODE_TALKING_DEMO
 	    || SMSGetMarDirector()->isTalkModeNow()) {
 		mReferencePosition = mPosition;
 		mDisappearPosition = mReferencePosition;
@@ -1102,7 +1098,6 @@ void TEnemyMario::emDownAnimation()
 		changeEMDoing(EM_DOING_RUN_AWAY_TO_NEAREST_NODE);
 	}
 }
-#pragma dont_inline off
 
 void TEnemyMario::startRunAway()
 {
@@ -1115,13 +1110,12 @@ void TEnemyMario::findRunAwayNearestNode()
 	int secondIndex     = 0;
 	f32 nearestDistance = 100000.0f;
 	f32 secondDistance  = 100000.0f;
+	JGeometry::TVec3<f32> point;
 	JGeometry::TVec3<f32> nearestPoint;
 	JGeometry::TVec3<f32> secondPoint;
 
-	for (int i = 0; i < mEMario->getTracer()->getGraph()->getNodeNum(); ++i) {
-		JGeometry::TVec3<f32> point;
-		TGraphWeb* graph = mEMario->getTracer()->getGraph();
-		graph->getGraphNode(i).getPoint(&point);
+	for (int i = 0; i < mEMario->unk124->getGraph()->getNodeNum(); ++i) {
+		mEMario->getGraph()->getGraphNode(i).getPoint(&point);
 		f32 distance = (point - mPosition).length();
 		if (distance < nearestDistance) {
 			secondDistance  = nearestDistance;
@@ -1156,10 +1150,7 @@ void TEnemyMario::runAwayMoveEffect()
 void TEnemyMario::emRunAwayToNearestNode()
 {
 	JGeometry::TVec3<f32> targetPoint;
-	mEMario->getTracer()
-	    ->getGraph()
-	    ->getGraphNode(mRunAwayNodeIndex)
-	    .getPoint(&targetPoint);
+	mEMario->getGraph()->getGraphNode(mRunAwayNodeIndex).getPoint(&targetPoint);
 	runAwayMoveEffect();
 
 	if (mEMDoingTimer >= 8 && mEMDoingTimer < 300) {
@@ -1181,13 +1172,15 @@ void TEnemyMario::emRunAwayToNearestNode()
 	case 8:
 		break;
 	case 100: {
+		JGeometry::TVec2<f32> offset;
 		JGeometry::TVec3<f32> direction = targetPoint - mReferencePosition;
 		direction.normalize();
 		direction.scale(mRunAwaySpeed);
 		mDisappearPosition += direction;
 		f32 dx = targetPoint.x - mDisappearPosition.x;
 		f32 dz = targetPoint.z - mDisappearPosition.z;
-		if (dx * dx + dz * dz < mRunAwaySpeed * mRunAwaySpeed) {
+		offset.set(dx, dz);
+		if (offset.squared() < mRunAwaySpeed * mRunAwaySpeed) {
 			mEMDoingTimer = 200;
 		}
 		--mEMDoingTimer;
@@ -1206,10 +1199,10 @@ void TEnemyMario::emRunAwayToNearestNode()
 	case 300:
 		if (SMSGetMarDirector()->getCurrentStage() == 1) {
 			JGeometry::TVec3<f32> waitingPoint;
-			mEMario->getTracer()->getGraph()->getGraphNode(7).getPoint(
-			    &waitingPoint);
-			mFaceAngle.y    = matan(waitingPoint.z - targetPoint.z,
-			                        waitingPoint.x - targetPoint.x);
+			mEMario->getGraph()->getGraphNode(7).getPoint(&waitingPoint);
+			f32 dx          = waitingPoint.x - targetPoint.x;
+			f32 dz          = waitingPoint.z - targetPoint.z;
+			mFaceAngle.y    = matan(dz, dx);
 			mModelFaceAngle = mFaceAngle.y;
 			mPosition       = targetPoint;
 			mPosition.y += 5.0f;
@@ -1281,21 +1274,28 @@ void TEnemyMario::emDrawStamp()
 
 void TEnemyMario::emWaitingToInviteMario()
 {
+	int waitingNodeIndex = 7;
+	const TGraphNode& waitingNode
+	    = mEMario->getGraph()->getGraphNode(waitingNodeIndex);
 	JGeometry::TVec3<f32> waitingPoint;
-	mEMario->getTracer()->getGraph()->getGraphNode(7).getPoint(&waitingPoint);
+	waitingNode.getPoint(&waitingPoint);
 	mPosition = waitingPoint;
 	emKeepStay();
 	changePlayerStatus(MARIO_STATUS_WAIT, 0, false);
 	changeMontemanWaitingAnim();
 
-	f32 distanceToMario = mPosition.distance(SMS_GetMarioPos());
+	f32 distanceToMario = mPosition.distance(*gpMarioPos);
 	if (distanceToMario < mSettingParams->mSearchDist.get()
 	    && SMS_GetMarioPos().y
 	           < mPosition.y + mSettingParams->mSearchHeight.get()) {
+		int gateNodeIndex = 8;
+		const TGraphNode& gateNode
+		    = mEMario->getGraph()->getGraphNode(gateNodeIndex);
 		JGeometry::TVec3<f32> gatePoint;
-		mEMario->getTracer()->getGraph()->getGraphNode(8).getPoint(&gatePoint);
-		mFaceAngle.y
-		    = matan(gatePoint.z - waitingPoint.z, gatePoint.x - waitingPoint.x);
+		gateNode.getPoint(&gatePoint);
+		f32 dx          = gatePoint.x - waitingPoint.x;
+		f32 dz          = gatePoint.z - waitingPoint.z;
+		mFaceAngle.y    = matan(dz, dx);
 		mModelFaceAngle = mFaceAngle.y;
 		changePlayerStatus(MARIO_STATUS_WAIT, 0, true);
 		mReplayIndex = 0;
@@ -1350,7 +1350,10 @@ void TEnemyMario::startGateDrawing()
 
 void TEnemyMario::emGateDrawing()
 {
-	mEMario->getTracer()->getGraph()->getGraphNode(8).getPoint(&mPosition);
+	int gateNodeIndex = 8;
+	const TGraphNode& gateNode
+	    = mEMario->getGraph()->getGraphNode(gateNodeIndex);
+	gateNode.getPoint(&mPosition);
 	mFaceAngle.y    = -0x8000;
 	mModelFaceAngle = -0x8000;
 	if (isLast1AnimeFrame())
@@ -1545,7 +1548,7 @@ u8 TEnemyMario::thinkTrample()
 void TEnemyMario::reachGoal()
 {
 	mEMFlags |= EM_FLAG_GOAL_REACHED;
-	changeEMDoing(EM_DOING_WAITING_MARIO);
+	changeEMWaitingMario();
 }
 
 void TEnemyMario::checkReturn()
@@ -1553,14 +1556,13 @@ void TEnemyMario::checkReturn()
 	if (!mGroundPlane->isIllegalData())
 		return;
 
-	int nodeIndex = mEMario->getTracer()->getGraph()->findNearestNodeIndex(
+	int nodeIndex = mEMario->getGraph()->findNearestNodeIndex(
 	    mPosition, TRailNode::FLAG_ALL);
 #if !defined(VERSION_GMSJ01)
-	int nodeNum = mEMario->getTracer()->getGraph()->getNodeNum();
+	int nodeNum = mEMario->getGraph()->getNodeNum();
 	for (int i = 0; i < nodeNum; ++i) {
 		JGeometry::TVec3<f32> point;
-		mEMario->getTracer()
-		    ->getGraph()
+		mEMario->getGraph()
 		    ->getGraphNode((nodeIndex + i) % nodeNum)
 		    .getPoint(&point);
 
@@ -1571,16 +1573,15 @@ void TEnemyMario::checkReturn()
 	BOOL searching = true;
 	while (searching) {
 		JGeometry::TVec3<f32> point;
-		mEMario->getTracer()->getGraph()->getGraphNode(nodeIndex).getPoint(
-		    &point);
+		mEMario->getGraph()->getGraphNode(nodeIndex).getPoint(&point);
 
-		if (point.distance(SMS_GetMarioPos()) > 1000.0f) {
+		f32 distanceToMario = point.distance(SMS_GetMarioPos());
+		if (distanceToMario > 1000.0f) {
 			searching = false;
 			mPosition = point;
 		}
 
-		nodeIndex
-		    = (nodeIndex + 1) % mEMario->getTracer()->getGraph()->getNodeNum();
+		nodeIndex = (nodeIndex + 1) % mEMario->getGraph()->getNodeNum();
 	}
 #endif
 }
@@ -1624,8 +1625,8 @@ void TEnemyMario::checkController(JDrama::TGraphics*)
 	}
 	unk108->mFrameInput = unk108->mInput & (unk108->mInput ^ previousInput);
 
-	f32 stickRatio = unk108->mStickDist * (1.0f / 64.0f);
-	mIntendedMag   = 64.0f * (stickRatio * stickRatio) * 0.5f;
+	f32 stickRatio = unk108->mStickDist / 64.0f;
+	mIntendedMag   = 64.0f * (stickRatio * stickRatio) / 2.0f;
 	if (mIntendedMag > 0.0f)
 		mIntendedYaw = matan(-unk108->mStickV, unk108->mStickH);
 	else
@@ -1695,11 +1696,15 @@ void TEnemyMario::drawHPMeter(MtxPtr viewMtx)
 	GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
 	GXSetCullMode(GX_CULL_NONE);
 
-	f32 top          = screenPosition.y - 10.0f;
-	f32 bottom       = screenPosition.y + 10.0f;
-	f32 left         = screenPosition.x - 48.0f;
+	JGeometry::TVec2<s16> size(96, 20);
+	f32 maxCount = 64.0f;
+	f32 scale    = size.x / maxCount;
+	f32 top, bottom, left, right;
+	left             = screenPosition.x - size.x / 2.0f;
+	top              = screenPosition.y - size.y / 2.0f;
+	bottom           = screenPosition.y + size.y / 2.0f;
 	f32 borderLeft   = left - 5.0f;
-	f32 borderRight  = left + 96.0f + 5.0f;
+	f32 borderRight  = left + size.x + 5.0f;
 	f32 borderTop    = top - 5.0f;
 	f32 borderBottom = bottom + 5.0f;
 	GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 0, 0, 0, 0xC0 });
@@ -1710,7 +1715,7 @@ void TEnemyMario::drawHPMeter(MtxPtr viewMtx)
 	GXPosition3f32(borderLeft, borderBottom, screenPosition.z);
 	GXEnd();
 
-	f32 right = left + mWaterCounter * 1.5f;
+	right = left + mWaterCounter * scale;
 	GXSetChanMatColor(GX_COLOR0A0, (GXColor) { 0x40, 0x40, 0xFF, 0xFF });
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 	GXPosition3f32(left, top, screenPosition.z);
@@ -1778,7 +1783,7 @@ void TEnemyMario::perform(u32 cue, JDrama::TGraphics* graphics)
 			mBrushModel->calc();
 
 			if (isDispStamp()) {
-				TPosition3f trMtx;
+				Mtx trMtx;
 				TRotation3f rotationMtx;
 				MTXScale(trMtx, mBrushScaleupDuringDrawing,
 				         mBrushScaleupDuringDrawing,

@@ -100,14 +100,17 @@ BOOL TBee::receiveMessage(THitActor* sender, u32 message)
 		}
 		break;
 	case HIT_MESSAGE_UNKB:
-		behaveToEat();
-		return TRUE;
+		return behaveToEat();
 	}
 
 	return FALSE;
 }
 
-void TBee::behaveToEat() { mHive->receiveMessageFromChild(this); }
+bool TBee::behaveToEat()
+{
+	mHive->receiveMessageFromChild(this);
+	return true;
+}
 
 TBeeHive::TBeeHive(const char* name)
     : TRealoid(name)
@@ -156,7 +159,7 @@ void TBeeHive::initCollision()
 
 void TBeeHive::initBoids()
 {
-	for (int i = 0; i < unk150->mNumBoids; ++i) {
+	for (int i = 0; i < getBoidLeader()->getBoidNum(); ++i) {
 		TRealoidActor* bee = getRealoid(i);
 		bee->init();
 		bee->onFlag(TRealoidActor::FLAG_UNK2);
@@ -229,14 +232,13 @@ void TBeeHive::loadCoin(JSUMemoryInputStream& stream)
 {
 	u32 itemEventId;
 	u32 coinEventId;
-	stream >> itemEventId;
-	stream >> coinEventId;
+	stream >> itemEventId >> coinEventId;
 
 	mNestItem = TMapObjBaseManager::newAndRegisterObjByEventID(itemEventId, "");
 
-	mBeeCoins             = new TMapObjBase*[unk150->mNumBoids];
+	mBeeCoins             = new TMapObjBase*[getBoidLeader()->getBoidNum()];
 	TMapObjBase** it      = mBeeCoins;
-	TMapObjBase** lastOne = mBeeCoins + unk150->mNumBoids;
+	TMapObjBase** lastOne = it + getBoidLeader()->getBoidNum();
 	lastOne--;
 	for (; it != lastOne; ++it)
 		*it = TMapObjBaseManager::newAndRegisterObj("coin");
@@ -326,23 +328,27 @@ void TBeeHive::controlCollision()
 	int num   = mActiveBeeNum;
 	int index = mHitCheckBeeIdx;
 
-	TRealoidActor* bee = getRealoid(index);
-	bee->checkHitActors();
-	bee->onHitFilter(HIT_FILTER_NO_ATTACK);
-
-	if (num <= index + 1)
-		(void)num; // TODO: wtf?
+	for (int i = 0; i < 1; ++i) {
+		TRealoidActor* bee = getRealoid(index);
+		bee->checkHitActors();
+		bee->onHitFilter(HIT_FILTER_NO_ATTACK);
+		if (num <= ++index)
+			index = 0;
+	}
 
 	if (num <= ++mHitCheckBeeIdx)
 		mHitCheckBeeIdx = 0;
 
 	int next = mHitCheckBeeIdx;
-	if (num <= next)
-		next = 0;
+	for (int i = 0; i < 1; ++i) {
+		if (num <= next)
+			next = 0;
 
-	TRealoidActor* nextBee = getRealoid(next);
-	if (!(nextBee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4)))
-		nextBee->offHitFilter(HIT_FILTER_NO_ATTACK);
+		TRealoidActor* bee = getRealoid(next);
+		if (!(bee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4)))
+			bee->offHitFilter(HIT_FILTER_NO_ATTACK);
+		++next;
+	}
 }
 
 void TBeeHive::controlSound()
@@ -354,7 +360,8 @@ void TBeeHive::controlSound()
 	int count = 0;
 	for (int i = 0; i < mActiveBeeNum; ++i) {
 		TRealoidActor* bee = getRealoid(i);
-		if (!(bee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4))) {
+		bool audible       = !bee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4);
+		if (audible) {
 			++count;
 			sum += bee->mPosition;
 		}
@@ -732,7 +739,8 @@ DEFINE_NERVE(TNerveBeeHiveReset, TLiveActor)
 	if (spine->getTime() == 0)
 		self->prepareReset();
 
-	if (self->doScaling()) {
+	bool atFullSize = self->doScaling();
+	if (atFullSize) {
 		spine->pushAfterCurrent(&TNerveBeeHiveWait::theNerve());
 		return true;
 	}

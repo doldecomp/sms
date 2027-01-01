@@ -19,10 +19,8 @@ f32 TMapCheckGroundPlane::checkPlaneGround(f32 x, f32 y, f32 z,
 		return -32767.0f;
 	}
 
-	// TODO: making the return type an int here makes it match better,
-	// but breaks other places...
-	int tileX = worldToGrid(x);
-	int tileZ = worldToGrid(z);
+	int tileX = worldToTile(x);
+	int tileZ = worldToTile(z);
 
 	f32 inTileX = x - gridToWorld(tileX);
 	f32 inTileZ = z - gridToWorld(tileZ);
@@ -36,8 +34,8 @@ f32 TMapCheckGroundPlane::checkPlaneGround(f32 x, f32 y, f32 z,
 		res = getCheckData(tileX, tileZ, 1);
 
 	// solve plane equation for unknown Y
-	f32 tmp = x * res->getNormal().x + z * res->getNormal().z
-	          + res->getPlaneDistance();
+	f32 d       = res->getPlaneDistance();
+	f32 tmp     = x * res->getNormal().x + z * res->getNormal().z + d;
 	f32 resultY = -tmp / res->getNormal().y;
 
 	*result = res;

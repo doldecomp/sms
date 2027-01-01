@@ -77,6 +77,8 @@ void TLerpControl::update()
 	mCurrent.b = MyUtil::value_lerp<s16>(mStart.b, mEnd.b, fVar1);
 }
 
+const f32 TTailRubber::cNodeRadius = 20.0f;
+
 TTailRubber::TTailRubber(int count)
     : mFixHeadPos(true)
     , mFixTailPos(true)
@@ -89,34 +91,32 @@ TTailRubber::TTailRubber(int count)
 void TTailRubber::reset(const JGeometry::TVec3<f32>& param_1,
                         const JGeometry::TVec3<f32>& param_2)
 {
-	setHeadPos(param_1);
-	setTailPos(param_2);
+	Node& head = unk0.front();
+	head.mPos  = param_1;
+	head.mVel.zero();
 
-	JGeometry::TVec3<f32> diff;
-	diff.sub(param_2, param_1);
+	Node& tail = *(unk0.end() - 1);
+	tail.mPos  = param_2;
+	tail.mVel.zero();
 
 	for (int i = 1; i < unk0.size() - 1; ++i) {
-		JGeometry::TVec3<f32> pos;
-		pos.scaleAdd(f32(i) / f32(unk0.size()), diff, param_1);
-
 		Node& node = unk0[i];
-		node.mPos.set(pos);
-		node.mVel.set(0.0f, 0.0f, 0.0f);
+		f32 rate   = f32(i) / f32(unk0.size());
+		node.mPos.set(param_1.x + rate * (param_2.x - param_1.x),
+		              param_1.y + rate * (param_2.y - param_1.y),
+		              param_1.z + rate * (param_2.z - param_1.z));
+		node.mVel.zero();
 	}
 }
 
 void TTailRubber::setHeadPos(const JGeometry::TVec3<f32>& param_1)
 {
-	Node& node = unk0.front();
-	node.mPos  = param_1;
-	node.mVel.set(0.0f, 0.0f, 0.0f);
+	unk0[0].mPos = param_1;
 }
 
 void TTailRubber::setTailPos(const JGeometry::TVec3<f32>& param_1)
 {
-	Node& node = *(unk0.end() - 1);
-	node.mPos  = param_1;
-	node.mVel.set(0.0f, 0.0f, 0.0f);
+	unk0[unk0.size() - 1].mPos = param_1;
 }
 
 void TTailRubber::movement()
@@ -149,12 +149,12 @@ void TTailRubber::bindOne(Node& node)
 	next += node.mVel;
 
 	const TBGCheckData* checkData;
-	f32 fVar1 = gpMap->checkGround(next.x, next.y + 40.0f, next.z, &checkData);
-	fVar1 += 1.0f;
-	fVar1 += 20.0f;
-	if (next.y <= 0.05f + fVar1) {
+	f32 groundHeight
+	    = gpMap->checkGround(next.x, next.y + 40.0f, next.z, &checkData);
+	groundHeight += 1.0f;
+	if (next.y <= groundHeight + cNodeRadius + 0.05f) {
 		node.mVel.set(0.0f, 0.0f, 0.0f);
-		next.y = fVar1;
+		next.y = groundHeight + cNodeRadius;
 	}
 
 	gpMap->isTouchedOneWallAndMoveXZ(&next.x, next.y + 40.0f, &next.z, 20.0f);
@@ -169,10 +169,10 @@ void TTailRubber::adjust()
 	Node fake;
 	fake.mVel.zero();
 
-	fake.mPos.set(unk0.front().mPos);
+	fake.mPos.set(unk0[0].mPos);
 	adjustOne(unk0[0], fake, unk0[1]);
 
-	fake.mPos.set(unk0.back().mPos);
+	fake.mPos.set(unk0[unk0.size() - 1].mPos);
 	adjustOne(unk0[unk0.size() - 1], unk0[unk0.size() - 2], fake);
 }
 
@@ -204,14 +204,13 @@ void TTailRubber::restrict()
 		for (Node *e = unk0.begin() - 1, *it = unk0.end() - 2; it != e; --it) {
 			JGeometry::TVec3<f32> diff = (it + 1)->mPos;
 			diff -= it->mPos;
-			diff.y = 0.0f;
 			if (avgHorLen < diff.length()) {
 				diff.setLength(diff.length() - avgHorLen);
 				it->mPos += diff;
 			}
 		}
 	} else {
-		for (Node *it = unk0.begin() + 1, *e = unk0.end(); it != e; ++it) {
+		for (Node *e = unk0.end(), *it = unk0.begin() + 1; it != e; ++it) {
 			JGeometry::TVec3<f32> diff = (it - 1)->mPos;
 			diff -= it->mPos;
 			diff.y = 0.0f;
@@ -307,7 +306,7 @@ void TFireWanwanManager::perform(u32 cue, JDrama::TGraphics* graphics)
 	TEnemyManager::perform(cue, graphics);
 
 	for (int i = 0; i < mObjNum; ++i) {
-		TFireWanwan* wanwan = (TFireWanwan*)unk18[i];
+		TFireWanwan* wanwan = getObj(i);
 		if (!gpMap->isInArea(wanwan->mPosition.x, wanwan->mPosition.z)
 		    || (wanwan->getGroundPlane()
 		        && wanwan->getGroundPlane()->isDeathPlane())) {
@@ -335,8 +334,8 @@ void TFireWanwanManager::checkBalloonHelpBoss22()
 		f32 helpRange22 = getWanwanParams()->mBoss22HelpRange.get();
 		if (diff.squared() < helpRange22 * helpRange22) {
 			mBoss22BalloonWasShown = true;
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0016,
-			                                                      true);
+			TGCConsole2* console   = SMSGetMarDirector()->getConsole();
+			console->startAppearBalloon(0xE0016, true);
 		}
 	}
 }
@@ -346,9 +345,9 @@ void TFireWanwanManager::checkBalloonHelpBoss23()
 	if (mWanwansKilled <= 0 && unk64 != 0
 	    && getWanwanParams()->mBoss23TimerMax.get() > unk64) {
 		if (++unk64 >= getWanwanParams()->mBoss23TimerMax.get()) {
-			unk64 = getWanwanParams()->mBoss23TimerMax.get();
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0017,
-			                                                      true);
+			unk64                = getWanwanParams()->mBoss23TimerMax.get();
+			TGCConsole2* console = SMSGetMarDirector()->getConsole();
+			console->startAppearBalloon(0xE0017, true);
 		}
 	}
 }
@@ -356,7 +355,8 @@ void TFireWanwanManager::checkBalloonHelpBoss23()
 void TFireWanwanManager::checkBalloonHelpBoss24()
 {
 	if (mWanwanRecoversBeforeHelpBalloon == 0) {
-		SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0018, true);
+		TGCConsole2* console = SMSGetMarDirector()->getConsole();
+		console->startAppearBalloon(0xE0018, true);
 		mWanwanRecoversBeforeHelpBalloon = -1;
 	}
 }
@@ -378,7 +378,17 @@ void TFireWanwanManager::checkShineAppear()
 	}
 }
 
-void TFireWanwanManager::receiveMessageFromTail(int) { }
+void TFireWanwanManager::receiveMessageFromTail(int msg)
+{
+	switch (msg) {
+	case TAIL_MSG_TAKEN:
+		unk64 = 1;
+		break;
+	case TAIL_MSG_APART:
+		unk64 = 0;
+		break;
+	}
+}
 
 void TFireWanwanManager::receiveMessageFromBody(const TFireWanwan* wanwan,
                                                 BodyMsgType msg)
@@ -387,6 +397,15 @@ void TFireWanwanManager::receiveMessageFromBody(const TFireWanwan* wanwan,
 	case BODY_MSG_RECOVERED:
 		if (mWanwanRecoversBeforeHelpBalloon > 0)
 			mWanwanRecoversBeforeHelpBalloon -= 1;
+		break;
+	case BODY_MSG_DIED:
+		mLastKillerWanwan                = wanwan;
+		mWanwanRecoversBeforeHelpBalloon = -1;
+
+		if (++mWanwansKilled == getActiveObjNum()) {
+			TGCConsole2* console = SMSGetMarDirector()->getConsole();
+			console->startAppearBalloon(0xE0019, true);
+		}
 		break;
 	}
 }
@@ -406,7 +425,6 @@ void TFireWanwanTailNode::setBarAnmMtx(MtxPtr mtx)
 	mMActor->getModel()->setAnmMtx(mJointIdx, mtx);
 }
 
-#pragma dont_inline on
 void TFireWanwanTailNode::perform(u32 cue, JDrama::TGraphics* graphics,
                                   const JGeometry::TVec3<f32>& param_3,
                                   const JGeometry::TVec3<f32>& param_4)
@@ -414,11 +432,11 @@ void TFireWanwanTailNode::perform(u32 cue, JDrama::TGraphics* graphics,
 	if (cue & CUE_CALC_ANIM) {
 		TPosition3f mtx;
 
-		JGeometry::TVec3<f32> xDir;
-		xDir.cross(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), param_4);
+		JGeometry::TVec3<f32> xDir(0.0f, 1.0f, 0.0f);
+		xDir.cross3(xDir, param_4);
 		xDir.normalize();
 		JGeometry::TVec3<f32> yDir;
-		yDir.cross(param_4, xDir);
+		yDir.cross3(param_4, xDir);
 		yDir.normalize();
 		mtx.setXDir(xDir);
 		mtx.setYDir(yDir);
@@ -432,9 +450,8 @@ void TFireWanwanTailNode::perform(u32 cue, JDrama::TGraphics* graphics,
 	}
 
 	if (!(unk10 & 0x4))
-		mMActor->perform(cue, graphics);
+		getMActor()->perform(cue, graphics);
 }
-#pragma dont_inline off
 
 TFireWanwanTailHit::TFireWanwanTailHit(TFireWanwan& param_1)
     : TTakeActor("ファイヤーワンワン尻尾当たり")
@@ -469,7 +486,8 @@ void TFireWanwanTailHit::behaveTaken(THitActor* param_1)
 	unkA4->mFixTailPos = true;
 	SMSGetMSound()->startSoundActor(MSD_SE_EN_WANWAN_HOLD, &mPosition, 0,
 	                                nullptr, 0, 4);
-	((TFireWanwanManager*)mOwner->getManager())->unk64 = 1;
+	((TFireWanwanManager*)mOwner->getManager())
+	    ->receiveMessageFromTail(TFireWanwanManager::TAIL_MSG_TAKEN);
 
 	mCurTailLength  = unkA4->getLength();
 	mPrevTailLength = mCurTailLength;
@@ -480,7 +498,8 @@ void TFireWanwanTailHit::behaveApart()
 {
 	unkA4->mFixTailPos = false;
 
-	((TFireWanwanManager*)mOwner->getManager())->unk64 = 0;
+	((TFireWanwanManager*)mOwner->getManager())
+	    ->receiveMessageFromTail(TFireWanwanManager::TAIL_MSG_APART);
 	mOwner->startThrownSound();
 	mThrowPow       = calcApartPow();
 	mCurTailLength  = 0.0f;
@@ -527,9 +546,9 @@ void TFireWanwanTailHit::init()
 		actor->getModel()->calc();
 	}
 
-	static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"))
-	    ->getChildren()
-	    .push_back(this);
+	TIdxGroupObj* group
+	    = static_cast<TIdxGroupObj*>(JDrama::TNameRefGen::search("敵グループ"));
+	group->getChildren().push_back(this);
 	initHitActor(ACTOR_TYPE_FIRE_WANWAN_TAIL_HIT, 0, 0, 0.0f, 0.0f, 30.0f,
 	             200.0f);
 	offHitFilter(HIT_FILTER_NO_COLLISION);
@@ -653,7 +672,10 @@ void TFireWanwanTailHit::bindBody()
 
 const JGeometry::TVec3<f32>& TFireWanwanTailHit::getBodyNthPos(int i) const
 {
-	return unkA4->getNode(i)->mPos;
+	const ArrayWrapper<TTailRubber::Node>& nodes = unkA4->unk0;
+
+	f32 rate = i / 4.0f;
+	return nodes[rate * 4.0f].mPos;
 }
 
 JGeometry::TVec3<f32> TFireWanwanTailHit::getBodyTailPow() const
@@ -692,9 +714,9 @@ BOOL TFireWanwanTailHit::moveRequest(const JGeometry::TVec3<f32>& param_1)
 	next.y += 50.0f;
 
 	gpMap->isTouchedOneWallAndMoveXZ(&next.x, next.y, &next.z, 70.0f);
-	unkA4->unk0.back().mPos = next;
-	mPosition               = next;
-	unk74.translation(next);
+	unkA4->setTailPos(next);
+	mPosition = next;
+	unk74.translation(mPosition);
 	return true;
 }
 
@@ -724,7 +746,8 @@ void TFireWanwanTailHit::offFireEffect()
 
 void TFireWanwanTailHit::changeBodyToRed(f32 param_1)
 {
-	unkBC->init(cBodyColorOnFire, unkBC->getCurrent(), param_1);
+	const GXColorS10& from = unkBC->getCurrent();
+	unkBC->init(cBodyColorOnFire, from, param_1);
 }
 
 void TFireWanwanTailHit::changeBodyToBlack(f32 param_1)
@@ -776,12 +799,12 @@ void TFireWanwan::init(TLiveManager* manager)
 	initParticle();
 
 	mCenterJointIdx
-	    = getModel()->getModelData()->getMaterialName()->getIndex("center");
+	    = getModel()->getModelData()->getJointName()->getIndex("center");
 	mHeadJointIdx
-	    = getModel()->getModelData()->getMaterialName()->getIndex("jnt_head");
+	    = getModel()->getModelData()->getJointName()->getIndex("jnt_head");
 	int idx
 	    = getModel()->getModelData()->getMaterialName()->getIndex("_mat_body");
-	SMS_InitPacket_OneTevColor(mMActor->getModel(), idx, GX_TEVREG0,
+	SMS_InitPacket_OneTevColor(getMActor()->getModel(), idx, GX_TEVREG0,
 	                           &unk238->getCurrent());
 	reset();
 }
@@ -802,14 +825,11 @@ void TFireWanwan::reset()
 	TSmallEnemy::reset();
 	mPolluteTimer = 0;
 	mRecoverTimer = 0.0f;
-	TFireWanwanSaveLoadParams* params
-	    = (TFireWanwanSaveLoadParams*)getSaveParam();
-	mMarchSpeed = params->mMarchSpeed.get();
+	mMarchSpeed   = getSaveParam2()->mMarchSpeed.get();
 	mSpine->reset();
-	mSpine->setDefaultNext();
+	mSpine->setNext(mSpine->getDefault());
 	unk238->setCurrent(cBodyColorOnFire);
-	unk238->init(cBodyColorOnFire, unk238->getCurrent(), 1.0f);
-	unk194->unkBC->init(cBodyColorOnFire, unk194->unkBC->getCurrent(), 1.0f);
+	changeBodyToRed(1.0f);
 }
 
 void TFireWanwan::initParticle()
@@ -855,8 +875,8 @@ void TFireWanwan::doEscape()
 	if (checkCurAnmEnd(ANM_TYPE_BCK))
 		setBckAnm(0);
 
-	walkToCurPathNode(mMarchSpeed * getSaveParam2()->mEscapeSpeedRate.get(),
-	                  mTurnSpeed, 0.0f);
+	f32 speed = mMarchSpeed * getSaveParam2()->mEscapeSpeedRate.get();
+	walkToCurPathNode(speed, mTurnSpeed, 0.0f);
 }
 
 // TODO: incorrect size + improbable pattern?..
@@ -881,60 +901,47 @@ bool TFireWanwan::doAttack()
 	return isMissMario();
 }
 
-static bool is_antiparallel(const JGeometry::TVec3<f32>& v1,
-                            const JGeometry::TVec3<f32>& v2)
+void TFireWanwan::decideTarget(const JGeometry::TVec3<f32>& offset)
 {
-	f32 fVar8 = v1.dot(v2) - -1.0f;
-	f32 eps   = JGeometry::TUtil<f32>::epsilon();
-	return -eps <= fVar8 && fVar8 <= eps;
-}
+	JGeometry::TVec3<f32> dir = offset;
+	dir.y                     = 0.0f;
+	dir.normalize();
 
-void TFireWanwan::decideTarget(const JGeometry::TVec3<f32>& param_1)
-{
-	JGeometry::TVec3<f32> local_54 = param_1;
-	local_54 -= mPosition;
-
-	JGeometry::TVec3<f32> local_2C = local_54;
-
-	local_54.y = 0.0f;
-
-	local_54.normalize();
-
-	if (is_antiparallel(local_2C, JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f))) {
+	if (JGeometry::TUtil<f32>::epsilonEquals(
+	        -1.0f, offset.dot(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f)),
+	        JGeometry::TUtil<f32>::epsilon())) {
 		unk1CC.setEulerY(JGeometry::TUtil<f32>::PI());
 	} else {
-		unk1CC.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f), local_54,
-		                 1.0f);
+		unk1CC.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, 1.0f), dir, 1.0f);
 	}
 
-	unk1BC.setEulerY(DEG_TO_RAD(mRotation.y));
+	unk1BC.setEulerY((M_PI * (1.0f / 180.0f)) * mRotation.y);
 }
 
 void TFireWanwan::doAdjustTarget()
 {
 	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 
-	f32 fVar8 = JGeometry::TUtil<f32>::clamp(ctrl->getFrame() / ctrl->getEnd(),
-	                                         0.0f, 1.0f);
+	f32 frame = ctrl->getFrame();
+	f32 end   = ctrl->getEnd();
+	f32 rate  = JGeometry::TUtil<f32>::clamp(frame / end, 0.0f, 1.0f);
 
 	JGeometry::TQuat4<f32> local_70;
-	local_70.slerp(unk1BC, unk1CC, fVar8);
+	local_70.slerp(unk1BC, unk1CC, rate);
 	local_70.normalize();
 
 	JGeometry::TVec3<f32> local_60(0.0f, 0.0f, 1.0f);
 
 	local_70.rotate(local_60);
 
-	f32 rot = MsGetRotFromZaxisY(local_60);
-
-	mRotation.y = MsAngleWrap(rot);
+	mRotation.y = MsWrap(MsGetRotFromZaxisY(local_60), 0.0f, 360.0f);
 }
 
 int TFireWanwan::getFreezeTime() const { return mFreezeWait + 75; }
 
 bool TFireWanwan::isFindMario(f32 param_1)
 {
-	if (mStopSearchTimer > 0)
+	if (isStopSearch())
 		return false;
 
 	if (isMarioInWater())
@@ -1038,7 +1045,7 @@ void TFireWanwan::behaveToWater(THitActor* param_1)
 
 void TFireWanwan::behaveHitComrades()
 {
-	if (!isWalking() || mNoCollideTimer > 0)
+	if (!isWalking() || isNoCollide())
 		return;
 
 	mNoCollideTimer = getSaveParam2()->mNoCollideTimerMax.get();
@@ -1048,7 +1055,8 @@ void TFireWanwan::behaveHitComrades()
 
 void TFireWanwan::changeBodyToRed(f32 param_1)
 {
-	unk238->init(cBodyColorOnFire, unk238->getCurrent(), param_1);
+	const GXColorS10& from = unk238->getCurrent();
+	unk238->init(cBodyColorOnFire, from, param_1);
 	unk194->changeBodyToRed(param_1);
 }
 
@@ -1123,17 +1131,24 @@ void TFireWanwan::calcRootMatrix()
 		return;
 	{
 		MtxPtr mtx = getModel()->getBaseTRMtx();
-		JGeometry::TVec3<f32> v1(mtx[0][1], mtx[1][1], mtx[2][1]);
-		JGeometry::TVec3<f32> v2(mtx[0][2], mtx[1][2], mtx[2][2]);
-		v1.normalize();
-		v2.normalize();
-		v1 *= -160.0f;
-		v2 *= 0.0f;
-		v1 += v2;
+		Vec zDir;
+		zDir.x = mtx[0][2];
+		zDir.y = mtx[1][2];
+		zDir.z = mtx[2][2];
+		JGeometry::TVec3<f32> up;
+		up.x = mtx[0][1];
+		up.y = mtx[1][1];
+		up.z = mtx[2][1];
+		up.normalize();
+		JGeometry::TVec3<f32> forward(zDir);
+		forward.normalize();
+		up *= -160.0f;
+		forward *= 0.0f;
+		forward += up;
 
-		mtx[0][3] += v1.x;
-		mtx[1][3] += v1.y;
-		mtx[2][3] += v1.z;
+		mtx[0][3] += forward.x;
+		mtx[1][3] += forward.y;
+		mtx[2][3] += forward.z;
 	}
 }
 
@@ -1142,10 +1157,10 @@ void TFireWanwan::moveObject()
 	if (checkLiveFlag(LIVE_FLAG_DEAD))
 		return;
 
-	if (mNoCollideTimer > 0)
+	if (isNoCollide())
 		mNoCollideTimer -= 1;
 
-	if (mStopSearchTimer > 0)
+	if (isStopSearch())
 		mStopSearchTimer -= 1;
 
 	updateSquareToMario();
@@ -1154,6 +1169,7 @@ void TFireWanwan::moveObject()
 	updateRumble();
 	updatePollute();
 	updateHitPoint();
+	ensureTakeSituation();
 	checkHungTail();
 
 	mPositionDelta.zero();
@@ -1215,10 +1231,10 @@ void TFireWanwan::updateCameraShake()
 
 void TFireWanwan::updateRumble()
 {
-	f32 fVar1 = getSaveParam2()->mContShakeRange.get();
+	f32 shakeRange = getSaveParam2()->mContShakeRange.get();
 
 	bool cameraShake = isCameraShake();
-	if (!cameraShake && mDistToMarioSquared < fVar1 * fVar1) {
+	if (cameraShake && mDistToMarioSquared < shakeRange * shakeRange) {
 		if (!isOverApproachRumble()) {
 			SMSRumbleMgr->start(9, &mPosition);
 			mApproachRumbleTimer += 1;
@@ -1227,7 +1243,8 @@ void TFireWanwan::updateRumble()
 		mApproachRumbleTimer = 0;
 	}
 
-	if (unk194->isTaken()) {
+	BOOL tailTaken = unk194->isTaken();
+	if (tailTaken) {
 		if (!isOverHungTailRumble()) {
 			SMSRumbleMgr->start(9, (f32*)nullptr);
 			mHungTailRumbleTimer += 1;
@@ -1242,15 +1259,20 @@ void TFireWanwan::updatePollute()
 	if (!unk194->mIsOnFire)
 		return;
 
-	if (mPolluteTimer != 0) {
+	if (isPolluteWait()) {
 		mPolluteTimer -= 1;
 		return;
 	}
 
 	mPolluteTimer = getSaveParam2()->mPolluteTimerMax.get();
 	MtxPtr mtx    = getModel()->getBaseTRMtx();
-	JGeometry::TVec3<f32> v1(mtx[0][0], mtx[1][0], mtx[2][0]);
-	v1.scaleAdd((MsRandF() - 0.5f) * 2.0f * mAttackRadius, v1, mPosition);
+	JGeometry::TVec3<f32> xAxis;
+	xAxis.x  = mtx[0][0];
+	xAxis.y  = mtx[1][0];
+	xAxis.z  = mtx[2][0];
+	f32 rate = (MsRandF() - 0.5f) * 2.0f;
+	JGeometry::TVec3<f32> stampPos;
+	stampPos.scaleAdd(rate * mAttackRadius, xAxis, mPosition);
 
 	f32 radius = 375.0f;
 	if (isAttacking())
@@ -1258,7 +1280,7 @@ void TFireWanwan::updatePollute()
 	else
 		radius *= getSaveParam2()->mPolluteNormalRate.get();
 
-	gpPollution->stamp(1, v1.x, v1.y, v1.z, radius);
+	gpPollution->pollute(stampPos.x, stampPos.y, stampPos.z, radius);
 }
 
 void TFireWanwan::updateHitPoint()
@@ -1267,11 +1289,10 @@ void TFireWanwan::updateHitPoint()
 		mRecoverTimer += getSaveParam2()->mRecoverRate.get();
 		if (1.0f <= mRecoverTimer) {
 			mRecoverTimer -= 1.0f;
-			mHitPoints = JGeometry::TUtil<u32>::clamp((u8)(mHitPoints + 1), 0,
-			                                          getMaxHitPoints());
+			mHitPoints = JGeometry::TUtil<u8>::clamp(mHitPoints + 1, 0,
+			                                         getMaxHitPoints());
 		}
 	}
-	ensureTakeSituation();
 }
 
 void TFireWanwan::emitEffects()
@@ -1296,14 +1317,18 @@ void TFireWanwan::emitEffects()
 		if (isFlying()) {
 			pos = getModel()->getBaseTRMtx();
 		} else {
-			pos = unk1FC;
+			TPosition3f& smokeMtx = unk1FC;
+			pos                   = smokeMtx;
 			MTXCopy(getModel()->getBaseTRMtx(), pos);
-			JGeometry::TVec3<f32> thing(pos[0][2], pos[1][2], pos[2][2]);
-			thing.normalize();
-			thing *= 150.0f;
-			pos[0][3] += thing.x;
-			pos[1][3] += thing.y;
-			pos[2][3] += thing.z;
+			JGeometry::TVec3<f32> zDir;
+			zDir.x = smokeMtx.at(0, 2);
+			zDir.y = smokeMtx.at(1, 2);
+			zDir.z = smokeMtx.at(2, 2);
+			zDir.normalize();
+			zDir *= 150.0f;
+			smokeMtx.ref(0, 3) += zDir.x;
+			smokeMtx.ref(1, 3) += zDir.y;
+			smokeMtx.ref(2, 3) += zDir.z;
 		}
 
 		if (JPABaseEmitter* emitter = SMS_EasyEmitParticle(
@@ -1337,29 +1362,36 @@ void TFireWanwan::emitEffects()
 	}
 }
 
-// TODO: wrong, unused arg + too small
-void TFireWanwan::emitEffectsOnHittingWall(
-    const JGeometry::TVec3<f32>& local_54, const JGeometry::TVec3<f32>&)
+void TFireWanwan::emitEffectsOnHittingWall(const JGeometry::TVec3<f32>& normal,
+                                           const JGeometry::TVec3<f32>& pos)
 {
-	JGeometry::TQuat4<f32> local_d8;
+	JGeometry::TQuat4<f32> rotation;
 
-	if (is_antiparallel(local_54, JGeometry::TVec3<f32>(0.0f, 0.0f, -1.0f))) {
-		local_d8.setEulerZ(JGeometry::TUtil<f32>::PI());
+	if (JGeometry::TUtil<f32>::epsilonEquals(
+	        -1.0f, normal.dot(JGeometry::TVec3<f32>(0.0f, 0.0f, -1.0f)),
+	        JGeometry::TUtil<f32>::epsilon())) {
+		rotation.setEulerY(JGeometry::TUtil<f32>::PI());
 	} else {
-		local_d8.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, -1.0f), local_54,
+		rotation.setRotate(JGeometry::TVec3<f32>(0.0f, 0.0f, -1.0f), normal,
 		                   1.0f);
 	}
 
 	TPosition3f transform;
-	transform.setQT(local_d8, mPosition);
+	transform.setQT(rotation, pos);
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtx(
-	        PARTICLE_MS_WALLKICK_A, transform.mMtx, 0, nullptr))
-		emitter->setGlobalScale(mScaling);
+	        PARTICLE_MS_WALLKICK_A, transform.mMtx, 0, nullptr)) {
+		emitter->setGlobalDynamicsScale(mScaling);
+		emitter->setGlobalParticleScale(mScaling);
+	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtx(
-	        PARTICLE_MS_WALLKICK_B, transform.mMtx, 0, nullptr))
-		emitter->setGlobalScale(mScaling);
+	        PARTICLE_MS_WALLKICK_B, transform.mMtx, 0, nullptr)) {
+		emitter->setGlobalDynamicsScale(mScaling);
+		emitter->setGlobalParticleScale(mScaling);
+	}
+
+	gpCameraShake->startShake(CAM_SHAKE_MODE_UNK3, 8.0f);
 }
 
 void TFireWanwan::checkHitActors()
@@ -1403,26 +1435,32 @@ void TFireWanwan::emitTailHitEffect()
 	                     JGeometry::TVec3<f32>(1.0f, 1.0f, 1.0f));
 }
 
-// correct but popCurr is incorrect
 void TFireWanwan::initTurnNextGraphNode()
 {
-	unk124->mCurrIdx = unk124->popCurr();
+	int curr = unk124->getCurGraphIndex();
+	int prev = unk124->getPrevIndex();
+	if (prev == -1)
+		prev = curr;
+
+	unk124->mPrevIdx = curr;
+	unk124->mCurrIdx = prev;
 	setGoalPathFromGraph();
 	resetStayCount();
 }
 
 void TFireWanwan::initEscapeNextGraphNode()
 {
-	u32 uVar1
-	    = unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
-	u32 uVar2 = unk124->unk0->getEscapeFromMarioIndex(uVar1, -1, mPosition,
-	                                                  TRailNode::FLAG_ALL);
+	int uVar1
+	    = getGraph()->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
+	int uVar2 = getGraph()->getEscapeFromMarioIndex(uVar1, -1, mPosition,
+	                                                TRailNode::FLAG_ALL);
 
-	JGeometry::TVec3<f32> p1 = SMS_GetMarioPos();
-	JGeometry::TVec3<f32> p2;
-	unk124->getGraph()->getGraphNode(uVar1).getPoint(&p2);
-	JGeometry::TVec3<f32> p3;
-	unk124->getGraph()->getGraphNode(uVar2).getPoint(&p3);
+	JGeometry::TVec3<f32> p2, p3;
+	JGeometry::TVec3<f32> p1  = SMS_GetMarioPos();
+	const TGraphNode& nearest = getGraph()->getGraphNode(uVar1);
+	nearest.getPoint(&p2);
+	const TGraphNode& escape = getGraph()->getGraphNode(uVar2);
+	escape.getPoint(&p3);
 
 	p2 -= mPosition;
 	p3 -= mPosition;
@@ -1431,12 +1469,12 @@ void TFireWanwan::initEscapeNextGraphNode()
 	f32 dot1 = p1.dot(p2);
 	f32 dot2 = p1.dot(p3);
 	if (0.0f <= dot1 && dot2 < 0.0f) {
-		unk124->mPrevIdx = -1;
+		unk124->reset();
 		unk124->mCurrIdx = uVar2;
 		setGoalPathFromGraph();
 		resetStayCount();
 	} else {
-		unk124->mPrevIdx = -1;
+		unk124->reset();
 		unk124->mCurrIdx = uVar1;
 		setGoalPathFromGraph();
 		resetStayCount();
@@ -1468,7 +1506,8 @@ bool TFireWanwan::isTurning() const
 
 bool TFireWanwan::isFlying() const
 {
-	return mSpine->getLatestNerve() == &TNerveFireWanwanFly::theNerve();
+	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
+	return nerve == &TNerveFireWanwanFly::theNerve();
 }
 
 bool TFireWanwan::isWalking() const
@@ -1496,9 +1535,9 @@ bool TFireWanwan::isFreeze() const
 
 bool TFireWanwan::isReadyToFly() const
 {
-	bool taken = unk194->isTaken();
+	bool taken = isTailTaken();
 	return !taken
-	       && unk194->unkA4->getLength()
+	       && unk194->getTailLength()
 	              <= getSaveParam2()->mTailLengthToFly.get();
 }
 
@@ -1510,8 +1549,9 @@ bool TFireWanwan::isRecovering() const
 // Probably wrong?
 bool TFireWanwan::isCameraShake() const
 {
-	return isFreeze() || isDefeat() || unk194->isTaken() || isRecovering()
-	       || mSpine->getLatestNerve() == &TNerveFireWanwanEscape::theNerve();
+	return !(isFreeze() || isDefeat() || isTailTaken() || isRecovering()
+	         || mSpine->getLatestNerve()
+	                == &TNerveFireWanwanEscape::theNerve());
 }
 
 bool TFireWanwan::isHungTailNerve() const
@@ -1521,30 +1561,21 @@ bool TFireWanwan::isHungTailNerve() const
 
 void TFireWanwan::prepareTurn()
 {
-	mTurnTargetAngle = MsAngleWrap(mRotation.y + 180.0f);
+	f32 opposite     = mRotation.y + 180.0f;
+	mTurnTargetAngle = MsAngleWrap(opposite);
 }
 
-// TODO: is this real?
-template <class T> static inline T clamp2(T t, T r)
-{
-	if (t < -r)
-		return -r;
-
-	if (t > r)
-		return r;
-
-	return t;
-}
-
-// TODO: wrong size + improbable pattern
 bool TFireWanwan::doTurn()
 {
-	f32 fVar2 = getSaveParam2()->mRotateY.get();
-	f32 fVar1 = MsAngleDiff(mTurnTargetAngle, mRotation.y);
-	mRotation.y += clamp2(fVar1, fVar2);
-	mRotation.y = MsAngleWrap(mRotation.y);
+	f32 turnSpeed = getSaveParam2()->mRotateY.get();
+	f32 angleDiff = MsAngleDiff(mTurnTargetAngle, mRotation.y);
+	f32 turnStep
+	    = JGeometry::TUtil<f32>::clamp(angleDiff, -turnSpeed, turnSpeed);
+	mRotation.y += turnStep;
+	mRotation.y = MsWrap(mRotation.y, 0.0f, 360.0f);
 
-	if (abs(mRotation.y - mTurnTargetAngle) < 1.0f)
+	f32 remaining = mRotation.y - mTurnTargetAngle;
+	if (abs(remaining) < 1.0f)
 		return true;
 
 	return false;
@@ -1558,16 +1589,13 @@ void TFireWanwan::attackToMario()
 		return;
 
 	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
-	if (nerve != &TNerveFireWanwanFly::theNerve()
-	    && nerve != &TNerveFireWanwanEscape::theNerve()
-	    && nerve != &TNerveFireWanwanRecover::theNerve()) {
-		if (isFreeze()) {
-			(void)nerve;
-		} else {
-			SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
-			mStopSearchTimer = getSaveParam2()->mStopSearchTimerMax.get();
-		}
-	}
+	if (nerve == &TNerveFireWanwanFly::theNerve()
+	    || nerve == &TNerveFireWanwanEscape::theNerve()
+	    || nerve == &TNerveFireWanwanRecoverGraph::theNerve() || isFreeze())
+		return;
+
+	SMS_SendMessageToMario(this, HIT_MESSAGE_BURN);
+	mStopSearchTimer = getSaveParam2()->mStopSearchTimerMax.get();
 }
 
 void TFireWanwan::bind()
@@ -1588,12 +1616,13 @@ void TFireWanwan::bind()
 
 	mVelocity *= getSaveParam2()->mAirFric.get();
 
-	JGeometry::TVec3<f32> vel     = mVelocity;
 	JGeometry::TVec3<f32> velStep = mPositionDelta;
-	velStep += vel;
+	velStep += getVelocity();
 
-	int stepCount = int(velStep.length() / 25.0f) + 1;
-	velStep *= 1.0f / stepCount;
+	f32 distance  = velStep.length();
+	int stepCount = int(distance / 25.0f) + 1;
+	f32 stepRate  = 1.0f / stepCount;
+	velStep *= stepRate;
 
 	JGeometry::TVec3<f32> totalNormal(0.0f, 0.0f, 0.0f);
 	int iVar12 = 0;
@@ -1601,9 +1630,10 @@ void TFireWanwan::bind()
 	for (int i = 0; i < stepCount; ++i) {
 		JGeometry::TVec3<f32> boundStep;
 		JGeometry::TVec3<f32> stepNormal;
-		iVar12 += bindBody(&boundStep, &stepNormal, velStep);
+		int collisionNum = bindBody(&boundStep, &stepNormal, velStep);
 
 		bVar2 &= isAirborne();
+		iVar12 += collisionNum;
 
 		mPosition += boundStep;
 		totalNormal += stepNormal;
@@ -1621,15 +1651,15 @@ void TFireWanwan::bind()
 
 		// Reflect velocity on the plane of collision -- "bounce off"
 		f32 fVar1 = mVelocity.dot(totalNormal);
-		if (fVar1 < 0.0f)
-			mVelocity.scaleAdd(abs(fVar1 * 2.0f), totalNormal, mVelocity);
+		if (fVar1 < 0.0f) {
+			f32 impulse = abs(fVar1 * 2.0f);
+			mVelocity.scaleAdd(impulse, totalNormal, mVelocity);
+		}
 
 		f32 rot = MsGetRotFromZaxisY(mVelocity);
-		mRotation.set(0.0f, MsAngleWrap(rot), 0.0f);
+		mRotation.set(0.0f, MsWrap(rot, 0.0f, 360.0f), 0.0f);
 
-		emitEffectsOnHittingWall(totalNormal, JGeometry::TVec3<f32>());
-
-		gpCameraShake->startShake(CAM_SHAKE_MODE_UNK3, 8.0f);
+		emitEffectsOnHittingWall(totalNormal, mPosition);
 		stopTriggerSound();
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_WANWAN_REFLECT, &mPosition, 0,
 		                                nullptr, 0, 4);
@@ -1663,7 +1693,7 @@ int TFireWanwan::bindBody(JGeometry::TVec3<f32>* bound_step,
 			JGeometry::TVec3<f32> off(0.0f, 0.0f, mWallRadius - fVar1);
 			JGeometry::TQuat4<f32> quat;
 			quat.setEulerY(i * JGeometry::TUtil<f32>::halfPI());
-			quat.rotate(off, off);
+			quat.transform(off, off);
 			point += off;
 		}
 
@@ -1680,9 +1710,8 @@ int TFireWanwan::bindBody(JGeometry::TVec3<f32>* bound_step,
 
 		collisionNum += checkRecord.getResultWallsNum();
 	}
-	JGeometry::TVec3<f32> totalCorrection = currPos - mPosition;
 
-	*bound_step = totalCorrection + step;
+	*bound_step = currPos - mPosition + step;
 
 	if (bVar8)
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
@@ -1719,11 +1748,10 @@ void TFireWanwan::bindPoint(JGeometry::TVec3<f32>* out_offset,
 			const TBGCheckData* local_34;
 			if (checkLiveFlag(LIVE_FLAG_IGNORE_WATER_IN_GROUND_CHECKS))
 				dVar9 = gpMap->checkGroundIgnoreWaterSurface(
-				    actualPoint.x, actualPoint.y + mHeadHeight, actualPoint.z,
+				    actualPoint.x, point.y + mHeadHeight, actualPoint.z,
 				    &local_34);
 			else
-				dVar9 = gpMap->checkGround(actualPoint.x,
-				                           actualPoint.y + mHeadHeight,
+				dVar9 = gpMap->checkGround(actualPoint.x, point.y + mHeadHeight,
 				                           actualPoint.z, &local_34);
 
 			dVar9 += 1.0f;
@@ -1745,10 +1773,11 @@ void TFireWanwan::bindPoint(JGeometry::TVec3<f32>* out_offset,
 		if (isFlying() || isDefeat()) {
 			JGeometry::TVec3<f32> normal;
 			normal.set(mGroundPlane->getNormal());
-			f32 fVar4 = 1.0f
-			            - (normal.dot(actualPoint)
-			               - normal.dot(JGeometry::TVec3<f32>(
-			                   actualPoint.x, mGroundHeight, actualPoint.z)));
+			f32 groundProj = normal.dot(JGeometry::TVec3<f32>(
+			    actualPoint.x, mGroundHeight, actualPoint.z));
+			f32 pointProj  = normal.dot(actualPoint);
+			f32 distance   = pointProj - groundProj;
+			f32 fVar4      = 1.0f - distance;
 			if (fVar4 > 0.0f)
 				actualPoint.scaleAdd(fVar4, normal, actualPoint);
 		} else {
@@ -1820,8 +1849,11 @@ void TFireWanwan::calcRipplePos()
 f32 TFireWanwan::getGravityY() const
 {
 	f32 result = mGravity;
-	if (isFlying() || isDefeat())
-		result = getSaveParam2()->mSLFlyGravityY.get();
+	if (isFlying() || isDefeat()) {
+		TFireWanwanSaveLoadParams* params
+		    = (TFireWanwanSaveLoadParams*)getSaveParam();
+		result = params->mSLFlyGravityY.get();
+	}
 	return result;
 }
 
@@ -1885,7 +1917,10 @@ DEFINE_NERVE(TNerveFireWanwanFindMario, TLiveActor)
 	TFireWanwan* self = (TFireWanwan*)spine->getBody();
 	if (spine->getTime() == 0) {
 		self->setBckAnm(5);
-		self->decideTarget(SMS_GetMarioPos());
+
+		JGeometry::TVec3<f32> toMario = SMS_GetMarioPos();
+		toMario -= self->mPosition;
+		self->decideTarget(toMario);
 	}
 
 	self->doAdjustTarget();
@@ -1949,11 +1984,13 @@ DEFINE_NERVE(TNerveFireWanwanRecoverGraph, TLiveActor)
 
 	if (spine->getTime() == 0) {
 		self->setBckAnm(5);
-		self->unk124->mPrevIdx = -1;
-		self->unk124->mCurrIdx = -1;
+		self->getTracer()->mPrevIdx = -1;
+		self->getTracer()->mCurrIdx = -1;
 		self->goToShortestNextGraphNode();
 
-		self->decideTarget(self->getGoal().getPoint());
+		JGeometry::TVec3<f32> toGoal = self->getGoal().getPoint();
+		toGoal -= self->mPosition;
+		self->decideTarget(toGoal);
 	}
 
 	// TODO: inline?
@@ -1984,9 +2021,9 @@ DEFINE_NERVE(TNerveFireWanwanRecover, TLiveActor)
 		self->setBckAnm(2);
 		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTK);
 		self->getMActor()->getFrameCtrl(ANM_TYPE_BTK)->setFrame(0.0f);
-		TFireWanwanManager* manager = (TFireWanwanManager*)self->getManager();
-		manager->receiveMessageFromBody(self,
-		                                TFireWanwanManager::BODY_MSG_RECOVERED);
+		((TFireWanwanManager*)self->getManager())
+		    ->receiveMessageFromBody(self,
+		                             TFireWanwanManager::BODY_MSG_RECOVERED);
 
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_WANWAN_RECOVER,
 		                                &self->mPosition, 0, nullptr, 0, 4);
@@ -2014,15 +2051,8 @@ DEFINE_NERVE(TNerveFireWanwanDie, TLiveActor)
 		self->unk194->mIsOnFire = false;
 		self->mRotation.x       = 90.0f;
 
-		TFireWanwanManager* manager = (TFireWanwanManager*)self->getManager();
-
-		manager->mLastKillerWanwan                = self;
-		manager->mWanwanRecoversBeforeHelpBalloon = -1;
-
-		if (++manager->mWanwansKilled == manager->getActiveObjNum()) {
-			SMSGetMarDirector()->getConsole()->startAppearBalloon(0xE0019,
-			                                                      true);
-		}
+		((TFireWanwanManager*)self->getManager())
+		    ->receiveMessageFromBody(self, TFireWanwanManager::BODY_MSG_DIED);
 
 		self->stopTriggerSound();
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_WANWAN_DOWN, &self->mPosition,
@@ -2034,14 +2064,13 @@ DEFINE_NERVE(TNerveFireWanwanDie, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_IGNORE_WATER_IN_GROUND_CHECKS);
 		self->offLiveFlag(LIVE_FLAG_AIRBORNE);
 		self->setHitPoints(0);
-		self->mDamageHeight -= 250.0f;
-		self->calcEntryRadius();
+		self->setDamageHeight(self->getDamageHeight() - 250.0f);
 	}
 
-	JGeometry::TVec3<f32> vel = self->mVelocity;
+	JGeometry::TVec3<f32> vel = self->getVelocity();
 	vel.x *= 0.9f;
 	vel.z *= 0.9f;
-	self->mVelocity = vel;
+	self->setVelocity(vel);
 
 	SMSGetMSound()->startSoundActor(MSD_SE_EN_WANWAN_AFTER, &self->mPosition, 0,
 	                                nullptr, 0, 4);
@@ -2074,9 +2103,9 @@ DEFINE_NERVE(TNerveFireWanwanHungTail, TLiveActor)
 // TODO: fake
 static inline JGeometry::TVec3<f32> fromPolar(f32 theta, f32 radius)
 {
-	return JGeometry::TVec3<f32>(radius * JMASSin(theta * (65536.0f / 360.0f)),
-	                             0.0f,
-	                             radius * JMASCos(theta * (65536.0f / 360.0f)));
+	f32 c = radius * MsCos(theta);
+	f32 s = radius * MsSin(theta);
+	return JGeometry::TVec3<f32>(s, 0.0f, c);
 }
 
 DEFINE_NERVE(TNerveFireWanwanFly, TLiveActor)

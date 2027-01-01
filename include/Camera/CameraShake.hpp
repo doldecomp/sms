@@ -2,6 +2,7 @@
 #define CAMERA_CAMERA_SHAKE_HPP
 
 #include <JSystem/JGeometry.hpp>
+#include <macros.h>
 
 class TCamSaveShake;
 
@@ -55,6 +56,26 @@ public:
 
 		bool isActive() const { return mDuration != 0 ? true : false; }
 
+		// fabricated
+		// Steps the shake by one frame, returns whether it has finished.
+		bool advance()
+		{
+			bool finished = false;
+			mFrame += 1;
+			if (mIsKeep != 0) {
+				mDuration += 1;
+				mIsKeep = 0;
+			} else {
+				mIsDecreasing = 1;
+				mAngleX.mAmp -= mAngleX.mDec;
+				mAngleY.mAmp -= mAngleY.mDec;
+				mAngleZ.mAmp -= mAngleZ.mDec;
+				if (mFrame >= mDuration)
+					finished = true;
+			}
+			return finished;
+		}
+
 		void reset()
 		{
 			mMode         = 1;
@@ -82,6 +103,21 @@ public:
 		/* 0x18 */ TCamShakeAngle mAngleY;
 		/* 0x24 */ TCamShakeAngle mAngleZ;
 	};
+
+	// fabricated
+	bool isShaking() const
+	{
+		bool shaking = false;
+		int i;
+		const TCamShakeInfo* it = mShakeInfo;
+		for (i = 0; i < ARRAY_COUNT(mShakeInfo); ++i, ++it) {
+			if (it->isActive()) {
+				shaking = true;
+				break;
+			}
+		}
+		return shaking;
+	}
 
 	TCameraShake();
 	TCamShakeInfo* getUseShakeData_();

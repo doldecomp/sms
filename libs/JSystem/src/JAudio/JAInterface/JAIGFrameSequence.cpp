@@ -82,10 +82,11 @@ void JAIBasic::checkEntriedSeq()
 							u32 j;
 							for (j = 0; j < JAIGlobalParameter::seqPlayTrackMax;
 							     ++j) {
-								if (mData->mSeqTrackInfo[j].mSound
-								    && mData->mAutoHeap[ii].mSeqNumber
-								           == (u8)mData->mSeqTrackInfo[j]
-								                  .mSound->mSoundID) {
+								if (!mData->mSeqTrackInfo[j].mSound)
+									continue;
+								if (mData->mAutoHeap[ii].mSeqNumber
+								    == (u8)mData->mSeqTrackInfo[j]
+								           .mSound->getID()) {
 									j = JAIGlobalParameter::seqPlayTrackMax;
 								}
 							}
@@ -113,15 +114,15 @@ void JAIBasic::checkEntriedSeq()
 			if (!sound->checkSwBit(JAISeqSwBit_SyncLoad)) {
 				sound->mState = SOUNDSTATE_Stored;
 
-				u32 soundId = sound->mSoundID;
-
 				s32 param = pos << 8;
-				param = (i | ((soundId & JAISoundID_IndexMask) << 16)) | param;
+				param = (i | ((sound->mSoundID & JAISoundID_IndexMask) << 16))
+				        | param;
+				u32 seqNumber = sound->mSoundID & JAISoundID_IndexMask;
 
 				mData->setAutoHeapLoadedFlag(pos, 1);
-				JASystem::Vload::loadFileAsync(
-				    mSeqArchiveHandle + (soundId & JAISoundID_IndexMask), ptr,
-				    0, size, checkDvdLoadArc, param);
+				JASystem::Vload::loadFileAsync(mSeqArchiveHandle + seqNumber,
+				                               ptr, 0, size, checkDvdLoadArc,
+				                               param);
 				updateData->mLoadingFlag = true;
 			} else {
 				JASystem::Vload::loadFile(
@@ -700,14 +701,14 @@ void JAIBasic::checkSeqWave()
 		if (mFinishedSceneSet == 0xffffffff)
 			continue;
 
-		u32 id = sound->getSeqParameter()->mWaitSceneSet;
+		u32 id          = sound->getSeqParameter()->mWaitSceneSet;
+		u32 finished    = mFinishedSceneSet;
+		bool exactMatch = finished == id;
 
 		JAISound* snd = sound;
-		if (mFinishedSceneSet == id || id == 0xff00ff00
-		    || (((mFinishedSceneSet & 0xffff0000) == (id & 0xffff0000)
-		         && id == 0xffff))
-		    || (((mFinishedSceneSet & 0xffff) == (id & 0xffff)
-		         && id == 0xffff0000))) {
+		if (exactMatch || id == 0xff00ff00
+		    || ((finished & 0xffff0000) == (id & 0xffff0000) && id == 0xffff)
+		    || ((finished & 0xffff) == (id & 0xffff) && id == 0xffff0000)) {
 			snd->getSeqParameter()->mWaitSceneSet = 0xffffffff;
 		}
 	}

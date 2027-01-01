@@ -71,6 +71,9 @@ public:
 	void calcObjCollision();
 	int getDrumResult(int);
 
+	// fabricated
+	bool isCoinResult() { return getSlotResult() == 0 ? true : false; }
+
 	/* 0x198 */ bool unk198[3];
 	/* 0x19B */ bool unk19B;
 	/* 0x19C */ bool unk19C;
@@ -126,6 +129,13 @@ public:
 	void checkHitObject(THitActor*);
 	BOOL checkMessage(THitActor*, u32);
 	void prepareGenerate();
+
+	// fabricated
+	void resetSlot()
+	{
+		mSlot->mScaling.set(1.0f, 1.0f, 1.0f);
+		mSlot->randomReset();
+	}
 
 	// fabricated
 	int getRollingRouletteNum() const
@@ -289,7 +299,7 @@ public:
 public:
 	/* 0x194 */ TBubbleSaveLoadParams* unk194;
 	/* 0x198 */ TLiveActor* unk198;
-	/* 0x19C */ JGeometry::TMatrix34<JGeometry::SMatrix34C<f32> > unk19C;
+	/* 0x19C */ TPosition3f unk19C;
 	/* 0x1CC */ f32 unk1CC;
 	/* 0x1D0 */ u8 unk1D0;
 	/* 0x1D1 */ u8 unk1D1;

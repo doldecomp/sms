@@ -39,6 +39,11 @@ public:
 
 	/// Cleans the specified area of pollution
 	void clean(f32 x, f32 y, f32 z, f32 size);
+	// fabricated
+	void clean(const JGeometry::TVec3<f32>& pos, f32 size)
+	{
+		clean(pos.x, pos.y, pos.z, size);
+	}
 
 	/// Stamps the specified stamp type at the specified position
 	/// affecting only ground polution layers
@@ -54,6 +59,11 @@ public:
 
 	/// Queries whether the specified position is polluted by any layer
 	bool isPolluted(f32 x, f32 y, f32 z) const;
+	// fabricated
+	bool isPolluted(const JGeometry::TVec3<f32>& pos) const
+	{
+		return isPolluted(pos.x, pos.y, pos.z);
+	}
 
 	void subtractFromYMap(f32 x, f32 y, f32 z) const;
 
@@ -78,8 +88,22 @@ public:
 		return &mLayerInfos[i];
 	}
 	TPollutionLayerInfo* getLayerInfo(int i) { return &mLayerInfos[i]; }
-	void offLayer(int i) { unk70.offLayer(i); }
+	int registerRevivalTexStamp(int i, s16 left, s16 top, s16 width, s16 height,
+	                            int interval, ResTIMG* tex)
+	{
+		return getCounterLayer().registerRevivalTexStamp(i, left, top, width,
+		                                                 height, interval, tex);
+	}
+	void offLayer(int i) { getCounterLayer().offLayer(i); }
+	void pushModelStampTask(int i, J3DModel* model)
+	{
+		getCounterLayer().pushModelStampTask(i, model);
+	}
 	void pollute(f32 x, f32 y, f32 z, f32 size) { stamp(1, x, y, z, size); }
+	void polluteGround(f32 x, f32 y, f32 z, f32 size)
+	{
+		stampGround(1, x, y, z, size);
+	}
 
 	static u8 mEdgeAlpha;
 	static int mFlushTime;
