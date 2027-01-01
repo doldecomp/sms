@@ -236,10 +236,9 @@ void TWalker::bind(TLiveActor* param_1)
 				                        + tangentOffset);
 			} else {
 				JGeometry::TVec3<f32> tangentOffset = local_94 * fVar4;
-				enemy->mCurrentTarget
-				    = TPathNode(enemy->mPosition
-				                - normal * enemy->getWallRadius()
-				                + tangentOffset);
+				enemy->mCurrentTarget               = TPathNode(
+                    enemy->mPosition - normal * enemy->getWallRadius()
+                    + tangentOffset);
 			}
 		}
 	}

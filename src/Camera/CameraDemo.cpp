@@ -66,8 +66,9 @@ void CPolarSubCamera::updateDemoCamera_(bool param_1)
 					origin = *mCameraDemo->unk0;
 
 				{
-					JGeometry::TVec3<f32> offset(
-					    unk124.x - origin.x, unk124.y - origin.y, unk124.z - origin.z);
+					JGeometry::TVec3<f32> offset(unk124.x - origin.x,
+					                             unk124.y - origin.y,
+					                             unk124.z - origin.z);
 					f32 x    = offset.x;
 					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
 					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
@@ -75,8 +76,9 @@ void CPolarSubCamera::updateDemoCamera_(bool param_1)
 				}
 
 				{
-					JGeometry::TVec3<f32> offset(
-					    unk148.x - origin.x, unk148.y - origin.y, unk148.z - origin.z);
+					JGeometry::TVec3<f32> offset(unk148.x - origin.x,
+					                             unk148.y - origin.y,
+					                             unk148.z - origin.z);
 					f32 x    = offset.x;
 					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
 					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
