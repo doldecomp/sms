@@ -495,9 +495,9 @@ void TPoiHana::genEventCoin()
 	if (!mEventCoin)
 		return;
 
-	TCoin* coin;
+	TMapObjBase* coin;
 	if (mEventCoin->isActorType(ACTOR_TYPE_COIN)) {
-		coin = (TCoin*)gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
+		coin = gpItemManager->makeObjAppear(ACTOR_TYPE_COIN);
 	} else {
 		coin = mEventCoin;
 		coin->appear();

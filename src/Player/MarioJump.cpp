@@ -189,7 +189,7 @@ BOOL TMario::jumpingBasic(int statusOnGround, int animation, int processArg)
 
 	case 1: {
 		if (mGroundPlane->getActor() != nullptr)
-			((THitActor*)mGroundPlane->getActor())
+			((TLiveActor*)mGroundPlane->getActor())
 			    ->receiveMessage(this, HIT_MESSAGE_TRAMPLE);
 
 		bool didTrample = false;
@@ -1189,19 +1189,19 @@ BOOL TMario::hipAttacking()
 					emitParticle(PARTICLE_MS_M_AMIATTACK, &mPosition);
 					f32 oldY    = mPosition.y;
 					mPosition.y = oldY - 160.0f;
-					((THitActor*)mGroundPlane->getActor())
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
 					startVoice(MSD_SE_MV28_SPRISE_SMALL_01);
 					return changePlayerStatus(MARIO_STATUS_KICK_ROOF_ROLL_DOWN,
 					                          0, 0);
 				}
 				if (mStatusState == 2) {
-					((THitActor*)mGroundPlane->getActor())
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				} else {
-					((THitActor*)mGroundPlane->getActor())
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
-					((THitActor*)mGroundPlane->getActor())
+					((TLiveActor*)mGroundPlane->getActor())
 					    ->receiveMessage(this, HIT_MESSAGE_HIP_DROP);
 				}
 			}

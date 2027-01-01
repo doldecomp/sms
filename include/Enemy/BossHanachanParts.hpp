@@ -9,6 +9,7 @@
 
 class TBossHanachan;
 class TMapCollisionBase;
+class TMapCollisionMove;
 class TIdxGroupObj;
 
 class TFootHitActor : public TWaterHitActor {
@@ -77,7 +78,7 @@ public:
 	/* 0xF8 */ s32 mPrevAnm;
 	/* 0xFC */ TBossHanachan* mOwner;
 	/* 0x100 */ TWaterHitActor* unk100;
-	/* 0x104 */ TMapCollisionBase* unk104;
+	/* 0x104 */ TMapCollisionMove* unk104;
 	/* 0x108 */ MtxPtr unk108;
 	/* 0x10C */ s32 unk10C;
 	/* 0x110 */ TNpcInbetween* unk110;

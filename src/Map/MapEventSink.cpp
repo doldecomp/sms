@@ -283,16 +283,16 @@ void TMapEventSinkBianco::finishControl()
 		TMapObjBase::setJointTransY(mRisingTerrainInMirrorJoint, 0.0f);
 		for (int i = 0; i < 6; ++i) {
 			snprintf(buffer, 0x40, "バナナツリー（スケール） %d", i);
-			TLiveActor* actor
-			    = static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer));
+			THitActor* actor
+			    = static_cast<THitActor*>(JDrama::TNameRefGen::search(buffer));
 			THitActor* sender = gpModelWaterManager->getParticleUnk2514()[0];
 			actor->receiveMessage(sender, HIT_MESSAGE_SPRAYED_BY_WATER);
 		}
 
 		for (int i = 0; i < 7; ++i) {
 			snprintf(buffer, 0x40, "落書き内%02d", i);
-			TLiveActor* actor
-			    = static_cast<TLiveActor*>(JDrama::TNameRefGen::search(buffer));
+			THitActor* actor
+			    = static_cast<THitActor*>(JDrama::TNameRefGen::search(buffer));
 			THitActor* sender = gpModelWaterManager->getParticleUnk2514()[0];
 			actor->receiveMessage(sender, HIT_MESSAGE_SPRAYED_BY_WATER);
 		}

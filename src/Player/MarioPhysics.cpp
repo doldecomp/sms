@@ -1,3 +1,4 @@
+#include <Strategic/LiveActor.hpp>
 #include <Player/Mario.hpp>
 #include <Player/Yoshi.hpp>
 #include <System/Particles.hpp>
@@ -373,7 +374,7 @@ int TMario::checkGroundAtJumping(const Vec& target, int param_2)
 			mPosition.y = mRoofHeight - 160.0f;
 
 			if (mRoofPlane->getActor() != nullptr)
-				((THitActor*)mRoofPlane->getActor())
+				((TLiveActor*)mRoofPlane->getActor())
 				    ->receiveMessage(this, HIT_MESSAGE_PUSH_UP);
 
 			setPlayerVelocity(0.0f);
