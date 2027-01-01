@@ -394,15 +394,20 @@ struct TWarpInCallBack
 void TWarpInCallBack::execute(JPABaseEmitter* emitter,
                               JPABaseParticle* particle)
 {
-	JGeometry::TVec3<f32> offset;
-	offset.set(particle->unk14);
+	// Sneaky way of getting consistent random-ish speed
+	// particle is in continous memory with stride of 0xDC
+	// causing basically a wrap of (x + 55) % 64
+	int variation  = ((u32)particle & 0xff) >> 2;
+	f32 speedScale = (1.0f / 16.0f) * variation;
+	speedScale += 1.0f;
 
-	f32 factor = 0.0625f * ((u8)particle >> 2);
-	factor += 1.0f;
-	offset += *((JGeometry::TVec3<f32>*)emitter->getUserWork())
-	          * gpMarioOriginal->unk468 * gpMarioOriginal->getStatusTimer()
-	          * factor;
-	particle->unk14.set(offset);
+	JGeometry::TVec3<f32> pos;
+	pos.set(particle->unk14);
+
+	pos += *(const JGeometry::TVec3<f32>*)emitter->getUserWork()
+	       * gpMarioOriginal->unk468 * gpMarioOriginal->getStatusTimer()
+	       * speedScale;
+	particle->unk14.set(pos);
 }
 
 TWarpInCallBack warpInCallBack;

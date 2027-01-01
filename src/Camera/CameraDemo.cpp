@@ -65,25 +65,29 @@ void CPolarSubCamera::updateDemoCamera_(bool param_1)
 				if (mCameraDemo->unk0 != nullptr)
 					origin = *mCameraDemo->unk0;
 
-				JGeometry::TVec3<f32> pos(unk124.x - origin.x,
-				                          unk124.y - origin.y,
-				                          unk124.z - origin.z);
-				f32 px = pos.x;
-				pos.x  = px * JMASCos(angle) + pos.z * JMASSin(angle);
-				pos.z  = -px * JMASSin(angle) + pos.z * JMASCos(angle);
-				unk124 = origin + pos;
+				{
+					JGeometry::TVec3<f32> offset(unk124.x - origin.x,
+					                             unk124.y - origin.y,
+					                             unk124.z - origin.z);
+					f32 x    = offset.x;
+					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
+					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
+					unk124   = origin + offset;
+				}
 
-				JGeometry::TVec3<f32> at(unk148.x - origin.x,
-				                         unk148.y - origin.y,
-				                         unk148.z - origin.z);
-				f32 ax = at.x;
-				at.x   = ax * JMASCos(angle) + at.z * JMASSin(angle);
-				at.z   = -ax * JMASSin(angle) + at.z * JMASCos(angle);
-				unk148 = origin + at;
+				{
+					JGeometry::TVec3<f32> offset(unk148.x - origin.x,
+					                             unk148.y - origin.y,
+					                             unk148.z - origin.z);
+					f32 x    = offset.x;
+					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
+					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
+					unk148   = origin + offset;
+				}
 
-				f32 ux = mUp.x;
-				mUp.x  = ux * JMASCos(angle) + mUp.z * JMASSin(angle);
-				mUp.z  = -ux * JMASSin(angle) + mUp.z * JMASCos(angle);
+				f32 x = mUp.x;
+				mUp.x = x * JMASCos(angle) + mUp.z * JMASSin(angle);
+				mUp.z = -x * JMASSin(angle) + mUp.z * JMASCos(angle);
 			}
 
 			calcFinalPosAndAt_();

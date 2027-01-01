@@ -125,8 +125,8 @@ public:
 	}
 
 	// fabricated
-	operator Vec*() const { return (Vec*)&x; }
-	operator const Vec*() const { return (Vec*)&x; }
+	operator Vec*() { return this; }
+	operator const Vec*() const { return this; }
 
 	void zero() { x = y = z = 0.0f; }
 
