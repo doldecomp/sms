@@ -66,35 +66,28 @@ void CPolarSubCamera::updateDemoCamera_(bool param_1)
 					origin = *mCameraDemo->unk0;
 
 				{
-					JGeometry::TVec3<f32> result = origin;
-					f32 dx                       = unk124.x - origin.x;
-					f32 dy                       = unk124.y - origin.y;
-					f32 dz                       = unk124.z - origin.z;
-					f32 sn                       = JMASSin(angle);
-					f32 cs                       = JMASCos(angle);
-					result.x += dx * cs + dz * sn;
-					result.y += dy;
-					result.z += -dx * sn + dz * cs;
-					unk124 = result;
+					JGeometry::TVec3<f32> offset(unk124.x - origin.x,
+					                             unk124.y - origin.y,
+					                             unk124.z - origin.z);
+					f32 x    = offset.x;
+					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
+					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
+					unk124   = origin + offset;
 				}
 
 				{
-					JGeometry::TVec3<f32> result = origin;
-					f32 dx                       = unk148.x - origin.x;
-					f32 dy                       = unk148.y - origin.y;
-					f32 dz                       = unk148.z - origin.z;
-					f32 sn                       = JMASSin(angle);
-					f32 cs                       = JMASCos(angle);
-					result.x += dx * cs + dz * sn;
-					result.y += dy;
-					result.z += -dx * sn + dz * cs;
-					unk148 = result;
+					JGeometry::TVec3<f32> offset(unk148.x - origin.x,
+					                             unk148.y - origin.y,
+					                             unk148.z - origin.z);
+					f32 x    = offset.x;
+					offset.x = x * JMASCos(angle) + offset.z * JMASSin(angle);
+					offset.z = -x * JMASSin(angle) + offset.z * JMASCos(angle);
+					unk148   = origin + offset;
 				}
 
-				f32 ux = mUp.x;
-				f32 uz = mUp.z;
-				mUp.x  = ux * JMASCos(angle) + uz * JMASSin(angle);
-				mUp.z  = -ux * JMASSin(angle) + uz * JMASCos(angle);
+				f32 x = mUp.x;
+				mUp.x = x * JMASCos(angle) + mUp.z * JMASSin(angle);
+				mUp.z = -x * JMASSin(angle) + mUp.z * JMASCos(angle);
 			}
 
 			calcFinalPosAndAt_();

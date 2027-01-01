@@ -98,17 +98,15 @@ public:
 
 	explicit TVec3(f32 value) { setAll(value); }
 
-	TVec3& operator=(const TVec3& other)
+	TVec3& operator=(const Vec& other)
 	{
-		// NOTE: yes, this has to use lwz/stw and not lfs/stf.
-		// Checked via enemy.cpp where this is not inlined
-		static_cast<Vec&>(*this) = other;
+		set(other);
 		return *this;
 	}
 
 	// fabricated
-	operator Vec*() const { return (Vec*)&x; }
-	operator const Vec*() const { return (Vec*)&x; }
+	operator Vec*() { return this; }
+	operator const Vec*() const { return this; }
 
 	void zero() { x = y = z = 0.0f; }
 

@@ -156,11 +156,7 @@ void TMapObjPlane::calcNrm(int x, int z)
 	calcTriangleNormal(southEast, south, east, center);
 
 	JGeometry::TVec3<f32>& normal = mNormalMap[x + z * mExtents];
-	JGeometry::TVec3<f32> northNormal;
-	northNormal = northWest + northEast;
-	JGeometry::TVec3<f32> partialNormal;
-	partialNormal = northNormal + southWest;
-	normal        = partialNormal + southEast;
+	normal = northWest + northEast + southWest + southEast;
 	normal.scale(0.25f);
 }
 
