@@ -108,7 +108,6 @@ void TPollutionLayer::glassWall()
 	}
 }
 
-#pragma dont_inline on
 void TPollutionLayer::fire()
 {
 	if (getPollutedPosNear(mFireArea, &mEffectPositions[mCurEffectPosIndex])) {
@@ -135,7 +134,6 @@ void TPollutionLayer::fire()
 		}
 	}
 }
-#pragma dont_inline off
 
 void TPollutionLayer::action()
 {

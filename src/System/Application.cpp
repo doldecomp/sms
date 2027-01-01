@@ -301,7 +301,6 @@ void TApplication::initialize()
 }
 
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
-#pragma dont_inline on
 void load2DResource2Aram()
 {
 	static u8 sLoadResourceLang = -1;
@@ -379,7 +378,6 @@ void load2DResource2Aram()
 		SMSLoadArchiveARAM(&gArBkGuide, guideNames[sLoadResourceLang]);
 	}
 }
-#pragma dont_inline off
 #endif
 
 #pragma dont_inline on

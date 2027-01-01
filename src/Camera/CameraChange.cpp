@@ -483,7 +483,6 @@ void CPolarSubCamera::doLButtonCameraOn_()
 	}
 }
 
-#pragma dont_inline on
 void CPolarSubCamera::doLButtonCameraOff_(bool param_1)
 {
 	if (isThing2()) {
@@ -514,7 +513,6 @@ bool CPolarSubCamera::isChangeToBossGesoCamera_() const
 	}
 	return result;
 }
-#pragma dont_inline off
 
 bool CPolarSubCamera::isChangeToCancanCamera_() const
 {

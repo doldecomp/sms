@@ -977,7 +977,6 @@ BOOL TBossGesso::receiveMessage(THitActor* sender, u32 message)
 	return false;
 }
 
-#pragma dont_inline on
 void TBossGesso::doAttackSingle()
 {
 	if (getLatestNerve() != &TNerveBGPollute::theNerve()) {
@@ -1095,7 +1094,6 @@ void TBossGesso::doAttackSingle()
 		unk195 = 0;
 	}
 }
-#pragma dont_inline off
 
 void TBossGesso::doAttackDouble()
 {

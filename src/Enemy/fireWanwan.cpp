@@ -425,7 +425,6 @@ void TFireWanwanTailNode::setBarAnmMtx(MtxPtr mtx)
 	mMActor->getModel()->setAnmMtx(mJointIdx, mtx);
 }
 
-#pragma dont_inline on
 void TFireWanwanTailNode::perform(u32 cue, JDrama::TGraphics* graphics,
                                   const JGeometry::TVec3<f32>& param_3,
                                   const JGeometry::TVec3<f32>& param_4)
@@ -453,7 +452,6 @@ void TFireWanwanTailNode::perform(u32 cue, JDrama::TGraphics* graphics,
 	if (!(unk10 & 0x4))
 		getMActor()->perform(cue, graphics);
 }
-#pragma dont_inline off
 
 TFireWanwanTailHit::TFireWanwanTailHit(TFireWanwan& param_1)
     : TTakeActor("ファイヤーワンワン尻尾当たり")

@@ -302,8 +302,18 @@ inline f32 MsSqrtf(f32 x)
 }
 
 // NOTE: MsCos is **real**.
-inline f32 MsSin(f32 deg) { return JMASSin(deg * (65536.0f / 360.0f)); }
-inline f32 MsCos(f32 deg) { return JMASCos(deg * (65536.0f / 360.0f)); }
+inline f32 MsSin(f32 deg)
+{
+	return jmaSinTable[static_cast<u16>(
+	                       static_cast<s16>(deg * (65536.0f / 360.0f)))
+	                   >> jmaSinShift];
+}
+inline f32 MsCos(f32 deg)
+{
+	return jmaCosTable[static_cast<u16>(
+	                       static_cast<s16>(deg * (65536.0f / 360.0f)))
+	                   >> jmaSinShift];
+}
 
 inline void MsMtxSetRotX(MtxPtr mtx, f32 x)
 {

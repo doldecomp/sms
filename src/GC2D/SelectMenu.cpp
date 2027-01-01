@@ -1191,7 +1191,6 @@ void TSelectMenu::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 }
 
-#pragma dont_inline on
 s8 TSelectMenu::getNextIndex()
 {
 	s8 res    = -1;
@@ -1210,9 +1209,7 @@ s8 TSelectMenu::getNextIndex()
 	}
 	return res;
 }
-#pragma dont_inline off
 
-#pragma dont_inline on
 s8 TSelectMenu::getPrevIndex()
 {
 	s8 res    = -1;
@@ -1231,7 +1228,6 @@ s8 TSelectMenu::getPrevIndex()
 	}
 	return res;
 }
-#pragma dont_inline off
 
 void TSelectMenu::startOpenWindow()
 {

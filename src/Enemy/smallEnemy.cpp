@@ -773,7 +773,6 @@ bool TSmallEnemy::isMarioInWater() const
 	       || SMS_CheckMarioFlag(MARIO_FLAG_IN_WATER);
 }
 
-#pragma dont_inline on
 bool TSmallEnemy::isFindMarioFromParam(float param_1) const
 {
 	TSmallEnemyParams* prms = getSaveParams();
@@ -799,7 +798,6 @@ bool TSmallEnemy::isFindMarioFromParam(float param_1) const
 
 	return false;
 }
-#pragma dont_inline off
 
 void TSmallEnemy::generateEffectColumWater()
 {

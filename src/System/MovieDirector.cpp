@@ -30,7 +30,6 @@
 #include <MSound/MSoundBGM.hpp>
 
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
-#pragma dont_inline on
 TEndingString::TEndingString(const char* name)
     : JDrama::TViewObj(name)
     , mState(STATE_HIDDEN)
@@ -45,7 +44,6 @@ TEndingString::TEndingString(const char* name)
 	mRootPane            = root;
 	mRootPane->setAlpha(0);
 }
-#pragma dont_inline off
 
 void TEndingString::startFadeIn()
 {
