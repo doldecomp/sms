@@ -94,13 +94,10 @@ void TItem::calcRootMatrix()
 void TItem::calc()
 {
 	if (!checkMapObjFlag(MAP_OBJ_FLAG_UNK4000000) && !isState(STATE_HOLDING)) {
-		MtxPtr src = gpItemManager->unk40;
-
-		MtxPtr mtx;
-		if (checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS))
-			mtx = getModel()->getAnmMtx(0);
-		else
-			mtx = getModel()->getBaseTRMtx();
+		const TMtx34f& src = gpItemManager->unk40;
+		MtxPtr mtx         = checkMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS)
+		                         ? getModel()->getAnmMtx(0)
+		                         : getModel()->getBaseTRMtx();
 
 		mtx[0][0] = src[0][0];
 		mtx[0][1] = src[0][1];
@@ -239,10 +236,11 @@ void TCoin::makeObjDead()
 void TCoin::appearWithoutSound()
 {
 	TItem::appear();
-	MtxPtr rootMtx = getModel()->getAnmMtx(0);
-	gpMarioParticleManager->emitAndBindToMtxPtr(MAPOBJ_MS_WATCOIN_KIRA, rootMtx,
-	                                            0, this);
-	if (isActorType(ACTOR_TYPE_COIN))
+	gpMarioParticleManager->emitAndBindToMtxPtr(
+	    MAPOBJ_MS_WATCOIN_KIRA, getModel()->getAnmMtx(0), 0, this);
+
+	bool canDisappear = isActorType(ACTOR_TYPE_COIN);
+	if (canDisappear)
 		offMapObjFlag(MAP_OBJ_FLAG_UNK10000000);
 }
 
@@ -882,19 +880,19 @@ TShine::TShine(const char* name)
 
 void TEggYoshi::decideRandomLoveFruit()
 {
-	u8 map = SMSGetMarDirector()->getCurrentStage();
-
-	if (map == 7 && SMSGetMarDirector()->getCurrentScenario() == 1) {
+	if (SMSGetMarDirector()->getCurrentStage() == 7
+	    && SMSGetMarDirector()->getCurrentScenario() == 1) {
 		unk14C = ACTOR_TYPE_FRUIT_PINE;
 		return;
 	}
 
-	if (map == 3) {
+	if (SMSGetMarDirector()->getCurrentStage() == 3) {
 		unk14C = ACTOR_TYPE_FRUIT_DURIAN;
 		return;
 	}
 
-	if (map == 1 && strcmp(getName(), "ヨッシーの卵（影マリオ用）") == 0) {
+	if (SMSGetMarDirector()->getCurrentStage() == 1
+	    && strcmp(getName(), "ヨッシーの卵（影マリオ用）") == 0) {
 		unk14C = ACTOR_TYPE_FRUIT_BANANA;
 		return;
 	}
@@ -969,9 +967,10 @@ void TEggYoshi::touchActor(THitActor* other)
 
 	if (other->isActorType(ACTOR_TYPE_MARIO)) {
 		TTakeActor* casted = static_cast<TTakeActor*>(other);
-		if (casted->getHeldObject()
-		    && TMapObjBase::isFruit(casted->getHeldObject()))
-			touchFruit(casted->getHeldObject());
+		if (casted->getHeldObject() != nullptr) {
+			if (TMapObjBase::isFruit(casted->getHeldObject()))
+				touchFruit(casted->getHeldObject());
+		}
 	}
 
 	if (TMapObjBase::isFruit(other))
@@ -1035,11 +1034,15 @@ void TEggYoshi::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TMapObjGeneral::perform(cue, graphics);
 
-	if (!isState(0xC) && !isState(STATE_DEAD) && !isState(STATE_HOLDING)
-	    && !isState(STATE_APPEARING) && !isState(0xE) && !isState(0xF)
-	    && !isState(0x10)) {
-		if (cue & CUE_CALC_ANIM)
-			unk148->getModel()->setBaseTRMtx(getModel()->getAnmMtx(0));
+	if (isState(0xC) == false && isState(STATE_DEAD) == false
+	    && isState(STATE_HOLDING) == false && isState(STATE_APPEARING) == false
+	    && isState(0xE) == false && isState(0xF) == false
+	    && isState(0x10) == false) {
+		if (cue & CUE_CALC_ANIM) {
+			MtxPtr eggRoot     = getModel()->getAnmMtx(0);
+			MtxPtr balloonBase = unk148->getModel()->getBaseTRMtx();
+			MTXCopy(eggRoot, balloonBase);
+		}
 
 		unk148->perform(cue, graphics);
 	}
@@ -1119,7 +1122,8 @@ void TEggYoshi::load(JSUMemoryInputStream& stream)
 
 	decideRandomLoveFruit();
 
-	if (!isState(0xE))
+	bool isEventEgg = isState(0xE);
+	if (!isEventEgg)
 		startBalloonAnim();
 }
 

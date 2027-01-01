@@ -430,13 +430,14 @@ DEFINE_NERVE(TNerveBombHeiWalkExplosion, TLiveActor)
 		spine->pushAfterCurrent(&TNerveBombHeiExplosion::theNerve());
 		return true;
 	}
-	if ((int)self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame() % 40
-	    == 0)
+	int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame();
+	if (frame % 40 == 0)
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_BOMBHEI_COUNT,
 		                                &self->mPosition, 0, nullptr, 0, 4);
 	self->walkBehavior(2, 0.6f);
+	MtxPtr mtx = self->getMActor()->getModel()->getAnmMtx(1);
 	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_BOMB_LIMIT, self->getMActor()->getModel()->getAnmMtx(1), 1,
+	    PARTICLE_MS_BOMB_LIMIT, mtx, TMarioParticleManager::EFFECT_LOOP_NORMAL,
 	    self);
 	return false;
 }
@@ -452,25 +453,28 @@ DEFINE_NERVE(TNerveBombHeiWaitExplosion, TLiveActor)
 		if (self->getMActor()->getFrameCtrl(0)->checkPass(60.0f))
 			self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
 		if (self->getMActor()->getFrameCtrl(0)->checkPass(10.0f)) {
-			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BTP);
+			MActor* actor = self->getMActor();
+			actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BTP);
 			if (self->getCurAnmFrameNo(ANM_TYPE_BTP) >= 1.0f)
 				self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTP);
 		}
 	} else {
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 		if (!self->getMActor()->checkCurAnmFromIndex(0, ANM_TYPE_BTP))
 			self->getMActor()->setBtpFromIndex(0);
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK) && spine->getTime() > 150) {
 			spine->pushAfterCurrent(&TNerveBombHeiExplosion::theNerve());
 			return true;
 		}
-		if ((int)self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame() % 40
-		    == 0)
+		int frame = self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->getFrame();
+		if (frame % 40 == 0)
 			SMSGetMSound()->startSoundActor(MSD_SE_EN_BOMBHEI_COUNT,
 			                                &self->mPosition, 0, nullptr, 0, 4);
+		MtxPtr mtx = self->getMActor()->getModel()->getAnmMtx(1);
 		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    PARTICLE_MS_BOMB_LIMIT, self->getMActor()->getModel()->getAnmMtx(1),
-		    1, self);
+		    PARTICLE_MS_BOMB_LIMIT, mtx,
+		    TMarioParticleManager::EFFECT_LOOP_NORMAL, self);
 	}
 	return false;
 }

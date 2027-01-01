@@ -115,7 +115,7 @@ int TMarDirector::direct()
 				}
 			}
 
-			local_140.unk0 = getSimulationTickFlags();
+			local_140.unk0 = getSimulationTickFlags().get();
 
 			// inline
 			bool bVar1 = true;
@@ -174,17 +174,16 @@ int TMarDirector::direct()
 		        | DIRECTOR_FLAG_FIRST_SIMULATION_TICK);
 	}
 
-	gpMSound->mSeGateMask = prevSeGateMask;
+	SMSGetMSound()->mSeGateMask = prevSeGateMask;
 	return desiredAppState;
 }
 
 static void decideNextStage()
 {
+	const TGameSequence& curArea = SMSGetApplication()->getCurrArea();
 	TGameSequence local_3C;
 
-	int stage
-	    = SMS_getShineStage(SMSGetApplication()->getCurrArea().getStage());
-	switch (stage) {
+	switch (SMS_getShineStage(curArea.getStage())) {
 	case 0:
 		local_3C.set(1, 0xff, JDrama::TFlagT<u16>());
 		break;
@@ -683,7 +682,9 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 			}
 		}
 		gpCamera->startDemoCamera(demoName, nullptr, -1, 0.0f, true);
-		if (checkTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING)) {
+		bool showScenario
+		    = checkTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING);
+		if (showScenario) {
 			getConsole()->unk94->startAppearScenario();
 			offTransitionFlag(TRANSITION_FLAG_SCENARIO_NAME_BANNER_PENDING);
 		}
@@ -692,18 +693,23 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 		break;
 	}
 
-	case STATE_UNK3:
+	case STATE_UNK3: {
 		unk68 = 0;
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
 			onTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
 		}
 		break;
+	}
 
-	case STATE_UNK2:
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+	case STATE_UNK2: {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
@@ -713,25 +719,31 @@ void TMarDirector::nextStateInitialize(u8 next_state)
 			getConsole()->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM
 			                                    | CUE_DRAW);
 		break;
+	}
 
-	case STATE_UNK4:
+	case STATE_UNK4: {
 		if (mState <= STATE_UNK3 && mStage != 0xf)
 			getConsole()->getPerformFlags().off(CUE_MOVE | CUE_CALC_ANIM
 			                                    | CUE_DRAW);
-		if (checkTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING)) {
+		bool showGo = checkTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING);
+		if (showGo) {
 			getConsole()->unk94->startAppearGo();
 			offTransitionFlag(TRANSITION_FLAG_GO_BANNER_PENDING);
 		}
-		if (!checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED)) {
+		bool startStage
+		    = !checkTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
+		if (startStage) {
 			MSMainProc::startStageBGM(currSeq.getStage(),
 			                          currSeq.getScenario());
 			setMario();
 			onTransitionFlag(TRANSITION_FLAG_STAGE_BGM_STARTED);
 		}
-		if (mGameMode == GAME_MODE_NORMAL)
+		bool startTimer = isGameplayModeNow();
+		if (startTimer)
 			OSStartStopwatch(&unkE8);
 		mGamePads[0]->getFlags().on(TMarioGamePad::PAD_FLAG_GAME_INPUT);
 		break;
+	}
 
 	case STATE_UNK12:
 		if (currSeq.getStage() == 1)
@@ -1203,7 +1215,8 @@ void TMarDirector::moveStage()
 		}
 
 	if (nextArea.getScenario() != 0xff) {
-		if (mFlags & DIRECTOR_FLAG_MOVIE_PENDING) {
+		bool moviePending = checkFlag(DIRECTOR_FLAG_MOVIE_PENDING);
+		if (moviePending) {
 			unkE4 = TSMSFader::WIPE_FADE_OUT;
 			SMSGetApplication()->getFader()->setColor(
 			    JUtility::TColor(0, 0, 0, 0xff));
@@ -1213,7 +1226,8 @@ void TMarDirector::moveStage()
 		}
 	}
 
-	if (gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+	bool hasFludd = gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd) {
 		int nozzle = gpMarioOriginal->getWaterGun()->getSecondNozzleType();
 		if (nozzle == TWaterGun::Yoshi)
 			nozzle = TWaterGun::Hover;

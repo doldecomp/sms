@@ -35,24 +35,28 @@ void TCraneRotY::control()
 	TMapObjBase::control();
 
 	switch (mState) {
-	case STATE_ROTATE_TO_MAX:
+	case STATE_ROTATE_TO_MAX: {
 		mRotation.y += unk144;
-		if (mRotation.y > unk138 + unk140) {
+		f32 maxAngle = unk138 + unk140;
+		if (mRotation.y > maxAngle) {
 			startStateTimer(mWaitTime);
 			mState = STATE_WAIT_AT_MAX;
 		}
 		break;
+	}
 	case STATE_WAIT_AT_MIN:
 		if (!isStateTimerEngaged())
 			mState = STATE_ROTATE_TO_MAX;
 		break;
-	case STATE_ROTATE_TO_MIN:
+	case STATE_ROTATE_TO_MIN: {
 		mRotation.y -= unk144;
-		if (mRotation.y < unk138 + unk13C) {
+		f32 minAngle = unk138 + unk13C;
+		if (mRotation.y < minAngle) {
 			startStateTimer(mWaitTime);
 			mState = STATE_WAIT_AT_MIN;
 		}
 		break;
+	}
 	case STATE_WAIT_AT_MAX:
 		if (!isStateTimerEngaged())
 			mState = STATE_ROTATE_TO_MIN;
@@ -260,8 +264,8 @@ void TRiccoWatermill::control()
 			unk13C->onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 			onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 			SMSGetMSound()->startSoundActor(SMD_SE_OBJ_SUBMARINE_SET_WT,
-			                                &unk13C->mPosition, 0, nullptr, 0,
-			                                4);
+			                                &unk13C->getPosition(), 0, nullptr,
+			                                0, 4);
 			mState = STATE_NORMAL;
 		}
 		break;

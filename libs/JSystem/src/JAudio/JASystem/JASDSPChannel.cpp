@@ -206,7 +206,7 @@ BOOL TDSPChannel::breakLower(u8 priority)
 
 	if (!dspch->isFree()) {
 		if (dspch->mCallback)
-			dspch->onUpdate(EVENT_FORCE_STOP);
+			dspch->setCBInterval(dspch->onUpdate(EVENT_FORCE_STOP));
 
 		dspch->forceStop();
 	} else {
@@ -223,7 +223,7 @@ BOOL TDSPChannel::breakLowerActive(u8 priority)
 
 	if (!dspch->isFree()) {
 		if (dspch->mCallback)
-			dspch->onUpdate(EVENT_FORCE_STOP);
+			dspch->setCBInterval(dspch->onUpdate(EVENT_FORCE_STOP));
 
 		dspch->forceStop();
 	} else {
@@ -268,7 +268,7 @@ void TDSPChannel::updateAll()
 
 		if (dspBuffer->isFinish()) {
 			if (dspChannel->mCallback)
-				dspChannel->onUpdate(EVENT_FINISHED);
+				dspChannel->setCBInterval(dspChannel->onUpdate(EVENT_FINISHED));
 
 			dspBuffer->replyFinishRequest();
 			dspBuffer->flushChannel();
@@ -277,13 +277,13 @@ void TDSPChannel::updateAll()
 			dspBuffer->updateCount++;
 			if (dspBuffer->updateCount == dspChannel->getPriorityTime()
 			    && dspChannel->mCallback)
-				dspChannel->mCallback(dspChannel, EVENT_PRIORITY_EXPIRED);
+				dspChannel->onUpdate(EVENT_PRIORITY_EXPIRED);
 		}
 		if (dspChannel->mCallback) {
-			dspChannel->decCBInterval();
+			dspChannel->setCBInterval(dspChannel->getCBInterval() - 1);
 
 			if (dspChannel->getCBInterval() == 0) {
-				dspChannel->onUpdate(EVENT_UPDATE);
+				dspChannel->setCBInterval(dspChannel->onUpdate(EVENT_UPDATE));
 				if (dspChannel->getCBInterval() == 0) {
 					dspBuffer->replyFinishRequest();
 					Driver::DSPQueue::deQueue(1);

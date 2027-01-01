@@ -237,13 +237,12 @@ void TMapCollisionData::updateCheckListNode(s32 param_1, s32 param_2,
 
 	for (int i = param_1; i < param_1 + param_2; ++i) {
 		TBGCheckListWarp* warp2 = &mWarpCheckListPool[i];
-		TBGCheckListWarp* warp3 = (TBGCheckListWarp*)warp2->getNext();
-		if (l <= warp3 && warp3 < end)
-			warp2->setNext((TBGCheckListWarp*)((char*)warp3 - offset));
+		if (l <= warp2->getNext() && warp2->getNext() < end)
+			warp2->setNext((TBGCheckList*)((char*)warp2->getNext() - offset));
 
-		TBGCheckListWarp* warp4 = warp2->getPreNode();
-		if (l <= warp4 && warp4 < end)
-			warp2->setPreNode((TBGCheckListWarp*)((char*)warp4 - offset));
+		if (l <= warp2->getPreNode() && warp2->getPreNode() < end)
+			warp2->setPreNode(
+			    (TBGCheckList*)((char*)warp2->getPreNode() - offset));
 	}
 
 	for (int i = param_1; i < param_1 + param_2; ++i) {

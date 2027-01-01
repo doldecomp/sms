@@ -290,21 +290,24 @@ void TBEelTears::init(TLiveManager* manager)
 	mTearsParams = static_cast<TBEelTearsSaveLoadParams*>(getSaveParam());
 	mSpine->initWith(&TNerveBEelTearsGenerate::theNerve());
 
-	TScreenTexture* screenTexture = static_cast<TScreenTexture*>(
-	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
-	const ResTIMG& screenTexInfo = *screenTexture->getTexture()->getTexInfo();
+	const ResTIMG* screenTexInfo
+	    = static_cast<TScreenTexture*>(
+	          JDrama::TNameRefGen::search("スクリーンテクスチャ"))
+	          ->getTexture()
+	          ->getTexInfo();
 
 	J3DSkinDeform* deform = new J3DSkinDeform;
-	MActor* actor         = mMActorKeeper->getMActor("tears.bmd");
-	actor->getModel()->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
+	MActor* actor         = getActorKeeper()->getMActor("tears.bmd");
+	J3DModel* model       = actor->getModel();
+	model->setSkinDeform(deform, J3D_DEFORM_ATTACH_FLAG_UNK_1);
 	actor->resetDL();
-	SMS_ChangeTextureAll(actor->getModel()->getModelData(), "M_dummy",
-	                     screenTexInfo);
+	J3DModelData* modelData = actor->getModel()->getModelData();
+	SMS_ChangeTextureAll(modelData, "M_dummy", *screenTexInfo);
 	actor->setLightType(LIGHT_TYPE_INDIRECT);
 
-	actor = getActorKeeper()->getMActor("tears_waterhit.bmd");
-	SMS_ChangeTextureAll(actor->getModel()->getModelData(), "M_dummy",
-	                     screenTexInfo);
+	actor     = getActorKeeper()->getMActor("tears_waterhit.bmd");
+	modelData = actor->getModel()->getModelData();
+	SMS_ChangeTextureAll(modelData, "M_dummy", *screenTexInfo);
 	actor->setLightType(LIGHT_TYPE_INDIRECT);
 
 	onLiveFlag(LIVE_FLAG_DEAD);
@@ -390,8 +393,8 @@ void TBEelTears::calcRootMatrix()
 			    += 0.1f * (mSpawnMtx[2][3] - transform.mMtx[2][3]);
 
 			mScaling.setAll(mTearsParams->mSLBodyScaleLow.get());
-			mMActor->getModel()->setBaseScale(mScaling);
-			mMActor->getModel()->setBaseTRMtx(transform);
+			getMActor()->getModel()->setBaseScale(mScaling);
+			MTXCopy(transform, getMActor()->getModel()->getBaseTRMtx());
 		}
 	} else {
 		TSpineEnemy::calcRootMatrix();
@@ -530,10 +533,14 @@ DEFINE_NERVE(TNerveBEelTearsMoveUp, TLiveActor)
 {
 	TBEelTears* tears = static_cast<TBEelTears*>(spine->getBody());
 	if (spine->getTime() == 0) {
-		tears->mMActor = tears->mMActorKeeper->getMActor("tears.bmd");
-		tears->mMActor->setBckFromIndex(1);
+		TMActorKeeper* keeper = tears->getActorKeeper();
+		tears->mMActor        = keeper->getMActor("tears.bmd");
+		MActor* actor         = tears->getMActor();
+		actor->setBckFromIndex(1);
 	}
-	tears->mPosition.y += tears->getTearsParams()->mSLTearsUpSpeed.get();
+
+	f32 speed = tears->getTearsParams()->mSLTearsUpSpeed.get();
+	tears->mPosition.y += speed;
 	return false;
 }
 
@@ -1026,8 +1033,9 @@ void TBossEelVortex::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (mTimer > 30) {
 			if (mOwner->getMActor()->checkCurBckFromIndex(14)
 			    || mOwner->getMActor()->checkCurBckFromIndex(17)) {
-				for (s32 i = 0; i < mColCount; ++i) {
-					if (!mCollisions[i]->isActorType(ACTOR_TYPE_MARIO))
+				for (int i = 0; i < getColNum(); ++i) {
+					THitActor* actor = getCollision(i);
+					if (!actor->isActorType(ACTOR_TYPE_MARIO))
 						continue;
 
 					JGeometry::TVec3<f32> marioTarget;
@@ -1036,15 +1044,11 @@ void TBossEelVortex::perform(u32 cue, JDrama::TGraphics* graphics)
 					                mOwner->mPosition.z - SMS_GetMarioPos().z);
 					MsVECNormalize(&marioTarget, &marioTarget);
 
-					f32 power = mOwner->mSaveParams->mSLBreathInPower.get();
-					f32 wave  = fabsf(JMASSin(
-                        static_cast<s16>(182.04445f * (0.9f * mTimer))));
-					if (wave > 1.0f)
-						wave = 1.0f;
-					else if (wave < 0.1f)
-						wave = 0.1f;
+					f32 power
+					    = mOwner->getBossEelParams().mSLBreathInPower.get();
+					f32 wave = fabsf(MsSin(0.9f * mTimer));
+					power *= MsClamp(wave, 0.1f, 1.0f);
 
-					power *= wave;
 					SMSRumbleMgr->start(8, &mPosition);
 					if (mOwner->getMActor()->checkCurBckFromIndex(17))
 						power *= 0.5f;
@@ -1059,13 +1063,16 @@ void TBossEelVortex::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_CALC_ANIM) {
-		mPosition.x = mOwner->getMActor()->getModel()->getAnmMtx(
-		    mOwner->mMapCollisionJointIndices[2])[0][3];
-		mPosition.y = mOwner->getMActor()->getModel()->getAnmMtx(
-		                  mOwner->mMapCollisionJointIndices[2])[1][3]
+		mPosition.x = ((TPosition3f*)mOwner->getMActor()->getModel()->getAnmMtx(
+		                   mOwner->mMapCollisionJointIndices[2]))
+		                  ->at(0, 3);
+		mPosition.y = ((TPosition3f*)mOwner->getMActor()->getModel()->getAnmMtx(
+		                   mOwner->mMapCollisionJointIndices[2]))
+		                  ->at(1, 3)
 		              + 1000.0f;
-		mPosition.z = mOwner->getMActor()->getModel()->getAnmMtx(
-		    mOwner->mMapCollisionJointIndices[2])[2][3];
+		mPosition.z = ((TPosition3f*)mOwner->getMActor()->getModel()->getAnmMtx(
+		                   mOwner->mMapCollisionJointIndices[2]))
+		                  ->at(2, 3);
 	}
 	THitActor::perform(cue, graphics);
 }
@@ -1112,14 +1119,13 @@ void TBossEelEye::perform(u32 cue, JDrama::TGraphics* graphics)
 		Mtx eyeMtx;
 		MTXCopy(getConnectedMtx(), eyeMtx);
 		MtxPtr mtx = eyeMtx;
-		getMActor()->getModel()->setBaseTRMtx(mtx);
+		MTXCopy(mtx, getMActor()->getModel()->getBaseTRMtx());
 		if (mCopyConnectedMtx == 0)
 			MTXCopy(mtx, mBlendMtx);
 
 		mBlendRatio = MsClamp(mBlendRatio - 0.01f, 0.0f, 1.0f);
 		getMActor()->setBckMotionBlendRatio(mBlendRatio);
-		if (mCurrentBckIndex == 1
-		    && getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		if (mCurrentBckIndex == 1 && getMActor()->curAnmEndsNext()) {
 			++mAnimationLoopCount;
 			if (mAnimationLoopCount > 3) {
 				setBckAnm(0);
@@ -1703,15 +1709,13 @@ void TBossEel::collideToMario()
 
 	for (s32 i = 0; i < 2; ++i) {
 		MtxPtr collisionMtx
-		    = mMActor->getModel()->getAnmMtx(mMapCollisionJointIndices[i]);
+		    = getMActor()->getModel()->getAnmMtx(mMapCollisionJointIndices[i]);
 		f32 centerX = collisionMtx[0][3];
 		f32 centerY = collisionMtx[1][3];
 		f32 centerZ = collisionMtx[2][3];
 		JGeometry::TVec3<f32> center(centerX, centerY, centerZ);
-		JGeometry::TVec3<f32> axis;
-		axis.x = collisionMtx[0][1];
-		axis.y = collisionMtx[1][1];
-		axis.z = collisionMtx[2][1];
+		JGeometry::TVec3<f32> axis(collisionMtx[0][1], collisionMtx[1][1],
+		                           collisionMtx[2][1]);
 		if (i == 0)
 			axis.negate();
 		axis.normalize();
@@ -1857,9 +1861,11 @@ void TBossEel::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (mSpine->getCurrentNerve() == &TNerveBossEelSecondSpin::theNerve()
 		    || mSpine->getCurrentNerve()
 		           == &TNerveBossEelFirstSpin::theNerve()) {
-			MtxPtr breathMtx = mMActor->getModel()->getAnmMtx(5);
-			mBreathParticlePosition.set(breathMtx[0][3], breathMtx[1][3],
-			                            breathMtx[2][3]);
+			TPosition3f* breathMtx
+			    = (TPosition3f*)getMActor()->getModel()->getAnmMtx(5);
+			mBreathParticlePosition.set(breathMtx->ref(0, 3),
+			                            breathMtx->ref(1, 3),
+			                            breathMtx->ref(2, 3));
 
 			JPABaseEmitter* emitter;
 			if (checkLiveFlag(LIVE_FLAG_REVERSE_SPIN))
@@ -1887,9 +1893,11 @@ void TBossEel::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mMActor->checkCurBckFromIndex(15)) {
 			J3DFrameCtrl* frameCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-			MtxPtr breathMtx        = mMActor->getModel()->getAnmMtx(5);
-			mBreathParticlePosition.set(breathMtx[0][3], breathMtx[1][3],
-			                            breathMtx[2][3]);
+			TPosition3f* breathMtx
+			    = (TPosition3f*)getMActor()->getModel()->getAnmMtx(5);
+			mBreathParticlePosition.set(breathMtx->ref(0, 3),
+			                            breathMtx->ref(1, 3),
+			                            breathMtx->ref(2, 3));
 			if (frameCtrl->checkPass(102.0f)) {
 				JPABaseEmitter* emitter
 				    = gpMarioParticleManager->emitAndBindToPosPtr(
@@ -1909,9 +1917,11 @@ void TBossEel::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mMActor->checkCurBckFromIndex(14)) {
 			J3DFrameCtrl* frameCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-			MtxPtr breathMtx        = mMActor->getModel()->getAnmMtx(5);
-			mBreathParticlePosition.set(breathMtx[0][3], breathMtx[1][3],
-			                            breathMtx[2][3]);
+			TPosition3f* breathMtx
+			    = (TPosition3f*)getMActor()->getModel()->getAnmMtx(5);
+			mBreathParticlePosition.set(breathMtx->ref(0, 3),
+			                            breathMtx->ref(1, 3),
+			                            breathMtx->ref(2, 3));
 			SMSGetMSound()->startSoundActor(MSD_SE_BS_UNG_VACUUM, &mPosition, 0,
 			                                nullptr, 0, 4);
 			JPABaseEmitter* emitter
@@ -2300,7 +2310,7 @@ DEFINE_NERVE(TNerveBossEelEat, TLiveActor)
 					eel->mMoguCameraActive = false;
 				}
 				spine->reset();
-				spine->setDefaultNext();
+				spine->setNext(spine->getDefault());
 				spine->pushAfterCurrent(&TNerveBossEelQuickBack::theNerve());
 			}
 			return true;
@@ -2312,7 +2322,7 @@ DEFINE_NERVE(TNerveBossEelEat, TLiveActor)
 			SMSRumbleMgr->start(8, &eel->mPosition);
 		else
 			SMSRumbleMgr->start(20, 10, static_cast<f32*>(nullptr));
-		gpMarioOriginal->mGamePad->onNeutralMarioKey();
+		gpMarioOriginal->getGamePad()->onNeutralMarioKey();
 		if (SMS_SendMessageToMario(eel, HIT_MESSAGE_TAKE)) {
 			eel->mHeldObject
 			    = reinterpret_cast<TTakeActor*>(SMS_GetMarioHitActor());
@@ -2344,8 +2354,11 @@ DEFINE_NERVE(TNerveBossEelDie, TLiveActor)
 	}
 
 	if (eel->getMActor()->checkCurBckFromIndex(3)) {
-		if (eel->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(650.0f))
-			eel->mHeartCoin->getMActor()->setBckFromIndex(8);
+		MActor* eelActor = eel->getMActor();
+		if (eelActor->getFrameCtrl(ANM_TYPE_BCK)->checkPass(650.0f)) {
+			MActor* coinActor = eel->mHeartCoin->getMActor();
+			coinActor->setBckFromIndex(8);
+		}
 
 		if (eel->checkCurAnmEnd(ANM_TYPE_BCK)) {
 			if (SMS_SendMessageToMario(eel, HIT_MESSAGE_DETACH)) {
@@ -2357,11 +2370,9 @@ DEFINE_NERVE(TNerveBossEelDie, TLiveActor)
 			JGeometry::TVec3<f32> marioPosition = SMS_GetMarioPos();
 			eel->generateBubble(marioPosition);
 
-			s32 jointIndex = eel->getMActor()
-			                     ->getModel()
-			                     ->getModelData()
-			                     ->getJointName()
-			                     ->getIndex("ha7");
+			JUTNameTab* jntNames
+			    = eel->getMActor()->getModel()->getModelData()->getJointName();
+			s32 jointIndex = jntNames->getIndex("ha7");
 			MtxPtr shineMtx
 			    = eel->getMActor()->getModel()->getAnmMtx(jointIndex);
 			gpItemManager->makeShineAppearWithDemo(

@@ -489,17 +489,18 @@ void TMario::warpInLight()
 
 void TMario::warpOutEffect(int kind, f32 rotDeg)
 {
+	JGeometry::TVec3<s16> rot;
 	switch (kind) {
 	case 0:
+		rot.set(0, DEG2SHORTANGLE(rotDeg), 0);
 		gpMarioParticleManager->emitWithRotate(
-		    PARTICLE_MS_M_GOUT_GATE, &mPosition, 0, DEG2SHORTANGLE(rotDeg), 0,
-		    0, this);
+		    PARTICLE_MS_M_GOUT_GATE, &mPosition, rot.x, rot.y, rot.z, 0, this);
 		break;
 
 	case 1:
+		rot.set(0, DEG2SHORTANGLE(rotDeg), 0);
 		gpMarioParticleManager->emitWithRotate(
-		    PARTICLE_MS_M_GOUT_DOKAN, &mPosition, 0, DEG2SHORTANGLE(rotDeg), 0,
-		    0, this);
+		    PARTICLE_MS_M_GOUT_DOKAN, &mPosition, rot.x, rot.y, rot.z, 0, this);
 		break;
 
 	case 2:

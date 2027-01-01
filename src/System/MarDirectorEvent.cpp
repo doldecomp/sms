@@ -34,26 +34,22 @@ void TMarDirector::updateFlag(TBaseNPC*, u32, u32) { }
 TBaseNPC* TMarDirector::findNearestTalkNPC()
 {
 	TBaseNPC* result = nullptr;
-	if (gpMarioOriginal->mStatus == MARIO_STATUS_WAIT) {
+	bool canTalk     = gpMarioOriginal->isStatus(MARIO_STATUS_WAIT);
+	if (canTalk) {
 		f32 bestDist                   = 5000000.0f;
 		JGeometry::TVec3<f32> marioPos = SMS_GetMarioPos();
 		JGadget::TVector_pointer<TBaseNPC*>::iterator it;
 
 		for (it = mNPCList.begin(); it != mNPCList.end(); ++it) {
-			TBaseNPC* npc = *it;
-			if (npc->checkLiveFlag(TBaseNPC::LIVE_FLAG_CAN_BE_TAKEN)
-			    || !npc->checkLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE))
+			if ((*it)->checkLiveFlag(TBaseNPC::LIVE_FLAG_CAN_BE_TAKEN)
+			    || !(*it)->checkLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE))
 				continue;
 
-			f32 dist = (npc->mPosition.x - marioPos.x)
-			               * (npc->mPosition.x - marioPos.x)
-			           + (npc->mPosition.y - marioPos.y)
-			                 * (npc->mPosition.y - marioPos.y)
-			           + (npc->mPosition.z - marioPos.z)
-			                 * (npc->mPosition.z - marioPos.z);
+			const JGeometry::TVec3<f32>& targetPos = (*it)->getPosition();
+			f32 dist = targetPos.squared(marioPos);
 			if (dist < bestDist) {
 				bestDist = dist;
-				result   = npc;
+				result   = *it;
 			}
 		}
 	}

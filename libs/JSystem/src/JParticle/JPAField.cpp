@@ -296,7 +296,9 @@ void JPAVortexField::affect(JPAParticle* particle)
 	JGeometry::TVec3<f32> localPos;
 	localPos.set(particle->getLocalPosition());
 	JGeometry::TVec3<f32> projected;
-	projected.scale(unk58.dot(localPos), unk58);
+	f32 height
+	    = unk58.x * localPos.x + unk58.y * localPos.y + unk58.z * localPos.z;
+	projected.scale(height, unk58);
 	JGeometry::TVec3<f32> radial;
 	radial.sub(localPos, projected);
 
@@ -357,13 +359,14 @@ void JPAConvectionField::affect(JPAParticle* particle)
 		a.scale(unk58.dot(localPos), unk58);
 		JGeometry::TVec3<f32> b;
 		b.scale(unk70.dot(localPos), unk70);
-		projected.add(a, b);
+		projected.set(a.x + b.x, a.y + b.y, a.z + b.z);
 	}
 	JGeometry::TVec3<f32> center;
 	center.setLength(projected, unk30);
 
 	JGeometry::TVec3<f32> radial;
-	radial.sub(localPos, center);
+	radial.set(localPos.x - center.x, localPos.y - center.y,
+	           localPos.z - center.z);
 
 	JGeometry::TVec3<f32> tangent;
 	tangent.cross(unk64, center);

@@ -197,9 +197,10 @@ void TEnemyManager::updateAnmSoundShared()
 		return;
 
 	for (int i = 0; i < getObjNum(); ++i) {
-		TSpineEnemy* enemy = getObj(i);
-		if (!enemy->checkLiveFlag(LIVE_FLAG_HIDDEN | LIVE_FLAG_CLIPPED_OUT)) {
-			int idx = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
+		if (!getObj(i)->checkLiveFlag(LIVE_FLAG_HIDDEN
+		                              | LIVE_FLAG_CLIPPED_OUT)) {
+			TSpineEnemy* enemy = getObj(i);
+			int idx            = enemy->getMActor()->getCurAnmIdx(ANM_TYPE_BCK);
 			for (int i = 0; i < mSharedMActorSetNum; ++i) {
 				if (idx < 0 || idx == mSharedMActorSets[i].getIdx()) {
 					// unused (mistake)
@@ -213,9 +214,9 @@ void TEnemyManager::updateAnmSoundShared()
 						          .getMActor(enemy->getInstanceIndex())
 						          ->getFrameCtrl(ANM_TYPE_BCK);
 
-						enemy->getAnmSound()->animeLoop((Vec*)&enemy->mPosition,
-						                                ctrl->getFrame(),
-						                                ctrl->getRate(), 0, 4);
+						enemy->getAnmSound()->animeLoop(
+						    (Vec*)&enemy->getPosition(), ctrl->getFrame(),
+						    ctrl->getRate(), 0, 4);
 					}
 					break;
 				}
@@ -494,15 +495,16 @@ bool TEnemyManager::copyAnmMtx(TSpineEnemy* enemy)
 	TPosition3f jointMtx;
 	MtxPtr mtx = enemy->getMActor()->getModel()->getBaseTRMtx();
 
-	mtx[0][0] *= enemy->mScaling.x;
-	mtx[0][1] *= enemy->mScaling.y;
-	mtx[0][2] *= enemy->mScaling.z;
-	mtx[1][0] *= enemy->mScaling.x;
-	mtx[1][1] *= enemy->mScaling.y;
-	mtx[1][2] *= enemy->mScaling.z;
-	mtx[2][0] *= enemy->mScaling.x;
-	mtx[2][1] *= enemy->mScaling.y;
-	mtx[2][2] *= enemy->mScaling.z;
+	const JGeometry::TVec3<f32>& scale = enemy->getScaling();
+	mtx[0][0] *= scale.x;
+	mtx[0][1] *= scale.y;
+	mtx[0][2] *= scale.z;
+	mtx[1][0] *= scale.x;
+	mtx[1][1] *= scale.y;
+	mtx[1][2] *= scale.z;
+	mtx[2][0] *= scale.x;
+	mtx[2][1] *= scale.y;
+	mtx[2][2] *= scale.z;
 
 	for (int i = 0; i < unk50; ++i) {
 		MTXConcat(mtx, unk48[f][i], jointMtx);

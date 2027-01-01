@@ -93,15 +93,19 @@ void JPADrawExecGenPrjTexMtx::exec(const JPADrawContext* dc)
 	f32 sin   = JMASSin(angle);
 	f32 cos   = JMASCos(angle);
 
+	f32 offsetX
+	    = scaleX * (sin * (transY + 0.5f) - cos * (transX + 0.5f)) + 0.5f;
+	f32 offsetY
+	    = -scaleY * (sin * (transX + 0.5f) + cos * (transY + 0.5f)) + 0.5f;
+
 	mtx[0][0] = scaleX * cos;
 	mtx[0][1] = -scaleX * sin;
-	mtx[0][2] = scaleX * (sin * (transY + 0.5f) - cos * (transX + 0.5f)) + 0.5f;
+	mtx[0][2] = offsetX;
 	mtx[0][3] = 0.0f;
 
 	mtx[1][0] = scaleY * sin;
 	mtx[1][1] = scaleY * cos;
-	mtx[1][2]
-	    = -scaleY * (sin * (transX + 0.5f) + cos * (transY + 0.5f)) + 0.5f;
+	mtx[1][2] = offsetY;
 	mtx[1][3] = 0.0f;
 
 	mtx[2][0] = 0.0f;
@@ -946,7 +950,7 @@ void JPADrawExecDirBillBoard::exec(const JPADrawContext* dc,
 	local_9C.cross2(local_9C, dir);
 	if (local_9C.isZero())
 		return;
-	local_9C.normalize();
+	local_9C.setLength(1.0f);
 
 	MTXMultVecSR(dc->pcb->mViewMtx, &local_9C, &local_9C);
 

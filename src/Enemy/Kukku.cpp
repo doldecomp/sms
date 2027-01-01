@@ -429,7 +429,7 @@ void TKukku::dropCoins()
 	}
 }
 
-BOOL TKukku::isFalling() const
+bool TKukku::isFalling() const
 {
 	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
 	return nerve == &TNerveKukkuFall::theNerve()

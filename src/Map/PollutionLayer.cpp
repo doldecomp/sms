@@ -65,22 +65,26 @@ void TPollutionLayerWave::initGX() const
 
 void TPollutionLayerWave::draw() const
 {
-	u16 xCount   = (u16)((mMaxX - mMinX) / mInterval);
-	f32 invXSize = 1.0f / (mMaxX - mMinX);
-	f32 invZSize = 1.0f / (mMaxZ - mMinZ);
+	u16 xCount = (u16)((mMaxX - mMinX) / mInterval);
+	JGeometry::TVec2<f32> texScale;
+	texScale.x = 1.0f / (mMaxX - mMinX);
+	texScale.y = 1.0f / (mMaxZ - mMinZ);
 
 	for (f32 z = mMinZ; z < mMaxZ - mInterval; z += mInterval) {
 		GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, xCount * 2);
 		for (f32 x = mMinX; x < mMaxX - mInterval; x += mInterval) {
 			f32 zNext = z + mInterval;
 
-			f32 h1 = gpMapObjWave->getWaveHeight(x, z);
-			GXPosition3f32(x, h1 - 10.0f, z);
-			GXTexCoord2f32(invXSize * (x - mMinX), invZSize * (z - mMinZ));
+			JGeometry::TVec3<f32> pos;
+			pos.set(x, gpMapObjWave->getWaveHeight(x, z) - 10.0f, z);
+			GXPosition3f32(pos.x, pos.y, pos.z);
+			GXTexCoord2f32(texScale.x * (pos.x - mMinX),
+			               texScale.y * (pos.z - mMinZ));
 
-			f32 h2 = gpMapObjWave->getWaveHeight(x, zNext);
-			GXPosition3f32(x, h2 - 10.0f, zNext);
-			GXTexCoord2f32(invXSize * (x - mMinX), invZSize * (zNext - mMinZ));
+			pos.set(x, gpMapObjWave->getWaveHeight(x, zNext) - 10.0f, zNext);
+			GXPosition3f32(pos.x, pos.y, pos.z);
+			GXTexCoord2f32(texScale.x * (pos.x - mMinX),
+			               texScale.y * (pos.z - mMinZ));
 		}
 		GXEnd();
 	}

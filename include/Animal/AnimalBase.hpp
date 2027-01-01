@@ -17,8 +17,9 @@ struct TRandomIntervalTimer {
 
 	void set(int lo, int hi)
 	{
-		unk0 = 0;
-		unk4 = MsRandI(lo, hi) + 1;
+		unk0         = 0;
+		int interval = MsRandI(lo, hi);
+		unk4         = interval + 1;
 	}
 
 	void update()

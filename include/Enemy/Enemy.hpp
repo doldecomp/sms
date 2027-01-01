@@ -140,7 +140,11 @@ public:
 	TGraphTracer* getTracer() { return unk124; }
 	// fabricated
 	TGraphWeb* getGraph() const { return unk124->getGraph(); }
-	f32 getJumpSpeed() const { return unk124->unkC; }
+	f32 getJumpSpeed()
+	{
+		TGraphTracer* tracer = getTracer();
+		return tracer->unkC;
+	}
 
 	bool isJumping() const { return checkLiveFlag(LIVE_FLAG_JUMPING) ? 1 : 0; }
 

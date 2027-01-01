@@ -72,7 +72,9 @@ f32 MSHandle::MSACos(f32 param_1)
 
 void MSHandle::setSeDistanceParameters()
 {
-	u8 type = smSeCategory[MSGMSound->getSoundCategory(mSoundID)].mType;
+	u32 category     = MSGMSound->getSoundCategory(mSoundID);
+	SeCategory& info = smSeCategory[category];
+	u8 type          = info.mType;
 	if (mState == SOUNDSTATE_Prepared)
 		type = 0;
 
@@ -182,9 +184,10 @@ void MSHandle::setSeDistanceVolume(u8 moveTime)
 {
 	u32 swBit = getSwBit();
 	if (swBit & MSSeSwBit_ModDistanceVolume) {
-		f32 d
-		    = JALSystem::processModDistVolume(mSoundID, unk1C->mCameraDistance);
-		setSeInterVolume(4, d, moveTime, 0);
+		FabricatedPositionInfo& info = unk1C[0];
+		f32 distance                 = info.mCameraDistance;
+		f32 volume = JALSystem::processModDistVolume(mSoundID, distance);
+		setSeInterVolume(4, volume, moveTime, 0);
 		return;
 	}
 

@@ -61,8 +61,9 @@ void TBaseNPC::execNpcObjCollision_()
 				push.set(0.0f, mPosition.y - mCollisions[i]->mPosition.y, 0.0f);
 			}
 		} else {
-			f32 overlap = ABS(mAttackRadius + mCollisions[i]->mDamageRadius
-			                  - MsVECMag2(push));
+			f32 overlap
+			    = ABS(getAttackRadius() + mCollisions[i]->getDamageRadius()
+			          - MsVECMag2(&push));
 
 			if (overlap < 0.001f)
 				overlap = 0.001f;
@@ -84,13 +85,15 @@ void TBaseNPC::setVariableDamageRadius_()
 	    = SMSGetNpcInitData(mActorType - ACTOR_TYPE_NPC_MONTE_M)->mDamageRadius
 	      * mScaling.x;
 	f32 radius = baseRadius;
-	if (isBeTrampledNpc() && !SMS_IsMarioTouchGround4cm()
-	    && SMS_GetMarioPos().y > mPosition.y) {
-		JGeometry::TVec3<f32> diff;
-		diff.sub(SMS_GetMarioPos(), mPosition);
-		diff.y = 0.0f;
-		if (diff.squared() < CLBSquared(baseRadius * 3.0f))
-			radius = mIndividualParams->mSLDamageRadiusSmall.get();
+	if (isBeTrampledNpc() && !SMS_IsMarioTouchGround4cm()) {
+		const JGeometry::TVec3<f32>& marioPos = SMS_GetMarioPos();
+		if (marioPos.y > mPosition.y) {
+			JGeometry::TVec3<f32> diff;
+			diff.sub(marioPos, mPosition);
+			JGeometry::TVec3<f32> diffXZ(diff.x, 0.0f, diff.z);
+			if (diffXZ.squared() < CLBSquared(baseRadius * 3.0f))
+				radius = mIndividualParams->mSLDamageRadiusSmall.get();
+		}
 	}
 
 	mDamageRadius = radius;

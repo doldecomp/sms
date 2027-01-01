@@ -7,14 +7,6 @@
 #include <MSound/MSSetSound.hpp>
 #include <MSound/MSoundBGM.hpp>
 
-// fabricated
-// Cross product of (x, y) -> (x1, y1) and (x1, y1) -> (x2, y2). The sign tells
-// which side of the edge the point is on.
-static inline f32 edgeCross(f32 x, f32 y, f32 x1, f32 y1, f32 x2, f32 y2)
-{
-	return (y1 - y) * (x2 - x1) - (x1 - x) * (y2 - y1);
-}
-
 // fabricated, either this or have to use gotos
 inline static bool checkWall(const TBGCheckData* data,
                              TBGWallCheckRecord* record)
@@ -182,10 +174,9 @@ f32 TMapCollisionData::checkRoofList(f32 x, f32 y, f32 z, u8 param_4,
                                      const TBGCheckList* head,
                                      const TBGCheckData** result)
 {
-	const TBGCheckData* data;
 	while (head) {
-		data = head->getData();
-		head = head->getNext();
+		const TBGCheckData* data = head->getData();
+		head                     = head->getNext();
 
 		if ((param_4 & IGNORE_WATER_THROUGH) && data->isWaterThrough())
 			continue;
@@ -193,29 +184,28 @@ f32 TMapCollisionData::checkRoofList(f32 x, f32 y, f32 z, u8 param_4,
 		f32 x1 = data->getPoint1().x;
 		f32 z1 = data->getPoint1().z;
 
-		if ((z1 - z) * (data->mPoint2.x - x1)
-		        - (x1 - x) * (data->mPoint2.z - z1)
-		    > 1.0f)
+		f32 x2 = data->getPoint2().x;
+		f32 z2 = data->getPoint2().z;
+		if (edgeCross(x, z, x1, z1, x2, z2) > 1.0f)
 			continue;
 
-		if ((data->mPoint2.z - z) * (data->mPoint3.x - data->mPoint2.x)
-		        - (data->mPoint2.x - x) * (data->mPoint3.z - data->mPoint2.z)
-		    > 1.0f)
+		f32 x3 = data->getPoint3().x;
+		f32 z3 = data->getPoint3().z;
+		if (edgeCross(x, z, x2, z2, x3, z3) > 1.0f)
 			continue;
 
-		if ((data->mPoint3.z - z) * (x1 - data->mPoint3.x)
-		        - (data->mPoint3.x - x) * (z1 - data->mPoint3.z)
-		    > 1.0f)
+		if (edgeCross(x, z, x3, z3, x1, z1) > 1.0f)
 			continue;
 
-		f32 tmp = (x * data->mNormal.x) + (z * data->mNormal.z)
-		          + data->mPlaneDistance;
-		f32 dVar10 = -tmp / data->mNormal.y;
+		f32 tmp = x * data->getNormal().x + z * data->getNormal().z
+		          + data->getPlaneDistance();
+		f32 resultY = -tmp / data->getNormal().y;
 
-		if (!(y - (dVar10 - -78.0f) > 0.0f)) {
-			*result = data;
-			return dVar10;
-		}
+		if (y - (resultY - -78.0f) > 0.0f)
+			continue;
+
+		*result = data;
+		return resultY;
 	}
 
 	*result = &mIllegalCheckData;
@@ -263,7 +253,7 @@ f32 TMapCollisionData::checkGroundList(f32 x, f32 y, f32 z, u8 flags,
 		const TBGCheckData* data = head->getData();
 		head                     = head->getNext();
 
-		if (data->mMinY > y)
+		if (data->getMinY() > y)
 			continue;
 
 		if ((flags & IGNORE_WATER_THROUGH) && data->isWaterThrough())
@@ -275,29 +265,28 @@ f32 TMapCollisionData::checkGroundList(f32 x, f32 y, f32 z, u8 flags,
 		f32 x1 = data->getPoint1().x;
 		f32 z1 = data->getPoint1().z;
 
-		if ((z1 - z) * (data->mPoint2.x - x1)
-		        - (x1 - x) * (data->mPoint2.z - z1)
-		    < -1.0f)
+		f32 x2 = data->getPoint2().x;
+		f32 z2 = data->getPoint2().z;
+		if (edgeCross(x, z, x1, z1, x2, z2) < -1.0f)
 			continue;
 
-		if ((data->mPoint2.z - z) * (data->mPoint3.x - data->mPoint2.x)
-		        - (data->mPoint2.x - x) * (data->mPoint3.z - data->mPoint2.z)
-		    < -1.0f)
+		f32 x3 = data->getPoint3().x;
+		f32 z3 = data->getPoint3().z;
+		if (edgeCross(x, z, x2, z2, x3, z3) < -1.0f)
 			continue;
 
-		if ((data->mPoint3.z - z) * (x1 - data->mPoint3.x)
-		        - (data->mPoint3.x - x) * (z1 - data->mPoint3.z)
-		    < -1.0f)
+		if (edgeCross(x, z, x3, z3, x1, z1) < -1.0f)
 			continue;
 
-		f32 tmp
-		    = x * data->mNormal.x + z * data->mNormal.z + data->mPlaneDistance;
-		f32 dVar10 = -tmp / data->mNormal.y;
+		f32 tmp = x * data->getNormal().x + z * data->getNormal().z
+		          + data->getPlaneDistance();
+		f32 resultY = -tmp / data->getNormal().y;
 
-		if (!(y - (dVar10 + -78.0f) < 0.0f)) {
-			*result = data;
-			return dVar10;
-		}
+		if (y - (resultY + -78.0f) < 0.0f)
+			continue;
+
+		*result = data;
+		return resultY;
 	}
 
 	*result = &mIllegalCheckData;

@@ -48,7 +48,8 @@ void TMario::decHP(int hp)
 {
 	// volatile u32 padding[2];
 	if (isUnderWater() || checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
-		mAir -= hp;
+		f32 airDamage = hp;
+		mAir -= airDamage;
 
 		for (int i = 0; i < 10; ++i) {
 			bubbleFromMouth(i);

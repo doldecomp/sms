@@ -196,8 +196,10 @@ void TSmallEnemy::init(TLiveManager* manager)
 	             damageRadius * mBodyScale, damageHeight * mBodyScale);
 
 	mGroundPlane = TMap::getIllegalCheckData();
-	if (!unk124->getGraph() || unk124->getGraph()->isDummy())
-		unk124->init(gpConductor->getGraphByName("main"));
+	if (getTracer()->getGraph() == nullptr
+	    || getTracer()->getGraph()->isDummy()) {
+		getTracer()->setGraph(gpConductor->getGraphByName("main"));
+	}
 
 	setGoal((THitActor*)gpMarioAddress);
 	initAnmSound();
@@ -838,9 +840,8 @@ void TSmallEnemy::expandCollision()
 
 bool TSmallEnemy::isEaten()
 {
-	if (mHolder && mHolder->getHeldObject() == this) {
-		MtxPtr mtx = mHolder->getTakingMtx();
-		if (mtx) {
+	if (getHolder() != nullptr && getHolder()->getHeldObject() == this) {
+		if (MtxPtr mtx = getHolder()->getTakingMtx()) {
 			getModel()->setBaseTRMtx(mtx);
 			mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 

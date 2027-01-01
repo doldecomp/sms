@@ -17,25 +17,25 @@
 void TSky::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_CALC_ANIM) {
-		MtxPtr mtx = gpCamera->unk1EC;
+		const TPosition3f& viewMtx = gpCamera->unk1EC;
 
 		Mtx local_EC;
-		MTXInverse(mtx, local_EC);
+		MTXInverse(viewMtx, local_EC);
 
 		Mtx local_BC;
 		MTXIdentity(local_BC);
 
-		local_BC[0][3] = -local_EC[0][0] * mtx[0][3]
-		                 - local_EC[0][1] * mtx[1][3]
-		                 - local_EC[0][2] * mtx[2][3];
-		local_BC[1][3] = -local_EC[1][0] * mtx[0][3]
-		                 - local_EC[1][1] * mtx[1][3]
-		                 - local_EC[1][2] * mtx[2][3];
-		local_BC[2][3] = -local_EC[2][0] * mtx[0][3]
-		                 - local_EC[2][1] * mtx[1][3]
-		                 - local_EC[2][2] * mtx[2][3];
+		local_BC[0][3] = -local_EC[0][0] * viewMtx.at(0, 3)
+		                 - local_EC[0][1] * viewMtx.at(1, 3)
+		                 - local_EC[0][2] * viewMtx.at(2, 3);
+		local_BC[1][3] = -local_EC[1][0] * viewMtx.at(0, 3)
+		                 - local_EC[1][1] * viewMtx.at(1, 3)
+		                 - local_EC[1][2] * viewMtx.at(2, 3);
+		local_BC[2][3] = -local_EC[2][0] * viewMtx.at(0, 3)
+		                 - local_EC[2][1] * viewMtx.at(1, 3)
+		                 - local_EC[2][2] * viewMtx.at(2, 3);
 
-		if (SMSGetMarDirector()->getCurrentStage() == 15) {
+		if (gpMarDirector->getCurrentStage() == 15) {
 			Mtx local_8C;
 			f32 fVar2 = sinf(unk48 * 0.017453294f);
 			f32 fVar3 = cosf(unk48 * 0.017453294f);

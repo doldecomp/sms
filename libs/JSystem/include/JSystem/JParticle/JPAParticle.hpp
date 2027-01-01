@@ -128,7 +128,7 @@ public:
 	void setDeleteParticleFlag() { setStatus(FLAG_DELETE); }
 
 	bool checkStatus(u32 flag) const { return (unk10 & flag) ? true : false; }
-	bool isInvisibleParticle() { return checkStatus(FLAG_INVISIBLE); }
+	BOOL isInvisibleParticle() { return checkStatus(FLAG_INVISIBLE); }
 };
 
 class JPAParticle : public JPABaseParticle {

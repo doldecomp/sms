@@ -340,9 +340,10 @@ void TMapObjBase::makeObjAppeared()
 	if (mMActor)
 		SMS_ShowAllShapePacket(getModel());
 
-	mPosition.y -= mCollisionHeightOffset;
+	const f32 bottom = mPosition.y - getObjCollisionHeightOffset();
+	mPosition.y      = bottom;
 	setUpMapCollision(0);
-	mPosition.y += mCollisionHeightOffset;
+	mPosition.y += getObjCollisionHeightOffset();
 	mState = STATE_NORMAL;
 }
 

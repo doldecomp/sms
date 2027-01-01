@@ -92,9 +92,10 @@ void TProgSelect::perform(u32 cue, JDrama::TGraphics* graphics)
 				mSelection = 1;
 				unk128     = 0;
 			}
-		} else if (mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A)
-		           || thing()) {
-			{
+		} else {
+			bool confirm
+			    = mGamePad->checkFrameMeaning(TMarioGamePad::MEANING_MENU_A);
+			if (confirm || thing()) {
 #if defined(VERSION_GMSP01) || defined(VERSION_GMSP01_NX)
 				if (!mSelection) {
 					snprintf(unk1C, 256, SMSGetMessageData(mMessageBmg, 3));
@@ -152,7 +153,8 @@ void TProgSelect::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (cue & CUE_DRAW) {
-		J2DOrthoGraph graph(graphics->getViewport());
+		const JDrama::TRect& viewport = graphics->getViewport();
+		J2DOrthoGraph graph(viewport);
 		graph.setup2D();
 		J2DPrint printer(gpSystemFont, 0);
 		printer.setUnk50(32);

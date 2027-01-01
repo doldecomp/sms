@@ -86,7 +86,7 @@ static bool loadWaveBackword(JASystem::WaveArcLoader::TObject* obj)
 	if (!heap)
 		return false;
 
-	if (heap->mBase != 0)
+	if (heap->getBase() != nullptr)
 		return false;
 
 	char filePath[256];
@@ -98,15 +98,16 @@ static bool loadWaveBackword(JASystem::WaveArcLoader::TObject* obj)
 
 	JASystem::Kernel::THeap* root = JASystem::WaveArcLoader::getRootHeap();
 	// Load backwards: place the archive at the end of the root heap
-	u8* address = (u8*)root->getBase() + root->mSize;
+	uintptr_t aramBase = (uintptr_t)root->getBase();
+	uintptr_t address  = aramBase + root->mSize;
 	address -= extent;
-	if (!heap->selfAlloc(root, extent, (uintptr_t)address))
+	if (!heap->selfAlloc(root, extent, address))
 		return false;
 
 	u32* ptr = obj->getLoadFlagPtr();
 	*ptr     = 0;
-	if (JASystem::Dvd::loadToAramDvdT(0, filePath, heap->mBase, 0, extent, ptr,
-	                                  nullptr)
+	if (JASystem::Dvd::loadToAramDvdT(0, filePath, heap->getBase(), 0, extent,
+	                                  ptr, nullptr)
 	    == -1) {
 		heap->free();
 		return false;
@@ -361,20 +362,20 @@ void MSound::enterStage(MS_SCENE_WAVE wave, u8 param_2, u8 param3)
 
 void MSound::exitStage()
 {
-	for (u8 cat = 0; cat < JAIGlobalParameter::getParamSeCategoryMax(); ++cat)
-		if (mData->mSeTable.mSoundMax[cat])
-			stopAllSe(cat);
+	u8 i;
+	for (i = 0; i < JAIGlobalParameter::getParamSeCategoryMax(); ++i)
+		if (mData->mSeTable.mSoundMax[i])
+			stopAllSe(i);
 
 	MSBgm::stopTrackBGMs(7, 0);
 	if (unkC4)
 		unkC4->stop(0);
 
-	mAudioCameras[0] = JAInullCamera;
+	for (i = 0; i < 1; ++i)
+		mAudioCameras[i] = JAInullCamera;
 
-	unkAC[0] = JAICamera();
-	unkAC[0] = JAInullCamera;
-	unkAC[1] = JAICamera();
-	unkAC[1] = JAInullCamera;
+	setPlayerInfo(nullptr, nullptr, nullptr, true);
+	setPlayerInfo(nullptr, nullptr, nullptr, false);
 
 	unkCD    = 0xff;
 	unkCE    = 0xff;
@@ -894,7 +895,7 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 	if (((voice_status & MSVoiceStatus_Yoshi) ? true : false) == 1)
 		return 0;
 
-	bool voiceIndex = voice_status & 0x02 ? true : false;
+	bool voiceIndex = voice_status & MSVoiceStatus_KageMario ? true : false;
 	u8 playerIndex  = getPlayerIndex(voice_status);
 
 	bool r3 = 1;
@@ -931,11 +932,8 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 			break;
 		}
 
-		if (!r3) {
-			if (unk8C[0])
-				return unk8C[0]->getID();
-			return -1;
-		}
+		if (!r3)
+			return getMarioVoiceID(MSVoiceStatus_Mario);
 	}
 
 	switch (param_1) {
@@ -997,10 +995,7 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 		if (gateCheck(MSD_SE_MV10A_CRY_SHORT_01))
 			MSoundSESystem::MSRandPlay::startSeRandPlay(
 			    MSD_SE_MV10A_CRY_SHORT_01, 0);
-		if (unk8C[0] != nullptr)
-			return unk8C[0]->getID();
-		return -1;
-		break;
+		return getMarioVoiceID(MSVoiceStatus_Mario);
 
 	case MSD_SE_MV12_REACT_01:
 		if (param_2 <= 2)
@@ -1117,11 +1112,7 @@ u32 MSound::startMarioVoice(u32 param_1, s16 param_2, u8 voice_status)
 		}
 	}
 
-	u8 activeVoiceIndex = voice_status & 0x02 ? 1 : 0;
-	if (unk8C[activeVoiceIndex] != nullptr)
-		return unk8C[activeVoiceIndex]->getID();
-
-	return -1;
+	return getMarioVoiceID(voice_status);
 }
 
 u32 MSound::getMarioVoiceID(u8 voice_status)

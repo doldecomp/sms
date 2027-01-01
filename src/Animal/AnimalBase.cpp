@@ -69,21 +69,31 @@ void TAnimalBase::init(TLiveManager* manager)
 
 	animalWalkIn();
 
-	J3DFrameCtrl* frameCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
-	if (frameCtrl) {
-		s32 sharedAnmNum = ((TAnimalManagerBase*)manager)
-		                       ->mAnimalSave->mSLSharedAnmNum.get();
+	J3DFrameCtrl* bckCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	if (bckCtrl) {
+		TAnimalManagerBase* animalManager = (TAnimalManagerBase*)manager;
+		TAnimalSaveIndividual* save       = animalManager->mAnimalSave;
+		s32 sharedAnmNum                  = save->mSLSharedAnmNum.get();
 		f32 phase;
-		if (sharedAnmNum == 0)
+		if (sharedAnmNum == 0) {
 			phase = MsRandF();
-		else
-			phase = (1.0f / sharedAnmNum) * (mInstanceIndex % sharedAnmNum);
-		frameCtrl->setFrame(phase * frameCtrl->getEnd());
+		} else {
+			f32 coeff = 1.0f / sharedAnmNum;
+			int index = mInstanceIndex % sharedAnmNum;
+			phase     = coeff * index;
+		}
+		s16 bckEnd   = bckCtrl->getEnd();
+		f32 bckFrame = phase * bckEnd;
+		bckCtrl->setFrame(bckFrame);
 	}
 
-	J3DFrameCtrl* frameCtrl2 = mMActor->getFrameCtrl(ANM_TYPE_BTP);
-	if (frameCtrl2)
-		frameCtrl2->setFrame(frameCtrl2->getEnd() * MsRandF());
+	J3DFrameCtrl* btpCtrl = mMActor->getFrameCtrl(ANM_TYPE_BTP);
+	if (btpCtrl) {
+		f32 phase    = MsRandF();
+		s16 btpEnd   = btpCtrl->getEnd();
+		f32 btpFrame = btpEnd * phase;
+		btpCtrl->setFrame(btpFrame);
+	}
 }
 
 void TAnimalBase::initNoLoad_(TAnimalBase* other)
@@ -227,13 +237,18 @@ void TAnimalBase::resetRandomCurPathNode()
 		return;
 
 	JGeometry::TVec3<f32> pos = curNode.getPoint();
-	pos.x += 1000.0f * (MsRandF() - 0.5f);
-	pos.z += 1000.0f * (MsRandF() - 0.5f);
+	f32 randomX               = MsRandF();
+	pos.x += 1000.0f * (randomX - 0.5f);
+	f32 randomZ = MsRandF();
+	pos.z += 1000.0f * (randomZ - 0.5f);
 
+	f32 randomY;
 	if (mActorType == ACTOR_TYPE_ANIMAL_MEW) {
-		pos.y += 1000.0f * (pos.y <= 1000.0f ? MsRandF() : (MsRandF() - 0.5f));
+		randomY = pos.y <= 1000.0f ? MsRandF() : (MsRandF() - 0.5f);
+		pos.y += 1000.0f * randomY;
 	} else {
-		pos.y -= 250.0f * MsRandF();
+		randomY = MsRandF();
+		pos.y -= 250.0f * randomY;
 	}
 
 	curNode.unk0 = nullptr;
@@ -322,5 +337,5 @@ void TAnimalBase::animalWalkIn()
 	mMarchSpeed                 = 0.0f;
 	TAnimalManagerBase* manager = (TAnimalManagerBase*)mManager;
 	TAnimalSaveIndividual* save = manager->mAnimalSave;
-	mTurnSpeed                  = getFrameSpeed(save->mSLWalkTurnSpeed.get());
+	setTurnSpeed(getFrameSpeed(save->mSLWalkTurnSpeed.get()));
 }

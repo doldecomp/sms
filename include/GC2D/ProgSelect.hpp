@@ -23,7 +23,8 @@ public:
 	bool thing()
 	{
 		unk128 += 1;
-		return unk128 / mRefreshRate > 10.0f;
+		f32 seconds = unk128 / mRefreshRate;
+		return seconds > 10.0f;
 	}
 
 public:

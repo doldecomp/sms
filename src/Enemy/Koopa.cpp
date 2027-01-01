@@ -635,10 +635,10 @@ void TKoopa::breathFlame()
 	    TMarioParticleManager::EFFECT_LOOP_INDIRECT, this);
 	if (emitter)
 		emitter->setGlobalScale(scale);
-	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_D, getHeadMtx(), scale);
-	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_C, getHeadMtx(), scale);
-	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_B, getHeadMtx(), scale);
-	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_A, getHeadMtx(), scale);
+	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_D, scale);
+	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_C, scale);
+	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_B, scale);
+	emitMtxParticle(KOOPA_JPA_MS_KP_FIRE_A, scale);
 }
 
 // Unused
@@ -979,9 +979,7 @@ f32 TKoopa::getTargetDir(const JGeometry::TVec3<f32>& target) const
 	JGeometry::TVec3<f32> zDir;
 	mtx->getZDir(zDir);
 	offset.sub(target, position);
-	f32 z = zDir.dot(offset);
-	f32 x = xDir.dot(offset);
-	return MsAtan2(x, z);
+	return MsAtan2(xDir.dot(offset), zDir.dot(offset));
 }
 
 // Unused
@@ -1079,7 +1077,8 @@ void TKoopa::init(TLiveManager* manager)
 	mSpine->initWith(&TNerveKoopaProvoke::theNerve());
 	changeAnm(KOOPA_ANM_WAIT, 1, 2.0f);
 	changeAnm(KOOPA_ANM_FIRST, 0, 2.0f);
-	getMActor()->initBckSimpleMotionBlend(16);
+	if (getMActor()->getAnmBck() != nullptr)
+		getMActor()->getAnmBck()->initSimpleMotionBlend(16);
 	unk150 = getTargetDir(SMS_GetMarioPos());
 	initAnmSound();
 	reset();
@@ -1090,11 +1089,12 @@ void TKoopa::init(TLiveManager* manager)
 		// Debug code?
 	}
 
-	unk1A8                  = names->getIndex("ago");
-	unk1A0                  = names->getIndex("head");
-	unk1A4                  = names->getIndex("neck");
-	J3DModelData* modelData = getModel()->getModelData();
-	J3DJoint* head          = modelData->getJointNodePointer(unk1A0);
+	unk1A8 = names->getIndex("ago");
+	unk1A0 = names->getIndex("head");
+	unk1A4 = names->getIndex("neck");
+
+	J3DModel* model = getModel();
+	J3DJoint* head  = model->getModelData()->getJointNodePointer(unk1A0);
 	head->setCallBack(KoopaNeckCallBack);
 	head->setCallBackUserData(this);
 	unk1B8 = 1.0f;

@@ -602,8 +602,8 @@ TMerrygoround::TMerrygoround(const char* param_1)
 
 void TChangeStageMerrygoround::touchPlayer(THitActor* param_1)
 {
-	if (!isStateTimerEngaged()) {
-		if (SMS_GetYoshi()->mType == 1) {
+	if (isStateTimerEngaged() == false) {
+		if (SMS_GetYoshi()->mType == TYoshi::ORANGE) {
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_COLLECT_YOSHI, 0,
 			                                   nullptr, 0);
 			TMapObjChangeStage::touchPlayer(param_1);

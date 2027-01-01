@@ -25,18 +25,18 @@ const char* cPeachHostTextureName  = "H_peach_main_s3tc";
 
 void SetMActorAnmFrame(MActor* actor, f32 frame, bool bck, bool btp)
 {
-	if (!actor)
-		return;
-
-	if (bck) {
-		J3DFrameCtrl* ctrl = actor->getFrameCtrl(ANM_TYPE_BCK);
-		if (ctrl)
-			ctrl->setFrame(frame);
-	}
-	if (btp) {
-		J3DFrameCtrl* ctrl = actor->getFrameCtrl(ANM_TYPE_BTP);
-		if (ctrl)
-			ctrl->setFrame(frame);
+	if (actor != nullptr) {
+		J3DFrameCtrl* ctrl;
+		if (bck) {
+			ctrl = actor->getFrameCtrl(ANM_TYPE_BCK);
+			if (ctrl != nullptr)
+				ctrl->setFrame(frame);
+		}
+		if (btp) {
+			ctrl = actor->getFrameCtrl(ANM_TYPE_BTP);
+			if (ctrl != nullptr)
+				ctrl->setFrame(frame);
+		}
 	}
 }
 
@@ -45,7 +45,9 @@ inline void TNpcParts::initPartsMotionBlend_(int part, int lod, s32 frame)
 {
 	if (frame == -1)
 		frame = TBaseNPC::mPtrSaveNormal->mMotionBlendFrame.get();
-	unk0[lod][part]->getMActor()->initBckSimpleMotionBlend(frame);
+	MActor* actor = unk0[lod][part]->getMActor();
+	if (actor->getAnmBck() != nullptr)
+		actor->getAnmBck()->initSimpleMotionBlend(frame);
 }
 
 TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
@@ -59,13 +61,13 @@ TNpcParts::TNpcParts(u32 param_1, const J3DGXColorS10* param_2,
 	for (int i = 0; i < sizeof(unk0) / sizeof(unk0[0][0]); ++i)
 		*it++ = nullptr;
 
+	const s16* colorIndices = &param_2->color.r;
 	for (int i = 0; i < 12; ++i) {
 		if (initInfo->mPartsModelData[i] == nullptr || !(param_1 & (1 << i)))
 			continue;
 
 		s16 colorIndex
-		    = (&param_2->color
-		            .r)[initInfo->mPartsModelData[i]->mPaletteIndexChannel];
+		    = colorIndices[initInfo->mPartsModelData[i]->mPaletteIndexChannel];
 
 		const GXColor* pollutionColor = nullptr;
 		if (initInfo->mPartsModelData[i]->mUsePollutionMaterial)
@@ -176,7 +178,8 @@ void TNpcParts::addJellyFishParts(f32 param_1)
 	TSharedParts** slot = &unk0[0][11];
 
 	int iVar2 = gpMareJellyFishManager->getModelDataKeeper()->getModelDataNum();
-	int iVar3 = MsRandF() * iVar2;
+	f32 modelChoice = iVar2 * MsRandF();
+	int iVar3       = (int)modelChoice;
 
 	SDLModelData* data
 	    = gpMareJellyFishManager->getModelDataKeeper()->getNthData(iVar3);

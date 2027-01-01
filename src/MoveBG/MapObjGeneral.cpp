@@ -105,8 +105,7 @@ void TMapObjGeneral::put()
 
 void TMapObjGeneral::thrown()
 {
-	mPosition.set(SMS_GetMarioPos().x, SMS_GetMarioPos().y,
-	              SMS_GetMarioPos().z);
+	mPosition.set(gpMarioPos->x, gpMarioPos->y, gpMarioPos->z);
 	mRotation.set(SMS_GetMarioAngleX(), SMS_GetMarioAngleY(),
 	              SMS_GetMarioAngleZ());
 
@@ -281,9 +280,12 @@ void TMapObjGeneral::touchPlayer(THitActor* player)
 
 void TMapObjGeneral::recover()
 {
-	JGeometry::TVec3<f32> pos(mPosition.x, unk144, mPosition.z);
-	u16 size = (u16)(mMapObjData->mHit->mEntries[2].mAttackRadius / 6.0f);
-	gpPollution->clean(pos, size);
+	const TMapObjHitDataTable* hitData = &mMapObjData->mHit->mEntries[2];
+	Vec pos;
+	pos.x = mPosition.x;
+	pos.y = unk144;
+	pos.z = mPosition.z;
+	gpPollution->clean(pos, (u16)(hitData->mAttackRadius / 6.0f));
 
 	setUpMapCollision(1);
 	startAnim(6);
@@ -495,7 +497,8 @@ void TMapObjGeneral::bind()
 	}
 
 	calcVelocity();
-	JGeometry::TVec3<f32> vec = getPosition();
+	const JGeometry::TVec3<f32>& pos = getPosition();
+	JGeometry::TVec3<f32> vec        = pos;
 	vec.add(mPositionDelta);
 	vec.add(mVelocity);
 	checkGroundCollision(&vec);
@@ -503,8 +506,7 @@ void TMapObjGeneral::bind()
 		checkWallCollision(&vec);
 
 	if (checkMapObjFlag(MAP_OBJ_FLAG_ENABLE_ROOF_COLLISION)) {
-		JGeometry::TVec3<f32> vel = mVelocity;
-		if (vel.y > 0.0f)
+		if (getVelocity().y > 0.0f)
 			checkRoofCollision(&vec);
 	}
 
@@ -519,15 +521,19 @@ void TMapObjGeneral::bind()
 			onLiveFlag(LIVE_FLAG_NO_BIND);
 	}
 
-	mPositionDelta = vec - mPosition;
+	JGeometry::TVec3<f32> delta = vec - mPosition;
+	mPositionDelta              = delta;
 }
 
 void TMapObjGeneral::control()
 {
 	TMapObjBase::control();
-	if (checkMapObjFlag(MAP_OBJ_FLAG_CAN_SINK) && isState(STATE_NORMAL)
-	    && !isAirborne() && isPollutedGround(mPosition))
-		sink();
+	bool canSink = checkMapObjFlag(MAP_OBJ_FLAG_CAN_SINK);
+	if (canSink && isState(STATE_NORMAL)) {
+		bool grounded = !isAirborne();
+		if (grounded && isPollutedGround(mPosition))
+			sink();
+	}
 
 	work();
 }

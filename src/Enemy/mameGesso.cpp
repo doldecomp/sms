@@ -291,11 +291,9 @@ void TMameGesso::calcObjCollision()
 	f32 scale = unk194->mSLCollisionScale.get();
 	scale *= mAttackRadius * mBodyScale;
 
-	MtxPtr mtx = mMActor->getModel()->getAnmMtx(1);
+	TPosition3f* mtx = (TPosition3f*)mMActor->getModel()->getAnmMtx(1);
 	JGeometry::TVec3<f32> pos;
-	pos.x = mtx[0][3];
-	pos.y = mtx[1][3];
-	pos.z = mtx[2][3];
+	mtx->getTrans(pos);
 
 	static const f32 xzTable[8] = {
 		1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, -1.0f, -1.0f,
@@ -484,7 +482,7 @@ DEFINE_NERVE(TNerveMameGessoJitabata, TLiveActor)
 	} else {
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
 			if (self->isBckAnm(15)) {
-				if (spine->getTime() > self->unk194->mSLFreezeWait.get())
+				if (spine->getTime() > self->unk194->getSLFreezeWait())
 					self->setBckAnm(5);
 			} else if (self->isBckAnm(5)) {
 				if (self->getGoalDistance() > 300.0f)
@@ -604,8 +602,11 @@ DEFINE_NERVE(TNerveMameGessoObject, TLiveActor)
 		self->unk1E8 = 80.0f;
 	}
 
-	if (self->checkCurAnmEnd(ANM_TYPE_BCK) && self->isBckAnm(2))
-		self->setBckAnm(16);
+	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
+		bool landed = self->isBckAnm(2);
+		if (landed)
+			self->setBckAnm(16);
+	}
 
 	if (spine->getTime() > self->unk194->mSLObjectRecoverTime.get()) {
 		if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {

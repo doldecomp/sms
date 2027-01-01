@@ -271,7 +271,8 @@ void TBWLeash::pullTail(const JGeometry::TVec3<f32>& pos)
 {
 	JGeometry::TVec3<f32> delta = mRope->getPoint(0).unkC;
 	mRope->constraintTail(pos);
-	delta.sub(mRope->getPoint(0).unkC);
+	const TRopePoint& head = mRope->getPoint(0);
+	delta -= head.unkC;
 	delta.negate();
 	mOwner->mPicketPullDelta = delta;
 }
@@ -285,11 +286,10 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 		mOwner->mIsBurnt = 0;
 
 		if (mOwner->isMarioInSight()) {
-
-			pullTail(mOwner->mPicket->mPosition);
+			pullTail(mOwner->mPicket->getPosition());
 
 			JGeometry::TVec3<f32> diff      = mRope->getPoint(0).unkC;
-			JGeometry::TVec3<f32> centerPos = mOwner->mPosition;
+			JGeometry::TVec3<f32> centerPos = mOwner->getPosition();
 			centerPos.y += 500.0f;
 			diff -= centerPos;
 
@@ -303,17 +303,16 @@ void TBWLeash::perform(u32 cue, JDrama::TGraphics* graphics)
 
 			f32 targetAngle
 			    = MsWrap(MsGetRotFromZaxisY(diff) + 180.0f, 0.0f, 360.0f);
-			f32 angleDiff = MsAngleDiff(targetAngle, mOwner->mRotation.y);
+			f32 angleDiff = MsAngleDiff(targetAngle, mOwner->getRotation().y);
 
-			f32 turnStep;
 			if (angleDiff > 0.0f) {
-				turnStep = MsMin(angleDiff, 1.5f * mOwner->mTurnSpeed);
+				angleDiff = MsMin(angleDiff, 1.5f * mOwner->getTurnSpeed());
 			} else {
-				turnStep = MsMax(angleDiff, 1.5f * -mOwner->mTurnSpeed);
+				angleDiff = MsMax(angleDiff, 1.5f * -mOwner->getTurnSpeed());
 			}
 
 			mOwner->mRotation.y
-			    = MsWrap(mOwner->mRotation.y + turnStep, 0.0f, 360.0f);
+			    = MsWrap(mOwner->mRotation.y + angleDiff, 0.0f, 360.0f);
 		}
 	}
 
@@ -421,8 +420,8 @@ void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		ensureTakeSituation();
 		if (mHolder) {
+			JGeometry::TVec3<f32> dir, up, side;
 			TBWLeash* leash = mOwner->getLeash();
-			JGeometry::TVec3<f32> side, up, dir;
 
 			dir.set(mHolder->mPosition);
 			dir.sub(leash->mRope->getPoint(0).unkC);
@@ -435,18 +434,8 @@ void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 			dir.cross2(side, up);
 			PSVECNormalize(&dir, &dir);
 
-			mTakingMtx.mMtx[0][0] = side.x;
-			mTakingMtx.mMtx[1][0] = side.y;
-			mTakingMtx.mMtx[2][0] = side.z;
-			mTakingMtx.mMtx[0][1] = up.x;
-			mTakingMtx.mMtx[1][1] = up.y;
-			mTakingMtx.mMtx[2][1] = up.z;
-			mTakingMtx.mMtx[0][2] = dir.x;
-			mTakingMtx.mMtx[1][2] = dir.y;
-			mTakingMtx.mMtx[2][2] = dir.z;
-			mTakingMtx.mMtx[0][3] = mPosition.x;
-			mTakingMtx.mMtx[1][3] = mPosition.y;
-			mTakingMtx.mMtx[2][3] = mPosition.z;
+			mTakingMtx.setXYZDir(side, up, dir);
+			mTakingMtx.setTrans(mPosition);
 
 			mHolder->moveRequest(mPosition);
 		}
@@ -456,15 +445,13 @@ void TBWPicket::perform(u32 cue, JDrama::TGraphics* graphics)
 		TPosition3f* mtx = (TPosition3f*)mActor->getModel()->getBaseTRMtx();
 		PSMTXIdentity(*mtx);
 		TBWLeash* leash = mOwner->getLeash();
-		JGeometry::TVec3<f32> side, up, dir;
+		JGeometry::TVec3<f32> dir, up, side;
 
-		dir.x       = mPosition.x;
-		dir.y       = mPosition.y;
-		dir.z       = mPosition.z;
+		dir.set(mPosition);
 		TRope* rope = leash->mRope;
 		dir.sub(rope->getPoint(rope->mNumPoints - 3).unkC);
 
-		if (dir.squared() <= JGeometry::TUtil<f32>::epsilon()) {
+		if (dir.isZero()) {
 			dir.set(0.0f, 0.0f, 1.0f);
 		}
 
@@ -741,15 +728,17 @@ void TBossWanwanMtxCalc::calc(u16 index)
 	J3DTransformInfo info;
 	TPosition3f rotMtx;
 
-	if (index == 0 && mOwner->isAirborne()) {
+	const bool isRoot = index == 0;
+	if (isRoot && mOwner->isAirborne()) {
 		j3dSys.setCurrentMtxCalc(this);
 
 		if (mNewAnm != nullptr) {
 			mNewAnm->getTransform(index, &info);
 		} else {
-			J3DJoint* joint
-			    = j3dSys.getModel()->getModelData()->getJointNodePointer(index);
-			info = joint->getTransformInfo();
+			info = j3dSys.getModel()
+			           ->getModelData()
+			           ->getJointNodePointer(index)
+			           ->getTransformInfo();
 		}
 
 		info.mTranslate.x = 0.0f;
@@ -761,27 +750,12 @@ void TBossWanwanMtxCalc::calc(u16 index)
 		M3UMtxCalcSIAnmBlendQuat::calc(index);
 
 		if (index == 1) {
-
-			rotMtx[2][3] = 0.0f;
-			rotMtx[1][3] = 0.0f;
-			rotMtx[0][3] = 0.0f;
-
-			rotMtx[2][2] = 0.0f;
-			rotMtx[1][2] = 0.0f;
-			rotMtx[0][2] = 0.0f;
-
-			rotMtx[2][1] = 0.0f;
-			rotMtx[1][1] = 0.0f;
-			rotMtx[0][1] = 0.0f;
-
-			rotMtx[2][0] = 0.0f;
-			rotMtx[1][0] = 0.0f;
-			rotMtx[0][0] = 0.0f;
+			rotMtx.zero();
 			MsMtxSetRotX(rotMtx, mOwner->getUnk168());
 
 			MtxPtr jointMtx = mOwner->getModel()->getAnmMtx(index);
-			PSMTXConcat(jointMtx, rotMtx, jointMtx);
-			PSMTXCopy(jointMtx, J3DSys::mCurrentMtx);
+			MTXConcat(jointMtx, rotMtx, jointMtx);
+			MTXCopy(jointMtx, J3DSys::mCurrentMtx);
 		}
 	}
 }
@@ -980,8 +954,6 @@ BOOL TBossWanwan::receiveMessage(THitActor* sender, u32 message)
 // size match
 void TBossWanwan::takeBath()
 {
-	unk16C       = 0;
-	unk168       = 0.0f;
 	msInvincible = 1;
 	mPosition    = BW_BATH_POS;
 	JGeometry::TVec3<f32> colScale;
@@ -1096,24 +1068,24 @@ void TBossWanwan::rollNextGraphNode()
 void TBossWanwan::slideToCurPathNode(float speed, float turnSpeed)
 {
 	JGeometry::TVec3<f32> pos = getCurrentTarget().getPoint();
+	JGeometry::TVec3<f32> vel;
 
 	pos.sub(mPosition);
 
 	f32 dist        = PSVECMag(&pos);
-	f32 targetAngle = MsGetRotFromZaxisY(pos);
-	targetAngle     = MsWrap<f32>(targetAngle, 0.0f, 360.0f);
+	f32 targetAngle = MsWrap(MsGetRotFromZaxisY(pos), 0.0f, 360.0f);
+	f32 diff        = MsAngleDiff(targetAngle, getRotation().y);
 
-	f32 diff = MsAngleDiff(targetAngle, mRotation.y);
-
+	f32 turnStep;
 	if (diff > 0.0f) {
-		diff = (diff > turnSpeed) ? turnSpeed : diff;
+		turnStep = MsMin(diff, turnSpeed);
 	} else {
-		diff = (diff > -turnSpeed) ? diff : -turnSpeed;
+		turnStep = MsMax(diff, -turnSpeed);
 	}
 
-	mRotation.y = MsWrap<f32>(mRotation.y + diff, 0.0f, 360.0f);
+	mRotation.y = MsWrap(mRotation.y + turnStep, 0.0f, 360.0f);
 
-	JGeometry::TVec3<f32> vel = mPositionDelta;
+	vel = mPositionDelta;
 
 	if (dist > 0.0f) {
 		pos.scale(speed / dist);
@@ -1127,25 +1099,24 @@ void TBossWanwan::control()
 {
 	TLiveActor::control();
 
-	if (isMarioInSight() || (mPicket->isTaken() && isHeadPulled())) {
+	if (isMarioInSight() != 0
+	    || (mPicket->isTaken() != 0 && isHeadPulled() != 0)) {
 		mPositionDelta += mPicketPullDelta;
 
-		JGeometry::TVec3<f32> pos = mPosition;
-
+		JGeometry::TVec3<f32> pos = getPosition();
 		pos -= mLeash->mRope->getPoint(3).unkC;
 
-		f32 targetAngle = MsGetRotFromZaxisY(pos);
-		targetAngle     = MsWrap<f32>(targetAngle, 0.0f, 360.0f);
+		f32 targetAngle = MsWrap(MsGetRotFromZaxisY(pos), 0.0f, 360.0f);
+		f32 diff        = MsAngleDiff(targetAngle, getRotation().y);
 
-		f32 diff = MsAngleDiff(targetAngle, mRotation.y);
-
+		f32 turnStep;
 		if (diff > 0.0f) {
-			diff = MsMin(diff, mTurnSpeed * 4.0f);
+			turnStep = MsMin(diff, 4.0f * getTurnSpeed());
 		} else {
-			diff = MsMax(diff, -mTurnSpeed * 4.0f);
+			turnStep = MsMax(diff, 4.0f * -getTurnSpeed());
 		}
 
-		mRotation.y = MsWrap<f32>(mRotation.y + diff, 0.0f, 360.0f);
+		mRotation.y = MsWrap(mRotation.y + turnStep, 0.0f, 360.0f);
 	}
 
 	mPicketPullDelta.zero();
@@ -1176,17 +1147,17 @@ void TBossWanwan::emitEffects()
 
 		if (mHitPoints == 0) {
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_CAL_F,
-			                                &mLeash->mRope->getPoint(0).unkC, 0,
+			                                mLeash->mRope->getPoint(0).unkC, 0,
 			                                nullptr, 0, 4);
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_CAL_R,
-			                                &mPicket->mPosition, 0, nullptr, 0,
+			                                mPicket->mPosition, 0, nullptr, 0,
 			                                4);
 		} else {
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_ANG_F,
-			                                &mLeash->mRope->getPoint(0).unkC, 0,
+			                                mLeash->mRope->getPoint(0).unkC, 0,
 			                                nullptr, 0, 4);
 			SMSGetMSound()->startSoundActor(MSD_SE_M_BOSW_CHAIN_ANG_R,
-			                                &mPicket->mPosition, 0, nullptr, 0,
+			                                mPicket->mPosition, 0, nullptr, 0,
 			                                4);
 		}
 	}
@@ -1259,7 +1230,8 @@ void TBossWanwan::emitEffects()
 
 void TBossWanwan::showMessage(u32 msg)
 {
-	u32 flag = 1 << (msg - VERSION_SELECT(0xE001A, GMSP01(0x1A)));
+	u32 index = msg - VERSION_SELECT(0xE001A, GMSP01(0x1A));
+	u32 flag  = 1 << index;
 	if (!(unk198 & flag)) {
 		SMSGetMarDirector()->getConsole()->startAppearBalloon(msg, true);
 	}
@@ -1299,7 +1271,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mHitPoints == 0
 		    || mHitPoints == getTBWParams()->mSLBWHitPointMax.get()) {
-			mLeash->mNodes[0]->mTemperature = hpRatio;
+			mLeash->getNode(0)->mTemperature = hpRatio;
 		}
 
 		emitEffects();
@@ -1308,9 +1280,10 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	mHits[0]->perform(cue, graphics);
 
 	if (cue & CUE_MOVE) {
-		mHits[1]->mPosition.set(mHits[0]->mPosition.x,
-		                        mHits[0]->mPosition.y - 500.0f,
-		                        mHits[0]->mPosition.z);
+		JGeometry::TVec3<f32> lowerHitPos(mHits[0]->mPosition.x,
+		                                  mHits[0]->mPosition.y - 500.0f,
+		                                  mHits[0]->mPosition.z);
+		mHits[1]->mPosition.set(lowerHitPos);
 	}
 
 	mHits[1]->perform(cue, graphics);
@@ -1328,7 +1301,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if ((cue & CUE_MOVE) && unk1A0 == 0
-	    && gpMarDirector->getMoveTickCount() >= 28800) {
+	    && SMSGetMarDirector()->getMoveTickCount() >= 28800) {
 		showMessage(VERSION_SELECT(0xE001D, GMSP01(0x1D)));
 	}
 
@@ -1356,7 +1329,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 					}
 				}
 			} else {
-				if (gpMarDirector->getMoveTickCount() % 20 == 0) {
+				if (SMSGetMarDirector()->getMoveTickCount() % 20 == 0) {
 					if (mHitPoints < getTBWParams()->mSLBWHitPointMax.get()) {
 						mHitPoints++;
 					}
@@ -1371,7 +1344,7 @@ void TBossWanwan::perform(u32 cue, JDrama::TGraphics* graphics)
 		    && mPicket->isTaken()) {
 			f32 pullDist = mPicketPullDelta.length();
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_BS_WANWAN_M_DRAG, &mLeash->mRope->getPoint(6).unkC,
+			    MSD_SE_BS_WANWAN_M_DRAG, mLeash->mRope->getPoint(6).unkC,
 			    nullptr, pullDist, 0, 0, nullptr, 0, 4);
 		}
 	}
@@ -1583,7 +1556,7 @@ DEFINE_NERVE(TNerveBWBark, TLiveActor)
 		if (!boss->unk194) {
 			boss->releasePicket();
 			SMSGetMSound()->startSoundActor(MSD_SE_BS_WANWAN_ESCAPE1,
-			                                &boss->mPicket->mPosition, 0,
+			                                &boss->mPicket->getPosition(), 0,
 			                                nullptr, 0, 4);
 		}
 	}
@@ -1746,7 +1719,7 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 
 	if (boss->getHitPoints() != 0) {
 		boss->decHitPoints();
-		J3DFrameCtrl* ctrl = actor->getFrameCtrl(0);
+		J3DFrameCtrl* ctrl = actor->getFrameCtrl(ANM_TYPE_BCK);
 		ctrl->setFrame(0.0f);
 		ctrl->setRate(0.0f);
 		spine->pushAfterCurrent(&TNerveBWDie::theNerve());
@@ -1758,6 +1731,8 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 		    "bwanwan_down_camera", nullptr, -1, 0.0f, true, nullptr, 0, nullptr,
 		    JDrama::TFlagT<u16>(0));
 
+		boss->unk16C = 0;
+		boss->unk168 = 0.0f;
 		boss->takeBath();
 		boss->changeBck(1);
 		actor->setBtpFromIndex(0);
@@ -1772,8 +1747,8 @@ DEFINE_NERVE(TNerveBWDie, TLiveActor)
 		boss->isDefeated = TRUE;
 	}
 
-	if (actor->curAnmEndsNext(5, nullptr)) {
-		actor->getFrameCtrl(5)->setRate(0.0f);
+	if (actor->curAnmEndsNext(ANM_TYPE_BRK, nullptr)) {
+		actor->getFrameCtrl(ANM_TYPE_BRK)->setRate(0.0f);
 	}
 
 	return false;

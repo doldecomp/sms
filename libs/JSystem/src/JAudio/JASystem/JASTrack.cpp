@@ -242,8 +242,7 @@ int TTrack::noteOn(u8 voice_slot, s32 key, s32 velocity, s32 gate_time)
 		it      = it->getParent();
 	}
 
-	u32 reg;
-
+	u16 reg;
 	TChannel* borrowed;
 	if (mTrackMode == TRACK_MODE_PARENT_CHANNELS) {
 		if (parent == nullptr)
@@ -274,8 +273,8 @@ int TTrack::noteOn(u8 voice_slot, s32 key, s32 velocity, s32 gate_time)
 	}
 
 	reg       = readRegDirect(TRegisterParam::REG_BANK_PROGRAM);
-	u8 bankNo = BankMgr::getPhysicalNumber(reg >> 8);
-	u8 progNo = reg & 0xff;
+	u8 bankNo = BankMgr::getPhysicalNumber(JSUHiByte(reg));
+	u8 progNo = JSULoByte(reg);
 	TChannel* chan
 	    = BankMgr::noteOn(chanMgr, bankNo, progNo, key, velocity, gate_time);
 

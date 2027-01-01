@@ -64,12 +64,13 @@ BOOL TRailMapObj::moveToNextNode(float param_1)
 	if (!graph || graph->isDummy())
 		return false;
 
-	if (unk138->unk0->unk14 ? TRUE : FALSE) {
+	if (unk138->getGraph()->getSplineRail() ? TRUE : FALSE) {
 
 		BOOL result = unk138->traceSpline(unk138->calcSplineSpeed(param_1));
 		JGeometry::TVec3<f32> local_1C;
 		JGeometry::TVec3<f32> local_28;
-		unk138->unk0->unk14->getPosAndRot(unk138->unk14, &local_1C, &local_28);
+		unk138->getGraph()->getSplineRail()->getPosAndRot(unk138->unk14,
+		                                                  &local_1C, &local_28);
 		local_1C.sub(mPosition);
 		mPositionDelta.add(local_1C);
 
@@ -85,7 +86,7 @@ BOOL TRailMapObj::moveToNextNode(float param_1)
 	local_34.sub(mPosition);
 	if (local_34.squared() < param_1 * param_1 * 2.0f || unk13C == 0) {
 		readRailFlag();
-		graph->getGraphNode(unk138->getCurGraphIndex()).getPoint(mPosition);
+		graph->getGraphNode(unk138->mCurrIdx).getPoint(&mPosition);
 		return true;
 	} else {
 		VECNormalize(&local_34, &local_34);
@@ -201,7 +202,7 @@ void TRailMapObj::setGroundCollision()
 
 	if (mRecycleTimer != 0
 	    && (!checkMapObjFlag(MAP_OBJ_FLAG_MOVE_COLLISION_ON_CONTACT)
-	        || getColNum() != 0)) {
+	        || mColCount != 0)) {
 		TPosition3f mtx;
 		mtx.set(getModel()->getAnmMtx(0));
 		mMapCollisionManager->moveActiveCollisionMtx(mtx);
@@ -311,12 +312,16 @@ void TNormalLift::control()
 		if (unk150 != 0) {
 			--unk150;
 		} else {
-			if (!checkRailFlag(2) && !calcRecycle()) {
+			bool stopped = checkRailFlag(2);
+			if (!stopped && !calcRecycle()) {
 				if (moveToNextNode(getUnk144())) {
 					readRailFlag();
 					unk138->moveToShortestNext();
 
-					u32 yaw = unk138->getCurrent().getRailNode()->mYaw;
+					TGraphWeb* graph = unk138->getGraph();
+					u16 yaw = graph->getGraphNode(unk138->getCurGraphIndex())
+					              .getRailNode()
+					              ->mYaw;
 					if (yaw != 0xffff)
 						unk144 = yaw * 0.01f;
 
@@ -390,17 +395,15 @@ void TRailBlock::control()
 		if (moveToNextNode(getUnk144())) {
 			TGraphWeb* graph = unk138->getGraph();
 			TGraphNode& node = graph->getGraphNode(unk138->getCurGraphIndex());
-			if (node.getRailNode()->mFlags & TRailNode::FLAG_RECYCLE) {
+			if (node.checkFlag(TRailNode::FLAG_RECYCLE)) {
 				mRecycleTimer = 180;
 				mRecycleState = RECYCLE_STATE_DISAPPEARING;
 			}
 
 			unk138->moveToShortestNext();
 
-			TRailNode* nextNode = unk138->getCurrent().getRailNode();
-			u16 speed           = nextNode->mSpeed;
-			if (speed != 0xffff)
-				unk144 = speed * 0.01f;
+			if (unk138->getCurrent().getRailNode()->mSpeed != 0xffff)
+				unk144 = unk138->getCurrent().getRailNode()->mSpeed * 0.01f;
 
 			resetStep(getUnk144());
 
@@ -450,12 +453,17 @@ void TRailBlock::control()
 			TGraphNode& rotateNode
 			    = graph->getGraphNode(unk138->getCurGraphIndex());
 			rotateNode.getPoint(&point);
-			f32 rotateStep      = VECDistance(&mPosition, &point) / unk144;
+			f32 distance        = VECDistance(&mPosition, &point);
+			f32 speed           = unk144;
+			f32 rotateStep      = distance / speed;
 			TRailNode* railNode = rotateNode.getRailNode();
 			unk15C.set<f32>(railNode->unkC, railNode->mYaw, railNode->mRoll);
-			unk150 = MsAngleDiff(unk15C.x, unk168.x) / rotateStep;
-			unk154 = MsAngleDiff(unk15C.y, unk168.y) / rotateStep;
-			unk158 = MsAngleDiff(unk15C.z, unk168.z) / rotateStep;
+			f32 diffX = MsAngleDiff(unk15C.x, unk168.x);
+			unk150    = diffX / rotateStep;
+			f32 diffY = MsAngleDiff(unk15C.y, unk168.y);
+			unk154    = diffY / rotateStep;
+			f32 diffZ = MsAngleDiff(unk15C.z, unk168.z);
+			unk158    = diffZ / rotateStep;
 		} else {
 			mRotation.x += unk150;
 			mRotation.y += unk154;

@@ -363,9 +363,10 @@ void TLeafBoat::bind()
 	position.x += getVelocity().x;
 	position.z += getVelocity().z;
 	const TBGCheckData* ground;
-	f32 height = gpMap->checkGroundIgnoreWaterSurface(
-	    position.x, mPosition.y - mCollisionHeightOffset, position.z, &ground);
-	if (height > mPosition.y - mCollisionHeightOffset - 50.0f) {
+	f32 bottom = getBottomY();
+	f32 height = gpMap->checkGroundIgnoreWaterSurface(position.x, bottom,
+	                                                  position.z, &ground);
+	if (height > getBottomY() - 50.0f) {
 		JGeometry::TVec3<f32> reflection = getVelocity();
 		calcReflectingVelocity(ground, 1.0f, &reflection);
 		mVelocity.x *= -1.0f;
@@ -374,7 +375,7 @@ void TLeafBoat::bind()
 	}
 	JGeometry::TVec3<f32> center;
 	center.x = position.x;
-	center.y = position.y - mCollisionHeightOffset;
+	center.y = position.y - getObjCollisionHeightOffset();
 	center.z = position.z;
 	TBGWallCheckRecord walls(center, mBodyRadius, 4,
 	                         TBGWallCheckRecord::DONT_MOVE_XZ);
@@ -384,8 +385,8 @@ void TLeafBoat::bind()
 	f32 dx         = SMS_GetMarioPos().x - mPosition.x;
 	f32 dz         = SMS_GetMarioPos().z - mPosition.z;
 	f32 radius     = mBodyRadius;
-	if (SMS_GetMarioPos().y <= mPosition.y - mCollisionHeightOffset
-	    && mPosition.y - mCollisionHeightOffset - 100.0f < SMS_GetMarioPos().y
+	if (SMS_GetMarioPos().y <= getBottomY()
+	    && getBottomY() - 100.0f < SMS_GetMarioPos().y
 	    && dx * dx + dz * dz < radius * radius)
 		SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACK);
 }
@@ -416,9 +417,7 @@ void TLeafBoat::control()
 		mVelocity.z += mtx[2][2] * speed;
 	}
 	mPosition.y += mVelocity.y;
-	mVelocity.y
-	    += unk158
-	       * (mInitialPosition.y - (mPosition.y - mCollisionHeightOffset));
+	mVelocity.y += unk158 * (mInitialPosition.y - getBottomY());
 	mVelocity.y *= unk15C;
 	mVelocity.x *= unk148;
 	mVelocity.z *= unk148;
@@ -429,8 +428,7 @@ void TLeafBoat::calc()
 	if (unk144 != 0.0f) {
 		if (unk160 > 8) {
 			if (fabsf(mVelocity.x) + fabsf(mVelocity.z) > 0.1f) {
-				unk164.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
-				           mPosition.z);
+				unk164.set(mPosition.x, getBottomY(), mPosition.z);
 				JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_B, 3, &unk164, scale);
 				emitAndBindScale(PARTICLE_MS_M_HAMON_A, 1, &unk164, scale);
@@ -842,14 +840,18 @@ void TWoodLog::control()
 	marioPos.set(SMS_GetMarioPos());
 	JGeometry::TVec3<f32> local;
 	MTXMultVec(inv, &marioPos, &local);
-	if (SMS_IsMarioStatusTypeSwimming() && -232.0f < local.y
-	    && -141.0f < local.x && local.x < 141.0f && -441.0f < local.z
-	    && local.z < 441.0f) {
+	JGeometry::TVec3<f32> world;
+	f32 minY = -232.0f;
+	f32 minX = -141.0f;
+	f32 maxX = 141.0f;
+	f32 minZ = -441.0f;
+	f32 maxZ = 441.0f;
+	if (SMS_IsMarioStatusTypeSwimming() && minY < local.y && minX < local.x
+	    && local.x < maxX && minZ < local.z && local.z < maxZ) {
 		if (local.x > 0.0f)
-			local.x = 141.0f;
+			local.x = maxX;
 		else
-			local.x = -141.0f;
-		JGeometry::TVec3<f32> world;
+			local.x = minX;
 		MTXMultVec(getModel()->getAnmMtx(0), &local, &world);
 		SMS_MarioMoveRequest(world);
 	}

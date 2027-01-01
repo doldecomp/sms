@@ -111,9 +111,11 @@ void THangingBridgeBoard::drawOneRope(
 
 void THangingBridgeBoard::drawRopes() const
 {
-	JGeometry::TVec3<f32> pos = unk1A4[0];
+	const JGeometry::TVec3<f32>& left  = unk1A4[0];
+	const JGeometry::TVec3<f32>& right = unk1A4[1];
+	JGeometry::TVec3<f32> pos          = left;
 	drawOneRope(pos);
-	pos = unk1A4[1];
+	pos = right;
 	drawOneRope(pos);
 }
 
@@ -447,6 +449,7 @@ void THangingBridge::initMonte()
 	struct BoardPosition {
 		f32 x, y, z, rotation;
 	};
+	JGeometry::TVec3<f32> position;
 	const BoardPosition positions[21] = {
 		{ 0.0f, -130.0f, 11965.0f, 30.0f },
 		{ 0.0f, -275.0f, 12225.0f, 29.0f },
@@ -474,9 +477,9 @@ void THangingBridge::initMonte()
 		if (positions[i].x == -1.0f)
 			break;
 		if (positions[i].x != -1.0f) {
-			unk14[i]->mInitialPosition.set(positions[i].x, positions[i].y,
-			                               positions[i].z);
-			unk14[i]->mPosition.set(unk14[i]->mInitialPosition);
+			position.set(positions[i].x, positions[i].y, positions[i].z);
+			unk14[i]->mInitialPosition.set(position);
+			unk14[i]->mPosition.set(unk14[i]->getInitialPosition());
 			unk14[i]->mRotation.x = positions[i].rotation;
 			unk14[i]->calcDefaultMtx();
 		}
@@ -505,18 +508,20 @@ void THangingBridge::loadAfter()
 		unk44       = 0.5f;
 		unk3C       = 315.0f;
 	}
-	unk30.set(unk24.x - unk18.x, unk24.z - unk18.z);
+	f32 dx = unk24.x - unk18.x;
+	f32 dz = unk24.z - unk18.z;
+	unk30.set(dx, dz);
 	unk30.normalize();
 	unk30.rotate(1.5707964f);
 	unk14 = new THangingBridgeBoard*[unk10];
 	for (int i = 0; i < unk10; ++i) {
 		f32 t = (f32)i / (f32)(unk10 - 1);
-		JGeometry::TVec3<f32> pos;
+		JGeometry::TVec3<f32> pos, rot;
 		pos.x    = t * (unk24.x - unk18.x) + unk18.x;
 		f32 wave = 0.0f * sinf(3.14f * t);
 		pos.y    = t * (unk24.y - unk18.y) + unk18.y - wave;
 		pos.z    = t * (unk24.z - unk18.z) + unk18.z;
-		JGeometry::TVec3<f32> rot(15.0f, rotY, 0.0f);
+		rot.set(15.0f, rotY, 0.0f);
 		if (SMSGetMarDirector()->getCurrentStage() == 8)
 			unk14[i]
 			    = (THangingBridgeBoard*)TMapObjBaseManager::newAndRegisterObj(
@@ -876,7 +881,8 @@ void TFluff::control()
 		break;
 	case STATE_NORMAL: {
 		mGroundHeight = gpMap->checkGround(mPosition, &mGroundPlane);
-		if (getVelocity().y < 0.0f
+		JGeometry::TVec3<f32> velocity = getVelocity();
+		if (velocity.y < 0.0f
 		    && (mGroundHeight > mPosition.y - unk13C || mPosition.y < -1000.0f))
 			kill();
 		if (gpMap->isTouchedOneWall(mPosition.x, mPosition.y, mPosition.z,
@@ -1065,15 +1071,16 @@ void TFluffManager::loadAfter()
 	unk158->appear();
 	unk158->mPosition.set(mPosition);
 	unk158->mRotation.set(mRotation);
-	JGeometry::TVec3<f32> position(getRandomX(), mPosition.y * MsRandF(),
-	                               getRandomZ());
+	f32 z = getRandomZ();
+	JGeometry::TVec3<f32> position(getRandomX(), mPosition.y * MsRandF(), z);
 	unk158->mInitialPosition = position;
 	unk168[unk160]           = unk158;
 	++unk160;
 	unk15C = newFluff("２つ目のわた毛");
 	unk15C->mPosition.set(mPosition);
 	unk15C->mRotation.set(mRotation);
-	position.set(getRandomX(), mPosition.y * MsRandF(), getRandomZ());
+	z = getRandomZ();
+	position.set(getRandomX(), mPosition.y * MsRandF(), z);
 	unk15C->mInitialPosition = position;
 	unk15C->makeObjDead();
 	unk168[unk160] = unk15C;

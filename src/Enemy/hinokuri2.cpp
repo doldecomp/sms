@@ -446,7 +446,8 @@ void THinokuri2::init(TLiveManager* manager)
 	unk124->init(gpConductor->getGraphByName("hinokuri"));
 	mSpine->initWith(&TNerveHino2Appear::theNerve());
 	reset();
-	mGravity = ((THino2Params*)getSaveParam())->mSLGravityY.get();
+	THino2Params* prms = (THino2Params*)getSaveParam();
+	mGravity           = prms->mSLGravityY.get();
 	initAnmSound();
 	initHitActor(ACTOR_TYPE_HINOKURI2, 5, 0, mBodyRadius, mHeadHeight,
 	             mBodyRadius, mHeadHeight);
@@ -515,7 +516,7 @@ void THinokuri2::init(TLiveManager* manager)
 		setLevel(getInstanceIndex());
 	}
 
-	mHitPoints = calcHitPoints();
+	setHitPoints(calcHitPoints());
 	getMActor()->setBckMtxCalc(unk1A0);
 }
 
@@ -711,15 +712,13 @@ void THinokuri2::changeBck(int param_1)
 		    || curBck == 0xE && param_1 == 0x18
 		    || curBck == 0x16 && param_1 == 0xB
 		    || curBck == 0xB && param_1 == 0x18) {
-			unk1A0->addTransform(getActorKeeper()
-			                         ->getMActorAnmData()
-			                         ->getBckAnmData()
-			                         ->getAnmPtr(param_1));
+			unk1A0->addTransform(
+			    getActorKeeper()->getMActorAnmData()->mBckAnms->getAnmPtr(
+			        param_1));
 		} else {
-			unk1A0->setAnmTransform(getActorKeeper()
-			                            ->getMActorAnmData()
-			                            ->getBckAnmData()
-			                            ->getAnmPtr(param_1));
+			unk1A0->setAnmTransform(
+			    getActorKeeper()->getMActorAnmData()->mBckAnms->getAnmPtr(
+			        param_1));
 		}
 
 		getMActor()->getAnmBck()->setFrameCtrl(param_1);
@@ -730,8 +729,7 @@ void THinokuri2::changeBck(int param_1)
 	J3DFrameCtrl* pJVar7 = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
 	if (pJVar7 != nullptr) {
 		if (mLevel == 0 && (param_1 - 23U <= 1 || param_1 - 26U <= 1))
-			pJVar7->setRate(
-			    ((THino2Params*)getSaveParam())->mSLWalkSpeedRateLv0.get());
+			pJVar7->setRate(getSaveParams()->mSLWalkSpeedRateLv0.get());
 		else
 			pJVar7->setRate(1.0f);
 	}
@@ -900,14 +898,17 @@ void THinokuri2::moveObject()
 		--unk164;
 
 	if (mLevel == 1) {
-		f32 dhp    = calcHitPoints() - mHitPoints;
-		f32 fVar12 = 1.0f
-		             + (getSaveParams()->getSLDamageHeadScale() - 1.0f)
-		                   * (dhp / calcHitPoints())
-		             - unk194;
+		f32 damage    = calcHitPoints() - mHitPoints;
+		f32 rate      = damage / calcHitPoints();
+		f32 headScale = getSaveParams()->getSLDamageHeadScale();
+		f32 step      = 1.0f + (headScale - 1.0f) * rate - unk194;
 
-		unk194
-		    += fVar12 > 0.0f ? MsMin(fVar12, 0.004f) : MsMax(fVar12, -0.004f);
+		if (step > 0.0f)
+			step = MsMin(step, 0.004f);
+		else
+			step = MsMax(step, -0.004f);
+
+		unk194 += step;
 	} else {
 		unk194 = 1.0f;
 	}
@@ -924,20 +925,21 @@ void THinokuri2::moveObject()
 		mMapCollisionManager->moveActiveCollisionTrans(aTStack_30);
 	}
 
-	f32 headHitR = getSaveParams()->mSLHeadHitR.value;
-	mHead->setDamageRadius(unk194 * (headHitR * mBodyScale));
-	f32 headHitH = getSaveParams()->mSLHeadHitH.value;
-	mHead->setDamageHeight(unk194 * (headHitH * mBodyScale));
+	mHead->setDamageRadius(getSaveParams()->mSLHeadHitR.get() * getBodyScale()
+	                       * unk194);
+	mHead->setDamageHeight(getSaveParams()->mSLHeadHitH.get() * getBodyScale()
+	                       * unk194);
 
+	f32 bodyHitR, bodyHitH;
 	if (mLevel == 0) {
-		f32 bodyHitR0 = getSaveParams()->mSLBodyHitR0.value;
-		mBody->setDamageRadius(unk194 * (bodyHitR0 * mBodyScale));
-		f32 bodyHitH0 = getSaveParams()->mSLBodyHitH0.value;
-		mBody->setDamageHeight(unk194 * (bodyHitH0 * mBodyScale));
-	} else {
-		f32 bodyHitR = getSaveParams()->mSLBodyHitR.value;
+		bodyHitR = getSaveParams()->mSLBodyHitR0.get();
 		mBody->setDamageRadius(unk194 * (bodyHitR * mBodyScale));
-		f32 bodyHitH = getSaveParams()->mSLBodyHitH.value;
+		bodyHitH = getSaveParams()->mSLBodyHitH0.get();
+		mBody->setDamageHeight(unk194 * (bodyHitH * mBodyScale));
+	} else {
+		bodyHitR = getSaveParams()->mSLBodyHitR.get();
+		mBody->setDamageRadius(unk194 * (bodyHitR * mBodyScale));
+		bodyHitH = getSaveParams()->mSLBodyHitH.get();
 		mBody->setDamageHeight(unk194 * (bodyHitH * mBodyScale));
 	}
 
@@ -951,10 +953,10 @@ void THinokuri2::moveObject()
 	mPosition += mPositionDelta;
 	mRotation += mRotationDelta;
 
-	unk198
-	    += -MsClamp(MsWrap(MsAngleDiff(mRotation.y, oldRot), -180.0f, 180.0f),
-	                -30.0f, 30.0f)
-	       * getSaveParams()->mSLBankProp.get();
+	f32 turn
+	    = MsClamp(MsWrap(MsAngleDiff(mRotation.y, oldRot), -180.0f, 180.0f),
+	              -30.0f, 30.0f);
+	unk198 += -turn * getSaveParams()->mSLBankProp.get();
 
 	unk198 = MsWrap(unk198, -180.0f, 180.0f);
 
@@ -991,10 +993,10 @@ void THinokuri2::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_ENTRY) {
 		mMActor->resetDL();
 		for (u16 i = 2; i < 5; ++i) {
-			J3DShape* shape
-			    = getModel()->getModelData()->getShapeNodePointer(i);
+			J3DModel* model = getModel();
+			J3DShape* shape = model->getModelData()->getShapeNodePointer(i);
 			if (shape) {
-				if (mLevel == 0 || mLevel == 2)
+				if (getLevel() == 0 || getLevel() == 2)
 					shape->hide();
 				else
 					shape->show();
@@ -1015,7 +1017,7 @@ void THinokuri2::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (!checkLiveFlag(LIVE_FLAG_DEAD | LIVE_FLAG_CLIPPED_OUT)) {
-		if (mLevel == 2 || unk1A4->unk4 == 2) {
+		if (getLevel() == 2 || unk1A4->unk4 == 2) {
 			if (cue & CUE_CALC_ANIM) {
 				unk1A4->setMatrix(getModel()->getAnmMtx(0x17));
 			}
@@ -1291,14 +1293,14 @@ DEFINE_NERVE(TNerveHino2Damage, TLiveActor)
 	}
 
 	if (self->getMActor()->curAnmEndsNext()) {
-		if (self->mCurrentBck == 5)
+		if (self->getCurrentBck() == 5)
 			self->changeBck(2);
-		if (self->mCurrentBck == 2)
+		if (self->getCurrentBck() == 2)
 			self->changeBck(3);
 	}
 
 	if (self->unk18C > 0) {
-		if (self->mCurrentBck != 5)
+		if (self->getCurrentBck() != 5)
 			self->changeBck(5);
 
 		self->unk18C = 0;
@@ -1309,8 +1311,8 @@ DEFINE_NERVE(TNerveHino2Damage, TLiveActor)
 		}
 	}
 
-	if (spine->getTime()
-	    >= ((THino2Params*)self->getSaveParam())->getSLDamageTimer()) {
+	int timer = self->getSaveParams()->getSLDamageTimer();
+	if (spine->getTime() >= timer) {
 		self->unk180 = FALSE;
 		if (self->getHitPoints() == 0) {
 			spine->pushAfterCurrent(&TNerveHino2Squat::theNerve());
@@ -1421,8 +1423,7 @@ DEFINE_NERVE(TNerveHino2Stamp, TLiveActor)
 	if (self->getMActor()->curAnmEndsNext()) {
 		int uVar7 = self->getUnk160();
 		++uVar7;
-		int stampCnt
-		    = ((THino2Params*)self->getSaveParam())->mSLStampCount.get();
+		int stampCnt = self->getSaveParams()->mSLStampCount.get();
 		if (uVar7 > stampCnt) {
 			self->setUnk160(0);
 			self->resetPolInterval();

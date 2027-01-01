@@ -505,18 +505,20 @@ void TTinKoopaPartsBase::startBreaking()
 {
 	mIsBreaking = true;
 
-	MtxPtr mtx = mOwner->getModel()->getAnmMtx(TTinKoopa_getJointIndex(mIndex));
+	int joint   = TTinKoopa_getJointIndex(mIndex);
+	MtxPtr mtx  = mOwner->getModel()->getAnmMtx(joint);
 	mPosition.x = mtx[0][3];
 	mPosition.y = mtx[1][3];
 	mPosition.z = mtx[2][3];
 
 	if (unk104) {
-		unk104->setBckFromIndex(TTinKoopa_getBreakingAnimationIndex(mIndex));
-		J3DModel* model = unk104->getModel();
-		MtxPtr baseMtx  = model->getBaseTRMtx();
-		baseMtx[0][3]   = mPosition.x;
-		baseMtx[1][3]   = mPosition.y;
-		baseMtx[2][3]   = mPosition.z;
+		int anmIndex = TTinKoopa_getBreakingAnimationIndex(mIndex);
+		unk104->setBckFromIndex(anmIndex);
+
+		MtxPtr baseMtx = unk104->getModel()->getBaseTRMtx();
+		baseMtx[0][3]  = mPosition.x;
+		baseMtx[1][3]  = mPosition.y;
+		baseMtx[2][3]  = mPosition.z;
 		unk104->getModel()->setBaseTRMtx(baseMtx);
 		emitPartsTrackEffects();
 	}

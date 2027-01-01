@@ -94,6 +94,9 @@ namespace HardStream {
 		THardStreamFile();
 		~THardStreamFile();
 		void setNameVol(const char*, f32);
+
+		/* 0x00 */ char mName[32];
+		/* 0x20 */ f32 mVolume;
 	};
 
 	struct TPlayPair {

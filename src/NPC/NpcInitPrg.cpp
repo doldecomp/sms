@@ -271,11 +271,11 @@ inline void TBaseNPC::initBaseActionFlag_()
 			mLodAnm->setIndividualBck(sIndividualHoldArrowBck);
 	} else if (isMare()) {
 		setMareActionFlag_();
-	} else if (mActorType == ACTOR_TYPE_NPC_KINOPIO
-	           || mActorType == ACTOR_TYPE_NPC_KINOJII) {
+	} else if (getActorType() == ACTOR_TYPE_NPC_KINOPIO
+	           || getActorType() == ACTOR_TYPE_NPC_KINOJII) {
 		setKinoActionFlag_();
 		if (checkActionFlag(NPC_ACTION_UNK100)) {
-			switch (mActorType) {
+			switch (getActorType()) {
 			case ACTOR_TYPE_NPC_KINOPIO:
 				mLodAnm->setIndividualBck(sIndividualKinopioBck);
 				mLodAnm->setIndividualBtp(sIndividualKinopioBtp);
@@ -327,20 +327,22 @@ inline void TBaseNPC::initIndividualAnm_()
 		{ 0, 3 },
 	};
 
-	switch (mActorType) {
+	switch (getActorType()) {
 	case ACTOR_TYPE_NPC_RACCOON_DOG:
-		if (strcmp(mName, cManiyaParentViewObjName) == 0) {
+		if (strcmp(getName(), cManiyaParentViewObjName) == 0) {
 			onActionFlag(NPC_ACTION_UNK800);
 			mLodAnm->setIndividualBck(sIndividualParentRaccoonDogAnmBck);
-		} else if (strcmp(mName, cManiyaChildViewObjName) == 0) {
+		} else if (strcmp(getName(), cManiyaChildViewObjName) == 0) {
 			onActionFlag(NPC_ACTION_UNK800);
 			onLiveFlag(LIVE_FLAG_DONT_TALK);
 			mLodAnm->setIndividualBck(sIndividualChildRaccoonDogAnmBck);
 		}
 		break;
 
-	case ACTOR_TYPE_NPC_MARE_MA:
-		switch ((int)(MsRandF() * 3.0f)) {
+	case ACTOR_TYPE_NPC_MARE_MA: {
+		f32 choice    = 3.0f * MsRandF();
+		int variation = (int)choice;
+		switch (variation) {
 		case 0:
 			mLodAnm->setIndividualBck(sIndividualMareMA0Bck);
 			mLodAnm->setIndividualBtp(sIndividualMareMA0Btp);
@@ -351,14 +353,17 @@ inline void TBaseNPC::initIndividualAnm_()
 			break;
 		}
 		break;
-
-	case ACTOR_TYPE_NPC_MARE_WA:
-		switch ((int)(MsRandF() * 2.0f)) {
+	}
+	case ACTOR_TYPE_NPC_MARE_WA: {
+		f32 choice    = 2.0f * MsRandF();
+		int variation = (int)choice;
+		switch (variation) {
 		case 0:
 			mLodAnm->setIndividualBck(sIndividualMareWA0Bck);
 			break;
 		}
 		break;
+	}
 	}
 }
 
@@ -403,8 +408,8 @@ inline void TBaseNPC::initBodyColor_(const TNpcInitInfo* initInfo,
 
 void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 {
-	int iVar15                         = mActorType - ACTOR_TYPE_NPC_MONTE_M;
-	const TNpcInitInfo* initInfo       = SMSGetNpcInitData(iVar15);
+	int iVar15                   = getActorType() - ACTOR_TYPE_NPC_MONTE_M;
+	const TNpcInitInfo* initInfo = SMSGetNpcInitData(iVar15);
 	const TNpcInitAnmInfo* anmInitInfo = SMSGetNpcInitAnmData(iVar15);
 
 	J3DGXColorS10 colors[2];
@@ -416,7 +421,8 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 	}
 
 	if (isPollutionNpc()) {
-		mPollutionAmount = colors[0].color.b * (1.0f / 255);
+		f32 initialPollution = colors[0].color.b;
+		mPollutionAmount     = initialPollution * (1.0f / 255);
 		unk174.a = mPollutionAmount * mIndividualParams->mPollutionMax.get();
 	}
 
@@ -437,7 +443,7 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 
 	initBodyColor_(initInfo, colors);
 
-	if (mActorType == ACTOR_TYPE_NPC_PEACH) {
+	if (getActorType() == ACTOR_TYPE_NPC_PEACH) {
 		partsFlag |= 0x6;
 		if (partsFlag & 0x10) {
 			partsFlag |= 0x60;
@@ -495,7 +501,8 @@ void TBaseNPC::setIndividualDifference_(JSUMemoryInputStream& stream)
 	npcWaitIn();
 	randomizeBckAndBtpFrame_();
 
-	f32 fVar1 = mMActor->getFrameCtrl(ANM_TYPE_BCK)->getFrame();
+	J3DFrameCtrl* bckCtrl = mMActor->getFrameCtrl(ANM_TYPE_BCK);
+	f32 fVar1             = bckCtrl->getFrame();
 	if (unk168 != nullptr) {
 		if (isJellyFishMare())
 			unk168->addJellyFishParts(fVar1);

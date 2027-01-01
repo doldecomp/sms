@@ -53,9 +53,9 @@ void TMapObjBall::touchWall(JGeometry::TVec3<f32>* pos,
 	}
 
 	for (int i = 0; i < record->getResultWallsNum(); ++i) {
-		const TBGCheckData* wall = record->getResultWall(i);
-		f32 velDot               = getVelocity().dot(wall->getNormal());
+		f32 velDot = getVelocity().dot(record->getResultWall(i)->getNormal());
 		if (velDot < 0.0f) {
+			const TBGCheckData* wall = record->getResultWall(i);
 			f32 dist = pos->dot(wall->getNormal()) + wall->getPlaneDistance();
 			pos->x += (mBodyRadius - dist) * wall->getNormal().x;
 			pos->z += (mBodyRadius - dist) * wall->getNormal().z;
@@ -94,15 +94,13 @@ void TMapObjBall::rebound(JGeometry::TVec3<f32>* wall)
 
 	if (isActorType(ACTOR_TYPE_WATERMELON)) {
 		if (mScaling.y >= 5.0f) {
-			f32 normalY = mGroundPlane->getNormal().y;
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_OBJ_WATERMELON_BBUND, &mPosition, nullptr, abs(normalY),
-			    0, 0, nullptr, 0, 4);
+			    MSD_SE_OBJ_WATERMELON_BBUND, &mPosition, nullptr,
+			    abs(getGroundPlane()->getNormal().y), 0, 0, nullptr, 0, 4);
 		} else {
-			f32 normalY = mGroundPlane->getNormal().y;
 			SMSGetMSound()->startSoundActorWithInfo(
-			    MSD_SE_OBJ_WATERMELON_SBUND, &mPosition, nullptr, abs(normalY),
-			    0, 0, nullptr, 0, 4);
+			    MSD_SE_OBJ_WATERMELON_SBUND, &mPosition, nullptr,
+			    abs(getGroundPlane()->getNormal().y), 0, 0, nullptr, 0, 4);
 		}
 	} else {
 		u32 soundId = mMapObjData->mSound->mData->mSoundIdTable[4];
@@ -229,12 +227,15 @@ u32 TMapObjBall::touchWater(THitActor* water)
 
 void TMapObjBall::boundByActor(THitActor* actor)
 {
-	JGeometry::TVec3<f32> offsetToActor(actor->mPosition.x - mPosition.x, 0.0f,
-	                                    actor->mPosition.z - mPosition.z);
+	JGeometry::TVec3<f32> offsetToActor(actor->getPosition().x - mPosition.x,
+	                                    0.0f,
+	                                    actor->getPosition().z - mPosition.z);
 
-	f32 radius = isActorType(ACTOR_TYPE_WATERMELON)
-	                 ? mAttackRadius + actor->mDamageRadius
-	                 : mDamageRadius;
+	f32 radius;
+	if (isActorType(ACTOR_TYPE_WATERMELON))
+		radius = mAttackRadius + actor->getDamageRadius();
+	else
+		radius = getDamageRadius();
 	if (radius * radius
 	    < offsetToActor.x * offsetToActor.x + offsetToActor.z * offsetToActor.z)
 		return;
@@ -244,9 +245,8 @@ void TMapObjBall::boundByActor(THitActor* actor)
 
 	if (actor->isActorType(ACTOR_TYPE_MARIO)) {
 		if (!checkMapObjFlag(MAP_OBJ_FLAG_UNK2000000)) {
-			f32 minSpeed = mMapObjData->mPhysical->mData->unkC;
-			if (abs(SMS_GetMarioSpeedX()) > minSpeed
-			    || abs(SMS_GetMarioSpeedZ()) > minSpeed) {
+			if (abs(SMS_GetMarioSpeedX()) > getMinSpeed()
+			    || abs(SMS_GetMarioSpeedZ()) > getMinSpeed()) {
 				mVelocity.y += unk150;
 				if (!isActorType(ACTOR_TYPE_WATERMELON))
 					SMSGetMSound()->startSoundActor(
@@ -263,9 +263,8 @@ void TMapObjBall::boundByActor(THitActor* actor)
 		}
 	} else {
 		f32 approach = getVelocity().dot(offsetToActor);
-		if (approach >= 0.0f
-		    && abs(getVelocity().x) > mMapObjData->mPhysical->mData->unkC
-		    && abs(getVelocity().z) > mMapObjData->mPhysical->mData->unkC) {
+		if (approach >= 0.0f && abs(getVelocity().x) > getMinSpeed()
+		    && abs(getVelocity().z) > getMinSpeed()) {
 			mVelocity.x -= (1.0f + unk16C) * (offsetToActor.x * approach);
 			mVelocity.y += unk168;
 			mVelocity.z -= (1.0f + unk16C) * (offsetToActor.z * approach);
@@ -357,12 +356,15 @@ void TMapObjBall::calcCurrentMtx()
 
 void TMapObjBall::checkWallCollision(JGeometry::TVec3<f32>* wall)
 {
-	JGeometry::TVec3<f32> center;
-	center.x = wall->x;
-	center.y = wall->y + mBodyRadius;
-	center.z = wall->z;
-	TBGWallCheckRecord wallRecord(center, mBodyRadius, 4,
-	                              mMapObjData->mPhysical->mWallCheckFlags);
+	TBGWallCheckRecord wallRecord;
+	JGeometry::TVec3<f32> center(wall->x, wall->y + mBodyRadius, wall->z);
+	f32 radius = mBodyRadius;
+	u32 flags  = getPhysicalInfo()->mWallCheckFlags;
+
+	wallRecord.mCenter     = center;
+	wallRecord.mRadius     = radius;
+	wallRecord.mMaxResults = 4;
+	wallRecord.mFlags      = flags;
 	if (gpMap->isTouchedWallsAndMoveXZ(&wallRecord)) {
 		unk138  = wallRecord.getResultWall(0);
 		wall->x = center.x;
@@ -386,20 +388,19 @@ void TMapObjBall::makeObjAppeared()
 {
 	TMapObjBase::makeObjAppeared();
 	calcCurrentMtx();
-	J3DModel* model   = TLiveActor::getModel();
-	MtxPtr nodeMatrix = model->getAnmMtx(0);
-	nodeMatrix[0][3]  = mPosition.x;
-	nodeMatrix[1][3]  = mPosition.y + mBodyRadius;
-	nodeMatrix[2][3]  = mPosition.z;
+	TPosition3f* nodeMatrix = (TPosition3f*)getModel()->getAnmMtx(0);
+	nodeMatrix->ref(0, 3)   = mPosition.x;
+	nodeMatrix->ref(1, 3)   = mPosition.y + mBodyRadius;
+	nodeMatrix->ref(2, 3)   = mPosition.z;
 
 	if (isActorType(ACTOR_TYPE_FRUIT_BANANA)) {
-		if (nodeMatrix[1][1] > 0.0f) {
-			nodeMatrix[1][3] -= 50.0f * nodeMatrix[1][1];
+		if (nodeMatrix->mMtx[1][1] > 0.0f) {
+			nodeMatrix->mMtx[1][3] -= 50.0f * nodeMatrix->mMtx[1][1];
 		}
 	}
 
 	if (isActorType(ACTOR_TYPE_FRUIT_PINE)) {
-		nodeMatrix[1][3] -= 10.0f * (1.0f - nodeMatrix[1][1]);
+		nodeMatrix->mMtx[1][3] -= 10.0f * (1.0f - nodeMatrix->mMtx[1][1]);
 	}
 
 	mRideMode = RIDE_MODE_NONE;
@@ -676,12 +677,15 @@ void TResetFruit::waitingToAppear()
 		onMapObjFlag(MAP_OBJ_FLAG_DISAPPEARING);
 		makeObjAppeared();
 		Mtx scaleMat;
-		MTXScale(scaleMat, 0.2f, 0.2f, 0.2f);
+		JGeometry::TVec3<f32> scale;
+		scale.y = 0.2f;
+		scale.x = scale.z = scale.y;
+		MTXScale(scaleMat, scale.x, scale.y, scale.z);
 		MtxPtr nodeMats = getModel()->getAnmMtx(0);
 		TMapObjBase::concatOnlyRotFromLeft(scaleMat, getModel()->getAnmMtx(0),
 		                                   nodeMats);
 
-		mScaling.y = 0.2f;
+		mScaling.y = scale.y;
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 		mState = STATE_APPEARING;
 		SMSGetMSound()->startSoundActor(MSD_SE_IT_COMMON_APPEAR, &mPosition, 0,
@@ -808,8 +812,8 @@ void TResetFruit::kicked()
 			mVelocity.x += unk170 * SMS_GetMarioSpeedX();
 			mVelocity.z += unk170 * SMS_GetMarioSpeedZ();
 
-			f32 minSpeed = mMapObjData->mPhysical->mData->unkC;
-			if (abs(mVelocity.x) < minSpeed && abs(mVelocity.z) < minSpeed) {
+			if (fabs(mVelocity.x) < getMinSpeed()
+			    && fabs(mVelocity.z) < getMinSpeed()) {
 				mVelocity.x = MsRandF() * 2.0f - 1.0f;
 				mVelocity.z = MsRandF() * 2.0f - 1.0f;
 			}
@@ -870,7 +874,8 @@ void TResetFruit::appearing()
 {
 	MtxPtr mtx;
 	Mtx scaleMtx;
-	MTXScale(scaleMtx, mScaleUpSpeed, mScaleUpSpeed, mScaleUpSpeed);
+	JGeometry::TVec3<f32> scale(mScaleUpSpeed);
+	MTXScale(scaleMtx, scale.x, scale.y, scale.z);
 	mtx = getModel()->getAnmMtx(0);
 	concatOnlyRotFromLeft(scaleMtx, mtx, mtx);
 	mScaling.y        = mScaling.y * mScaleUpSpeed;
@@ -1186,45 +1191,29 @@ void TBigWatermelon::touchGround(JGeometry::TVec3<f32>* ground)
 
 void TBigWatermelon::touchActor(THitActor* actor)
 {
-	if (!isState(STATE_APPEARING)) {
-		if (!isState(STATE_NORMAL) && getVelocity().y < 0.0f) {
-			kill();
-		} else {
-			if (actor->isActorType(ACTOR_TYPE_MARIO)) {
-				if (mPosition.distance(actor->mPosition) < mBodyRadius * 0.6f) {
-					kill();
-					return;
-				}
-			}
+	if (isState(STATE_APPEARING))
+		return;
 
-			if (actor->isActorType(ACTOR_TYPE_POI_HANA)) {
-				if (static_cast<TPoiHana*>(actor)->isMoving()) {
-					if (!(abs(mVelocity.y)
-					      < mMapObjData->mPhysical->mData->unkC)) {
-						return;
-					}
+	bool breakOnFall = !isState(STATE_NORMAL);
+	if (breakOnFall && getVelocity().y < 0.0f) {
+		kill();
+		return;
+	}
 
-					mVelocity.y += 30.0f;
-					mState = STATE_LAUNCHED;
-					return;
-				}
-			}
+	if (actor->isActorType(ACTOR_TYPE_MARIO)
+	    && mPosition.distance(actor->mPosition) < mBodyRadius * 0.6f) {
+		kill();
+		return;
+	}
 
-			if (unk194 == 0 && !isState(STATE_HOLDING)) {
-				if (!TMapObjBase::isHideObj(actor)
-				    && !actor->isActorType(ACTOR_TYPE_YOSHI_TONGUE)
-				    && !actor->isActorType(ACTOR_TYPE_SAND_LEAF)
-				    && !actor->isActorType(ACTOR_TYPE_SAND_BOMB)) {
-					if (actor->isActorType(ACTOR_TYPE_MARIO)
-					    && !isActorType(ACTOR_TYPE_WATERMELON)
-					    && SMS_GetMarioSpeedY() != 0.0f) {
-						kicked();
-					} else {
-						TMapObjBall::boundByActor(actor);
-					}
-				}
-			}
+	bool isPoiHana = actor->isActorType(ACTOR_TYPE_POI_HANA);
+	if (isPoiHana && static_cast<TPoiHana*>(actor)->isMoving()) {
+		if (abs(mVelocity.y) < getMinSpeed()) {
+			mVelocity.y += 30.0f;
+			mState = STATE_LAUNCHED;
 		}
+	} else {
+		TMapObjBall::touchActor(actor);
 	}
 }
 
@@ -1237,7 +1226,7 @@ void TBigWatermelon::kill()
 	TMapObjBase::emitAndScale(MAPOBJ_WATERMELON_SHRINK_A, 0, &mPosition, vec);
 	TMapObjBase::emitAndScale(MAPOBJ_WATERMELON_SHRINK_B, 0, &mPosition, vec);
 	TWaterEmitInfo* emitInfo = unk198;
-	emitInfo->mPos.value     = mPosition;
+	emitInfo->mPos.get()     = mPosition;
 	gpModelWaterManager->emitRequest(*unk198);
 	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_WATERMELON_BLOCK, &mPosition, 0,
 	                                nullptr, 0, 4);
@@ -1258,23 +1247,22 @@ void TBigWatermelon::kill()
 void TBigWatermelon::appearing()
 {
 	TMapObjGeneral::appearing();
-	MtxPtr nodeMats = getModel()->getAnmMtx(0);
+	TPosition3f* nodeMatrix = (TPosition3f*)getModel()->getAnmMtx(0);
 	calcRootMatrix();
 	J3DModel* model = getModel();
 	model->calc();
-	nodeMats[1][3]
-	    = mBodyRadius * (mScaling.y / mInitialScaling.y) + mPosition.y;
-	mScaledBodyRadius = mScaling.x * 50.0f;
-	mDamageRadius     = mScaling.x * 50.0f;
-	calcEntryRadius();
-	if (isState(STATE_NORMAL)) {
-		mActorType    = ACTOR_TYPE_WATERMELON;
-		mAttackRadius = mScaling.x * 50.0f;
-		calcEntryRadius();
+	f32 growth            = mScaling.y / mInitialScaling.y;
+	nodeMatrix->ref(1, 3) = mBodyRadius * growth + mPosition.y;
+
+	mScaledBodyRadius = 50.0f * mScaling.x;
+	setDamageRadius(50.0f * mScaling.x);
+	bool fullyGrown = isState(STATE_NORMAL);
+	if (fullyGrown) {
+		mActorType = ACTOR_TYPE_WATERMELON;
+		setAttackRadius(50.0f * mScaling.x);
 	} else {
-		mActorType    = ACTOR_TYPE_WATERMELON_STATIC;
-		mAttackRadius = 0.0f;
-		calcEntryRadius();
+		mActorType = ACTOR_TYPE_WATERMELON_STATIC;
+		setAttackRadius(0.0f);
 	}
 }
 

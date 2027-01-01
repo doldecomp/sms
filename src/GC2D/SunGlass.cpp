@@ -115,8 +115,10 @@ void TSunGlass::load(JSUMemoryInputStream& stream)
 
 void TSunShine::perform(u32 cue, JDrama::TGraphics* graphics)
 {
-	if (cue & CUE_DRAW)
-		draw(graphics->getViewport(), unk14);
+	if (cue & CUE_DRAW) {
+		const JDrama::TRect& viewport = graphics->getViewport();
+		draw(viewport, unk14);
+	}
 
 	if (cue & CUE_MOVE) {
 		unk14.a = gpSunMgr->getAddColor();
@@ -126,8 +128,7 @@ void TSunShine::perform(u32 cue, JDrama::TGraphics* graphics)
 		} else if (SMS_IsMarioStatusElecDamage()) {
 			unk28 = 1;
 			JGeometry::TVec3<f32> pos(300.0f, 224.0f, 0.0f);
-			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ELECFLASH,
-			                                   nullptr, nullptr);
+			gpEmitterManager4D2->createEmitter(pos, PARTICLE_MS_2D_ELECFLASH);
 		}
 	}
 }

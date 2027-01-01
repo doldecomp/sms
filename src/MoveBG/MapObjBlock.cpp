@@ -246,7 +246,8 @@ void TIceBlock::control()
 	setDamageRadius(mScaling.x * 80.0f);
 	setDamageHeight(mScaling.y * 250.0f);
 
-	if (mScaling.y < mAutoMeltScale * getInitialScaling().y) {
+	f32 meltHeight = mAutoMeltScale * getInitialScaling().y;
+	if (mScaling.y < meltHeight) {
 		mScaling.x -= mMeltSpeedAuto;
 		mScaling.y -= mMeltSpeedAuto;
 		mScaling.z -= mMeltSpeedAuto;

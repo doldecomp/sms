@@ -443,20 +443,23 @@ void TLimitKoopa::moveStop()
 void TLimitKoopa::startHipDrop()
 {
 	JGeometry::TVec3<f32> velocity(0.0f, 1.0f, 0.0f);
-	velocity.scale(getParam()->getHipDropInitialSpeedY());
+	f32 launchSpeedY = getParam()->getHipDropInitialSpeedY();
+	velocity.scale(launchSpeedY);
+
 	JGeometry::TVec3<f32> target = SMS_GetMarioPos();
 	target.y                     = mGroundHeight;
 	JGeometry::TVec3<f32> offset;
 	offset.sub(target, mPosition);
 	JGeometry::TVec3<f32> destination;
 	destination.add(mPosition, offset);
-	velocity    = calcVelocityToJumpToY(destination, velocity.y,
-	                                    getParam()->getHipDropGravityY());
-	f32 squared = velocity.squared();
-	f32 length  = JGeometry::TUtil<f32>::sqrt(squared);
-	if (length > 200.0f) {
+	velocity = calcVelocityToJumpToY(destination, velocity.y,
+	                                 getParam()->getHipDropGravityY());
+
+	f32 speed    = velocity.length();
+	f32 maxSpeed = 200.0f;
+	if (speed > maxSpeed) {
 		velocity.normalize();
-		velocity.scale(200.0f);
+		velocity.scale(maxSpeed);
 	}
 	mVelocity.set(velocity);
 }
@@ -476,12 +479,14 @@ bool TLimitKoopa::finishedTurn()
 
 f32 TLimitKoopa::calcTargetDirection()
 {
+	f32 result;
 	TDirectionCalc target;
 	JGeometry::TVec3<f32> direction;
-	direction.sub(SMS_GetMarioPos(), mPosition);
+	direction.sub(*gpMarioPos, mPosition);
 	direction.y = 0.0f;
 	target.makeDirection(direction);
-	return target.mDirection;
+	result = target.mDirection;
+	return result;
 }
 
 // Unused: GMSJ01/D38J01 mario.MAP, 0x5C bytes.

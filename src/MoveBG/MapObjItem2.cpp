@@ -91,10 +91,12 @@ void TMushroom1up::control()
 			return;
 		}
 
+		f32 x                     = 50.0f * MsCos(5.0f * t);
+		f32 z                     = 50.0f * MsSin(5.0f * t);
 		JGeometry::TVec3<f32> pos = SMS_GetMarioPos();
 		pos.y += 200.0f;
-		pos.x += 1.5f * (50.0f * MsCos(5.0f * t));
-		pos.z += 1.5f * (50.0f * MsSin(5.0f * t));
+		pos.x += 1.5f * x;
+		pos.z += 1.5f * z;
 		mPosition = pos;
 
 		mScaling.set(1.5f, 1.5f, 1.5f);
@@ -128,13 +130,12 @@ void TMushroom1up::control()
 	f32 angle = MsGetRotFromZaxisY(diff);
 
 	f32 delta = MsAngleDiff(angle, mRotation.y);
-	f32 step;
 	if (delta > 0.0f)
-		step = MsMin(delta, 1.0f);
+		delta = MsMin(delta, 1.0f);
 	else
-		step = MsMax(delta, -1.0f);
+		delta = MsMax(delta, -1.0f);
 
-	mRotation.y = MsWrap(mRotation.y + step, 0.0f, 360.0f);
+	mRotation.y = MsWrap(mRotation.y + delta, 0.0f, 360.0f);
 
 	VECNormalize(&diff, &diff);
 	diff *= 3.8f;

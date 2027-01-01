@@ -579,14 +579,15 @@ void TRedCoinSwitch::control()
 	switch (mState) {
 	case 1:
 		break;
-	case 2:
-		if (getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	case 2: {
+		BOOL pressEndsNext = getMActor()->curAnmEndsNext();
+		if (pressEndsNext) {
 			mStateTimer = 120;
 			mState      = 3;
 			TFlagManager::getInstance()->setBool(true,
 			                                     MSF_RED_COIN_SWITCH_PRESSED);
 		}
-		break;
+	} break;
 	case 3:
 		if (!isStateTimerEngaged())
 			mState = 4;

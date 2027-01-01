@@ -387,7 +387,9 @@ void TPoiHana::walkBehavior(int param_1, float param_2)
 			if (mGoToSleepTimer > wakeFrame) {
 				mGoToSleepTimer = 0;
 
-				mGoToSleepTimer = TMsRange<s32>(-500, 500).rand();
+				TMsRange<s32> timerRange(-500, 500);
+				s32 timerOffset = timerRange.rand();
+				mGoToSleepTimer = timerOffset;
 
 				mSpine->setNext(&TNervePoihanaSleep::theNerve());
 				unk195 = true;
@@ -586,9 +588,11 @@ DEFINE_NERVE(TNervePoihanaSleep, TLiveActor)
 		if (self->isBckAnm(6)) {
 			self->setBckAnm(5);
 		} else if (self->isBckAnm(5)) {
-			if (self->unk1A0
-			    && self->mGoToSleepTimer > self->unk19C->mSLSleepFrame.get())
-				self->setBckAnm(10);
+			if (self->unk1A0) {
+				s32 sleepFrame = self->unk19C->mSLSleepFrame.get();
+				if (self->mGoToSleepTimer > sleepFrame)
+					self->setBckAnm(10);
+			}
 		} else {
 			if (self->isBckAnm(10)) {
 				self->mGoToSleepTimer = 0;
@@ -653,8 +657,10 @@ DEFINE_NERVE(TNervePoihanaThrow, TLiveActor)
 	}
 
 	if (self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(4.0f)
-	    && self->mThrowTimer > 0)
-		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
+	    && self->mThrowTimer > 0) {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(0.0f, ANM_TYPE_BCK);
+	}
 
 	if (self->mThrowTimer > 0) {
 		self->mThrowTimer += 1;
@@ -666,9 +672,11 @@ DEFINE_NERVE(TNervePoihanaThrow, TLiveActor)
 			               self->mRotation.z);
 			JGeometry::TVec3<f32> local_58(0.0f, 1.0f, -backThrowVal);
 			MTXMultVec(afStack_4c, &local_58, &local_58);
-			SMS_ThrowMario(local_58, self->unk19C->mSLThrowSpeed.get());
+			f32 throwSpeed = self->unk19C->mSLThrowSpeed.get();
+			SMS_ThrowMario(local_58, throwSpeed);
 			self->mThrowTimer = 0;
-			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+			MActor* actor     = self->getMActor();
+			actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
 			self->mThrowTimer = 0;
 		}
 	}

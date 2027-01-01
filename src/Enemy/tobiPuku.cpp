@@ -198,24 +198,26 @@ void TTobiPukuLaunchPad::launch()
 void TTobiPukuLaunchPad::forceLaunch(TTobiPuku* param_1)
 {
 	JGeometry::TVec3<f32> pos = mPosition;
-	s16 yaw                   = mRotation.y * 16384.0f / 90.0f;
-	f32 sinY                  = JMASSin(yaw);
-	f32 cosY                  = JMASCos(yaw);
-	JGeometry::TVec3<f32> direction(sinY, 1.0f, cosY);
+	JGeometry::TVec3<f32> forward, direction, velocity;
+	s16 yaw   = mRotation.y * 16384.0f / 90.0f;
+	forward.x = JMASSin(yaw);
+	forward.y = 1.0f;
+	forward.z = JMASCos(yaw);
 
-	Vec velocity;
 	if (((TTobiPukuLaunchPadManager*)mManager)->unk60) {
 		f32 dist = unk198->mSLFlyDist.get();
-		pos.x += sinY * dist;
-		pos.z += cosY * dist;
+		pos.x += forward.x * dist;
+		pos.z += forward.z * dist;
 		f32 launchVelocityY = unk198->mSLLaunchVelocityY.get();
-		f32 flyGravityY     = param_1->unk19C->mSLFlyGravityY.get();
-		velocity = calcVelocityToJumpToY(pos, launchVelocityY, flyGravityY);
+		velocity            = calcVelocityToJumpToY(pos, launchVelocityY,
+		                                            param_1->unk19C->mSLFlyGravityY.get());
 	} else {
-		s16 pitch  = mRotation.x * 16384.0f / 90.0f;
-		velocity.x = direction.x * unk19C * JMASCos(pitch);
-		velocity.y = direction.y * unk19C * JMASSin(pitch);
-		velocity.z = direction.z * unk19C * JMASCos(pitch);
+		s16 pitch = mRotation.x * 16384.0f / 90.0f;
+		f32 speed = unk19C;
+		direction.set(forward.x * speed, forward.y * speed, forward.z * speed);
+		f32 launchVelocityY = direction.y * JMASSin(pitch);
+		velocity.set(direction.x * JMASCos(pitch), launchVelocityY,
+		             direction.z * JMASCos(pitch));
 	}
 
 	param_1->reset();
@@ -300,15 +302,18 @@ void TTobiPuku::hitWall()
 
 		unk1D0 = mVelocity;
 		unk1B0 = mPosition.y;
-	} else {
-		const TBGCheckData* roof;
-		gpMap->checkRoof(mPosition.x, mPosition.y + mHeadHeight, mPosition.z,
-		                 &roof);
-		if (roof && roof->mActor) {
-			if (mVelocity.y > 0.0f)
-				mVelocity.y = 0.0f;
-		}
+		return;
 	}
+
+	const TBGCheckData* roof;
+	gpMap->checkRoof(mPosition.x, mPosition.y + mHeadHeight, mPosition.z,
+	                 &roof);
+	if (!roof)
+		return;
+
+	const TLiveActor* actor = roof->getActor();
+	if (actor && mVelocity.y > 0.0f)
+		mVelocity.y = 0.0f;
 }
 
 void TTobiPuku::bound()
@@ -535,13 +540,10 @@ void TTobiPuku::flyStart()
 
 void TTobiPuku::fallStart()
 {
-	unk194                         = 0;
-	JGeometry::TVec3<f32> velocity = mVelocity;
+	unk194 = 0;
 	JGeometry::TVec3<f32> newVelocity;
-	newVelocity.x = 0.0f;
-	newVelocity.y = velocity.y;
-	newVelocity.z = 0.0f;
-	mVelocity     = newVelocity;
+	newVelocity.set(0.0f, getVelocity().y, 0.0f);
+	setVelocity(newVelocity);
 	mPosition.y += 2.0f;
 	onLiveFlag(LIVE_FLAG_AIRBORNE);
 }
@@ -954,10 +956,9 @@ DEFINE_NERVE(TNerveTobiPukuDie, TLiveActor)
 	if (spine->getTime() == 0) {
 		if (self->isAirborne()) {
 			self->onHitFilter(HIT_FILTER_NO_COLLISION);
-			JGeometry::TVec3<f32> zero(0.0f, 0.0f, 0.0f);
-			JGeometry::TVec3<f32> velocity = self->mVelocity;
-			zero.y                         = velocity.y;
-			self->mVelocity                = zero;
+			JGeometry::TVec3<f32> velocity(0.0f, 0.0f, 0.0f);
+			velocity.y      = self->getVelocity().y;
+			self->mVelocity = velocity;
 			self->setDownAirAnm();
 		} else if (self->unk1AD) {
 			self->onHitFilter(HIT_FILTER_NO_COLLISION);

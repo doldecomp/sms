@@ -649,20 +649,21 @@ void TGesso::kill()
 
 void TGesso::calcRootMatrix()
 {
-	gpCurGesso = this;
-	if (mState == STATE_WANDERING) {
+	gpCurGesso     = this;
+	bool wandering = mState == STATE_WANDERING;
+	if (wandering) {
 		TSpineEnemy::calcRootMatrix();
 		return;
 	}
 
 	if (!isEaten()) {
+		Mtx local_68;
 		J3DModel* model = mMActor->getModel();
 		MtxPtr mA       = model->getBaseTRMtx();
 
 		MsMtxSetXYZRPH(mA, mPosition.x, mPosition.y + unk1D0, mPosition.z,
 		               mRotation.x, mRotation.y, mRotation.z);
 
-		Mtx local_68;
 		MsMtxSetRotY(local_68, mStayYaw);
 
 		MTXConcat(mA, local_68, mA);

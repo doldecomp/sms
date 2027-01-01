@@ -610,21 +610,28 @@ void TCannon::bombSet()
 	if (value < rate) {
 		actor = gpConductor->makeOneEnemyAppear(mPosition, "ボム兵マネージャー",
 		                                        TConductor::RECYCLE_OFFSCREEN);
-	} else if (TMsRange<s32>(0, 100).rand() % 2 == 1) {
-		actor = gpConductor->makeOneEnemyAppear(mPosition, "ポポマネージャー",
-		                                        TConductor::RECYCLE_OFFSCREEN);
-		if (actor)
-			static_cast<TPopo*>(actor)->thrownByChorobei();
 	} else {
-		actor = gpConductor->makeOneEnemyAppear(
-		    mPosition, "ハムクリマネージャー", TConductor::RECYCLE_OFFSCREEN);
+		TMsRange<s32> percent(0, 100);
+		s32 roll          = percent.rand();
+		bool generatePopo = roll % 2 == 1;
+		if (generatePopo) {
+			actor = gpConductor->makeOneEnemyAppear(
+			    mPosition, "ポポマネージャー", TConductor::RECYCLE_OFFSCREEN);
+			if (actor)
+				static_cast<TPopo*>(actor)->thrownByChorobei();
+		} else {
+			actor = gpConductor->makeOneEnemyAppear(
+			    mPosition, "ハムクリマネージャー",
+			    TConductor::RECYCLE_OFFSCREEN);
+		}
 	}
 
 	if (!unk1A4) {
 		unk1A4 = actor;
 		if (actor) {
 			actor->reset();
-			actor->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
+			MActor* mactor = actor->getMActor();
+			mactor->setFrameRate(0.0f, ANM_TYPE_BCK);
 		}
 	}
 	if (unk1A4) {
@@ -819,12 +826,14 @@ void TCannon::damage()
 {
 	setFreezeAnm();
 	unk1A8->setBckAnm(13);
-	MtxPtr mtx = unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(0);
-	unk294.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+	MActor* actor = unk1A8->unk6C->getMActor();
+	unk294.set(actor->getModel()->getAnmMtx(0)[0][3],
+	           actor->getModel()->getAnmMtx(0)[1][3],
+	           actor->getModel()->getAnmMtx(0)[2][3]);
 	JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 	    PARTICLE_MS_CHO_MOKU_A, &unk294, 0, nullptr);
 	if (emitter)
-		emitter->setGlobalScale(unk1A8->mScaling);
+		emitter->setGlobalScale(unk1A8->getScaling());
 }
 
 void TCannon::setKillerGoalPoint()
@@ -876,7 +885,8 @@ void TCannon::gateOpen()
 		unk254->appear();
 		unk254->mPosition = mPosition;
 		unk254->mScaling.set(0.27f, 0.02f, 0.27f);
-		unk254->getMActor()->setBtk("maregate");
+		MActor* gateActor = unk254->getMActor();
+		gateActor->setBtk("maregate");
 	}
 	unk254->mScaling.y = MsClamp(unk254->mScaling.y * 1.01f, 0.0f, 0.22f);
 }
@@ -1069,18 +1079,19 @@ DEFINE_NERVE(TNerveCannonDamage, TLiveActor)
 {
 	TCannon* cannon = static_cast<TCannon*>(spine->getBody());
 	if (spine->getTime() == 0) {
+		JGeometry::TVec3<f32> scale(2.0f, 2.0f, 2.0f);
 		JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToPosPtr(
 		    EXPLOSION_JPA_MS_BOMB_SMOKE, &cannon->mPosition, 0, nullptr);
 		if (emitter)
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+			emitter->setGlobalScale(scale);
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    EXPLOSION_JPA_MS_BOMB_BOMB, &cannon->mPosition, 0, nullptr);
 		if (emitter)
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+			emitter->setGlobalScale(scale);
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    EXPLOSION_JPA_MS_BOMB_HAHEN, &cannon->mPosition, 0, nullptr);
 		if (emitter)
-			emitter->setGlobalScale(JGeometry::TVec3<f32>(2.0f, 2.0f, 2.0f));
+			emitter->setGlobalScale(scale);
 		cannon->decHitPoints();
 		if (cannon->getHitPoints() == 0) {
 			cannon->killShootAct();
@@ -1089,36 +1100,38 @@ DEFINE_NERVE(TNerveCannonDamage, TLiveActor)
 				SMSRumbleMgr->start(24, static_cast<f32*>(nullptr));
 			else
 				SMSRumbleMgr->start(23, static_cast<f32*>(nullptr));
+			MActor* actor        = cannon->unk1A8->unk6C->getMActor();
 			JPABaseEmitter* next = gpMarioParticleManager->emitAndBindToMtxPtr(
-			    PARTICLE_MS_CHO_MOKU_B,
-			    cannon->unk1A8->unk6C->getMActor()->getModel()->getAnmMtx(12),
-			    0, nullptr);
+			    PARTICLE_MS_CHO_MOKU_B, actor->getModel()->getAnmMtx(12), 0,
+			    nullptr);
 			if (next)
-				next->setGlobalScale(cannon->unk1A8->mScaling);
+				next->setGlobalScale(cannon->unk1A8->getScaling());
 			next = gpMarioParticleManager->emitAndBindToPosPtr(
 			    PARTICLE_MS_CHO_MOKU_A, &cannon->unk294, 0, nullptr);
 			if (next)
-				next->setGlobalScale(cannon->unk1A8->mScaling);
+				next->setGlobalScale(cannon->unk1A8->getScaling());
 			if (SMSGetApplication()->getCurrArea().getStage() == 5) {
 				cannon->unk2A0   = cannon->mPosition;
 				cannon->unk2A0.y = 0.0f;
 				SMSGetMarDirector()->fireStartDemoCamera(
 				    "tyorocam_pinna", &cannon->unk2A0, -1, cannon->mRotation.y,
-				    true, nullptr, 0, nullptr, JDrama::TFlagT<u16>(0));
+				    true, nullptr, 0, nullptr, JDrama::TFlagT<u16>());
 			} else {
 				SMSGetMarDirector()->fireStartDemoCamera(
 				    "tyorocam_mare", nullptr, -1, 0.0f, true, nullptr, 0,
-				    nullptr, JDrama::TFlagT<u16>(0));
+				    nullptr, JDrama::TFlagT<u16>());
 			}
 			cannon->deadCannon();
 		} else {
 			cannon->damage();
 		}
-		cannon->mVelocity = JGeometry::TVec3<f32>(0.0f, 4.0f, 0.0f);
+		JGeometry::TVec3<f32> velocity(0.0f, 4.0f, 0.0f);
+		cannon->setVelocity(velocity);
 		cannon->onLiveFlag(LIVE_FLAG_AIRBORNE);
 		cannon->mPosition.y += 10.0f;
 	}
-	if (cannon->unk1A8->unk6C->getMActor()->curAnmEndsNext()) {
+	if (cannon->unk1A8->unk6C->getMActor()->curAnmEndsNext(ANM_TYPE_BCK,
+	                                                       nullptr)) {
 		SMS_ResetDamageFogEffect(
 		    cannon->unk1A8->unk6C->getMActor()->getModel()->getModelData());
 		if (cannon->getHitPoints() == 0) {
@@ -1163,17 +1176,19 @@ DEFINE_NERVE(TNerveCannonObject, TLiveActor)
 	if (spine->getTime() == 0) {
 		if (!cannon->isBckAnm(4)) {
 			cannon->setBckAnm(4);
-			J3DFrameCtrl* ctrl
-			    = cannon->getMActor()->getFrameCtrl(ANM_TYPE_BCK);
+			MActor* mactor     = cannon->getMActor();
+			J3DFrameCtrl* ctrl = mactor->getFrameCtrl(ANM_TYPE_BCK);
 			ctrl->setFrame(ctrl->getEnd());
 		}
 		if (cannon->unk1A8)
 			cannon->unk1A8->unk70 = 1.0f;
 	}
-	if (cannon->isBckAnm(4)
-	    && cannon->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(60.0f)) {
-		SMSGetMSound()->startSoundActor(MSD_SE_EN_CANNON_LAND,
-		                                &cannon->mPosition, 0, nullptr, 0, 4);
+	if (cannon->isBckAnm(4)) {
+		MActor* mactor = cannon->getMActor();
+		if (mactor->getFrameCtrl(ANM_TYPE_BCK)->checkPass(60.0f)) {
+			SMSGetMSound()->startSoundActor(
+			    MSD_SE_EN_CANNON_LAND, &cannon->mPosition, 0, nullptr, 0, 4);
+		}
 	}
 	if (spine->getTime() > 150)
 		cannon->gateOpen();

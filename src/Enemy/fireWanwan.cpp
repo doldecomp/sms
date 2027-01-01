@@ -169,10 +169,10 @@ void TTailRubber::adjust()
 	Node fake;
 	fake.mVel.zero();
 
-	fake.mPos.set(unk0.front().mPos);
+	fake.mPos.set(unk0[0].mPos);
 	adjustOne(unk0[0], fake, unk0[1]);
 
-	fake.mPos.set(unk0.back().mPos);
+	fake.mPos.set(unk0[unk0.size() - 1].mPos);
 	adjustOne(unk0[unk0.size() - 1], unk0[unk0.size() - 2], fake);
 }
 
@@ -1233,10 +1233,10 @@ void TFireWanwan::updateCameraShake()
 
 void TFireWanwan::updateRumble()
 {
-	f32 fVar1 = getSaveParam2()->mContShakeRange.get();
+	f32 shakeRange = getSaveParam2()->mContShakeRange.get();
 
 	bool cameraShake = isCameraShake();
-	if (cameraShake && mDistToMarioSquared < fVar1 * fVar1) {
+	if (cameraShake && mDistToMarioSquared < shakeRange * shakeRange) {
 		if (!isOverApproachRumble()) {
 			SMSRumbleMgr->start(9, &mPosition);
 			mApproachRumbleTimer += 1;
@@ -1245,7 +1245,8 @@ void TFireWanwan::updateRumble()
 		mApproachRumbleTimer = 0;
 	}
 
-	if (unk194->isTaken()) {
+	BOOL tailTaken = unk194->isTaken();
+	if (tailTaken) {
 		if (!isOverHungTailRumble()) {
 			SMSRumbleMgr->start(9, (f32*)nullptr);
 			mHungTailRumbleTimer += 1;
@@ -1381,12 +1382,16 @@ void TFireWanwan::emitEffectsOnHittingWall(const JGeometry::TVec3<f32>& normal,
 	transform.setQT(rotation, pos);
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtx(
-	        PARTICLE_MS_WALLKICK_A, transform.mMtx, 0, nullptr))
-		emitter->setGlobalScale(mScaling);
+	        PARTICLE_MS_WALLKICK_A, transform.mMtx, 0, nullptr)) {
+		emitter->setGlobalDynamicsScale(mScaling);
+		emitter->setGlobalParticleScale(mScaling);
+	}
 
 	if (JPABaseEmitter* emitter = gpMarioParticleManager->emitAndBindToMtx(
-	        PARTICLE_MS_WALLKICK_B, transform.mMtx, 0, nullptr))
-		emitter->setGlobalScale(mScaling);
+	        PARTICLE_MS_WALLKICK_B, transform.mMtx, 0, nullptr)) {
+		emitter->setGlobalDynamicsScale(mScaling);
+		emitter->setGlobalParticleScale(mScaling);
+	}
 
 	gpCameraShake->startShake(CAM_SHAKE_MODE_UNK3, 8.0f);
 }
@@ -1447,16 +1452,17 @@ void TFireWanwan::initTurnNextGraphNode()
 
 void TFireWanwan::initEscapeNextGraphNode()
 {
-	u32 uVar1
-	    = unk124->unk0->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
-	u32 uVar2 = unk124->unk0->getEscapeFromMarioIndex(uVar1, -1, mPosition,
-	                                                  TRailNode::FLAG_ALL);
+	int uVar1
+	    = getGraph()->findNearestNodeIndex(mPosition, TRailNode::FLAG_ALL);
+	int uVar2 = getGraph()->getEscapeFromMarioIndex(uVar1, -1, mPosition,
+	                                                TRailNode::FLAG_ALL);
 
-	JGeometry::TVec3<f32> p1 = SMS_GetMarioPos();
-	JGeometry::TVec3<f32> p2;
-	unk124->getGraph()->getGraphNode(uVar1).getPoint(&p2);
-	JGeometry::TVec3<f32> p3;
-	unk124->getGraph()->getGraphNode(uVar2).getPoint(&p3);
+	JGeometry::TVec3<f32> p2, p3;
+	JGeometry::TVec3<f32> p1  = SMS_GetMarioPos();
+	const TGraphNode& nearest = getGraph()->getGraphNode(uVar1);
+	nearest.getPoint(&p2);
+	const TGraphNode& escape = getGraph()->getGraphNode(uVar2);
+	escape.getPoint(&p3);
 
 	p2 -= mPosition;
 	p3 -= mPosition;
@@ -1465,12 +1471,12 @@ void TFireWanwan::initEscapeNextGraphNode()
 	f32 dot1 = p1.dot(p2);
 	f32 dot2 = p1.dot(p3);
 	if (0.0f <= dot1 && dot2 < 0.0f) {
-		unk124->mPrevIdx = -1;
+		unk124->reset();
 		unk124->mCurrIdx = uVar2;
 		setGoalPathFromGraph();
 		resetStayCount();
 	} else {
-		unk124->mPrevIdx = -1;
+		unk124->reset();
 		unk124->mCurrIdx = uVar1;
 		setGoalPathFromGraph();
 		resetStayCount();
@@ -1557,30 +1563,21 @@ bool TFireWanwan::isHungTailNerve() const
 
 void TFireWanwan::prepareTurn()
 {
-	mTurnTargetAngle = MsAngleWrap(mRotation.y + 180.0f);
+	f32 opposite     = mRotation.y + 180.0f;
+	mTurnTargetAngle = MsAngleWrap(opposite);
 }
 
-// TODO: is this real?
-template <class T> static inline T clamp2(T t, T r)
-{
-	if (t < -r)
-		return -r;
-
-	if (t > r)
-		return r;
-
-	return t;
-}
-
-// TODO: wrong size + improbable pattern
 bool TFireWanwan::doTurn()
 {
-	f32 fVar2 = getSaveParam2()->mRotateY.get();
-	f32 fVar1 = MsAngleDiff(mTurnTargetAngle, mRotation.y);
-	mRotation.y += clamp2(fVar1, fVar2);
-	mRotation.y = MsAngleWrap(mRotation.y);
+	f32 turnSpeed = getSaveParam2()->mRotateY.get();
+	f32 angleDiff = MsAngleDiff(mTurnTargetAngle, mRotation.y);
+	f32 turnStep
+	    = JGeometry::TUtil<f32>::clamp(angleDiff, -turnSpeed, turnSpeed);
+	mRotation.y += turnStep;
+	mRotation.y = MsWrap(mRotation.y, 0.0f, 360.0f);
 
-	if (abs(mRotation.y - mTurnTargetAngle) < 1.0f)
+	f32 remaining = mRotation.y - mTurnTargetAngle;
+	if (abs(remaining) < 1.0f)
 		return true;
 
 	return false;
@@ -1624,7 +1621,8 @@ void TFireWanwan::bind()
 	JGeometry::TVec3<f32> velStep = mPositionDelta;
 	velStep += getVelocity();
 
-	int stepCount = int(velStep.length() / 25.0f) + 1;
+	f32 distance  = velStep.length();
+	int stepCount = int(distance / 25.0f) + 1;
 	f32 stepRate  = 1.0f / stepCount;
 	velStep *= stepRate;
 
@@ -1655,11 +1653,13 @@ void TFireWanwan::bind()
 
 		// Reflect velocity on the plane of collision -- "bounce off"
 		f32 fVar1 = mVelocity.dot(totalNormal);
-		if (fVar1 < 0.0f)
-			mVelocity.scaleAdd(abs(fVar1 * 2.0f), totalNormal, mVelocity);
+		if (fVar1 < 0.0f) {
+			f32 impulse = abs(fVar1 * 2.0f);
+			mVelocity.scaleAdd(impulse, totalNormal, mVelocity);
+		}
 
 		f32 rot = MsGetRotFromZaxisY(mVelocity);
-		mRotation.set(0.0f, MsAngleWrap(rot), 0.0f);
+		mRotation.set(0.0f, MsWrap(rot, 0.0f, 360.0f), 0.0f);
 
 		emitEffectsOnHittingWall(totalNormal, mPosition);
 		stopTriggerSound();

@@ -424,12 +424,14 @@ void TMario::initValues()
 	unk530 = new s16[60];
 	resetHistory();
 
+	f32 attackRadius = mDeParams.mTrampleRadius.get();
+	f32 attackHeight = mDeParams.mAttackHeight.get();
 	initHitActor(ACTOR_TYPE_MARIO, 5,
 	             HIT_CATEGORY_PLAYER | HIT_CATEGORY_MAP_OBJECT
 	                 | HIT_CATEGORY_ITEM | HIT_CATEGORY_ENEMY
 	                 | HIT_CATEGORY_BOSS | HIT_CATEGORY_NPC,
-	             mDeParams.mTrampleRadius.get(), mDeParams.mAttackHeight.get(),
-	             mDeParams.mDamageRadius.get(), mDeParams.mDamageHeight.get());
+	             attackRadius, attackHeight, mDeParams.mDamageRadius.get(),
+	             mDeParams.mDamageHeight.get());
 
 	unk390 = new TMBindShadowBody(this, mModel->getModel(), 1.0f);
 

@@ -35,8 +35,8 @@ void TMarioGamePad::updateMeaning()
 	for (int i = 0; i < 2 * VARIANTS; i++)
 		mCompSPos[i] = 0.0f;
 
-	u32 prevMeaning = mMeaning;
-	mMeaning        = 0;
+	JDrama::TFlagT<u32> prevMeaning = mMeaning;
+	mMeaning.set(0);
 
 	updateMeaning(START, MEANING_START, prevMeaning);
 
@@ -51,13 +51,13 @@ void TMarioGamePad::updateMeaning()
 	if (checkFlag(PAD_FLAG_MENU_INPUT)) {
 		// Some kind of 2d menu navigation, i think maybe for debug menu
 		if (mButton.mRepeat & (MAINSTICK_UP | DPAD_UP))
-			mMeaning |= MEANING_MENU_UP;
+			mMeaning.on(MEANING_MENU_UP);
 		if (mButton.mRepeat & (MAINSTICK_DOWN | DPAD_DOWN))
-			mMeaning |= MEANING_MENU_DOWN;
+			mMeaning.on(MEANING_MENU_DOWN);
 		if (mButton.mRepeat & (MAINSTICK_LEFT | DPAD_LEFT))
-			mMeaning |= MEANING_MENU_LEFT;
+			mMeaning.on(MEANING_MENU_LEFT);
 		if (mButton.mRepeat & (MAINSTICK_RIGHT | DPAD_RIGHT))
-			mMeaning |= MEANING_MENU_RIGHT;
+			mMeaning.on(MEANING_MENU_RIGHT);
 
 		updateMeaning(A, MEANING_MENU_A, prevMeaning);
 		updateMeaning(B, MEANING_MENU_B, prevMeaning);
@@ -70,9 +70,9 @@ void TMarioGamePad::updateMeaning()
 	if (checkFlag(PAD_FLAG_TALK_SELECT)) {
 		// Menu navigation
 		if (mButton.mRepeat & (MAINSTICK_UP | DPAD_UP))
-			mMeaning |= MEANING_SELECT_UP;
+			mMeaning.on(MEANING_SELECT_UP);
 		if (mButton.mRepeat & (MAINSTICK_DOWN | DPAD_DOWN))
-			mMeaning |= MEANING_SELECT_DOWN;
+			mMeaning.on(MEANING_SELECT_DOWN);
 
 		updateMeaning(A, MEANING_SELECT_A, prevMeaning);
 		updateMeaning(B, MEANING_SELECT_B, prevMeaning);
@@ -105,8 +105,8 @@ void TMarioGamePad::updateMeaning()
 
 			if (((_DE & 0x1) != 0)
 			    || (((_DC & 1) != 0
-			         && ((prevMeaning & MEANING_UNK200) != 0)))) {
-				mMeaning |= MEANING_UNK200;
+			         && ((prevMeaning.get() & MEANING_UNK200) != 0)))) {
+				mMeaning.on(MEANING_UNK200);
 			}
 
 			updateMeaning(X, MEANING_X, prevMeaning);
@@ -141,8 +141,8 @@ void TMarioGamePad::updateMeaning()
 
 			if (((_DE & 0x1) != 0)
 			    || (((_DC & 1) != 0
-			         && ((prevMeaning & MEANING_UNK200) != 0)))) {
-				mMeaning |= MEANING_UNK200;
+			         && ((prevMeaning.get() & MEANING_UNK200) != 0)))) {
+				mMeaning.on(MEANING_UNK200);
 			}
 
 			updateMeaning(X, MEANING_X, prevMeaning);
@@ -150,8 +150,8 @@ void TMarioGamePad::updateMeaning()
 	}
 
 finalize:
-	mEnabledFrameMeaning  = mMeaning & ~prevMeaning;
-	mDisabledFrameMeaning = prevMeaning & ~mMeaning;
+	mEnabledFrameMeaning  = mMeaning.get() & ~prevMeaning.get();
+	mDisabledFrameMeaning = prevMeaning.get() & ~mMeaning.get();
 }
 
 bool TMarioGamePad::considerMarioStick(f32* ratio)

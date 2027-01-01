@@ -83,18 +83,16 @@ static int PakkunRootCallback(J3DNode* node, int type)
 			TPosition3f scaling;
 			scaling.setTrans(0.0f, 0.0f, 0.0f);
 
-			f32 scale  = gpCurPakkun->unk1B8;
-			f32 scaleY = scale;
-			f32 scaleZ = scale;
-			if (scale > 1.0f) {
-				scaleY *= 1.5f;
-				scaleZ *= 1.5f;
+			JGeometry::TVec3<f32> scale(gpCurPakkun->unk1B8);
+			if (scale.x > 1.0f) {
+				scale.y *= 1.5f;
+				scale.z *= 1.5f;
 			}
 
-			scaling.setScale(scale, scaleY, scaleZ);
+			scaling.setScale(scale.x, scale.y, scale.z);
 			MTXConcat(anmMtx, scaling, anmMtx);
 
-			scaling.setScale(scale, scale, scale);
+			scaling.setScale(scale.x, scale.x, scale.x);
 			MTXConcat(J3DSys::mCurrentMtx, scaling, J3DSys::mCurrentMtx);
 		}
 	}
@@ -502,7 +500,7 @@ void TPakkunSeed::moveObject()
 
 	if (!unk168) {
 		unk170 = MsWrap(unk170 + 5.0f, 0.0f, 360.0f);
-		if (mPosition.y > mGroundHeight + 20.0f) {
+		if (mPosition.y > 20.0f + getGroundHeight()) {
 			mRotation.x = MsGetRotFromZaxis(getVelocity()).x;
 		}
 	} else {

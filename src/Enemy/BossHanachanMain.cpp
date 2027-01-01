@@ -119,55 +119,52 @@ void TBossHanachan::setRandomWeakBodyIndex()
 	unk174     = ARRAY_COUNT(mBodyParts) * choice;
 }
 
-// TODO: frame offsets and register allocation differ in the final setup loop.
 void TBossHanachan::init(TLiveManager* manager)
 {
 	mManager = manager;
 	manager->manageActor(this);
-	mMActorKeeper     = new TMActorKeeper(manager, 10);
-	unk19C            = mMActorKeeper->createMActor(cSandPillarModelName, 0);
-	unk1BC            = ((TBossHanachanManager*)manager)->unk54;
-	unk1C0            = ((TBossHanachanManager*)manager)->unk58[0];
-	mBodyScale        = 1.0f;
-	mBodyRadius       = 350.0f;
-	mWallRadius       = mBodyRadius;
-	mHeadHeight       = 500.0f;
-	mMarchSpeed       = 0.0f;
-	mGravity          = 2.0f;
-	mHitPoints        = 3;
+	mMActorKeeper = new TMActorKeeper(manager, 10);
+	unk19C        = mMActorKeeper->createMActor(cSandPillarModelName, 0);
+	unk1BC        = ((TBossHanachanManager*)manager)->unk54;
+	unk1C0        = ((TBossHanachanManager*)manager)->getChangeSaveParams(0);
+	mBodyScale    = 1.0f;
+	mBodyRadius   = 350.0f;
+	mWallRadius   = mBodyRadius;
+	mHeadHeight   = 500.0f;
+	mMarchSpeed   = 0.0f;
+	mGravity      = 2.0f;
+	mHitPoints    = 3;
 	mScaledBodyRadius = 0.0f;
 	onLiveFlag(LIVE_FLAG_IGNORE_WATER_IN_GROUND_CHECKS | LIVE_FLAG_NO_SHADOW);
 	mSpine->initWith(&TNerveBossHanachanGraphWander::theNerve());
-	unk124->reset();
+	unk124->mPrevIdx = -1;
 	goToShortestNextGraphNode();
 	initHitActor(ACTOR_TYPE_BOSS_HANACHAN_HEAD, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f);
 	onHitFilter(HIT_FILTER_NO_COLLISION);
+
 	int i;
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+	for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
 		mBodyParts[i]         = new TBossHanachanPartsBody(this);
 		mBodyParts[i]->unk114 = i;
 	}
 	mHead   = new TBossHanachanPartsHead(this);
 	mMActor = mHead->getMActor();
-	unk17C  = mPosition;
 
-	Vec position  = unk17C;
-	s16 direction = mRotation.y * (65536.0f / 360.0f);
-	position.x -= JMASSin(direction) * unk1BC->mSLHeadLength.get();
-	position.z -= JMASCos(direction) * unk1BC->mSLHeadLength.get();
+	Vec position = unk17C = mPosition;
+	position.x -= MsSin(mRotation.y) * unk1BC->mSLHeadLength.get();
+	position.z -= MsCos(mRotation.y) * unk1BC->mSLHeadLength.get();
 
-	unk178           = new TSphereLink(8, position, unk1BC->mSLBodyLength.get(),
-	                                   unk1BC->mSLBodyAttackRadius.get(), 0.2f, -2.0f,
-	                                   -3.5f, mRotation.y);
-	mHead->mPosition = mPosition;
-	mHead->mRotation = mRotation;
+	unk178 = new TSphereLink(
+	    ARRAY_COUNT(mBodyParts), position, unk1BC->mSLBodyLength.get(),
+	    unk1BC->mSLBodyAttackRadius.get(), 0.2f, -2.0f, -3.5f, mRotation.y);
+	mHead->mPosition    = mPosition;
+	mHead->mRotation    = mRotation;
 	mHead->mGroundPlane = mGroundPlane;
-	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
+	for (i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
 		TBossHanachanPartsBody* body = mBodyParts[i];
-		body->mPosition              = unk178->mPoints[i].mPosition;
-		body->unk124                 = body->mPosition;
-		body->unk130                 = body->unk124;
-		body->mRotation              = mRotation;
+		body->unk130 = body->unk124 = body->mPosition
+		    = unk178->getPoint(i).mPosition;
+		body->mRotation = mRotation;
 	}
 	setHeadAndBodyAnm(BOSS_HANACHAN_ANM_UNK0,
 	                  BOSS_HANACHAN_STOP_MOTION_BLEND_OFF);
@@ -249,11 +246,11 @@ void TBossHanachan::execHeadCalcAnim_()
 void TBossHanachan::execBodyCalcAnim_()
 {
 	for (int i = 0; i < ARRAY_COUNT(mBodyParts); ++i) {
-		TBossHanachanPartsBody* body   = mBodyParts[i];
+		TBossHanachanPartsBody* body = mBodyParts[i];
+		Mtx matrix;
 		JGeometry::TVec3<f32> position = body->mPosition;
 		CalcRevisionPosByRotateZ(
 		    body->mRotation, unk1BC->mSLBodyPlusYByRotateZ.get(), &position);
-		Mtx matrix;
 		CLBCalcRotateZXYTranslateMatrix(matrix, body->mRotation, position);
 		MTXCopy(matrix, body->getMActor()->getModel()->getBaseTRMtx());
 		body->getMActor()->calc();
@@ -262,7 +259,6 @@ void TBossHanachan::execBodyCalcAnim_()
 
 void TBossHanachan::kill() { }
 
-// TODO: frame offsets and revision-argument load order differ.
 void TBossHanachan::bind()
 {
 	if (checkLiveFlag(LIVE_FLAG_NO_BIND))
@@ -271,7 +267,7 @@ void TBossHanachan::bind()
 		mBinder->bind(this);
 		return;
 	}
-	JGeometry::TVec3<f32> next = mPosition;
+	JGeometry::TVec3<f32> next = getPosition();
 	next.add(mPositionDelta);
 	next.add(mVelocity);
 	mVelocity.y -= getGravityY();
@@ -288,7 +284,8 @@ void TBossHanachan::bind()
         unk17C.x, unk17C.y + mHeadHeight, unk17C.z, &mGroundPlane);
 	mGroundHeight += 1.0f;
 	if (unk17C.y <= 0.05f + mGroundHeight) {
-		if (mGroundPlane && mGroundPlane->isLegal()) {
+		const TBGCheckData* ground = mGroundPlane;
+		if (ground && ground->isLegal()) {
 			offLiveFlag(LIVE_FLAG_AIRBORNE);
 			mVelocity.set(0.0f, 0.0f, 0.0f);
 			unk17C.y = mGroundHeight;
@@ -298,7 +295,8 @@ void TBossHanachan::bind()
 	}
 	gpMap->isTouchedOneWallAndMoveXZ(&unk17C.x, unk17C.y + mHeadHeight,
 	                                 &unk17C.z, mBodyRadius);
-	mPositionDelta = (next - mPosition) + (unk17C - old);
+	JGeometry::TVec3<f32> correction = unk17C - old;
+	mPositionDelta                   = (next - mPosition) + correction;
 }
 
 void TBossHanachan::moveObject()

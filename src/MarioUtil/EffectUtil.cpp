@@ -62,18 +62,17 @@ void SMS_EmitSinkInPollutionEffect(const JGeometry::TVec3<float>& arg0,
 
 	using namespace JGeometry;
 
-	const TVec3<f32> fwd(1.0f, 0.0f, 0.0f);
-	TVec3<f32> B;
-	B.cross3(fwd, arg1);
+	TVec3<f32> side(1.0f, 0.0f, 0.0f);
+	TVec3<f32> zDir;
+	zDir.cross3(side, arg1);
+	side.cross(arg1, zDir);
 
 	TPosition3f matrix;
+	TVec3<f32> xDir;
+	xDir.normalize(side);
+	zDir.normalize();
 
-	TVec3<f32> C;
-	C.cross3(arg1, B);
-	C.normalize();
-	B.normalize();
-
-	matrix.setXYZDir(C, arg1, B);
+	matrix.setXYZDir(xDir, arg1, zDir);
 	matrix.setTrans(arg0);
 
 	if (arg2)

@@ -257,8 +257,9 @@ int TMario::doRoofMovingProcess()
 	newPos.z = mPosition.z - mVel.z * mRoofPlane->getNormal().y;
 	newPos.y = mPosition.y;
 
-	int code = hangingCheckRoof(&newPos);
-	if (code == 2)
+	int code     = hangingCheckRoof(&newPos);
+	BOOL blocked = code == 2;
+	if (blocked)
 		code = 0;
 	else
 		mPosition = newPos;
@@ -648,7 +649,8 @@ BOOL TMario::taken()
 void TMario::getOnWirePosAngle(JGeometry::TVec3<f32>* outPos, s16* outAngle)
 {
 	JGeometry::TVec3<f32> start = mWireStartPos;
-	JGeometry::TVec3<f32> dir   = mWireEndPos - start;
+	JGeometry::TVec3<f32> end   = mWireEndPos;
+	JGeometry::TVec3<f32> dir   = end - start;
 	f32 sagRate                 = 1.0f;
 
 	*outPos = start + dir * mWirePosRatio;
@@ -664,9 +666,7 @@ void TMario::getOnWirePosAngle(JGeometry::TVec3<f32>* outPos, s16* outAngle)
 	JGeometry::TVec3<f32> sagVec(0.0f, -mWireSag * sagRate, 0.0f);
 	MTXMultVec(concat, &sagVec, &sagVec);
 
-	outPos->x += sagVec.x;
-	outPos->y += sagVec.y;
-	outPos->z += sagVec.z;
+	*outPos += sagVec;
 
 	*outAngle = matan(dir.z, dir.x);
 }
@@ -929,8 +929,7 @@ BOOL TMario::wireHanging()
 			startHangLanding(MARIO_STATUS_WIRE_HANG_LAND_SAFE_DOWN);
 	} else if (mUpperState == UPPER_STATE_PUMPING && mWaterGun != nullptr
 	           && mWaterGun->isEmitting()) {
-		s16 rotSp = getNozzleEmitVX();
-		if (rotSp > 0)
+		if (getNozzleEmitVX() > 0)
 			unkF6 += 2 * mWireParams.mRotStop.get();
 		else
 			unkF6 -= 2 * mWireParams.mRotStop.get();
@@ -949,8 +948,10 @@ s16 TMario::getNozzleEmitVX()
 	if (mWaterGun == nullptr)
 		return 0;
 
+	TWaterGun::TNozzleType currentNozzle
+	    = (TWaterGun::TNozzleType)mWaterGun->getCurrentNozzleType();
 	int rotSp;
-	switch (mWaterGun->getCurrentNozzleType()) {
+	switch (currentNozzle) {
 	case TWaterGun::Rocket:
 		rotSp = mWireParams.mRotSpeedTrgRocket.get();
 		break;
@@ -1300,7 +1301,7 @@ BOOL TMario::fenceMove()
 			newPos.y
 			    += 0.015625f * unk108->mStickV * mJumpParams.mFenceSpeed.get();
 
-			s16 camDelta = mFaceAngle.y - gpCamera->unk258;
+			s16 camDelta = mFaceAngle.y - gpCamera->getUnk258();
 			f32 normX, normZ;
 			if (camDelta > -0x4000 && camDelta < 0x4000) {
 				normZ = wall->getNormal().x;
@@ -1372,8 +1373,9 @@ BOOL TMario::fenceMove()
 		}
 
 		if (mInput & INPUT_A_PRESSED) {
-			SMSGetMSound()->startSoundActor(MSD_SE_MA_FENCE_PUNCH, &mPosition,
-			                                0, nullptr, 0, 4);
+			if (SMSGetMSound()->gateCheck(MSD_SE_MA_FENCE_PUNCH))
+				MSoundSESystem::MSoundSE::startSoundActor(
+				    MSD_SE_MA_FENCE_PUNCH, &mPosition, 0, nullptr, 0, 4);
 			rumbleStart(0x15, mMotorParams.mMotorWall.get());
 			return startJumpWall();
 		}
@@ -1389,17 +1391,19 @@ BOOL TMario::fenceMove()
 				vDiff = mPosition.y - mPrevPosition.y;
 				JGeometry::TVec3<f32> front(JMASSin(mFaceAngle.y), 0.0f,
 				                            JMASCos(mFaceAngle.y));
+				JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 				JGeometry::TVec3<f32> side;
-				side.cross3(JGeometry::TVec3<f32>(0.0f, 1.0f, 0.0f), front);
+				side.cross2(up, front);
 
 				JGeometry::TVec3<f32> diff = mPosition - mPrevPosition;
 
 				hDot = side.dot(diff);
 				dist = diff.length();
 			} else {
-				vDiff = unk2F4.y - unk300.y;
-				hDot  = unk2F4.x - unk300.x;
-				if ((s16)((182.04445f * unk30C) - (f32)mFaceAngle.y) != 0)
+				vDiff       = unk2F4.y - unk300.y;
+				hDot        = unk2F4.x - unk300.x;
+				s16 yawDiff = DEG2SHORTANGLE(unk30C) - mFaceAngle.y;
+				if (yawDiff != 0)
 					hDot = -hDot;
 				dist = (unk2F4 - unk300).length();
 			}
@@ -1462,7 +1466,7 @@ BOOL TMario::fencePunch()
 			((THitActor*)unk2C0)
 			    ->receiveMessage(this, HIT_MESSAGE_SUPER_HIP_DROP);
 			startVoice(MSD_SE_MV15_EXERT_INST_02);
-			if (unk2C0->mActorType == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
+			if (unk2C0->getActorType() == ACTOR_TYPE_FENCE_REVOLVE_INNER) {
 				f32 x = unk2F4.x;
 				f32 z = unk2F4.y;
 				if (x < -120.0f)
@@ -1477,7 +1481,7 @@ BOOL TMario::fencePunch()
 				unk2F4.y = z;
 				Mtx mtx;
 				getRidingMtx(mtx);
-				PSMTXMultVec(mtx, &unk2F4, &mPosition);
+				MTXMultVec(mtx, &unk2F4, &mPosition);
 			}
 		}
 	}

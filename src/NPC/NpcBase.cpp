@@ -379,12 +379,13 @@ bool TBaseNPC::isNeedNeckStraight() const
 	bool result = false;
 	int anmKind = mLodAnm->getCurrentAnmKind();
 	if ((mHolder != nullptr && mHolder == gpMarioAddress) || !isClean()
-	    || mActorType == ACTOR_TYPE_NPC_MARE_MD
-	    || (mActorType == ACTOR_TYPE_NPC_RACCOON_DOG
+	    || getActorType() == ACTOR_TYPE_NPC_MARE_MD
+	    || (getActorType() == ACTOR_TYPE_NPC_RACCOON_DOG
 	        && anmKind == NPC_ANM_KIND_UNK5)
 	    || (isMare() && anmKind == NPC_ANM_KIND_UNKC)
-	    || ((checkUnk1D8(UNK1D8_FLAG_UNK2) || anmKind == NPC_ANM_KIND_UNK5)
-	        & (mActorType == ACTOR_TYPE_NPC_PEACH))) {
+	    || ((getActorType() == ACTOR_TYPE_NPC_PEACH)
+	        & (checkUnk1D8(UNK1D8_FLAG_UNK2)
+	           || anmKind == NPC_ANM_KIND_UNK5))) {
 		result = true;
 	}
 	return result;
@@ -567,9 +568,9 @@ void TBaseNPC::moveObject()
 			MtxPtr mtx = mHolder->getTakingMtx();
 			mPosition.set(mtx[0][3], mtx[1][3], mtx[2][3]);
 			if (unk150 == nullptr) {
-				s16 angle = CLBDegToShortAngle(mHolder->mRotation.y)
-				            - mAngleYDiffWhenTaken;
-				mRotation.y = SHORTANGLE2DEG(angle);
+				s16 holderYaw = CLBDegToShortAngle(mHolder->getRotation().y);
+				mRotation.y
+				    = CLBShortAngleToDeg(holderYaw - mAngleYDiffWhenTaken);
 			}
 		} else {
 			if (!checkLiveFlag(LIVE_FLAG_NO_BIND) && isNerveWalk()
@@ -635,8 +636,8 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 			return;
 
 		if (mDummyConnectActor != nullptr) {
-			mPosition = mDummyConnectActor->mPosition;
-			mRotation = mDummyConnectActor->mRotation;
+			mPosition = mDummyConnectActor->getPosition();
+			mRotation = mDummyConnectActor->getRotation();
 		}
 
 		movementOnlyTalk_(graphics);
@@ -667,15 +668,16 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 	           && mActorType != ACTOR_TYPE_NPC_PEACH
 	           && isNerveMaybeDontMovement()
 	           && !checkLiveFlag(TBaseNPC::LIVE_FLAG_SINK_BOTTOM)) {
-		TNPCManager* manager = (TNPCManager*)mManager;
-		f32 farClip          = gpConductor->getCondParams().mEnemyFarClip.get();
+		TNPCManager* manager = (TNPCManager*)getManager();
+		f32 farClip          = gpConductor->getCondParams().getEnemyFarClip();
 		if (manager != nullptr)
 			farClip = *manager->unk58;
 
-		s16 cameraYaw
-		    = CLBCalcYaw(gpCamera->getUnk124(), gpCamera->getUnk148());
-		if (!MsIsInSight(gpCamera->getUnk124(), CLBShortAngleToDeg(cameraYaw),
-		                 mPosition, farClip + 500.0f, 120.0f, 800.0f)) {
+		f32 cameraYaw = CLBShortAngleToDeg(
+		    CLBCalcYaw(gpCamera->getUnk124(), gpCamera->getUnk148()));
+		const Vec& eye = gpCamera->getUnk124();
+		if (!MsIsInSight(eye, cameraYaw, mPosition, farClip + 500.0f, 120.0f,
+		                 800.0f)) {
 			updateSquareToMario();
 			bVar5 = false;
 		}
@@ -704,9 +706,9 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 		                   | LIVE_FLAG_CLIPPED_OUT))
 			emitParticle_();
 
-		if (checkAnmOff_()) {
+		bool skipAnimation = checkAnmOff_();
+		if (skipAnimation)
 			cue &= ~CUE_CALC_ANIM;
-		}
 	}
 
 	if ((cue & CUE_CALC_ANIM) && mMultiMtxEffect != nullptr) {
@@ -718,9 +720,9 @@ void TBaseNPC::perform(u32 cue, JDrama::TGraphics* graphics)
 
 	if (cue & CUE_ENTRY) {
 		offLiveFlag(LIVE_FLAG_RENDER_ENTRY_SKIPPED);
-		f32 cameraDist = mPosition.squared(gpCamera->unk124);
-		if (cameraDist > CLBSquared(mIndividualParams->mAllDLLockDist.get())
-		    && !isSunflower()) {
+		f32 cameraDist = mPosition.squared(gpCamera->getUnk124());
+		f32 lockDist   = mIndividualParams->mAllDLLockDist.get();
+		if (cameraDist > CLBSquared(lockDist) && !isSunflower()) {
 			getModel()->lock();
 		} else {
 			mMActor->unlockDLIfNeed();

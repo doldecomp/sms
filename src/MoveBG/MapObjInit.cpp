@@ -11272,15 +11272,16 @@ void TMapObjBase::initActorData()
 		mName = mIndividualName;
 
 	mMapObjData  = sObjDataTable[i];
-	mMapObjFlags = mMapObjData->mMapObjFlags;
+	mMapObjFlags = getMapObjData()->mMapObjFlags;
 
 	mManager = static_cast<TLiveManager*>(
-	    JDrama::TNameRefGen::search(mMapObjData->mManagerName));
+	    JDrama::TNameRefGen::search(getMapObjData()->mManagerName));
 	mManager->manageActor(this);
-	if (mMapObjData->mHit)
-		mCollisionHeightOffset = mScaling.y * mMapObjData->mHit->unk8;
+	if (getMapObjData()->mHit != nullptr)
+		mCollisionHeightOffset = mScaling.y * getMapObjData()->mHit->unk8;
 	mPosition.y += mCollisionHeightOffset;
-	mScaledBodyRadius = mMapObjData->unk30 * mScaling.x;
+	f32 radius        = getMapObjData()->unk30;
+	mScaledBodyRadius = radius * mScaling.x;
 	if (checkMapObjFlag(MAP_OBJ_FLAG_NO_CLIPPING))
 		offLiveFlag(LIVE_FLAG_ENABLE_CLIPPING);
 	if (checkMapObjFlag(MAP_OBJ_FLAG_TAKEABLE))

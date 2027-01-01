@@ -68,7 +68,6 @@ public:
 
 	u16 getCBInterval() { return mCBInterval; }
 	void setCBInterval(u16 interval) { mCBInterval = interval; }
-	void decCBInterval() { mCBInterval--; }
 
 	TChannel* getLogicalChannel()
 	{
@@ -79,7 +78,7 @@ public:
 		}
 	}
 
-	void onUpdate(u32 event) { mCBInterval = mCallback(this, event); }
+	int onUpdate(u32 event) { return mCallback(this, event); }
 
 	static void initAll();
 	static void updateAll();

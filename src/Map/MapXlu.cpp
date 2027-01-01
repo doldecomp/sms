@@ -13,11 +13,14 @@ void TMapXlu::changeNormalJoint()
 		gpMap->getRootJointModel()->getChild(i)->stand();
 
 	for (int i = 0; i < mPrioGroupNum; ++i)
-		for (int j = 0; j < mPrioGroups[i].mObjectNum; ++j)
-			gpMap->getRootJointModel()
-			    ->getChild(mPrioGroups[i].mChildIdx[j])
-			    ->getChild(mPrioGroups[i].mGrandchildIdx[j])
-			    ->sit();
+		for (int j = 0; j < mPrioGroups[i].mObjectNum; ++j) {
+			int childIdx              = mPrioGroups[i].mChildIdx[j];
+			int grandchildIdx         = mPrioGroups[i].mGrandchildIdx[j];
+			TMapModelManager* manager = gpMap->getModelManager();
+			TJointModel* root         = manager->getJointModel(0);
+			TJointObj* child          = root->getChild(childIdx);
+			child->getChild(grandchildIdx)->sit();
+		}
 }
 
 bool TMapXlu::changeXluJoint(int prio)
@@ -28,11 +31,14 @@ bool TMapXlu::changeXluJoint(int prio)
 	for (int i = 0; i < gpMap->getRootJointModel()->getChildrenNum(); ++i)
 		gpMap->getRootJointModel()->getChild(i)->sit();
 
-	for (int i = 0; i < mPrioGroups[prio].mObjectNum; ++i)
-		gpMap->getRootJointModel()
-		    ->getChild(mPrioGroups[prio].mChildIdx[i])
-		    ->getChild(mPrioGroups[prio].mGrandchildIdx[i])
-		    ->stand();
+	for (int i = 0; i < mPrioGroups[prio].mObjectNum; ++i) {
+		int childIdx              = mPrioGroups[prio].mChildIdx[i];
+		int grandchildIdx         = mPrioGroups[prio].mGrandchildIdx[i];
+		TMapModelManager* manager = gpMap->getModelManager();
+		TJointModel* root         = manager->getJointModel(0);
+		TJointObj* child          = root->getChild(childIdx);
+		child->getChild(grandchildIdx)->stand();
+	}
 
 	return true;
 }

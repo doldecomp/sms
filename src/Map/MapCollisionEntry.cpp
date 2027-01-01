@@ -153,7 +153,8 @@ void TMapCollisionMove::move()
 		return;
 	}
 
-	if (checkFlag(FLAG_UNK8000)) {
+	bool translateOnly = checkFlag(FLAG_UNK8000);
+	if (translateOnly) {
 		JGeometry::TVec3<f32> local_18;
 		local_18.x = mTransformMtx[0][3];
 		local_18.y = mTransformMtx[1][3];

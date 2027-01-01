@@ -141,7 +141,8 @@ void TRollEnemy::walkBehavior(int param_1, f32 param_2)
 			unk1A8 = false;
 			if (unk1A0 > unk1B0) {
 				bound();
-				mVelocity = JGeometry::TVec3<f32>(0.0f, unk1A0, 0.0f);
+				JGeometry::TVec3<f32> velocity(0.0f, unk1A0, 0.0f);
+				setVelocity(velocity);
 				onLiveFlag(LIVE_FLAG_AIRBORNE);
 				mPosition.y += 5.0f;
 				unk1A0 = 0.0f;
@@ -149,7 +150,8 @@ void TRollEnemy::walkBehavior(int param_1, f32 param_2)
 			}
 		}
 	}
-	if (mPosition.y < mGroundHeight + 30.0f)
+	f32 rollHeight = mGroundHeight + 30.0f;
+	if (mPosition.y < rollHeight)
 		rollSE();
 	if (mStayCount > 300) {
 		onLiveFlag(TSmallEnemy::LIVE_FLAG_MELT_ON_DEATH);
@@ -185,7 +187,7 @@ void TRollEnemy::attackToMario()
 void TRollEnemy::flagJump()
 {
 	JGeometry::TVec3<f32> point;
-	getTracer()->getCurrent().getPoint(&point);
+	getGraph()->getGraphNode(getTracer()->getCurGraphIndex()).getPoint(&point);
 
 	mPosition.y += 30.0f;
 

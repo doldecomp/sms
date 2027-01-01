@@ -146,13 +146,13 @@ public:
 	BOOL checkFlag(u16 flag) const { return mFlags & flag; }
 	// Fabricated. First/last tick bits, as performers read them from
 	// JDrama::TGraphics::unk0
-	u32 getSimulationTickFlags() const
+	JDrama::TFlagT<u16> getSimulationTickFlags() const
 	{
-		u32 flags = 0;
+		JDrama::TFlagT<u16> flags;
 		if (checkFlag(DIRECTOR_FLAG_FIRST_SIMULATION_TICK))
-			flags |= 1;
+			flags.on(1);
 		if (checkFlag(DIRECTOR_FLAG_LAST_SIMULATION_TICK))
-			flags |= 2;
+			flags.on(2);
 		return flags;
 	}
 	void onFlag(u16 flag) { mFlags |= flag; }

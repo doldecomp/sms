@@ -5,6 +5,7 @@
 #include <Map/MapCollisionEntry.hpp>
 #include <Map/PollutionManager.hpp>
 #include <Map/JointObj.hpp>
+#include <Strategic/Strategy.hpp>
 #include <MoveBG/MapObjBase.hpp>
 #include <System/Particles.hpp>
 #include <System/EmitterViewObj.hpp>
@@ -69,8 +70,7 @@ void TMareWallRock::movement()
 {
 	switch (unkF4) {
 	case 0:
-		if (((TPollutionLayer*)gpPollution->getJointModel(unk108))
-		        ->getPollutionDegree()
+		if (gpPollution->getLayer(unk108)->getPollutionDegree()
 		    < mCleanedDegree) {
 			appear();
 			gpPollution->offLayer(unk108);
@@ -78,10 +78,10 @@ void TMareWallRock::movement()
 		break;
 
 	case 2: {
-		J3DJoint* joint                 = unk104->getJoint();
-		J3DTransformInfo& transformInfo = joint->getTransformInfo();
+		J3DTransformInfo& info = unk104->getJoint()->getTransformInfo();
+		JGeometry::TVec3<f32> trans;
 		if (!TMapObjBase::isDemo()) {
-			transformInfo.mTranslate.z -= mAppearSpeed;
+			info.mTranslate.z -= mAppearSpeed;
 			if (TMapObjBase::marioIsOn(this))
 				mPosition.z -= mAppearSpeed;
 			SMSGetMSound()->startSoundActor(MSD_SE_OBJ_QUAKE, &mPosition, 0,
@@ -90,18 +90,17 @@ void TMareWallRock::movement()
 			gpCameraShake->keepShake(CAM_SHAKE_MODE_UNK5, 0.5f);
 		}
 
-		unk104->getJoint()->setTransformInfo(transformInfo);
+		unk104->getJoint()->setTransformInfo(info);
 		getMapModel()->calc();
-		f32 z = transformInfo.mTranslate.z;
-		if (z < 0.0f) {
+		if (info.mTranslate.z < 0.0f) {
 			unk100 = mWaitTimeToDepress;
 			unk10C[1]->setUp();
 			unkF4 = 1;
 			SMSRumbleMgr->stop(0x13);
 			return;
 		}
-		JGeometry::TVec3<f32> t(0.0f, 0.0f, z);
-		unk10C[0]->moveTrans(t);
+		trans.set(0.0f, 0.0f, info.mTranslate.z);
+		unk10C[0]->moveTrans(trans);
 		break;
 	}
 
@@ -116,26 +115,25 @@ void TMareWallRock::movement()
 		break;
 
 	case 4: {
-		J3DJoint* joint                 = unk104->getJoint();
-		J3DTransformInfo& transformInfo = joint->getTransformInfo();
+		JGeometry::TVec3<f32> trans;
+		J3DTransformInfo& info = unk104->getJoint()->getTransformInfo();
 		if (!TMapObjBase::isDemo()) {
-			transformInfo.mTranslate.z += mDepressSpeed;
+			info.mTranslate.z += mDepressSpeed;
 			if (TMapObjBase::marioIsOn(this))
 				mPosition.z += mDepressSpeed;
 		}
 
-		unk104->getJoint()->setTransformInfo(transformInfo);
+		unk104->getJoint()->setTransformInfo(info);
 		getMapModel()->calc();
-		f32 z = transformInfo.mTranslate.z;
-		if (z > unkFC) {
+		if (info.mTranslate.z > unkFC) {
 			unk10C[0]->remove();
 			unk104->sleep();
 			unk100 = mWaitTimeToAppear;
 			unkF4  = 3;
 			return;
 		}
-		JGeometry::TVec3<f32> t(0.0f, 0.0f, z);
-		unk10C[0]->moveTrans(t);
+		trans.set(0.0f, 0.0f, info.mTranslate.z);
+		unk10C[0]->moveTrans(trans);
 		break;
 	}
 	}
@@ -200,7 +198,9 @@ void TMareWallRock::loadAfter()
 	mPosition.x    = (max.x + min.x) / 2.0f;
 	mPosition.y    = (max.y + min.y) / 2.0f;
 	mPosition.z    = (max.z + min.z) / 2.0f;
-	unkFC          = 100.0f + (max.z - min.z);
+
+	JGeometry::TVec3<f32> size(max.x - min.x, max.y - min.y, max.z - min.z);
+	unkFC = 100.0f + size.z;
 	TMapObjBase::moveJoint(unk104->getJoint(), 0.0f, 0.0f, unkFC);
 	unk104->sleep();
 	initHitActor(ACTOR_TYPE_MARE_WALL_ROCK, 1, 0, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -221,12 +221,13 @@ void TMareEventWallRock::load(JSUMemoryInputStream& stream)
 {
 	JDrama::TNameRef::load(stream);
 	unk14 = new TMareWallRock[unk10];
-	JDrama::TViewObjPtrListT<JDrama::TViewObj>* group
-	    = static_cast<JDrama::TViewObjPtrListT<JDrama::TViewObj>*>(
-	        JDrama::TNameRefGen::search("マップグループ"));
+	THitActor* actor;
+	JDrama::TNameRef* ref = JDrama::TNameRefGen::search("マップグループ");
+	TIdxGroupObj* group   = static_cast<TIdxGroupObj*>(ref);
 	for (int i = 0; i < unk10; ++i) {
 		unk14[i].unkF8 = i;
-		group->getChildren().push_back((JDrama::TViewObj*)&unk14[i]);
+		actor          = &unk14[i];
+		group->getChildren().push_back(actor);
 	}
 }
 

@@ -562,9 +562,9 @@ bool TKumokun::behaveHitHipdrop()
 void TKumokun::updateAnimation()
 {
 	if (unk1D8.size() > 0 && checkCurAnmEnd(ANM_TYPE_BCK)) {
-		if (mMActor->checkCurAnm(unk1D8.pop(), ANM_TYPE_BCK)
-		    && unk1D8.size() >= 1)
-			changeBck(unk1D8.peek());
+		const char* name = unk1D8.pop();
+		if (mMActor->checkCurAnm(name, ANM_TYPE_BCK) && unk1D8.size() >= 1)
+			changeBck(unk1D8.top());
 		else
 			unk1D8.clear();
 	}

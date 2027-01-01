@@ -442,8 +442,10 @@ bool TBaseNPC::isNowCanTaken() const
 	    && !checkLiveFlag(LIVE_FLAG_DEAD | LIVE_FLAG_HIDDEN
 	                      | LIVE_FLAG_CLIPPED_OUT | LIVE_FLAG_TALK_REQUESTED
 	                      | LIVE_FLAG_SINK_BOTTOM)
-	    && !checkHitFilter(HIT_FILTER_NO_COLLISION) && isNerveCanGoToTaken()) {
-		result = true;
+	    && !checkHitFilter(HIT_FILTER_NO_COLLISION)) {
+		bool canGoToTaken = isNerveCanGoToTaken();
+		if (canGoToTaken)
+			result = true;
 	}
 	return result;
 }
@@ -464,8 +466,7 @@ void TBaseNPC::changeNerveProc_()
 			if (checkLiveFlag(LIVE_FLAG_TALK_REQUESTED)) {
 				bVar4 = true;
 				offLiveFlag(LIVE_FLAG_TALK_REQUESTED);
-				const TNerveBase<TLiveActor>* current
-				    = mSpine->getCurrentNerve();
+				const TNerveBase<TLiveActor>* current = getCurrentNerve();
 				if (current == &TNerveNPCWet::theNerve()
 				    || current == &TNerveNPCRecoverAfter::theNerve()
 				    || current == &TNerveNPCMad::theNerve()) {
@@ -527,7 +528,7 @@ void TBaseNPC::changeNerveProc_()
 
 	if (isNerveCanGoToSink()) {
 		unk1C4 = mPosition.y;
-		mVelocity.set(0.0f, 0.0f, 0.0f);
+		mVelocity.set(JGeometry::TVec3<f32>(0.0f));
 		offLiveFlag(TBaseNPC::LIVE_FLAG_TALKABLE
 		            | LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED);
 		onLiveFlag(LIVE_FLAG_SINKING | LIVE_FLAG_NO_BIND);

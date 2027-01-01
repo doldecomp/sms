@@ -8,6 +8,14 @@ class JSUMemoryInputStream;
 class TBGCheckData;
 class TMapCheckGroundPlane;
 
+// fabricated
+// Cross product of (x, y) -> (x1, y1) and (x1, y1) -> (x2, y2). The sign tells
+// which side of the edge the point is on.
+static inline f32 edgeCross(f32 x, f32 y, f32 x1, f32 y1, f32 x2, f32 y2)
+{
+	return (y1 - y) * (x2 - x1) - (x1 - x) * (y2 - y1);
+}
+
 class TBGCheckList {
 public:
 	TBGCheckList();

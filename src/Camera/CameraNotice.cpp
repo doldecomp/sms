@@ -122,7 +122,7 @@ void CPolarSubCamera::execNoticeOnOffProc_(EnumNoticeOnOffMode mode)
 
 void CPolarSubCamera::calcNoticeTargetYrot_(const Vec& target)
 {
-	Vec mPos = gpCameraMario->unk0;
+	JGeometry::TVec3<f32> mPos = gpCameraMario->unk0;
 
 	f32 dist2 = CLBSquared<f32>(mPos.x - target.x)
 	            + CLBSquared<f32>(mPos.z - target.z);
@@ -140,16 +140,13 @@ void CPolarSubCamera::calcNoticeTargetYrot_(const Vec& target)
 		s16 desiredYaw = CLBCalcYaw(mCurrentTarget.mTarget, desiredPos);
 		f32 angleRatio = CLBCalcAngleRatio(mCurrentTarget.mYaw, desiredYaw);
 
-		f32 chase;
-		if (dist2 > farClip2) {
-			chase = 1.0f;
-		} else {
-			chase = CLBCalcRatio<f32>(near2, farClip2, dist2);
-		}
-		f32 base = CLBLinearInbetween<f32>(
-		    1.0f, mSaveNotice->mRotateMagnifXmax.get(), mCurrentTarget.unk28);
-		f32 speed = angleRatio * mSaveNotice->mRotateYSpeed.get() * chase * base
-		            * unk288;
+		f32 chase = dist2 > farClip2
+		                ? 1.0f
+		                : CLBCalcRatio<f32>(near2, farClip2, dist2);
+		f32 base  = CLBLinearInbetween<f32>(
+            1.0f, mSaveNotice->mRotateMagnifXmax.get(), mCurrentTarget.unk28);
+		s16 rotateSpeed = mSaveNotice->mRotateYSpeed.get();
+		f32 speed       = angleRatio * rotateSpeed * chase * base * unk288;
 		if (speed > 32766.998f)
 			speed = 32766.998f;
 		s16 delta = CLBRoundf<s16>(speed);
@@ -168,17 +165,20 @@ void CPolarSubCamera::getNozzleTopPos_(JGeometry::TVec3<f32>* out) const
 		out->y     = mtx[1][3];
 		out->z     = mtx[2][3];
 
-		JGeometry::TVec3<f32> dir(mtx[0][1], mtx[1][1], mtx[2][1]);
-		dir.normalize();
-		dir *= 30.0f;
-		*out += dir;
+		const JGeometry::TVec3<f32> nozzleY(mtx[0][1], mtx[1][1], mtx[2][1]);
+		JGeometry::TVec3<f32> offset;
+		offset.set(nozzleY);
+		offset.normalize();
+		offset.scale(30.0f);
+		*out += offset;
 	}
 }
 
 void CPolarSubCamera::ctrlLButtonCamera_()
 {
-	f32 stickX = -unk120->mCompSPos[4];
-	f32 stickY = -unk120->mCompSPos[5];
+	JGeometry::TVec2<f32> stick;
+	stick.x = -unk120->getCompSPos(2, 0);
+	stick.y = -unk120->getCompSPos(2, 1);
 
 	if (mTargetFreezeFrames == 0) {
 		if (!SMS_CheckMarioFlag(MARIO_FLAG_HAS_FLUDD))
@@ -189,15 +189,15 @@ void CPolarSubCamera::ctrlLButtonCamera_()
 
 	if (mPosFreezeFrames == 0) {
 		if (unk64 & CAMERA_FLAG_NOTICE_ACTIVE) {
-			if (stickX != 0.0f) {
-				rotateY_ByStickX_(stickX);
+			if (stick.x != 0.0f) {
+				rotateY_ByStickX_(stick.x);
 			} else {
 				calcNoticeTargetYrot_(mNoticeActor->mPosition);
 			}
 		} else {
-			rotateY_ByStickX_(stickX);
+			rotateY_ByStickX_(stick.x);
 		}
-		rotateX_ByStickY_(stickY);
+		rotateX_ByStickY_(stick.y);
 	}
 
 	calcPosAndAt_();

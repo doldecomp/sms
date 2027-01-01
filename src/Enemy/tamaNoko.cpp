@@ -299,14 +299,18 @@ static inline JGeometry::TVec3<f32> fromPolar(f32 theta, f32 radius)
 
 void TTamaNoko::walkBehavior(int param_1, f32 param_2)
 {
-	mTurnSpeed                     = getSaveParams2()->mSLTurnSpeedLow.get();
-	mMarchSpeed                    = getSaveParams2()->mSLMarchSpeedLow.get();
-	JGeometry::TVec3<f32> toTarget = getCurrentTarget().getPoint();
-	toTarget -= mPosition;
-	VECMag(&toTarget);
+	mTurnSpeed  = getSaveParams2()->getSLTurnSpeedLow();
+	mMarchSpeed = getSaveParams2()->mSLMarchSpeedLow.get();
 
-	f32 rot  = MsWrap(MsGetRotFromZaxisY(toTarget), 0.0f, 360.0f);
-	f32 diff = MsAngleDiff(rot, mRotation.y);
+	f32 diff;
+	{
+		JGeometry::TVec3<f32> toTarget = getCurrentTarget().getPoint();
+		toTarget -= mPosition;
+		VECMag(&toTarget);
+
+		f32 rot = MsWrap(MsGetRotFromZaxisY(toTarget), 0.0f, 360.0f);
+		diff    = MsAngleDiff(rot, mRotation.y);
+	}
 
 	f32 fVar3;
 	if (diff > 0.0f) {
@@ -318,9 +322,9 @@ void TTamaNoko::walkBehavior(int param_1, f32 param_2)
 	mRotation.y = MsWrap(mRotation.y + fVar3, 0.0f, 360.0f);
 
 	if (param_1 != 5 && param_1 != 3) {
-		JGeometry::TVec3<f32> local_40 = mPositionDelta;
-		local_40 += fromPolar(mRotation.y, mMarchSpeed * param_2);
-		mPositionDelta = local_40;
+		JGeometry::TVec3<f32> posDelta = mPositionDelta;
+		posDelta += fromPolar(mRotation.y, mMarchSpeed * param_2);
+		mPositionDelta = posDelta;
 	}
 
 	if (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()
@@ -495,11 +499,11 @@ void TTamaNoko::requestShadow()
 		    || checkLiveFlag(LIVE_FLAG_FORCE_SHADOW)) {
 			TCircleShadowRequest shadow;
 
-			Vec shadowPos;
+			JGeometry::TVec3<f32> shadowPos;
 			if (!checkLiveFlag(LIVE_FLAG_CLIPPED_OUT)) {
-				shadowPos.x = getMActor()->getModel()->getAnmMtx(1)[0][3];
-				shadowPos.y = mGroundHeight;
-				shadowPos.z = getMActor()->getModel()->getAnmMtx(1)[2][3];
+				shadowPos.set(getMActor()->getModel()->getAnmMtx(1)[0][3],
+				              getGroundHeight(),
+				              getMActor()->getModel()->getAnmMtx(1)[2][3]);
 				if (!isAirborne())
 					shadow.mNeedsGroundCheck = false;
 			} else {

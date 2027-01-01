@@ -732,11 +732,6 @@ void TMuddyBoat::kill()
 	mState = STATE_UNK2;
 }
 
-static inline f32 fake(TMuddyBoat* boat)
-{
-	return boat->mPosition.y - boat->getObjCollisionHeightOffset();
-}
-
 void TMuddyBoat::touchWall(JGeometry::TVec3<f32>* param_1,
                            const TBGWallCheckRecord& param_2)
 {
@@ -744,7 +739,7 @@ void TMuddyBoat::touchWall(JGeometry::TVec3<f32>* param_1,
 
 	unk170.set(param_2.getCenter().x
 	               - wall->getNormal().x * (50.0f + param_2.getRadius()),
-	           100.0f + fake(this),
+	           100.0f + getBottomY(),
 	           param_2.getCenter().z
 	               - wall->getNormal().z * (50.0f + param_2.getRadius()));
 
@@ -799,11 +794,11 @@ void TMuddyBoat::bind()
 	center.set(pos.x + mtx[0][2] * unk160, bottom, pos.z + mtx[2][2] * unk160);
 	if (bindToWall(center, unk158, &pos))
 		return;
-	center.set(pos.x - mtx[0][2] * unk164, fake(this),
+	center.set(pos.x - mtx[0][2] * unk164, getBottomY(),
 	           pos.z - mtx[2][2] * unk164);
 	if (bindToWall(center, unk15C, &pos))
 		return;
-	center.set(pos.x, fake(this), pos.z);
+	center.set(pos.x, getBottomY(), pos.z);
 	if (bindToWall(center, unk154, &pos))
 		return;
 	mPositionDelta = pos - mPosition;
@@ -832,28 +827,28 @@ void TMuddyBoat::control()
 	case STATE_UNK2: {
 		if (!animIsFinished())
 			break;
-		mStateTimer = unk168;
+		startStateTimer(unk168);
 		onMapObjFlag(MAP_OBJ_FLAG_NO_ANIMATIONS);
 		sleep();
 		mState = STATE_UNK3;
 		break;
 	}
 	case STATE_UNK3: {
-		if (isStateTimerEngaged())
-			break;
-		awake();
-		makeObjDead();
-		makeObjDefault();
-		makeObjAppeared();
-		JGeometry::TVec3<f32> scale(2.0f * mScaling.x, 2.0f * mScaling.y,
-		                            3.0f * mScaling.z);
-		unk170.set(mPosition.x, mPosition.y - mCollisionHeightOffset,
-		           mPosition.z);
-		emitAndSRT(PARTICLE_MS_ENM_DISAP_A, 0, &unk170, mRotation, scale);
-		emitAndSRT(PARTICLE_MS_ENM_DISAP_B, 0, &unk170, mRotation, scale);
-		SMSGetMSound()->startSoundActor(MSD_SE_SMOKE_EFFECT, &mPosition, 0,
-		                                nullptr, 0, 4);
-		mState = STATE_NORMAL;
+		bool delayElapsed = !isStateTimerEngaged();
+		if (delayElapsed) {
+			awake();
+			makeObjDead();
+			makeObjDefault();
+			makeObjAppeared();
+			JGeometry::TVec3<f32> scale(2.0f * mScaling.x, 2.0f * mScaling.y,
+			                            3.0f * mScaling.z);
+			unk170.set(mPosition.x, getBottomY(), mPosition.z);
+			emitAndSRT(PARTICLE_MS_ENM_DISAP_A, 0, &unk170, mRotation, scale);
+			emitAndSRT(PARTICLE_MS_ENM_DISAP_B, 0, &unk170, mRotation, scale);
+			SMSGetMSound()->startSoundActor(MSD_SE_SMOKE_EFFECT, &mPosition, 0,
+			                                nullptr, 0, 4);
+			mState = STATE_NORMAL;
+		}
 		break;
 	}
 	}

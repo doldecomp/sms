@@ -288,7 +288,8 @@ static void evSetTalkMsgID(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 static void evGetTalkMode(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(0, &arg_num);
-	interp->push((int)gpTalk2D->getTalkMode());
+	int mode = SMSGetTalk2D()->getTalkMode();
+	interp->push(TSpcSlice(mode));
 }
 
 static void evGetTalkSelectedValue(TSpcTypedInterp<TEventWatcher>* interp,
@@ -529,7 +530,7 @@ static void evLaunchEventClearDemo(TSpcTypedInterp<TEventWatcher>* interp,
 	TGCConsole2* console = SMSGetMarDirector()->getConsole();
 	console->unk94->startAppearShineGet();
 	console->unk47 = 1;
-	interp->push();
+	interp->push(TSpcSlice());
 }
 
 static void evIsEMarioReachedToGoal(TSpcTypedInterp<TEventWatcher>* interp,
@@ -914,6 +915,8 @@ static void evKillWoodBox(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 
 static void evIsInsideCube(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
+	int result;
+
 	interp->verifyArgNum(1, &arg_num);
 	int cubeId = interp->pop().getDataInt();
 
@@ -921,7 +924,8 @@ static void evIsInsideCube(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 	JGeometry::TVec3<f32> pos = gpMarioOriginal->mPosition;
 	pos.y += 10.0f;
 
-	interp->push(gpCubeArea->isInCube(pos, cubeId) ? 1 : 0);
+	result = gpCubeArea->isInCube(pos, cubeId) ? 1 : 0;
+	interp->push(result);
 }
 
 static void evSetMarioWaiting(TSpcTypedInterp<TEventWatcher>* interp,
@@ -1138,9 +1142,9 @@ static void evWarpMario(TSpcTypedInterp<TEventWatcher>* interp, u32 arg_num)
 {
 	interp->verifyArgNum(4, &arg_num);
 	int arg1 = interp->pop().getDataInt();
-	int z    = interp->pop().getDataInt();
-	int y    = interp->pop().getDataInt();
-	int x    = interp->pop().getDataInt();
+	s32 z    = interp->pop().getDataInt();
+	s32 y    = interp->pop().getDataInt();
+	s32 x    = interp->pop().getDataInt();
 	SMS_MarioWarpRequest(JGeometry::TVec3<f32>(x, y, z), arg1);
 	interp->push();
 }

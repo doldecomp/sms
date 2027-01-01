@@ -182,7 +182,9 @@ void TTabePuku::init(TLiveManager* manager)
 	mManager = manager;
 	mManager->manageActor(this);
 	setMActorAndKeeper();
-	mSpine->initWith(&TNerveTabePukuGraphWander::theNerve());
+	const TNerveBase<TLiveActor>* initial
+	    = &TNerveTabePukuGraphWander::theNerve();
+	mSpine->initWith(initial);
 	initCollision();
 	initParams();
 	initAnmSound();
@@ -389,7 +391,8 @@ void TTabePuku::prepareDive()
 {
 	mDiveStartY = mPosition.y;
 	setBckAnm(2);
-	getMActor()->getFrameCtrl(0)->setRate(2.0f * SMSGetAnmFrameRate());
+	f32 rate = 2.0f * SMSGetAnmFrameRate();
+	getMActor()->getFrameCtrl(ANM_TYPE_BCK)->setRate(rate);
 }
 
 bool TTabePuku::doDive()
@@ -406,8 +409,9 @@ bool TTabePuku::doDive()
 void TTabePuku::prepareDrag()
 {
 	mDragDir.set(0.0f, 0.0f, 1.0f);
+	f32 heading = MsRandF() * (2.0f * JGeometry::TUtil<f32>::PI());
 	JGeometry::TQuat4<f32> quat;
-	quat.setEulerY(MsRandF() * (2.0f * JGeometry::TUtil<f32>::PI()));
+	quat.setEulerY(heading);
 	quat.rotate(mDragDir);
 	setGoal(mPosition);
 }

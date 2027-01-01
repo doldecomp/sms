@@ -157,9 +157,9 @@ public:
 	}
 
 	// fabricated
-	BOOL isThing2()
+	BOOL isThing2() const
 	{
-		if (mState == 4 || mState == 6)
+		if (mState == TSTATE_AMPUTEE || mState == TSTATE_HIDE)
 			return true;
 		return false;
 	}
