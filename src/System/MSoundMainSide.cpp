@@ -316,11 +316,12 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 		MSStageInfo::msStg    = MSBgm::getSceneNo(MSD_BGM_DELFINO);
 		MSStageInfo::stageBgm = MSD_BGM_DELFINO;
 		if (param_2 == 3) {
+			u32 bgm                                = MSStageInfo::stageBgm;
 			MSStageInfo::fadeEvent                 = 1;
 			MSStageInfo::switchBgm                 = 0xfffffff0;
 			MSStageInfo::switchBgm2                = 0xfffffff0;
 			MSStageInfo::stageBgm                  = MSD_BGM_KAGEMARIO;
-			MSStageInfo::stageBgmSilent            = MSD_BGM_DELFINO;
+			MSStageInfo::stageBgmSilent            = bgm;
 			MSStageInfo::stageBgmSilentStartStatus = 2;
 			MSStageInfo::distFadeStageToKage       = 0;
 		}
@@ -390,19 +391,21 @@ void MSMainProc::setMSoundEnterStage(u8 param_1, u8 param_2)
 		MSStageInfo::msStg    = MSBgm::getSceneNo(MSD_BGM_PINNAPACO);
 		MSStageInfo::stageBgm = MSD_BGM_PINNAPACO;
 		if (param_2 == 4) {
+			u32 bgm                                = MSStageInfo::stageBgm;
 			MSStageInfo::fadeEvent                 = 1;
 			MSStageInfo::switchBgm                 = 0xfffffff0;
 			MSStageInfo::switchBgm2                = 0xfffffff0;
 			MSStageInfo::stageBgm                  = MSD_BGM_KAGEMARIO;
-			MSStageInfo::stageBgmSilent            = MSD_BGM_PINNAPACO;
+			MSStageInfo::stageBgmSilent            = bgm;
 			MSStageInfo::stageBgmSilentStartStatus = 2;
 			MSStageInfo::distFadeStageToKage       = 0;
 		} else if (param_2 == 0) {
+			u32 bgm                                = MSStageInfo::stageBgm;
 			MSStageInfo::fadeEvent                 = 1;
 			MSStageInfo::switchBgm                 = 0xfffffff0;
 			MSStageInfo::switchBgm2                = 0xfffffff0;
 			MSStageInfo::stageBgm                  = MSD_BGM_KAGEMARIO;
-			MSStageInfo::stageBgmSilent            = MSD_BGM_PINNAPACO;
+			MSStageInfo::stageBgmSilent            = bgm;
 			MSStageInfo::stageBgmSilentStartStatus = 2;
 			MSStageInfo::distFadeStageToKage       = 0;
 		} else {

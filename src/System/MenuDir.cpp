@@ -86,7 +86,8 @@ int TMenuDirector::rsetup()
 	if (!unk3C)
 		return 1;
 
-	group2d->getChildren().push_back(new TMenuBase(unk3C));
+	TMenuBase* menuBase = new TMenuBase(unk3C);
+	group2d->getChildren().push_back(menuBase);
 
 	unk20 = unk3C->search('lisA');
 	unk20->hide();
@@ -98,17 +99,17 @@ int TMenuDirector::rsetup()
 
 	unk24 = new TFlashPane(statPane);
 	group2d->getChildren().push_back(unk24);
-	unk24->hide();
+	unk24->hide(true);
 
 	unk40 = new TMenuPlane(unk2C, unk3C->search('lisB'), 33, 64);
 	group2d->getChildren().push_back(unk40);
 
-	unk40->hide();
+	unk40->hide(true);
 
 	unk44 = new TMenuPlane(unk2C, unk3C->search('lisC'), 33, 64);
 	group2d->getChildren().push_back(unk44);
 
-	unk44->hide();
+	unk44->hide(true);
 
 	unk38 = (J2DTextBox*)unk3C->search('stag');
 
@@ -160,7 +161,7 @@ int TMenuDirector::rsetup()
 	screen->assignCamera(camera);
 	screen->assignViewObj(group2d);
 
-	unk40->show();
+	unk40->hide(false);
 
 	return 0;
 }
@@ -199,7 +200,7 @@ int TMenuDirector::direct()
 			unk40->fade();
 
 			unk38->setString(
-			    unk40->mItems[unk40->mSelectedIndex]->getStringPtr());
+			    unk40->mItems[unk40->getSelectedIndex()]->getStringPtr());
 
 			if (unk40->getSelectedIndex() == 6) {
 				for (int i = 0; i < 10; ++i) {
@@ -265,8 +266,8 @@ int TMenuDirector::direct()
 					if (i == 9)
 						snprintf(box->getStringPtr(), 22, "ボス");
 				}
-			} else if (unk40->getSelectedIndex() == 0x11
-			           || unk40->getSelectedIndex() == 0x12) {
+			} else if (unk40->getSelectedIndex() == 17
+			           || unk40->getSelectedIndex() == cMovieMenu2) {
 				for (int i = 0; i < 20; ++i) {
 					int code;
 					if (i < 9)
@@ -278,7 +279,7 @@ int TMenuDirector::direct()
 
 					int movie = i;
 
-					if (unk40->mSelectedIndex == 0x12)
+					if (unk40->getSelectedIndex() == cMovieMenu2)
 						movie += 20;
 
 					const char* movieName
@@ -313,7 +314,7 @@ int TMenuDirector::direct()
 			}
 
 			unk38->show();
-			unk44->show();
+			unk44->hide(false);
 			unk18 = 1;
 		}
 		break;
@@ -328,14 +329,15 @@ int TMenuDirector::direct()
 			unk18 = 0;
 			unk40->unfade();
 			unk38->hide();
-			unk44->hide();
+			unk44->hide(true);
 		}
 		break;
 
 	case 2:
 		if (SMSGetApplication()->getFader()->isFullyFadedOut()
 		    && SMSGetMSound()->checkWaveOnAram(MS_WAVE_DEFAULT)) {
-			if (unk40->mSelectedIndex == 0x11 || unk40->mSelectedIndex == 0x12)
+			if (unk40->getSelectedIndex() == 17
+			    || unk40->getSelectedIndex() == cMovieMenu2)
 				uVar13 = TApplication::APP_STATE_MOVIE;
 			else
 				uVar13 = TApplication::APP_STATE_GAMEPLAY;
@@ -353,15 +355,15 @@ int TMenuDirector::direct()
 
 void TMenuDirector::setFixedStageValue()
 {
-	unk48 = unk40->mSelectedIndex;
-	unk4C = unk44->mSelectedIndex;
+	unk48 = unk40->getSelectedIndex();
+	unk4C = unk44->getSelectedIndex();
 	int local_30[]
 	    = { 0, 0x14, 0x1c, 0x1e, 0x20, 0x22, 0x28, 0, 0x2a, 0x2c, 0x2e };
 
-	if ((unk48 == 0x11) || (unk48 == 0x12)) {
+	if (unk48 == 17 || unk48 == cMovieMenu2) {
 		int movie = unk4C;
-		if (unk48 == 0x12)
-			movie += 0x14;
+		if (unk48 == cMovieMenu2)
+			movie += 20;
 		SMSGetApplication()->setMovie(movie);
 
 		unk48 = 0xf;

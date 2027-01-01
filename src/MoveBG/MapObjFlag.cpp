@@ -69,7 +69,8 @@ void TMapObjFlag::updateVertex()
 			f32 ratio     = (f32)j / unk70;
 			f32 angle     = unk88 + (-j * unk7C + rowAngle);
 			angle         = MsWrap(angle, -180.0f, 180.0f);
-			unk78[i][j].x = unk84 * ratio * MsSin(angle);
+			f32 x         = unk84 * ratio * MsSin(angle);
+			unk78[i][j].x = x;
 		}
 	}
 }

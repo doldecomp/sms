@@ -408,8 +408,8 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 				yaw = (emitIndex << 16) / emitCount;
 			} else {
 				// the pitch is drawn too, but a circle only uses the yaw
-				yaw   = mRng.get();
-				pitch = mRng.get();
+				yaw   = mRng.get_bit32();
+				pitch = mRng.get_bit32();
 			}
 
 			if (mVolumeYawSweep < 1.0f) {
@@ -445,8 +445,8 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 					f32 y = mVolumeYawSweep * getRandomSS();
 					JPAGetXYRotateMtx(getRandomRS(), y, local_408);
 				} else {
-					JPAGetXYZRotateMtx(mRng.get(), mRng.get(), mRng.get(),
-					                   local_408);
+					JPAGetXYZRotateMtx(mRng.get_bit32(), mRng.get_bit32(),
+					                   mRng.get_bit32(), local_408);
 				}
 			}
 
@@ -465,7 +465,7 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			if (mVolumeYawSweep < 1.0f) {
 				pitch = mVolumeYawSweep * getRandomSS();
 			} else {
-				pitch = mRng.get();
+				pitch = mRng.get_bit32();
 			}
 
 			f32 distance = getRandomF();
@@ -485,7 +485,7 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			if (mVolumeYawSweep < 1.0f) {
 				pitch = mVolumeYawSweep * getRandomSS();
 			} else {
-				pitch = mRng.get();
+				pitch = mRng.get_bit32();
 			}
 
 			Mtx afStack_170;
@@ -495,11 +495,10 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			position.y = 0.0f;
 			position.z = volumeSize * JMASCos(pitch);
 
-			JGeometry::TVec3<f32> local_3C8;
-
 			f32 rad = volumeSize * mVolumeMinRadius;
-			s16 phi = mRng.get();
+			u32 phi = mRng.get_bit32();
 
+			JGeometry::TVec3<f32> local_3C8;
 			local_3C8.x = 0.0f;
 			local_3C8.y = rad * JMASSin(phi);
 			local_3C8.z = rad * JMASCos(phi);
@@ -561,7 +560,7 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 				directionalVelocity.set(0.0f, 0.0f, 1.0f);
 				Mtx temp;
 				s16 y = (32768.0f * getRandomRF()) * unk1E4;
-				JPAGetYZRotateMtx(y, mRng.get(), temp);
+				JPAGetYZRotateMtx(y, mRng.get_bit32(), temp);
 				MTXConcat(eio.unk12C, temp, temp);
 				MTXMultVec(temp, &directionalVelocity, &directionalVelocity);
 			} else {
@@ -570,13 +569,13 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			directionalVelocity *= unk208;
 		}
 
-		JGeometry::TVec3<f32> local_35c;
-		local_35c.x = omniVelocity.x + axisVelocity.x + randomVelocity.x
-		              + directionalVelocity.x;
-		local_35c.y = omniVelocity.y + axisVelocity.y + randomVelocity.y
-		              + directionalVelocity.y;
-		local_35c.z = omniVelocity.z + axisVelocity.z + randomVelocity.z
-		              + directionalVelocity.z;
+		JGeometry::TVec3<f32> local_35c(
+		    omniVelocity.x + axisVelocity.x + randomVelocity.x
+		        + directionalVelocity.x,
+		    omniVelocity.y + axisVelocity.y + randomVelocity.y
+		        + directionalVelocity.y,
+		    omniVelocity.z + axisVelocity.z + randomVelocity.z
+		        + directionalVelocity.z);
 
 		if (unk1C4 != 0.0f)
 			local_35c *= random_scale;
@@ -590,8 +589,7 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 
 		JGeometry::TVec3<f32> local_350;
 		local_350.normalize(local_35c);
-		JGeometry::TVec3<f32> local_340 = local_350;
-		particle->unk68.set(local_340);
+		particle->unk68.set(JGeometry::TVec3<f32>(local_350));
 
 		f32 dynamics_scale = 0.0f;
 		if (unk1C8 != 0.0f) {
@@ -604,8 +602,8 @@ JPABaseParticle* JPABaseEmitter::createParticle()
 			air = 1.0f;
 		particle->mAirResistance = air;
 
-		particle->mDynamicsWeight
-		    = mBaseWeight * (1.0f - mWeightRandomScale * getRandomF());
+		f32 weight = mBaseWeight * (1.0f - mWeightRandomScale * getRandomF());
+		particle->mDynamicsWeight = weight;
 
 		particle->initGlobalPosition();
 		particle->mLifeProgress = 0.0f;

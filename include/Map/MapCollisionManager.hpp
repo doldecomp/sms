@@ -33,8 +33,8 @@ public:
 	}
 	void moveActiveCollisionMtx(MtxPtr mtx)
 	{
-		if (mActiveEntry)
-			mActiveEntry->moveMtx(mtx);
+		if (getActiveCollision() != nullptr)
+			getActiveCollision()->moveMtx(mtx);
 	}
 	void moveActiveCollisionSRT(const JGeometry::TVec3<f32>& trans,
 	                            const JGeometry::TVec3<f32>& rot,

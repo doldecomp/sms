@@ -66,7 +66,9 @@ void TFlyEnemy::init(TLiveManager* manager)
 
 f32 TFlyEnemy::getGravityY() const
 {
-	if (mSpine->getCurrentNerve() == &TNerveFlyEnemyChaseFly::theNerve())
+	const TNerveBase<TLiveActor>* chase   = &TNerveFlyEnemyChaseFly::theNerve();
+	const TNerveBase<TLiveActor>* current = mSpine->getCurrentNerve();
+	if (current == chase)
 		return mChaseGravityY;
 
 	return mFlyParams->mSLNormalFlyGravityY.get();

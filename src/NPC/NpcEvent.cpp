@@ -371,26 +371,25 @@ static s32 ReviveSunflowerCallBack(uintptr_t param_1, u32 param_2)
 void TNpcEvent::reviveOneSunflower()
 {
 	if (mDownSunflowerNum > 0) {
-		static const char* sViewObjName = "ひまわり";
-
-		char acStack_50[0x40];
-
-		int idx = 5 - mDownSunflowerNum;
-		snprintf(acStack_50, 0x40, "%s%d", sViewObjName, idx);
-
-		TBaseNPC* npc
-		    = static_cast<TBaseNPC*>(JDrama::TNameRefGen::search(acStack_50));
-		--mDownSunflowerNum;
-		JGeometry::TVec3<f32>* position = &npc->unk1B8;
-
 		static const char* sCameraNames[] = {
 			"ひまわりカメラ0", "ひまわりカメラ1", "ひまわりカメラ2",
 			"ひまわりカメラ3", "ひまわりカメラ4",
 		};
 
+		static const char* sViewObjName = "ひまわり";
+
+		int idx = 5 - mDownSunflowerNum;
+		char buffer[0x40];
+		snprintf(buffer, sizeof(buffer), "%s%d", sViewObjName, idx);
+		JDrama::TNameRef* ref = JDrama::TNameRefGen::search(buffer);
+		--mDownSunflowerNum;
+
+		TBaseNPC* npc                         = static_cast<TBaseNPC*>(ref);
+		const JGeometry::TVec3<f32>* position = &npc->unk1B8;
 		SMSGetMarDirector()->fireStartDemoCamera(
 		    sCameraNames[idx], position, -1, 0.0f, true,
-		    &ReviveSunflowerCallBack, (uintptr_t)npc, nullptr, 0);
+		    &ReviveSunflowerCallBack, (uintptr_t)npc, nullptr,
+		    JDrama::TFlagT<u16>());
 
 		if (mDownSunflowerNum == 0) {
 			gpItemManager->makeShineAppearWithDemo(

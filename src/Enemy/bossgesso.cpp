@@ -77,8 +77,8 @@ static BOOL isNozzleWater(THitActor* param_1)
 	if (!param_1->isActorType(ACTOR_TYPE_WATER))
 		return FALSE;
 
-	return gpModelWaterManager->checkParticleFlag((TWaterHitActor*)param_1,
-	                                              0x40);
+	TWaterHitActor* water = static_cast<TWaterHitActor*>(param_1);
+	return gpModelWaterManager->checkParticleFlag(water, 0x40);
 }
 
 TBossGessoParams::TBossGessoParams(const char* path)
@@ -167,12 +167,12 @@ BOOL TBGBeakHit::receiveMessage(THitActor* sender, u32 message)
 
 		mOwner->gotEyeDamage();
 
-		gpMarioParticleManager->emit(PARTICLE_MS_ENM_WATHIT, &sender->mPosition,
-		                             0, nullptr);
+		gpMarioParticleManager->emit(PARTICLE_MS_ENM_WATHIT,
+		                             &sender->getPosition(), 0, nullptr);
 		return true;
 	}
 
-	if (mOwner->mAttackMode == 3)
+	if (mOwner->getAttackMode() == TBossGesso::ASTATE_GUARD)
 		return false;
 
 	if (mOwner->getLatestNerve() == &TNerveBGPollute::theNerve()
@@ -196,13 +196,13 @@ BOOL TBGBeakHit::receiveMessage(THitActor* sender, u32 message)
 		}
 
 		if (message == HIT_MESSAGE_THROWN || message == HIT_MESSAGE_DETACH) {
-			// TODO: inlined from TBossGesso?
 			JGeometry::TVec3<f32> delta = mPosition;
-			TBossGesso* gesso           = mOwner;
-			delta -= gesso->mPosition;
-			f32 length = gesso->getSaveParams()->mSLBeakLengthDamage.get();
+			delta -= mOwner->getPosition();
+			f32 lenDamage = mOwner->getSaveParams()->mSLBeakLengthDamage.get();
+			f32 beakPullDist     = delta.length();
+			bool damageOnRelease = beakPullDist >= lenDamage;
 
-			if (delta.length() >= length)
+			if (damageOnRelease)
 				mOwner->gotBeakDamage();
 
 			mHolder = nullptr;
@@ -222,7 +222,7 @@ void TBGBeakHit::perform(u32 cue, JDrama::TGraphics* graphics)
 		ensureTakeSituation();
 		if (mHolder != nullptr && !unkA4.isZero()) {
 			mPosition += unkA4;
-			JGeometry::TVec3<f32> delta = mHolder->mPosition;
+			JGeometry::TVec3<f32> delta = mHolder->getPosition();
 			delta += unkA4;
 			mHolder->moveRequest(delta);
 			unkA4.zero();
@@ -230,7 +230,7 @@ void TBGBeakHit::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		if (mHolder != nullptr) {
 			JGeometry::TVec3<f32> us2mario = SMS_GetMarioPos();
-			us2mario -= mOwner->mPosition;
+			us2mario -= mOwner->getPosition();
 			if (!us2mario.isZero())
 				VECNormalize(&us2mario, &us2mario);
 			else
@@ -239,30 +239,20 @@ void TBGBeakHit::perform(u32 cue, JDrama::TGraphics* graphics)
 			JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 			JGeometry::TVec3<f32> offset = us2mario;
 			JGeometry::TVec3<f32> perp;
-			perp.cross(up, us2mario);
+			perp.cross2(up, us2mario);
 			if (!perp.isZero())
 				VECNormalize(&perp, &perp);
 			else
 				perp.set(1.0f, 0.0f, 0.0f);
 
-			unk74.mMtx[0][0] = perp.x;
-			unk74.mMtx[1][0] = perp.y;
-			unk74.mMtx[2][0] = perp.z;
-			unk74.mMtx[0][1] = 0.0;
-			unk74.mMtx[1][1] = 1.0;
-			unk74.mMtx[2][1] = 0.0;
-			unk74.mMtx[0][2] = us2mario.x;
-			unk74.mMtx[1][2] = us2mario.y;
-			unk74.mMtx[2][2] = us2mario.z;
+			unk74.setXYZDir(perp, up, us2mario);
 
 			offset.scale(mDamageRadius);
-			offset.add(mPosition);
-			unk74.mMtx[0][3] = offset.x;
-			unk74.mMtx[1][3] = offset.y;
-			unk74.mMtx[2][3] = offset.z;
+			offset += mPosition;
+			unk74.setTrans(offset);
 
 			JGeometry::TVec3<f32> ownerToUs = mPosition;
-			ownerToUs -= mOwner->mPosition;
+			ownerToUs -= mOwner->getPosition();
 			f32 beakPullDist = ownerToUs.length();
 
 			f32 lenPollute
@@ -361,12 +351,14 @@ TBossGessoMtxCalc::TBossGessoMtxCalc(TBossGesso* owner)
 
 void TBossGessoMtxCalc::joinAnm(int index)
 {
-	M3UMtxCalcSIAnmBlendQuat::joinAnm(mOwner->getBckAnm(index));
+	M3UMtxCalcSIAnmBlendQuat::joinAnm(
+	    mOwner->getMActorAnmData()->mBckAnms->getAnmPtr(index));
 }
 
 void TBossGessoMtxCalc::setAnm(int index)
 {
-	M3UMtxCalcSIAnmBlendQuat::setAnm(mOwner->getBckAnm(index));
+	M3UMtxCalcSIAnmBlendQuat::setAnm(
+	    mOwner->getMActorAnmData()->mBckAnms->getAnmPtr(index));
 }
 
 void TBossGessoMtxCalc::calc(u16 param_1)
@@ -375,13 +367,13 @@ void TBossGessoMtxCalc::calc(u16 param_1)
 	if (param_1 != 26)
 		return;
 
-	if (mOwner->mBeak != nullptr && mOwner->mBeak->isTaken()) {
-		TBGBeakHit* beak = mOwner->mBeak;
+	TBGBeakHit* beak = mOwner->mBeak;
+	if (beak != nullptr && beak->isTaken()) {
 		TPosition3f& mtx26
 		    = (TPosition3f&)*mOwner->getModel()->getAnmMtx(param_1);
-		mtx26[0][3] = beak->mPosition.x;
-		mtx26[1][3] = beak->mPosition.y + 50.0f;
-		mtx26[2][3] = beak->mPosition.z;
+		mtx26.mMtx[0][3] = beak->mPosition.x;
+		mtx26.mMtx[1][3] = beak->mPosition.y + 50.0f;
+		mtx26.mMtx[2][3] = beak->mPosition.z;
 
 		JGeometry::TVec3<f32> local_28 = beak->mPosition;
 		local_28 -= mOwner->mPosition;
@@ -397,12 +389,11 @@ void TBossGessoMtxCalc::calc(u16 param_1)
 			scale = 1.0f;
 
 		MTXCopy(mtx26.mMtx, J3DSys::mCurrentMtx);
-		mtx26[0][0] *= scale;
-		mtx26[1][0] *= scale;
-		mtx26[2][0] *= scale;
-		mtx26[0][2] *= scale;
-		mtx26[1][2] *= scale;
-		mtx26[2][2] *= scale;
+		int row;
+		for (row = 0; row < 3; ++row)
+			mtx26.mMtx[row][0] *= scale;
+		for (row = 0; row < 3; ++row)
+			mtx26.mMtx[row][2] *= scale;
 	} else {
 		if (mOwner->mAttackMode == 3) {
 			MtxPtr mtx26 = mOwner->getModel()->getAnmMtx(param_1);
@@ -591,7 +582,8 @@ void TBossGesso::init(TLiveManager* manager)
 	mSpine->initWith(&TNerveBGWait::theNerve());
 	mMtxCalc = new TBossGessoMtxCalc(this);
 
-	getMActor()->setBckMtxCalc(mMtxCalc);
+	J3DMtxCalc* calc = mMtxCalc;
+	getMActor()->setBckMtxCalc(calc);
 
 	getMActor()->calc();
 	getMActor()->setLightType(LIGHT_TYPE_OBJECT);
@@ -736,8 +728,10 @@ void TBossGesso::changeBck(int index)
 	getMActor()->setBckFrameCtrl(index);
 
 	J3DFrameCtrl* ctrl = getMActor()->getFrameCtrl(ANM_TYPE_BCK);
-	if (ctrl != nullptr)
-		unk188 = 10.0f / ctrl->getEnd();
+	if (ctrl != nullptr) {
+		s16 endFrame = ctrl->getEnd();
+		unk188       = 10.0f / endFrame;
+	}
 
 	const char** table = getBasNameTable();
 	setAnmSound(!table ? nullptr : table[index]);
@@ -747,17 +741,19 @@ void TBossGesso::changeBck(int index)
 // width of the cone.
 BOOL TBossGesso::inSightAngle(f32 angle)
 {
+	f32 rotY, diff, halfAngle;
+
 	JGeometry::TVec3<f32> toMario = SMS_GetMarioPos();
 	toMario -= mPosition;
-	f32 rotY = MsGetRotFromZaxisY(toMario);
-	f32 diff = MsAngleDiff(rotY, mRotation.y);
-	return fabsf(diff) < 0.5f * angle ? TRUE : FALSE;
+	rotY      = MsGetRotFromZaxisY(toMario);
+	diff      = MsAngleDiff(rotY, mRotation.y);
+	halfAngle = 0.5f * angle;
+	return fabsf(diff) < halfAngle ? TRUE : FALSE;
 }
 
 BOOL TBossGesso::inSight()
 {
-	TBossGessoParams* params = getSaveParams();
-	f32 angle                = params->mSLSightAngle.get();
+	f32 angle = getSaveParams()->mSLSightAngle.get();
 	return inSightAngle(angle);
 }
 
@@ -948,7 +944,7 @@ void TBossGesso::setEyeDamageBtp(int damaged)
 BOOL TBossGesso::tentacleHeld() const
 {
 	for (int i = 0; i < TENTACLE_NUM; ++i)
-		if (mTentacles[i]->mState == 3)
+		if (mTentacles[i]->getState() == TBGTentacle::TSTATE_HELD)
 			return true;
 
 	return false;
@@ -1111,16 +1107,19 @@ void TBossGesso::doAttackDouble()
 	JGeometry::TVec3<f32> delta = mPosition;
 	delta -= SMS_GetMarioPos();
 
-	f32 doubleAttackLen2 = getSaveParams()->mSLDoubleAttackLen.value;
+	f32 doubleAttackLen2 = getSaveParams()->mSLDoubleAttackLen.get();
 	doubleAttackLen2 *= doubleAttackLen2;
 
-	if (inSight() && delta.squared() < doubleAttackLen2) {
-
-		for (int i = 0; i < 2; ++i) {
-			static const int idxarray[] = { 0, 2 };
-			TBGTentacle* tentacle       = mTentacles[idxarray[i]];
-			if (tentacle->mState == 0) {
-				tentacle->changeStateAndFixNodes(1);
+	if (inSight()) {
+		f32 dist = delta.squared();
+		if (dist < doubleAttackLen2) {
+			for (int i = 0; i < 2; ++i) {
+				static const int idxarray[] = { 0, 2 };
+				TBGTentacle* tentacle       = mTentacles[idxarray[i]];
+				if (tentacle->getState() == TBGTentacle::TSTATE_WAIT) {
+					tentacle->changeStateAndFixNodes(
+					    TBGTentacle::TSTATE_ATTACK);
+				}
 			}
 		}
 	}
@@ -1134,12 +1133,13 @@ void TBossGesso::doAttackDouble()
 
 void TBossGesso::doAttackSkipRope()
 {
-	if (mBeak->getHolder() != nullptr) {
+	TTakeActor* holder = mBeak->getHolder();
+	if (holder != nullptr) {
 		changeAttackMode(ASTATE_SKIP_ROPE);
 		return;
 	}
 
-	if (mBeak->getHolder() == nullptr && !tentacleHeld()) {
+	if (holder == nullptr && !tentacleHeld()) {
 		changeAttackMode(ASTATE_SINGLE);
 		return;
 	}
@@ -1148,10 +1148,13 @@ void TBossGesso::doAttackSkipRope()
 		for (int i = 0; i < 2; ++i) {
 			static const int idxarray[] = { 0, 2 };
 			TBGTentacle* tentacle       = mTentacles[idxarray[i]];
-			if (tentacle->mState != 2 && tentacle->mState != 1
-			    && tentacle->mState != 4 && tentacle->mState != 5
-			    && tentacle->mState != 3 && tentacle->mState != 6) {
-				tentacle->changeStateAndFixNodes(1);
+			if (tentacle->getState() != TBGTentacle::TSTATE_REST
+			    && tentacle->getState() != TBGTentacle::TSTATE_ATTACK
+			    && tentacle->getState() != TBGTentacle::TSTATE_AMPUTEE
+			    && tentacle->getState() != TBGTentacle::TSTATE_STUN
+			    && tentacle->getState() != TBGTentacle::TSTATE_HELD
+			    && tentacle->getState() != TBGTentacle::TSTATE_HIDE) {
+				tentacle->changeStateAndFixNodes(TBGTentacle::TSTATE_ATTACK);
 			}
 		}
 	}
@@ -1166,32 +1169,37 @@ void TBossGesso::doAttackUnison()
 	JGeometry::TVec3<f32> delta = SMS_GetMarioPos();
 	delta -= mPosition;
 
-	f32 unisonAttackLen2 = getSaveParams()->mSLUnisonAttackLen.value;
+	f32 unisonAttackLen2 = getSaveParams()->mSLUnisonAttackLen.get();
 	unisonAttackLen2 *= unisonAttackLen2;
 
 	if (inSight() && gpMarioOriginal->isTouchGround4cm()
 	    && delta.squared() < unisonAttackLen2) {
 
-		BOOL bVar3 = true;
+		BOOL noneStarted = true;
 		for (int i = 0; i < TENTACLE_NUM; ++i) {
 			TBGTentacle* tentacle = mTentacles[i];
-			if (i == mTimeInCurrentAttackMode / 8 && tentacle->mState == 0) {
-				tentacle->changeStateAndFixNodes(1);
-				bVar3 = false;
+			int attackIndex       = mTimeInCurrentAttackMode / 8;
+			if (i != attackIndex)
+				continue;
+			if (tentacle->getState() == TBGTentacle::TSTATE_WAIT) {
+				tentacle->changeStateAndFixNodes(TBGTentacle::TSTATE_ATTACK);
+				noneStarted = false;
 			}
 		}
 
-		if (bVar3 && mTimeInCurrentAttackMode > 300)
+		if (noneStarted && mTimeInCurrentAttackMode > 300)
 			changeAttackMode(ASTATE_SINGLE);
 	} else {
 		for (int i = 0; i < TENTACLE_NUM; ++i) {
 			TBGTentacle* tentacle = mTentacles[i];
-			if (tentacle->mState == 1)
+			if (tentacle->getState() == TBGTentacle::TSTATE_ATTACK)
 				return;
 
-			if (!tentacle->isThing2() && tentacle->mState != 0
-			    && tentacle->mState != 2 && tentacle->mState != 5)
-				tentacle->changeStateAndFixNodes(2);
+			if (!tentacle->isThing2()
+			    && tentacle->getState() != TBGTentacle::TSTATE_WAIT
+			    && tentacle->getState() != TBGTentacle::TSTATE_REST
+			    && tentacle->getState() != TBGTentacle::TSTATE_STUN)
+				tentacle->changeStateAndFixNodes(TBGTentacle::TSTATE_REST);
 		}
 
 		changeAttackMode(ASTATE_SINGLE);
@@ -1247,7 +1255,9 @@ void TBossGesso::doAttackGuard()
 
 void TBossGesso::doAttackRoll()
 {
-	if (getLatestNerve() == &TNerveBGRoll::theNerve())
+	const TNerveBase<TLiveActor>* rollNerve = &TNerveBGRoll::theNerve();
+	const TNerveBase<TLiveActor>* current   = getLatestNerve();
+	if (current == rollNerve)
 		return;
 
 	changeAllTentacleState(0);
@@ -1644,9 +1654,9 @@ DEFINE_NERVE(TNerveBGWait, TLiveActor)
 	TBossGesso* self = (TBossGesso*)spine->getBody();
 
 	if (spine->getTime() == 0) {
-		if (self->getHitPoints() == 1) {
+		if (self->mHitPoints == 1) {
 			self->changeBck(27);
-		} else if (self->getHitPoints() == 2) {
+		} else if (self->mHitPoints == 2) {
 			self->changeBck(26);
 		} else {
 			self->changeBck(25);
@@ -1654,12 +1664,10 @@ DEFINE_NERVE(TNerveBGWait, TLiveActor)
 
 		self->setGoal((THitActor*)gpMarioAddress);
 
-		self->getMActor()->setBtpFromIndex(2);
-		self->getMActor()->getFrameCtrl(ANM_TYPE_BTP)->setFrame(0.0f);
-		self->getMActor()->resetDL();
+		self->setEyeDamageBtp(0);
 	}
 
-	JGeometry::TVec3<f32> delta = SMS_GetMarioPos();
+	JGeometry::TVec3<f32> delta = *gpMarioPos;
 	delta -= self->mPosition;
 	f32 len = delta.length();
 
@@ -1695,10 +1703,12 @@ DEFINE_NERVE(TNerveBGEyeDamage, TLiveActor)
 		return true;
 	}
 
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    BGESO_JPA_MS_BOGE_NAMIDA, self->getModel()->getAnmMtx(7), 1, self);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    BGESO_JPA_MS_BOGE_NAMIDA, self->getModel()->getAnmMtx(4), 1, self);
+	MtxPtr leftEye = self->getModel()->getAnmMtx(7);
+	gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_NAMIDA,
+	                                            leftEye, 1, self);
+	MtxPtr rightEye = self->getModel()->getAnmMtx(4);
+	gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_NAMIDA,
+	                                            rightEye, 1, self);
 
 	if (self->unk1AE == 0) {
 		self->unk1AE = 0x78;
@@ -1778,12 +1788,12 @@ DEFINE_NERVE(TNerveBGBeakDamage, TLiveActor)
 	}
 
 	if (spine->getTime() == 40) {
-		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    BGESO_JPA_MS_BOGE_KIZETSU, self->getModel()->getAnmMtx(7), 0,
-		    nullptr);
-		gpMarioParticleManager->emitAndBindToMtxPtr(
-		    BGESO_JPA_MS_BOGE_KIZETSU_R, self->getModel()->getAnmMtx(4), 0,
-		    nullptr);
+		MtxPtr leftEye = self->getModel()->getAnmMtx(7);
+		gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_KIZETSU,
+		                                            leftEye, 0, nullptr);
+		MtxPtr rightEye = self->getModel()->getAnmMtx(4);
+		gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_KIZETSU_R,
+		                                            rightEye, 0, nullptr);
 	}
 
 	if (self->getMActor()->curAnmEndsNext()) {
@@ -1834,7 +1844,7 @@ DEFINE_NERVE(TNerveBGTentacleDamage, TLiveActor)
 		self->rumblePad(1, self->mPosition);
 	}
 
-	if (self->getMActor()->curAnmEndsNext()) {
+	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 		if (!self->tentacleHeld())
 			return true;
 
@@ -1855,10 +1865,12 @@ DEFINE_NERVE(TNerveBGTug, TLiveActor)
 
 	gpMarioParticleManager->emitAndBindToMtxPtr(
 	    BGESO_JPA_MS_BOGE_ASE, self->getModel()->getAnmMtx(47), 1, self);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    BGESO_JPA_MS_BOGE_NAMIDA, self->getModel()->getAnmMtx(7), 1, self);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    BGESO_JPA_MS_BOGE_NAMIDA, self->getModel()->getAnmMtx(4), 1, self);
+	MtxPtr leftEye = self->getModel()->getAnmMtx(7);
+	gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_NAMIDA,
+	                                            leftEye, 1, self);
+	MtxPtr rightEye = self->getModel()->getAnmMtx(4);
+	gpMarioParticleManager->emitAndBindToMtxPtr(BGESO_JPA_MS_BOGE_NAMIDA,
+	                                            rightEye, 1, self);
 
 	if (self->mBeak->getHolder() != nullptr) {
 		JGeometry::TVec3<f32> delta = SMS_GetMarioPos();
@@ -1872,7 +1884,7 @@ DEFINE_NERVE(TNerveBGTug, TLiveActor)
 		}
 	}
 
-	if (self->getMActor()->curAnmEndsNext()) {
+	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
 		if (self->tentacleHeld())
 			self->changeBck(5);
 		else
@@ -1966,7 +1978,7 @@ DEFINE_NERVE(TNerveBGDie, TLiveActor)
 		self->onLiveFlag(LIVE_FLAG_NO_BIND);
 	}
 
-	if (self->isReachedToGoal() && !gpMarDirector->isInnerDemoModeNow()) {
+	if (self->isReachedToGoal() && !SMSGetMarDirector()->isInnerDemoModeNow()) {
 
 		self->changeAllTentacleState(0);
 		self->kill();
@@ -2016,7 +2028,7 @@ DEFINE_NERVE(TNerveBGPollute, TLiveActor)
 		self->rumblePad(2, self->mPosition);
 	}
 
-	if (self->getMActor()->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+	if (self->getMActor()->curAnmEndsNext()) {
 		self->stopPollute();
 		return true;
 	}
@@ -2048,11 +2060,9 @@ DEFINE_NERVE(TNerveBGPolDrop, TLiveActor)
 		f32 singleAttackLen2 = self->getSaveParams()->mSLSingleAttackLen.get();
 		singleAttackLen2 *= singleAttackLen2;
 
-		if (self->unk195 < 3) {
-			f32 len = delta.squared();
-			if (singleAttackLen2 <= len && len < shootRadius2) {
-				spine->pushAfterCurrent(&TNerveBGPolDrop::theNerve());
-			}
+		if (self->unk195 < 3 && singleAttackLen2 <= delta.squared()
+		    && delta.squared() < shootRadius2) {
+			spine->pushAfterCurrent(&TNerveBGPolDrop::theNerve());
 		}
 
 		return true;

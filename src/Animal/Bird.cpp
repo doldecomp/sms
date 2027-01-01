@@ -259,7 +259,8 @@ bool TAnimalBird::isOnGroundNerve() const
 void TAnimalBird::checkFalling()
 {
 	if (isOnGroundNerve()) {
-		if (checkLiveFlag(LIVE_FLAG_AIRBORNE)) {
+		bool airborne = checkLiveFlag(LIVE_FLAG_AIRBORNE);
+		if (airborne) {
 			if (getSaveParam2()->mFloatingTimerMax.get() < ++unk17C) {
 				mSpine->reset();
 				mSpine->setNext(&TNerveAnimalBirdTakeoff::theNerve());
@@ -650,8 +651,8 @@ DEFINE_NERVE(TNerveAnimalBirdGraphWander, TLiveActor)
 {
 	TAnimalBird* self = (TAnimalBird*)spine->getBody();
 	if (spine->getTime() == 0) {
-		self->mVelocity = JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f);
-		self->unk124->reset();
+		self->mVelocity             = JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f);
+		self->getTracer()->mPrevIdx = -1;
 		self->goToShortestNextGraphNode();
 	}
 

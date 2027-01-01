@@ -135,7 +135,8 @@ void TMarDirector::setup2()
 TMarDirector::~TMarDirector()
 {
 	SMSGetMSound()->exitStage();
-	if (SMSGetApplication()->getCurrArea().getStage() == 15) {
+	const TGameSequence& curArea = SMSGetApplication()->getCurrArea();
+	if (curArea.getStage() == 15) {
 		if (JKRMemArchive* arch
 		    = (JKRMemArchive*)JKRFileLoader::getVolume("option"))
 			arch->unmountFixed();

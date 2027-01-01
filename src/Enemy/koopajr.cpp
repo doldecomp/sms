@@ -942,25 +942,32 @@ const char** TKoopaJrSubmarine::getBasNameTable() const
 
 void TKoopaJrSubmarine::makeRelativeAngle()
 {
-	TDirectionCalc target;
-	f32 flameDirection
-	    = TDirectionCalc::d2r(mKoopaJr->getKoopa()->getFlameDirDegree());
-	f32 flameDifference = unk164.absDirection(flameDirection);
+	f32 flameDirectionDeg = mKoopaJr->mKoopa->getFlameDirDegree();
+	TDirectionCalc flameDirection(TDirectionCalc::d2r(flameDirectionDeg));
+	f32 flameDifference = unk164.absDirection(flameDirection.mDirection);
 
 	JGeometry::TVec3<f32> direction;
-	direction.sub(SMS_GetMarioPos(), mKoopaJr->getBathtub()->mPosition);
+	direction.sub(SMS_GetMarioPos(), mKoopaJr->mBathtub->mPosition);
 	direction.y = 0.0f;
 	TDirectionCalc marioDirection(direction);
 	f32 marioDifference = unk164.absDirection(marioDirection.mDirection);
-	target.mDirection   = unk164.mDirection;
-	if (mKoopaJr->getKoopa()->isFlaming()
-	    && flameDifference <= getParam()->getAboidKoopaFlameAngle())
-		target.mDirection = flameDirection + JGeometry::TUtil<f32>::PI();
-	else if (marioDifference > getParam()->getTraceMarioAngle())
-		target.mDirection = marioDirection.mDirection;
 
-	unk164.mDirection = unk164.calcTurnDirection(
-	    target.mDirection, MsDegToRad(getParam()->getRoundAngleVelocity()));
+	TDirectionCalc target;
+	target.mDirection = unk164.mDirection;
+	if (mKoopaJr->mKoopa->isFlaming()
+	    && flameDifference <= getParam()->getAboidKoopaFlameAngle()) {
+		target.mDirection
+		    = flameDirection.mDirection + JGeometry::TUtil<f32>::PI();
+	} else {
+		f32 traceAngle = getParam()->getTraceMarioAngle();
+		if (marioDifference > traceAngle)
+			target.mDirection = marioDirection.mDirection;
+	}
+
+	f32 angleVelocityDeg = getParam()->mSLRoundAngleVelocity.get();
+	f32 angleVelocity    = MsDegToRad(angleVelocityDeg);
+	unk164.mDirection
+	    = unk164.calcTurnDirection(target.mDirection, angleVelocity);
 }
 
 void TKoopaJrSubmarine::makeRoundVelocity()
@@ -971,18 +978,22 @@ void TKoopaJrSubmarine::makeRoundVelocity()
 	goal.add(mKoopaJr->mBathtub->mPosition, target);
 	JGeometry::TVec3<f32> direction;
 	direction.sub(goal, mPosition);
-	direction.y = 0.0f;
-	if (direction.length() < 100.0f) {
+	direction.y         = 0.0f;
+	f32 distanceSquared = direction.squared();
+	if (JGeometry::TUtil<f32>::sqrt(distanceSquared) < 100.0f) {
 		unk170 = 1;
 		return;
 	}
 	unk170 = 0;
 	JGeometry::TVec3<f32> acceleration;
 	acceleration.normalize(direction);
-	acceleration.scale(getParam()->mSLAcceleration.get());
+	acceleration.scale(
+	    ((TKoopaJrSubmarineParams*)getSaveParam())->mSLAcceleration.get());
 	mVelocity += acceleration;
-	f32 speed    = mVelocity.length();
-	f32 maxSpeed = getParam()->mSLSpeedMax.get();
+	f32 speedSquared = mVelocity.squared();
+	f32 speed        = JGeometry::TUtil<f32>::sqrt(speedSquared);
+	f32 maxSpeed
+	    = ((TKoopaJrSubmarineParams*)getSaveParam())->mSLSpeedMax.get();
 	if (speed > maxSpeed) {
 		mVelocity.normalize();
 		mVelocity.scale(maxSpeed);

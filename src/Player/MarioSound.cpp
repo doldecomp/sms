@@ -668,7 +668,8 @@ void TMario::animSound()
 {
 	mSoundFlags = mGroundPlane->getSoundMaterial();
 
-	if (checkFlag(MARIO_FLAG_DIRTY)) {
+	BOOL dirty = checkFlag(MARIO_FLAG_DIRTY);
+	if (dirty) {
 		if (mPollutionTypeStandingOn == POLLUTION_TYPE_SINK
 		    && mSinkTimer >= mGraffitoParams.mSinkTime.get()
 		                         * mGraffitoParams.mSinkDmgDepth.get())
@@ -676,33 +677,37 @@ void TMario::animSound()
 		else
 			mSoundFlags |= MSoundSurfaceCode_Dirty;
 	} else {
-		if (checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER)
-		    || mGroundPlane->isWetGround()) {
+		BOOL recentlyLeftWater = checkFlag(MARIO_FLAG_RECENTLY_LEFT_WATER);
+		if (recentlyLeftWater || mGroundPlane->isWetGround()) {
 			mSoundFlags |= MSoundSurfaceCode_Wet;
 		}
 
-		if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
-			if (mWaterHeight - mPosition.y > 30.0f)
+		BOOL inWater = checkFlag(MARIO_FLAG_IN_ANY_WATER);
+		if (inWater) {
+			f32 depth = mWaterHeight - mPosition.y;
+			if (depth > 30.0f)
 				mSoundFlags |= MSoundSurfaceCode_DeepWater;
 			else
 				mSoundFlags |= MSoundSurfaceCode_ShallowWater;
 		}
 	}
 
-	if (isSinking()) {
-		if (-(mSinkTimer / mGraffitoParams.mSinkTime.get())
-		        * mGraffitoParams.mSinkHeight.get()
-		    > 30.0f)
+	BOOL sinking = isSinking();
+	if (sinking) {
+		f32 sinkY = -(mSinkTimer / mGraffitoParams.mSinkTime.get())
+		            * mGraffitoParams.mSinkHeight.get();
+		if (sinkY > 30.0f)
 			mSoundFlags |= MSoundSurfaceCode_DeepSinking;
 		else
 			mSoundFlags |= MSoundSurfaceCode_ShallowSinking;
 	}
 
-	if (isOnWire())
+	BOOL onWire = isOnWire();
+	if (onWire)
 		mSoundFlags |= MSoundGroundCode_Wire;
 
-	// TODO: huh?
-	if (checkFlag(MARIO_FLAG_HAS_FLUDD))
+	BOOL hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+	if (hasFludd)
 		mSoundFlags |= 0x0;
 	else
 		mSoundFlags |= MSGroundNumberFlag_NoFludd;

@@ -497,7 +497,7 @@ int TGraphWeb::getEscapeDirLimited(int param_1, int param_2,
                                    const JGeometry::TVec3<f32>& param_4,
                                    f32 param_5, u32 param_6) const
 {
-	const TGraphNode& graphNode = getGraphNode(param_1);
+	const TGraphNode& graphNode = unk0[param_1];
 
 	TRailNode tmp;
 	const TRailNode* railNode;

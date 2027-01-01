@@ -111,8 +111,7 @@ TMirrorCamera::TMirrorCamera(const char* name)
 
 static u8 getVertexFormat(const J3DModelData* model_data, GXAttr attr)
 {
-	const GXVtxAttrFmtList* list
-	    = model_data->getVertexData().getVtxAttrFmtList();
+	const GXVtxAttrFmtList* list = model_data->mVertexData.getVtxAttrFmtList();
 	for (; list->attr != GX_VA_NULL; ++list)
 		if (list->attr == attr)
 			return list->type;
@@ -152,19 +151,14 @@ void TMirrorModel::initPlaneInfo()
 	    = getVertexFormat(mMActor->getModel()->getModelData(), GX_VA_NRM);
 
 	if (normComp == GX_S16) {
-		S16Vec* v = (S16Vec*)mMActor->getModel()
-		                ->getModelData()
-		                ->getVertexData()
-		                .getVtxNormArray();
+		S16Vec* v
+		    = (S16Vec*)mMActor->getModel()->getModelData()->getVtxNormArray();
 		// BUG: probably meant to do a float division here?
 		mPlane.mNormal.x = v->x / 16384;
 		mPlane.mNormal.y = v->y / 16384;
 		mPlane.mNormal.z = v->z / 16384;
 	} else if (normComp == GX_F32) {
-		Vec* v = (Vec*)mMActor->getModel()
-		             ->getModelData()
-		             ->getVertexData()
-		             .getVtxNormArray();
+		Vec* v = (Vec*)mMActor->getModel()->getModelData()->getVtxNormArray();
 		mPlane.mNormal.x = v->x;
 		mPlane.mNormal.y = v->y;
 		mPlane.mNormal.z = v->z;

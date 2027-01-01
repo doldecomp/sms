@@ -463,23 +463,23 @@ bool TElecNokonoko::isShootReady() { return false; }
 
 bool TElecNokonoko::isCatchReady()
 {
-	if (mSpine->getCurrentNerve() == &TNerveElecNokonokoCollect::theNerve())
+	if (getCurrentNerve() == &TNerveElecNokonokoCollect::theNerve())
 		return true;
 	return false;
 }
 
 void TElecNokonoko::forceCatchReady()
 {
-	if (mSpine->getCurrentNerve() != &TNerveSmallEnemyDie::theNerve()
-	    && mSpine->getCurrentNerve() != &TNerveElecNokonokoFreeze::theNerve()
-	    && mSpine->getCurrentNerve() != &TNerveElecNokonokoCollect::theNerve())
+	if (getCurrentNerve() != &TNerveSmallEnemyDie::theNerve()
+	    && getCurrentNerve() != &TNerveElecNokonokoFreeze::theNerve()
+	    && getCurrentNerve() != &TNerveElecNokonokoCollect::theNerve())
 		mSpine->setNext(&TNerveElecNokonokoCollect::theNerve());
 }
 
 bool TElecNokonoko::isDeadByThunder()
 {
 	if (mSpine->getCurrentNerve() == &TNerveElecNokonokoFreeze::theNerve()) {
-		JGeometry::TVec3<f32> toCarapace = mPosition - unk194->mPosition;
+		JGeometry::TVec3<f32> toCarapace = mPosition - unk194->getPosition();
 		if (VECMag(&toCarapace) < 200.0f)
 			return true;
 	}
@@ -764,7 +764,8 @@ void TElecCarapace::move()
 	f32 spin                            = params->mSLCarapaceSpinSpeed.get();
 	f32 speed                           = params->mSLCarapaceSpeed.get();
 	f32 turn                            = params->mSLCarapaceTurnSpeed.get();
-	if (unk175 != 0)
+	bool straight                       = unk175 != 0;
+	if (straight)
 		walkToCurPathNode(speed, turn, 0.0f);
 	else
 		zigzagToCurPathNode(speed, turn, unk178, unk17C);
@@ -775,7 +776,9 @@ void TElecCarapace::move()
 
 bool TElecCarapace::isMove()
 {
-	if (mSpine->getCurrentNerve() == &TNerveElecCarapaceWait::theNerve())
+	const TNerveBase<TLiveActor>* waitNerve
+	    = &TNerveElecCarapaceWait::theNerve();
+	if (mSpine->getCurrentNerve() == waitNerve)
 		return false;
 	return true;
 }
@@ -809,15 +812,23 @@ DEFINE_NERVE(TNerveElecNokonokoCollect, TLiveActor)
 {
 	TElecNokonoko* self = (TElecNokonoko*)spine->getBody();
 	if (spine->getTime() == 0) {
-		if (!self->isBckAnm(0))
+		bool alreadyCatching = self->isBckAnm(0);
+		if (!alreadyCatching)
 			self->setBckAnm(8);
 		self->setGoal(self->unk194);
 	}
-	if (self->unk194->isMove())
-		self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), 0);
-	else
-		self->getMActor()->setFrameRate(0.0f, 0);
-	if (self->isBckAnm(0)) {
+
+	bool moving = self->unk194->isMove();
+	if (moving) {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BCK);
+	} else {
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(0.0f, ANM_TYPE_BCK);
+	}
+
+	bool catching = self->isBckAnm(0);
+	if (catching) {
 		int frame = self->getCurAnmFrameNo(ANM_TYPE_BCK);
 		if (frame > 20)
 			self->unk194->onHitFilter(HIT_FILTER_NO_COLLISION);
@@ -832,7 +843,9 @@ DEFINE_NERVE(TNerveElecNokonokoCollect, TLiveActor)
 		spine->pushAfterCurrent(&TNerveElecNokonokoRebirth::theNerve());
 		return true;
 	}
-	self->walkToCurPathNode(0.0f, self->getTurnSpeed(), 0.0f);
+
+	f32 turn = self->getTurnSpeed();
+	self->walkToCurPathNode(0.0f, turn, 0.0f);
 	return false;
 }
 
@@ -942,8 +955,10 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 	TElecCarapace* self = (TElecCarapace*)spine->getBody();
 	self->move();
 	if (self->unk184 != 0) {
-		f32 range = 64.0f * self->unk16C->unk1A0->mSLCarapaceSpeed.get();
-		if (self->getGoalDistance() < range) {
+		f32 speed        = self->unk16C->unk1A0->mSLCarapaceSpeed.get();
+		f32 range        = 64.0f * speed;
+		f32 goalDistance = self->getGoalDistance();
+		if (goalDistance < range) {
 			if (!self->unk16C->isCatchReady()) {
 				self->unk16C->forceCatchReady();
 			}
@@ -952,7 +967,7 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 		}
 	}
 	JGeometry::TVec3<f32> diff = self->getGoal().getPoint();
-	diff -= self->mPosition;
+	diff -= self->getPosition();
 	diff.y = 0.0f;
 	if (self->unk176 == 0 && MsVECMag2(&diff) < 100.0f) {
 		if (self->unk184 != 0) {
@@ -960,7 +975,7 @@ DEFINE_NERVE(TNerveElecCarapaceMove, TLiveActor)
 			return true;
 		}
 		self->unk184 = 1;
-		self->setGoal(self->unk16C->mPosition);
+		self->setGoal(self->unk16C->getPosition());
 	}
 	return false;
 }
@@ -976,10 +991,11 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 {
 	TElecCarapace* self = (TElecCarapace*)spine->getBody();
 	if (spine->getTime() == 0) {
-		JGeometry::TVec3<f32> hostPos = self->unk16C->mPosition;
-		self->unk18C.set((hostPos.x - self->mPosition.x) * 0.015625f,
-		                 (hostPos.y - self->mPosition.y) * 0.015625f,
-		                 (hostPos.z - self->mPosition.z) * 0.015625f);
+		JGeometry::TVec3<f32> hostPos = self->unk16C->getPosition();
+		f32 rate                      = 1.0f / 64.0f;
+		self->unk18C.set((hostPos.x - self->mPosition.x) * rate,
+		                 (hostPos.y - self->mPosition.y) * rate,
+		                 (hostPos.z - self->mPosition.z) * rate);
 		self->unk16C->catchIn();
 	}
 	if (spine->getTime() < 20) {
@@ -991,11 +1007,12 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 		gpMarioParticleManager->emitAndBindToPosPtr(
 		    PARTICLE_MS_TLS_CHANGE, &self->mPosition, 0, nullptr);
 	}
-	self->unk188 += self->unk16C->unk1A0->mSLCarapaceSpinSpeed.get();
+	f32 spin = self->unk16C->unk1A0->mSLCarapaceSpinSpeed.get();
+	self->unk188 += spin;
 	if (self->unk188 > 360.0f)
 		self->unk188 -= 360.0f;
 	self->mPosition += self->unk18C;
-	JGeometry::TVec3<f32> hostPos = self->unk16C->mPosition;
+	JGeometry::TVec3<f32> hostPos = self->unk16C->getPosition();
 	if (self->unk18C.x > 0.0f) {
 		if (self->mPosition.x > hostPos.x)
 			self->mPosition.x = hostPos.x;
@@ -1017,7 +1034,7 @@ DEFINE_NERVE(TNerveElecCarapaceReturn, TLiveActor)
 		if (self->mPosition.z < hostPos.z)
 			self->mPosition.z = hostPos.z;
 	}
-	if (self->unk16C->checkLiveFlag(LIVE_FLAG_DEAD)) {
+	if (self->unk16C->mLiveFlag & LIVE_FLAG_DEAD) {
 		self->mScaling.y *= 0.8f;
 		if (self->mScaling.y < 0.01f)
 			self->kill();

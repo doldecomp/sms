@@ -73,10 +73,11 @@ void TLiveManager::clipActors(JDrama::TGraphics* param_1)
 
 void TLiveManager::setFlagOutOfCube()
 {
-	for (int i = 0; i < getObjNum(); ++i) {
-		TLiveActor* actor         = (TLiveActor*)getObj(i);
-		JGeometry::TVec3<f32> pos = actor->mPosition;
+	for (int i = 0; i < mObjNum; ++i) {
+		THitActor* obj            = getObj(i);
+		JGeometry::TVec3<f32> pos = obj->getPosition();
 		pos.y += 75.0f;
+		TLiveActor* actor = (TLiveActor*)obj;
 		if (gpCubeArea->isInAreaCube(pos))
 			actor->offLiveFlag(LIVE_FLAG_OUT_OF_AREA);
 		else

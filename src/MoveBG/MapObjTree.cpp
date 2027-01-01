@@ -89,7 +89,8 @@ int TMapObjTree::controlLeaf(int index)
 	MTXConcat(mtx, rotation, mtx);
 	getModel()->setAnmMtx(mLeafNum - index, mtx);
 
-	if (SMS_GetMarioSpeedY() <= 0.0f)
+	bool updateCollision = SMS_GetMarioSpeedY() <= 0.0f;
+	if (updateCollision)
 		leaf.mCollision->moveMtx(mtx);
 
 	// BUG: they probably meant to compare both angle and velocity here, but
@@ -222,7 +223,8 @@ void TMapObjTreeScale::startScaleUp()
 
 u32 TMapObjTreeScale::touchWater(THitActor* water)
 {
-	if (mScaling.x == 1.0f)
+	bool fullyGrown = mScaling.x == 1.0f;
+	if (fullyGrown)
 		return TMapObjGeneral::touchWater(water);
 
 	if (isState(STATE_SMALL))
@@ -277,31 +279,33 @@ void TMapObjTreeScale::control()
 		break;
 	}
 
-	if (isState(STATE_SCALING_UP_Y_ONLY) || isState(STATE_SCALING_UP)) {
-		setObjHitData(0);
-		if (SMSGetMarDirector()->getCurrentStage() != 2
-		    || (!SMSGetMarDirector()->isDemoModeNow()
-		        && (unk2E0 == nullptr || unk2E0->isBuried(1)))) {
-			SMSRumbleMgr->start(0x13, &mPosition);
-			gpCameraShake->keepShake(CAM_SHAKE_MODE_UNK5, 1.0f);
-		}
+	bool sprouting = isState(STATE_SCALING_UP_Y_ONLY);
+	if (!sprouting && !isState(STATE_SCALING_UP))
+		return;
 
-		if (mParticleEmitTimer > sWaitTime) {
-			// circular buffer of particle positions
-			mParticlePositions[mNextFreeParticlePos].set(
-			    mPosition.x + 400.0f * MsRandF() - 200.0f, mPosition.y,
-			    mPosition.z + 400.0f * MsRandF() - 200.0f);
-
-			gpMarioParticleManager->emit(
-			    PARTICLE_MS_RAKU_KIE, &mParticlePositions[mNextFreeParticlePos],
-			    2, this);
-			++mNextFreeParticlePos;
-			if (mNextFreeParticlePos >= ARRAY_COUNT(mParticlePositions))
-				mNextFreeParticlePos = 0;
-			mParticleEmitTimer = 0;
-		}
-		++mParticleEmitTimer;
+	setObjHitData(0);
+	if (SMSGetMarDirector()->getCurrentStage() != 2
+	    || (!SMSGetMarDirector()->isDemoModeNow()
+	        && (unk2E0 == nullptr || unk2E0->isBuried(1)))) {
+		SMSRumbleMgr->start(0x13, &mPosition);
+		gpCameraShake->keepShake(CAM_SHAKE_MODE_UNK5, 1.0f);
 	}
+
+	if (mParticleEmitTimer > sWaitTime) {
+		// circular buffer of particle positions
+		mParticlePositions[mNextFreeParticlePos].set(
+		    mPosition.x + 400.0f * MsRandF() - 200.0f, mPosition.y,
+		    mPosition.z + 400.0f * MsRandF() - 200.0f);
+
+		gpMarioParticleManager->emit(PARTICLE_MS_RAKU_KIE,
+		                             &mParticlePositions[mNextFreeParticlePos],
+		                             2, this);
+		++mNextFreeParticlePos;
+		if (mNextFreeParticlePos >= ARRAY_COUNT(mParticlePositions))
+			mNextFreeParticlePos = 0;
+		mParticleEmitTimer = 0;
+	}
+	++mParticleEmitTimer;
 }
 
 void TMapObjTreeScale::beSmall()

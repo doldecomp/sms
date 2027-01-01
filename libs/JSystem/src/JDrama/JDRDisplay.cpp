@@ -30,8 +30,9 @@ void TDisplay::startRendering()
 	unk60->setNextXFB(unk4[unkC]);
 	GXSetDispCopyGamma(unk50);
 	GXSetDispCopyFrame2Field(GX_COPY_PROGRESSIVE);
-	IssueGXPixelFormatSetting(unk10, unk64.check(FLAG_PIXEL_FMT_RGBA6),
-	                          unk64.check(FLAG_DITHER));
+	bool dither = unk64.check(FLAG_DITHER);
+	bool rgba6  = unk64.check(FLAG_PIXEL_FMT_RGBA6);
+	IssueGXPixelFormatSetting(unk10, rgba6, dither);
 }
 
 void TDisplay::endRendering()

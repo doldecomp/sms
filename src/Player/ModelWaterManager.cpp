@@ -305,7 +305,8 @@ u8 TModelWaterManager::emitRequest(const TWaterEmitInfo& param_1)
 		mParticleCount += 1;
 	}
 
-	return (param_1.mNum.get() - particlesToSpawn) & 0xff;
+	int emittedNum = param_1.mNum.get() - particlesToSpawn;
+	return emittedNum;
 }
 
 void TModelWaterManager::splashSound(const JGeometry::TVec3<f32>& pos,

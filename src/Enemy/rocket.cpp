@@ -218,8 +218,12 @@ void TRocket::reset()
 
 void TRocket::attackToMario()
 {
-	if (mSpine->getCurrentNerve() == &TNerveRocketWait::theNerve()
-	    && ((TRocketManager*)mManager)->unk60)
+	if (mSpine->getCurrentNerve() != &TNerveRocketWait::theNerve())
+		return;
+
+	TRocketManager* manager = (TRocketManager*)getManager();
+	bool nozzleAvailable    = manager->unk60 != 0;
+	if (nozzleAvailable)
 		mSpine->pushNerve(&TNerveRocketPossessedNozzle::theNerve());
 }
 
@@ -267,18 +271,18 @@ inline void TRocketManager::emitWater(const JGeometry::TVec3<f32>& pos,
 
 void TRocket::setDeadAnm()
 {
-	TRocketManager* manager       = (TRocketManager*)mManager;
-	JGeometry::TVec3<f32> emitPos = mPosition;
+	TRocketManager* manager       = (TRocketManager*)getManager();
+	JGeometry::TVec3<f32> emitPos = getPosition();
 	manager->emitWater(emitPos, manager->unk68->mDir.get());
 	if (unk1A0)
 		releaseNozzle();
 	onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_PETBTL_BOMB_A, mMActor->getModel()->getBaseTRMtx(), 0,
-	    nullptr);
-	gpMarioParticleManager->emitAndBindToMtxPtr(
-	    PARTICLE_MS_PETBTL_BOMB_B, mMActor->getModel()->getBaseTRMtx(), 0,
-	    nullptr);
+	MtxPtr mtx = getMActor()->getModel()->getBaseTRMtx();
+	gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_PETBTL_BOMB_A, mtx,
+	                                            0, nullptr);
+	mtx = getMActor()->getModel()->getBaseTRMtx();
+	gpMarioParticleManager->emitAndBindToMtxPtr(PARTICLE_MS_PETBTL_BOMB_B, mtx,
+	                                            0, nullptr);
 }
 
 f32 TRocket::getGravityY() const
@@ -307,30 +311,31 @@ bool TRocket::isCollidMove(THitActor* param_1)
 
 void TRocket::possessedNozzle()
 {
-	((TRocketManager*)mManager)->unk60 = 0;
+	TRocketManager* manager = (TRocketManager*)getManager();
+	manager->unk60          = 0;
 	offLiveFlag(LIVE_FLAG_NO_BIND);
 	unk1A0 = 1;
 }
 
 void TRocket::releaseNozzle()
 {
-	((TRocketManager*)mManager)->unk60 = 1;
-	unk1A0                             = 0;
+	((TRocketManager*)getManager())->unk60 = 1;
+	unk1A0                                 = 0;
 }
 
 bool TRocket::checkTrigger()
 {
 	SMS_SendMessageToMario(this, HIT_MESSAGE_ATTACH);
-	if ((u8)SMSGetMarDirector()->getGamePad()->mCompSPos[3] > 20
-	    && getHitPoints() > 1)
+	u8 pressure = SMSGetMarDirector()->getGamePad()->getCompSPos(1, 1);
+	if (pressure > 20 && getHitPoints() > 1)
 		--mHitPoints;
 	if (!isBckAnm(2)) {
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_PO_WATER_FULL, 0, nullptr,
 		                                   0);
 		setBckAnm(2);
 	}
-	if (SMSGetMarDirector()->getGamePad()->mEnabledFrameMeaning
-	    & TMarioGamePad::MEANING_R) {
+	if (SMSGetMarDirector()->getGamePad()->checkFrameMeaning(
+	        TMarioGamePad::MEANING_R)) {
 		unk190 = 2.0f;
 		expandCollision();
 		SMSGetMSound()->startSoundActor(MSD_SE_PO_PETBOTTLE_FLY, &mPosition, 0,
@@ -372,7 +377,9 @@ DEFINE_NERVE(TNerveRocketPossessedNozzle, TLiveActor)
 		self->possessedNozzle();
 		self->setBckAnm(0);
 	}
-	if (self->checkTrigger()) {
+
+	bool launched = self->checkTrigger();
+	if (launched) {
 		spine->pushAfterCurrent(&TNerveRocketFly::theNerve());
 		return true;
 	}

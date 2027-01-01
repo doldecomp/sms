@@ -320,7 +320,8 @@ void TBathtubGrip::control()
 
 	if (unk248 != 0) {
 		if (animIsFinished()) {
-			if (unk244->unk16C->resetGrip.get() != 0) {
+			TBathtubParams* params = unk244->getParams();
+			if (params->resetGrip.get() != 0) {
 				reset();
 			} else {
 				kill();
@@ -539,9 +540,12 @@ Mtx* TBathtub::getRootJointMtx() const
 void TBathtub::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	TMapObjBase::perform(cue, graphics);
+	JGeometry::TVec3<f32> pos;
+	JGeometry::TVec3<f32> scale;
 	if (cue & CUE_MOVE) {
 		MTXCopy(getShineMtx(), unk29C->getModel()->getBaseTRMtx());
-		JGeometry::TVec3<f32> scale(3.0f, 3.0f, 3.0f);
+		f32 shineScale = 3.0f;
+		scale.set(shineScale, shineScale, shineScale);
 		unk29C->getModel()->setBaseScale(scale);
 	}
 
@@ -577,7 +581,6 @@ void TBathtub::perform(u32 cue, JDrama::TGraphics* graphics)
 		unk29C->viewCalc();
 	if (cue & CUE_ENTRY) {
 		TPosition3f* mtx = (TPosition3f*)unk29C->getModel()->getBaseTRMtx();
-		JGeometry::TVec3<f32> pos;
 		mtx->getTrans(pos);
 		unk29C->setLightData(mGroundPlane, pos);
 		unk29C->entry();
@@ -967,7 +970,8 @@ bool TBathtub::getNextGrip(const JGeometry::TVec3<f32>& pos,
 // Unused
 void TBathtub::showMessage(u32 message)
 {
-	u32 flag = 1 << (message - 0xE001E);
+	u32 index = message - 0xE001E;
+	u32 flag  = 1 << index;
 	if (!(unk2A0 & flag))
 		SMSGetMarDirector()->getConsole()->startAppearBalloon(message, true);
 	unk2A0 |= flag;

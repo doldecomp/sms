@@ -434,9 +434,10 @@ bool TAmenbo::isOverTerritory(JGeometry::TVec3<f32>* param_1) const
 {
 	param_1->set(mInitialPosition);
 	*param_1 -= mPosition;
-	param_1->y = 0.0f;
-	f32 range  = getSaveParam2()->mTerritoryRange.get();
-	return range * range < param_1->squared();
+	param_1->y            = 0.0f;
+	TAmenboParams* params = (TAmenboParams*)getSaveParam();
+	return params->mTerritoryRange.get() * params->mTerritoryRange.get()
+	       < param_1->squared();
 }
 
 bool TAmenbo::isAttacking() const

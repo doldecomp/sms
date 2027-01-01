@@ -107,11 +107,14 @@ BOOL TMario::jumpingDemoCommon(u32 playerStatus, int animationId, f32 velocity)
 {
 	setPlayerVelocity(velocity);
 	setAnimation(animationId, 1.0f);
+	BOOL landed;
 	if (jumpProcess(0) == TRUE) {
 		changePlayerStatus(playerStatus, 0, true);
-		return TRUE;
+		landed = TRUE;
+	} else {
+		landed = FALSE;
 	}
-	return FALSE;
+	return landed;
 }
 
 BOOL TMario::openDoor()
@@ -138,20 +141,13 @@ BOOL TMario::openDoor()
 
 BOOL TMario::sinkLoser()
 {
-	setPlayerVelocity(0.0f);
-	setAnimation(ANIM_SINK_DOWN, 1.0f);
-	if (jumpProcess(0) == TRUE) {
-		changePlayerStatus(MARIO_STATUS_LOSER_DOWN, 0, true);
-	}
+	jumpingDemoCommon(MARIO_STATUS_LOSER_DOWN, ANIM_SINK_DOWN, 0.0f);
 	return FALSE;
 }
 
 BOOL TMario::downLoser()
 {
-	setPlayerVelocity(0.0f);
-	setAnimation(ANIM_LAND, 1.0f);
-	if (jumpProcess(0) == TRUE)
-		changePlayerStatus(MARIO_STATUS_LOSER_DOWN, 0, true);
+	jumpingDemoCommon(MARIO_STATUS_LOSER_DOWN, ANIM_LAND, 0.0f);
 	return FALSE;
 }
 
@@ -367,15 +363,13 @@ BOOL TMario::toroccoStart()
 
 BOOL TMario::warpOut()
 {
-	// Missing stack space
-	// volatile u32 padding[4];
-
 	mStatusTimer += 1;
 	onUnk114(UNK114_FLAG_VISIBLE);
 	switch (mStatusState) {
-	case 0:
+	case 0: {
 		onUnk114(UNK114_FLAG_VISIBLE);
-		if ((mStatusArg & 0xff) == 2) {
+		BOOL gotShine = (mStatusArg & 0xff) == 2;
+		if (gotShine) {
 			setAnimation(ANIM_DEMO_GATE_OUT_APPEAR_GET, 1.0f);
 		} else {
 			setAnimation(ANIM_DEMO_GATE_OUT_APPEAR, 1.0f);
@@ -386,7 +380,8 @@ BOOL TMario::warpOut()
 		mStatusState = 1;
 		mStatusTimer = 0;
 		break;
-	case 1:
+	}
+	case 1: {
 		s32 unkDelay;
 		if ((mStatusArg & 0x200) != 0) {
 			unkDelay = 0x70;
@@ -394,16 +389,19 @@ BOOL TMario::warpOut()
 			unkDelay = 0xb4;
 		}
 		if (mStatusTimer >= unkDelay) {
-			if (checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA)) {
+			BOOL diving = checkFlag(MARIO_FLAG_HELMET_FLW_CAMERA);
+			if (diving) {
 				onUnk114(UNK114_FLAG_VISIBLE);
 				return changePlayerStatus(MARIO_STATUS_DIVE, 0, true);
 			}
 			mStatusState = 2;
 		}
 		break;
-	case 2:
+	}
+	case 2: {
 		onUnk114(UNK114_FLAG_VISIBLE);
-		if ((mStatusArg & 0xff) == 2) {
+		BOOL gotShine = (mStatusArg & 0xff) == 2;
+		if (gotShine) {
 			setAnimation(ANIM_DEMO_GATE_OUT_ROLLING_GET, 1.0f);
 		} else {
 			setAnimation(ANIM_DEMO_GATE_OUT_ROLLING, 1.0f);
@@ -412,6 +410,7 @@ BOOL TMario::warpOut()
 			mStatusState = 3;
 		}
 		break;
+	}
 	case 3:
 		onUnk114(UNK114_FLAG_VISIBLE);
 		switch (mStatusArg & 0xff) {
@@ -527,9 +526,6 @@ BOOL TMario::disappear()
 
 BOOL TMario::demoMain()
 {
-	// Missing stack space
-	// volatile u32 padding[10];
-
 	BOOL result = FALSE;
 	switch (mStatus) {
 	case MARIO_STATUS_WIN_DEMO:

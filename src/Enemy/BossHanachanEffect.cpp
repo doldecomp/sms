@@ -160,11 +160,11 @@ void TBossHanachan::emitOneTimeSandPillar_(TBossHanachanPartsBody* body)
 
 void TBossHanachan::emitCamShake_()
 {
-	if (gpMarDirector->getState() == TMarDirector::STATE_UNK1)
+	if (SMSGetMarDirector()->getState() == TMarDirector::STATE_UNK1)
 		return;
 	const TNerveBase<TLiveActor>* nerve = mSpine->getLatestNerve();
-	J3DFrameCtrl* frameCtrl = mBodyParts[0]->getMActor()->getFrameCtrl(0);
-	bool marioOnGround      = SMS_IsMarioTouchGround4cm();
+	J3DFrameCtrl* frameCtrl             = mBodyParts[0]->getBckFrameCtrl();
+	bool marioOnGround                  = SMS_IsMarioTouchGround4cm();
 	if (nerve == &TNerveBossHanachanGraphWander::theNerve()) {
 		f32 distance = MsSqrtf(mDistToMarioSquared);
 		f32 strength;

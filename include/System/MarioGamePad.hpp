@@ -132,12 +132,12 @@ public:
 
 	// Fabricated
 	inline void updateMeaning(EButtons button, PadMeanings padButton,
-	                          u32 prevMeaning)
+	                          JDrama::TFlagT<u32> prevMeaning)
 	{
 		if ((mButton.mTrigger & button) != 0
 		    || ((mButton.mButton & button) != 0
-		        && ((prevMeaning & padButton) != 0))) {
-			mMeaning |= padButton;
+		        && ((prevMeaning.get() & padButton) != 0))) {
+			mMeaning.on(padButton);
 		}
 	}
 
@@ -165,7 +165,7 @@ public:
 		for (int i = 0; i < 10; i++)
 			mCompSPos[i] = 0.0f;
 
-		u32 prevMeaning = mMeaning;
+		u32 prevMeaning = mMeaning.get();
 		mMeaning        = 0;
 		return prevMeaning;
 	}
@@ -193,7 +193,7 @@ public:
 	void updateMeaning();
 
 	// fabricated
-	bool checkMeaning(u32 meaning) const { return mMeaning & meaning; }
+	bool checkMeaning(u32 meaning) const { return mMeaning.check(meaning); }
 
 	// fabricated
 	bool checkFrameMeaning(u32 meaning) const
@@ -212,7 +212,7 @@ public:
 public:
 	// NOTE: surprisingly, only flat array matches
 	/* 0xA8 */ f32 mCompSPos[2 * VARIANTS];
-	/* 0xD0 */ u32 mMeaning;
+	/* 0xD0 */ JDrama::TFlagT<u32> mMeaning;
 	/* 0xD4 */ u32 mEnabledFrameMeaning;
 	/* 0xD8 */ u32 mDisabledFrameMeaning;
 	/* 0xDC */ u16 _DC;

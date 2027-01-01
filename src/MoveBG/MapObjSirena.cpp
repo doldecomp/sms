@@ -116,15 +116,16 @@ void TRoulette::moveObject()
 		mRotation.y += unk13C;
 
 	if (unk141 != 0 && unk140 != 0) {
-		gpMarioOriginal->mGamePad->onNeutralMarioKey();
-		gpMarioOriginal->mGamePad->mDisabledFrames = 5;
+		gpMarioOriginal->getGamePad()->onNeutralMarioKey();
+		gpMarioOriginal->getGamePad()->invalidate(5);
 		SMSGetMSound()->startSoundActor(MSD_SE_BS_TELESA_RLT_DOWN, &mPosition,
 		                                0, nullptr, 0, 4);
 		mPosition.y -= 1.0f;
 	}
 
-	MtxPtr jnt = mMActor->getModel()->getAnmMtx(1);
-	unk150->mPosition.set(jnt[0][3], mPosition.y - 100.0f, jnt[2][3]);
+	MtxPtr jnt  = getMActor()->getModel()->getAnmMtx(1);
+	f32 switchY = mPosition.y - 100.0f;
+	unk150->mPosition.set(jnt[0][3], switchY, jnt[2][3]);
 }
 
 void TRoulette::calcRootMatrix()
@@ -244,8 +245,8 @@ void TSlotDrum::initMapObj()
 	for (int i = 1; i <= unk148; ++i)
 		mMActor->setJointCallback(i, partsRollCallback);
 
-	unk140 = mDamageRadius / 3.0f;
-	unk144 = mDamageHeight;
+	unk140 = getDamageRadius() / 3.0f;
+	unk144 = getDamageHeight();
 	initNeonMatColor();
 }
 
@@ -1053,9 +1054,11 @@ void TCloset::calcRootMatrix()
 	model->setBaseTRMtx(mtx);
 	model->setBaseScale(mScaling);
 	mtx.ref(1, 3) += unk14C;
-	if (unk16C != 0 && mMActor->checkCurAnm("closetopen", ANM_TYPE_BCK)
-	    && mMActor->curAnmEndsNext(ANM_TYPE_BCK, nullptr))
-		mMapCollisionWarp->remove();
+	if (unk16C != 0 && mMActor->checkCurAnm("closetopen", ANM_TYPE_BCK)) {
+		const BOOL openingEnds = mMActor->curAnmEndsNext();
+		if (openingEnds)
+			mMapCollisionWarp->remove();
+	}
 }
 
 u32 TCloset::touchWater(THitActor* water)
@@ -1221,7 +1224,8 @@ TWarpAreaActor::TWarpAreaActor(const char* name)
 
 u32 TChestRevolve::touchWater(THitActor* actor)
 {
-	if (isState(STATE_NORMAL)) {
+	bool canRevolve = isState(STATE_NORMAL);
+	if (canRevolve) {
 		mState = STATE_REVOLVING;
 		startAnim(1);
 		setUpMapCollision(1);
@@ -1258,7 +1262,11 @@ BOOL TPanelRevolve::receiveMessage(THitActor* sender, u32 message)
 
 void TPanelRevolve::touchPlayer(THitActor* actor)
 {
-	if (marioHipAttack() && isState(STATE_NORMAL)) {
+	if (!marioHipAttack())
+		return;
+
+	bool canRevolve = isState(STATE_NORMAL);
+	if (canRevolve) {
 		SMSGetMSound()->startSoundActor(MSD_SE_OBJ_PANEL_ROLL, &mPosition, 0,
 		                                nullptr, 0, 4);
 		mState = STATE_REVOLVING;

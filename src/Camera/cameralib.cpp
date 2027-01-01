@@ -149,25 +149,19 @@ void CLBRotatePosAndUp(s16 pitch_angle, s16 yaw_angle,
 }
 
 // fabricated
-static inline void rotateX(Vec& vec, f32 degrees)
+static inline void rotateX(Vec& vec, s16 angle)
 {
-	s16 angle = CLBDegToShortAngle(degrees);
-	f32 c     = JMASCos(angle);
-	f32 s     = JMASSin(angle);
-	f32 zs    = vec.z * s;
-	vec.z     = vec.y * s + vec.z * c;
-	vec.y     = vec.y * c - zs;
+	f32 y = vec.y;
+	vec.y = y * JMASCos(angle) - vec.z * JMASSin(angle);
+	vec.z = y * JMASSin(angle) + vec.z * JMASCos(angle);
 }
 
 // fabricated
-static inline void rotateY(Vec& vec, f32 degrees)
+static inline void rotateY(JGeometry::TVec3<f32>& vec, s16 angle)
 {
-	s16 angle = CLBDegToShortAngle(degrees);
-	f32 c     = JMASCos(angle);
-	f32 s     = JMASSin(angle);
-	f32 zs    = vec.z * s;
-	vec.z     = -vec.x * s + vec.z * c;
-	vec.x     = vec.x * c + zs;
+	f32 x = vec.x;
+	vec.x = x * JMASCos(angle) + vec.z * JMASSin(angle);
+	vec.z = -x * JMASSin(angle) + vec.z * JMASCos(angle);
 }
 
 // fabricated
@@ -195,9 +189,9 @@ bool CLBIsPointInCube(const Vec& param_1, const Vec& param_2,
 		if (param_3.z != 0.0f)
 			rotateZ(offset, -param_3.z);
 		if (param_3.y != 0.0f)
-			rotateY(offset, -param_3.y);
+			CLBRotateVecY(offset, CLBDegToShortAngle(-param_3.y));
 		if (param_3.x != 0.0f)
-			rotateX(offset, -param_3.x);
+			rotateX(offset, CLBDegToShortAngle(-param_3.x));
 	}
 
 	if ((-param_4.x * 0.5f < offset.x && offset.x < param_4.x * 0.5f)
@@ -221,9 +215,9 @@ void CLBCalcPointInCubeRatio(const Vec& param_1, const Vec& param_2,
 	if (param_3.z != 0.0f)
 		rotateZ(offset, -param_3.z);
 	if (param_3.y != 0.0f)
-		rotateY(offset, -param_3.y);
+		CLBRotateVecY(offset, CLBDegToShortAngle(-param_3.y));
 	if (param_3.x != 0.0f)
-		rotateX(offset, -param_3.x);
+		rotateX(offset, CLBDegToShortAngle(-param_3.x));
 
 	if (param_5 != nullptr) {
 		*param_5 = CLBCalcRatio(-param_4.x * 0.5f, param_4.x * 0.5f, offset.x);
@@ -315,13 +309,15 @@ void CLBCalcNearNinePos(JGeometry::TVec3<f32>* out_grid, S16Vec* out_euler,
 	JGeometry::TVec3<f32> direction;
 	unitVecTo(origin, lookat, &direction);
 
-	f32 rollRad = out_euler->z * SHORTANGLE_TO_DEGREES * DEGREES_TO_RADIANS;
+	f32 rollRad = MsDegToRad(CLBShortAngleToDeg(out_euler->z));
 
 	// Bring the up and right vectors from camera space into world space.
-	CLBRotateVecXY(up, *out_euler);
+	rotateX(up, out_euler->x);
+	rotateY(up, out_euler->y);
 	RotateAboutAxis(direction, rollRad, &up);
 
-	CLBRotateVecXY(right, *out_euler);
+	rotateX(right, out_euler->x);
+	rotateY(right, out_euler->y);
 	RotateAboutAxis(direction, rollRad, &right);
 
 	f32 halfHeight = near_dims.y * 0.5f;

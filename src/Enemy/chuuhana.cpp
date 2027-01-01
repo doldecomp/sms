@@ -198,8 +198,8 @@ static BOOL ChuuHanaBodyCallback(J3DNode* param_1, BOOL param_2)
 		if (gpCurChuuHana == nullptr || !gpCurChuuHana->isRolling())
 			return TRUE;
 
-		MtxPtr mtx = gpCurChuuHana->getModel()->getAnmMtx(
-		    ((J3DJoint*)param_1)->getJntNo());
+		u16 jntNo  = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mtx = gpCurChuuHana->getModel()->getAnmMtx(jntNo);
 		TPosition3f scale;
 		scale.setTrans(0.0f, 0.0f, 0.0f);
 		scale.setScale(1.0f, 1.0f, 1.0f);
@@ -214,19 +214,20 @@ static BOOL ChuuHanaBodyCallback(J3DNode* param_1, BOOL param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &axis, &side);
 
-		f32 angle = gpCurChuuHana->unk210;
+		f32 angle         = gpCurChuuHana->unk210;
+		TPosition3f* body = (TPosition3f*)mtx;
 		JGeometry::TVec3<f32> xDir;
-		xDir.x = mtx[0][0];
-		xDir.y = mtx[1][0];
-		xDir.z = mtx[2][0];
+		xDir.x = body->ref(0, 0);
+		xDir.y = body->ref(1, 0);
+		xDir.z = body->ref(2, 0);
 		JGeometry::TVec3<f32> yDir;
-		yDir.x = mtx[0][1];
-		yDir.y = mtx[1][1];
-		yDir.z = mtx[2][1];
+		yDir.x = body->ref(0, 1);
+		yDir.y = body->ref(1, 1);
+		yDir.z = body->ref(2, 1);
 		JGeometry::TVec3<f32> zDir;
-		zDir.x = mtx[0][2];
-		zDir.y = mtx[1][2];
-		zDir.z = mtx[2][2];
+		zDir.x = body->ref(0, 2);
+		zDir.y = body->ref(1, 2);
+		zDir.z = body->ref(2, 2);
 		JGeometry::TVec3<f32> local;
 
 		f32 lenZ   = zDir.squared();
@@ -507,7 +508,7 @@ bool TChuuHana::isCollidMove(THitActor* param_1)
 				forceRoll();
 		} else if (unk1B2 == 0) {
 			if (mSpine->getCurrentNerve() != &TNerveChuuHanaAttack::theNerve()
-			    && other->mInstanceIndex > mInstanceIndex) {
+			    && other->getInstanceIndex() > mInstanceIndex) {
 				TMsRange<s32> chance(0, 100);
 				if (chance.rand() % 4 == 0)
 					setSafeGoal();
@@ -708,11 +709,13 @@ bool TChuuHana::willFall(s32 param_1)
 		radius += 250.0f;
 
 	if (unk218 != nullptr) {
-		JGeometry::TVec3<f32> diff;
-		diff.x = mPosition.x - unk218->mPosition.x;
-		diff.y = mPosition.y - unk218->mPosition.y;
-		diff.z = mPosition.z - unk218->mPosition.z;
-		if (diff.length() > radius) {
+		f32 dx = mPosition.x - unk218->mPosition.x;
+		f32 dy = mPosition.y - unk218->mPosition.y;
+		f32 dz = mPosition.z - unk218->mPosition.z;
+		JGeometry::TVec3<f32> diff(dx, dy, dz);
+		f32 squared  = diff.squared();
+		f32 distance = JGeometry::TUtil<f32>::sqrt(squared);
+		if (distance > radius) {
 			setSafeGoal();
 			return true;
 		}
@@ -746,11 +749,12 @@ void TChuuHana::setSafeGoal()
 {
 	unk1A4 = mCheckOnPanelTime;
 
-	JGeometry::TVec3<f32> point;
 	TMsRange<s32> nodeRange(0, getTracer()->getGraph()->getNodeNum());
-	getTracer()->getGraph()->getGraphNode(nodeRange.rand()).getPoint(&point);
-	TPathNode pathPoint(point);
-	TSpineEnemy::setGoal(pathPoint);
+	s32 nodeIndex          = nodeRange.rand();
+	const TGraphNode& node = getTracer()->getGraph()->getGraphNode(nodeIndex);
+	JGeometry::TVec3<f32> point;
+	node.getPoint(&point);
+	TSpineEnemy::setGoal(point);
 
 	unk1B2 = 1;
 }
@@ -1062,9 +1066,11 @@ DEFINE_NERVE(TNerveChuuHanaJumpPrepare, TLiveActor)
 	if (spine->getTime() == 0)
 		self->setBckAnm(3);
 
-	MtxPtr footMtx
-	    = self->getMActor()->getModel()->getAnmMtx(TChuuHana::mFootJntIndex);
-	self->unk220 = self->mPosition.y - footMtx[1][3];
+	J3DModel* model = self->getMActor()->getModel();
+	self->unk220
+	    = self->mPosition.y
+	      - ((const TPosition3f*)model->getAnmMtx(TChuuHana::mFootJntIndex))
+	            ->at(1, 3);
 
 	if (self->getMActor()->getFrameCtrl(0)->checkPass(10.0f)) {
 		JGeometry::TVec3<f32> target;

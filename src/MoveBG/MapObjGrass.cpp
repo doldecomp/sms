@@ -86,7 +86,7 @@ void TMapObjGrassGroup::calc()
 		return;
 	}
 
-	f32 len = mPosition.distance(gpCamera->unk124);
+	f32 len = mPosition.distance(gpCamera->getUnk124());
 
 	if (len < TMapObjGrassManager::mDistNear) {
 		unk78 = 0;
@@ -198,8 +198,9 @@ void TMapObjGrassManager::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (cue & CUE_CALC_ANIM) {
 		f32 fVar1 = 0.0f;
 		for (int i = 0; i < 10; ++i) {
-			unk20[i] = mSwingWidth * sinf(unk18 + fVar1);
-			unk24[i] = unk20[i];
+			f32 phase = unk18 + fVar1;
+			unk20[i]  = mSwingWidth * sinf(phase);
+			unk24[i]  = unk20[i];
 			fVar1 += sGrassAddTime;
 		}
 		unk18 += mSwingSpeed;

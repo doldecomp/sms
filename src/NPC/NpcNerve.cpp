@@ -29,7 +29,7 @@ DEFINE_NERVE(TNerveNPCGraphWander, TLiveActor)
 		bool bVar5     = false;
 		if (self->isAtGraphDeadEnd()) {
 			isDeadEnd = true;
-			if (self->getTracer()->currUnkCIsZero())
+			if (self->getCurRailNode()->unkC == 0 ? true : false)
 				bVar5 = true;
 		}
 		bool bVar4 = self->unk22C->doThing2();

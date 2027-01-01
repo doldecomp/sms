@@ -301,19 +301,21 @@ void TNameKuri::init(TLiveManager* manager)
 	getMActor()->setJointCallback(1, &NameKuriScaleCallback);
 	getMActor()->resetDL();
 	getMActor()->setLightType(LIGHT_TYPE_INDIRECT);
+
 	TScreenTexture* tex = static_cast<TScreenTexture*>(
 	    JDrama::TNameRefGen::search("スクリーンテクスチャ"));
-
-	SMS_ChangeTextureAll(getMActor()->getModel()->getModelData(),
-	                     "H_ma_rak_dummy", *tex->getTexture()->getTexInfo());
+	const ResTIMG* img      = tex->getTexture()->getTexInfo();
+	J3DModelData* modelData = getMActor()->getModel()->getModelData();
+	SMS_ChangeTextureAll(modelData, "H_ma_rak_dummy", *img);
 
 	unk1BC.b = 0;
 	unk1BC.g = 0;
 	unk1BC.r = 0;
 	unk1BC.a = 168;
 
-	if (unk124->unk0 == nullptr || unk124->unk0->isDummy()) {
-		unk124->unk0 = gpConductor->getGraphByName("main");
+	if (getTracer()->getGraph() == nullptr
+	    || getTracer()->getGraph()->isDummy()) {
+		getTracer()->setGraph(gpConductor->getGraphByName("main"));
 	}
 }
 

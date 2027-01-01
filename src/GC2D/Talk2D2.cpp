@@ -557,9 +557,9 @@ void TTalk2D2::openTalkWindow(TBaseNPC* param_1)
 		                                   0);
 	} else if (unk28 != 0) {
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_2D_IN, 0, nullptr, 0);
-		SMSGetMSound()->talkModeIn(false);
+		gpMSound->talkModeIn(false);
 	} else {
-		SMSGetMSound()->talkModeIn(true);
+		gpMSound->talkModeIn(true);
 	}
 
 	SMSRumbleMgr->startPause();

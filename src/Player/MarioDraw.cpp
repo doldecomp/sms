@@ -397,40 +397,17 @@ BOOL TMarioAnimeData::isPumpOK() const
 }
 
 // fabricated
-// TODO: get rid of me! there must be some other way
 static inline void calcMarioNormalHeadRotation(Mtx transform)
 {
-	if (gpMarioForCallBack->mStatus == MARIO_STATUS_WAIT) {
-		if (gpMarioForCallBack->isFeelDeep()) {
-			s16 headAngle
-			    = gpMarioForCallBack->mUpperBodyParams.mFeelDeepHeadAngle.get();
-			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(headAngle));
-			return;
-		} else if (gpMarioForCallBack->isWallInFront()) {
-
-			s16 headAngle = gpMarioForCallBack->mUpperBodyParams
-			                    .mFrontWallHeadAngle.get();
-			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(headAngle));
-			return;
-		}
-	}
 	TMario* mario                       = gpMarioForCallBack;
 	const JGeometry::TVec3<s16>& angles = mario->unkFC;
-	MsMtxSetRotRPH(transform, 0.0f,
-	               SHORTANGLE2DEG((s16)(-angles.z * mario->getHeadRot())),
-	               0.0f);
-	const TWaterGun* gun = gpMarioForCallBack->mWaterGun;
-	s16 gunAngle         = gun->getCurrentNozzle()->getGunAngle() / 2;
-	if (gunAngle < 0) {
-		Mtx gunMtx;
-		MsMtxSetRotRPH(gunMtx, 0.0f, 0.0f, SHORTANGLE2DEG(gunAngle));
-		MTXConcat(transform, gunMtx, transform);
-	}
+	f32 headRot                         = mario->getHeadRot();
+	s16 angle                           = -angles.z * headRot;
+	MsMtxSetRotRPH(transform, 0.0f, CLBShortAngleToDeg(angle), 0.0f);
 }
 
 static int MarioHeadCtrl(J3DNode* param_1, int param_2)
 {
-	// TODO: Nonmatching stack layout and register allocation.
 	Mtx transform;
 	if (param_2 == 0) {
 		if (gpMarioForCallBack->getStatus() == MARIO_STATUS_READ_BILLBOARD) {
@@ -439,23 +416,49 @@ static int MarioHeadCtrl(J3DNode* param_1, int param_2)
 				return 0;
 
 			const JGeometry::TVec3<f32>& npcFocalPoint = npc->getFocalPoint();
-			JGeometry::TVec3<f32> pos;
-			gpMarioForCallBack->calcBodyPos(&pos);
+			JGeometry::TVec3<f32> pos = gpMarioForCallBack->mPosition;
+			pos.y += 112.0f;
 			JGeometry::TVec3<f32> other = npcFocalPoint - pos;
 
 			f32 mult = std::sqrtf(other.x * other.x + other.z * other.z);
 
-			s16 angle = -matan(mult, other.y);
-			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(angle));
+			MsMtxSetRotRPH(transform, 0.0f, 0.0f,
+			               CLBShortAngleToDeg(-matan(mult, other.y)));
 		} else if (gpMarioForCallBack->getStatus() == MARIO_STATUS_ROCKET
 		           && gpMarioForCallBack->getWaterGun()->isEmitting() == true) {
-			s16 headAngle
-			    = gpMarioForCallBack->mUpperBodyParams.mHoverHeadAngle.get();
-			MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(headAngle));
+			f32 headAngle = CLBShortAngleToDeg(
+			    gpMarioForCallBack->mUpperBodyParams.mHoverHeadAngle.get());
+			MsMtxSetRotRPH(transform, 0.0f, 0.0f, headAngle);
 		} else {
-			calcMarioNormalHeadRotation(transform);
-		}
+			if (gpMarioForCallBack->getStatus() == MARIO_STATUS_WAIT) {
+				if (gpMarioForCallBack->isFeelDeep()) {
+					const s16& pitch = gpMarioForCallBack->mUpperBodyParams
+					                       .mFeelDeepHeadAngle.get();
+					f32 headAngle = CLBShortAngleToDeg(pitch);
+					MsMtxSetRotRPH(transform, 0.0f, 0.0f, headAngle);
+					goto apply;
+				} else if (gpMarioForCallBack->isWallInFront()) {
+					const s16& pitch = gpMarioForCallBack->mUpperBodyParams
+					                       .mFrontWallHeadAngle.get();
+					f32 headAngle = CLBShortAngleToDeg(pitch);
+					MsMtxSetRotRPH(transform, 0.0f, 0.0f, headAngle);
+					goto apply;
+				}
+			}
 
+			calcMarioNormalHeadRotation(transform);
+
+			const TWaterGun* gun       = gpMarioForCallBack->getWaterGun();
+			TNozzleBase* currentNozzle = gun->getCurrentNozzle();
+			s16 gunAngle               = currentNozzle->getGunAngle() / 2;
+			if (gunAngle < 0) {
+				Mtx gunMtx;
+				MsMtxSetRotRPH(gunMtx, 0.0f, 0.0f,
+				               CLBShortAngleToDeg(gunAngle));
+				MTXConcat(transform, gunMtx, transform);
+			}
+		}
+	apply:
 		MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
 	}
 	return 1;
@@ -468,34 +471,46 @@ static int MarioWaistCtrl(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<s16>& angles = gpMarioForCallBack->unkFC;
 		if (gpMarioForCallBack == gpMarioOriginal
 		    && gpCamera->isLButtonCamera() == true
-		    && gpMarioForCallBack->canBendBody() != 0
-		    && gpCamera->mCurrentTarget.mPitch > 0) {
-			angles.x = gpCamera->mCurrentTarget.mPitch;
-			MsMtxSetRotRPH(transform, CLBShortAngleToDeg(-angles.z), 0.0f,
-			               CLBShortAngleToDeg(angles.x));
-			MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
-			return 1;
-		} else if (gpMarioForCallBack->checkStatusType(MARIO_FLAG_HAS_FLUDD)
-		           && !gpMarioForCallBack->onYoshi()) {
-			const TWaterGun* gun       = gpMarioForCallBack->mWaterGun;
-			TNozzleBase* currentNozzle = gun->getCurrentNozzle();
-			s16 gunAngle               = currentNozzle->getGunAngle();
-			if (gunAngle > 0) {
-				MsMtxSetRotRPH(transform, 0.0f, 0.0f, SHORTANGLE2DEG(gunAngle));
+		    && gpMarioForCallBack->canBendBody() != 0) {
+			const TTargetCamera& target = gpCamera->getCurrentTarget();
+			if (target.mPitch > 0) {
+				angles.x  = target.mPitch;
+				f32 pitch = CLBShortAngleToDeg(angles.x);
+				f32 roll  = CLBShortAngleToDeg(-angles.z);
+				MsMtxSetRotRPH(transform, roll, 0.0f, pitch);
 				MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
 				return 1;
 			}
 		}
 
-		if ((gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN1
-		     || gpMarioForCallBack->mAnimationId == TMario::ANIM_RUN2
-		     || gpMarioForCallBack->mAnimationId == TMario::ANIM_RIDE_SHELL)
-		    && !gpMarioForCallBack->checkFlag(MARIO_FLAG_FLUDD_EMITTING)) {
-			MsMtxSetRotRPH(
-			    transform, CLBShortAngleToDeg(gpMarioForCallBack->mWaistRoll),
-			    0.0f, CLBShortAngleToDeg(gpMarioForCallBack->mWaistPitch));
-			MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
-			return 1;
+		BOOL squatting
+		    = gpMarioForCallBack->checkStatusType(MARIO_STATUS_FLAG_SQUATTING);
+		if (squatting && !gpMarioForCallBack->onYoshi()) {
+			const TWaterGun* gun       = gpMarioForCallBack->getWaterGun();
+			TNozzleBase* currentNozzle = gun->getCurrentNozzle();
+			s16 gunAngle               = currentNozzle->getGunAngle();
+			if (gunAngle > 0) {
+				f32 pitch = CLBShortAngleToDeg(gunAngle);
+				MsMtxSetRotRPH(transform, 0.0f, 0.0f, pitch);
+				MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
+				return 1;
+			}
+		}
+
+		if (gpMarioForCallBack->getAnimationId() == TMario::ANIM_RUN1
+		    || gpMarioForCallBack->getAnimationId() == TMario::ANIM_RUN2
+		    || gpMarioForCallBack->getAnimationId()
+		           == TMario::ANIM_RIDE_SHELL) {
+			BOOL emitting
+			    = gpMarioForCallBack->checkFlag(MARIO_FLAG_FLUDD_EMITTING);
+			if (!emitting) {
+				TMario* mario = gpMarioForCallBack;
+				f32 pitch     = CLBShortAngleToDeg(mario->mWaistPitch);
+				f32 roll      = CLBShortAngleToDeg(mario->mWaistRoll);
+				MsMtxSetRotRPH(transform, roll, 0.0f, pitch);
+				MTXConcat(J3DSys::mCurrentMtx, transform, J3DSys::mCurrentMtx);
+				return 1;
+			}
 		}
 
 		angles.x = 0;
@@ -805,7 +820,7 @@ void TMario::calcBodyPos(JGeometry::TVec3<f32>* pos)
 
 MtxPtr TMario::getTakingMtx() { return getRootAnmMtx()[mJointIdHandR]; }
 
-MtxPtr TMario::getTakenMtx() { return mModel->unk8->getBaseTRMtx(); }
+MtxPtr TMario::getTakenMtx() { return mModel->getModel()->getBaseTRMtx(); }
 
 MtxPtr TMario::getRailMtx() const { }
 
@@ -1005,22 +1020,19 @@ f32 TMario::setAnimation(int requested_id, f32 rate)
 
 f32 TMario::setReverseAnimation(int anm_id, f32 rate)
 {
-	// volatile u32 padding[4];
 	if (anm_id != mAnimationId) {
 		setAnimation(anm_id, rate);
-		// Tried using existing functions, but couldn make it match
-		// I suspect there might be another inline?
-		// Maybe a reset FrameCtrl or something
-		J3DFrameCtrl* frameCtrl       = mModel->unkC;
-		J3DFrameCtrl& motionFrameCtrl = frameCtrl[0];
+
+		J3DFrameCtrl& motionFrameCtrl = getMotionFrameCtrl();
+		J3DFrameCtrl& otherFrameCtrl  = mModel->unkC[2];
+
 		motionFrameCtrl.setRate(rate * -0.5f);
 		motionFrameCtrl.setFrame(motionFrameCtrl.getEnd() - 0.1f);
 
-		J3DFrameCtrl& otherFrameCtrl = frameCtrl[2];
 		otherFrameCtrl.setRate(rate * -0.5f);
 		otherFrameCtrl.setFrame(otherFrameCtrl.getEnd() - 0.1f);
 	}
-	return getCurrentFrame(0);
+	return getMotionFrameCtrl().getFrame();
 }
 
 void TMario::loadAnm(J3DAnmTransform** param_1, const char* param_2)
@@ -1364,84 +1376,90 @@ void TMario::finalDrawInitialize()
 
 void TMario::considerWaist()
 {
-	// volatile u32 padding[6];
-	f32 maxPitch;
-	f32 angleChangeRate;
-	f32 targetPitch;
+	{
+		f32 maxPitch;
+		f32 angleChangeRate;
+		f32 targetPitch;
 
-	// Possibly unused get params function?
-	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
-		if (mGroundPlane->isWaterSurface()) {
-			maxPitch    = mSurfingParamsWaterRed.mWaistPitchMax.get();
-			targetPitch = mSurfingParamsWaterRed.mWaistPitch.get();
-			angleChangeRate
-			    = mSurfingParamsWaterRed.mWaistAngleChangeRate.get();
+		BOOL surfing = checkStatusType(MARIO_STATUS_FLAG_SURFING);
+		if (surfing) {
+			BOOL onWater = mGroundPlane->isWaterSurface();
+			if (onWater) {
+				maxPitch    = mSurfingParamsWaterRed.mWaistPitchMax.get();
+				targetPitch = mSurfingParamsWaterRed.mWaistPitch.get();
+				angleChangeRate
+				    = mSurfingParamsWaterRed.mWaistAngleChangeRate.get();
+			} else {
+				maxPitch    = mSurfingParamsGroundRed.mWaistPitchMax.get();
+				targetPitch = mSurfingParamsGroundRed.mWaistPitch.get();
+				angleChangeRate
+				    = mSurfingParamsGroundRed.mWaistAngleChangeRate.get();
+			}
 		} else {
-			maxPitch    = mSurfingParamsGroundRed.mWaistPitchMax.get();
-			targetPitch = mSurfingParamsGroundRed.mWaistPitch.get();
-			angleChangeRate
-			    = mSurfingParamsGroundRed.mWaistAngleChangeRate.get();
+			BOOL pumping = fabricatedIsPumping();
+			if (pumping || isHolding()) {
+				maxPitch    = mBodyAngleParamsWaterGun.mWaistPitchMax.get();
+				targetPitch = mBodyAngleParamsWaterGun.mWaistPitch.get();
+				angleChangeRate
+				    = mBodyAngleParamsWaterGun.mWaistAngleChangeRate.get();
+			} else {
+				maxPitch    = mBodyAngleParamsFree.mWaistPitchMax.get();
+				targetPitch = mBodyAngleParamsFree.mWaistPitch.get();
+				angleChangeRate
+				    = mBodyAngleParamsFree.mWaistAngleChangeRate.get();
+			}
 		}
-	} else {
-		if (fabricatedIsPumping() || isHolding()) {
-			maxPitch    = mBodyAngleParamsWaterGun.mWaistPitchMax.get();
-			targetPitch = mBodyAngleParamsWaterGun.mWaistPitch.get();
-			angleChangeRate
-			    = mBodyAngleParamsWaterGun.mWaistAngleChangeRate.get();
-		} else {
-			maxPitch        = mBodyAngleParamsFree.mWaistPitchMax.get();
-			targetPitch     = mBodyAngleParamsFree.mWaistPitch.get();
-			angleChangeRate = mBodyAngleParamsFree.mWaistAngleChangeRate.get();
-		}
+
+		f32 pitch = targetPitch * mForwardVel;
+		if (pitch > maxPitch)
+			pitch = maxPitch;
+		if (pitch < -maxPitch)
+			pitch = -maxPitch;
+		mWaistPitch += angleChangeRate * (pitch - mWaistPitch);
 	}
 
-	// Likely clamp inline, but i couldn't find an existing that worked
-	f32 targetPitchCopy = targetPitch * mForwardVel;
-	if (targetPitchCopy > maxPitch) {
-		targetPitchCopy = maxPitch;
-	}
-	if (targetPitchCopy < -maxPitch) {
-		targetPitchCopy = -maxPitch;
-	}
-	targetPitch = targetPitchCopy;
-	mWaistPitch += angleChangeRate * (targetPitch - mWaistPitch);
-
-	f32 targetRoll;
-	f32 rollMax;
-	s16 diffAngle = mFaceAngle.y - unk9C;
-	// Possibly unused get params function?
-	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
-		if (mGroundPlane->isWaterSurface()) {
-			rollMax    = mSurfingParamsWaterRed.mWaistRollMax.get();
-			targetRoll = mSurfingParamsWaterRed.mWaistRoll.get();
-			angleChangeRate
-			    = mSurfingParamsWaterRed.mWaistAngleChangeRate.get();
+	{
+		f32 angleChangeRate;
+		f32 targetRoll;
+		f32 rollMax;
+		s16 diffAngle = mFaceAngle.y - unk9C;
+		BOOL surfing  = checkStatusType(MARIO_STATUS_FLAG_SURFING);
+		if (surfing) {
+			BOOL onWater = mGroundPlane->isWaterSurface();
+			if (onWater) {
+				rollMax    = mSurfingParamsWaterRed.mWaistRollMax.get();
+				targetRoll = mSurfingParamsWaterRed.mWaistRoll.get();
+				angleChangeRate
+				    = mSurfingParamsWaterRed.mWaistAngleChangeRate.get();
+			} else {
+				rollMax    = mSurfingParamsGroundRed.mWaistRollMax.get();
+				targetRoll = mSurfingParamsGroundRed.mWaistRoll.get();
+				angleChangeRate
+				    = mSurfingParamsGroundRed.mWaistAngleChangeRate.get();
+			}
 		} else {
-			rollMax    = mSurfingParamsGroundRed.mWaistRollMax.get();
-			targetRoll = mSurfingParamsGroundRed.mWaistRoll.get();
-			angleChangeRate
-			    = mSurfingParamsGroundRed.mWaistAngleChangeRate.get();
+			BOOL pumping = fabricatedIsPumping();
+			if (pumping) {
+				rollMax    = mBodyAngleParamsWaterGun.mWaistRollMax.get();
+				targetRoll = mBodyAngleParamsWaterGun.mWaistRoll.get();
+				angleChangeRate
+				    = mBodyAngleParamsWaterGun.mWaistAngleChangeRate.get();
+			} else {
+				rollMax    = mBodyAngleParamsFree.mWaistRollMax.get();
+				targetRoll = mBodyAngleParamsFree.mWaistRoll.get();
+				angleChangeRate
+				    = mBodyAngleParamsFree.mWaistAngleChangeRate.get();
+			}
 		}
-	} else {
-		if (fabricatedIsPumping()) {
-			rollMax    = mBodyAngleParamsWaterGun.mWaistRollMax.get();
-			targetRoll = mBodyAngleParamsWaterGun.mWaistRoll.get();
-			angleChangeRate
-			    = mBodyAngleParamsWaterGun.mWaistAngleChangeRate.get();
-		} else {
-			rollMax         = mBodyAngleParamsFree.mWaistRollMax.get();
-			targetRoll      = mBodyAngleParamsFree.mWaistRoll.get();
-			angleChangeRate = mBodyAngleParamsFree.mWaistAngleChangeRate.get();
-		}
+
+		f32 roll = diffAngle * mForwardVel * targetRoll;
+		if (roll > rollMax)
+			roll = rollMax;
+		if (roll < -rollMax)
+			roll = -rollMax;
+
+		mWaistRoll += angleChangeRate * (roll - mWaistRoll);
 	}
-
-	f32 roll = diffAngle * mForwardVel * targetRoll;
-	if (roll > rollMax)
-		roll = rollMax;
-	if (roll < -rollMax)
-		roll = -rollMax;
-
-	mWaistRoll += angleChangeRate * (roll - mWaistRoll);
 }
 
 void TMario::calcBaseMtxTorocco(MtxPtr mtx)
@@ -1683,7 +1701,8 @@ void TMario::calcAnimBody(u32 cue, JDrama::TGraphics* graphics)
 	Mtx baseMtx;
 	calcBaseMtx(baseMtx);
 	considerWaist();
-	MTXCopy(baseMtx, mModel->unk8->getBaseTRMtx());
+	MtxPtr bodyMtx = mModel->getModel()->getBaseTRMtx();
+	MTXCopy(baseMtx, bodyMtx);
 	mModel->perform(cue, graphics);
 }
 
@@ -1711,9 +1730,8 @@ void TMario::calcAnimHands()
 
 void TMario::addCallBack(JDrama::TGraphics* graphics)
 {
-	// volatile u32 padding[27];
 	gpMarioForCallBack      = this;
-	J3DModelData* modelData = mModel->unk8->getModelData();
+	J3DModelData* modelData = mModel->getModel()->getModelData();
 	if (isMario()) {
 		modelData->getJointNodePointer(mJointIdHead)
 		    ->setCallBack(MarioHeadCtrl);
@@ -1728,7 +1746,8 @@ void TMario::addCallBack(JDrama::TGraphics* graphics)
 			mMultiMtxEffect->flagOff(0x1);
 		}
 
-		if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+		bool hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+		if (hasFludd) {
 			mWaterGun->getMultiMtxEffect()->mMtxEffectTbl[1]->offFlag(1);
 		}
 
@@ -1754,11 +1773,15 @@ void TMario::addCallBack(JDrama::TGraphics* graphics)
 
 	if ((gMarioAnimeData[mAnimationId].unk6 & 4) != 0
 	    && mUpperState == UPPER_STATE_IDLE) {
-		if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
+		bool hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+		if (hasFludd) {
 			mWaterGun->getMultiMtxEffect()->mMtxEffectTbl[1]->onFlag(1);
 		}
-	} else if (checkFlag(MARIO_FLAG_HAS_FLUDD)) {
-		mWaterGun->getMultiMtxEffect()->mMtxEffectTbl[1]->offFlag(1);
+	} else {
+		bool hasFludd = checkFlag(MARIO_FLAG_HAS_FLUDD);
+		if (hasFludd) {
+			mWaterGun->getMultiMtxEffect()->mMtxEffectTbl[1]->offFlag(1);
+		}
 	}
 
 	if ((graphics->unk0 & 2) != 0) {
@@ -1841,13 +1864,21 @@ void TMario::removeCallBack()
 {
 	gpMarioForCallBack = nullptr;
 
-	J3DModelData* modelData = mModel->unk8->getModelData();
-	modelData->getJointNodePointer(mJointIdHead)->setCallBack(nullptr);
-	modelData->getJointNodePointer(mJointIdChnChest)->setCallBack(nullptr);
-	modelData->getJointNodePointer(mJointIdChnFootR)->setCallBack(nullptr);
-	modelData->getJointNodePointer(mJointIdFootR)->setCallBack(nullptr);
-	modelData->getJointNodePointer(mJointIdChnFootL)->setCallBack(nullptr);
-	modelData->getJointNodePointer(mJointIdFootL)->setCallBack(nullptr);
+	J3DModelData* modelData = mModel->getModel()->getModelData();
+	J3DJoint* head          = modelData->getJointNodePointer(mJointIdHead);
+	head->setCallBack(nullptr);
+	J3DJoint* waist = modelData->getJointNodePointer(mJointIdChnChest);
+	waist->setCallBack(nullptr);
+
+	J3DJoint* footPosR = modelData->getJointNodePointer(mJointIdChnFootR);
+	footPosR->setCallBack(nullptr);
+	J3DJoint* footDirR = modelData->getJointNodePointer(mJointIdFootR);
+	footDirR->setCallBack(nullptr);
+
+	J3DJoint* footPosL = modelData->getJointNodePointer(mJointIdChnFootL);
+	footPosL->setCallBack(nullptr);
+	J3DJoint* footDirL = modelData->getJointNodePointer(mJointIdFootL);
+	footDirL->setCallBack(nullptr);
 }
 
 void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
@@ -1860,14 +1891,16 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 	calcAnimHands();
 
 	if (mCap != nullptr) {
-		mCap->unkC->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdMHead));
-		mCap->unk10[2]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdHead));
-		mCap->unk10[3]->setBaseTRMtx(mModel->unk8->getAnmMtx(mJointIdMHead));
+		mCap->unkC->setBaseTRMtx(mModel->getModel()->getAnmMtx(mJointIdMHead));
+		mCap->unk10[2]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdHead));
+		mCap->unk10[3]->setBaseTRMtx(
+		    mModel->getModel()->getAnmMtx(mJointIdMHead));
 		mCap->perform(CUE_CALC_ANIM, graphics);
 	}
 
 	if (checkStatusType(MARIO_STATUS_FLAG_SURFING)) {
-		mSurfGesso->getModel()->setBaseTRMtx(mModel->unk8->getBaseTRMtx());
+		mSurfGesso->getModel()->setBaseTRMtx(getTakenMtx());
 		mSurfGesso->perform(CUE_CALC_ANIM, graphics);
 	}
 
@@ -1894,8 +1927,8 @@ void TMario::calcAnim(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if (mAnimationId == ANIM_DEMO_GATE_OUT_GET2) {
-		mModel->unk8->getModelData()->getShapeNodePointer(5)->hide();
-		mModel->unk8->getModelData()->getShapeNodePointer(6)->hide();
+		mModel->getModel()->getModelData()->getShapeNodePointer(5)->hide();
+		mModel->getModel()->getModelData()->getShapeNodePointer(6)->hide();
 		mHandModels[0][0]->getModelData()->hide();
 		mHandModels[0][1]->getModelData()->hide();
 		mHandModels[1][1]->getModelData()->show();

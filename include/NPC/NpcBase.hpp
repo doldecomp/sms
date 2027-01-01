@@ -208,9 +208,8 @@ public:
 
 	bool isPeachTired() const
 	{
-		bool result = mActorType == ACTOR_TYPE_NPC_PEACH
-		              && checkUnk1D8(UNK1D8_FLAG_UNK2);
-		return result;
+		return getActorType() == ACTOR_TYPE_NPC_PEACH
+		       && checkUnk1D8(UNK1D8_FLAG_UNK2);
 	}
 
 	// fabricated
@@ -291,15 +290,18 @@ private:
 			if (mHolder == nullptr) {
 				if (isNerveWalk())
 					walkAnmRateChange_();
-				if (mLodAnm->getCurrentAnmKind() == NPC_ANM_KIND_UNK4) {
+				int anmKind = mLodAnm->getCurrentAnmKind();
+				if (anmKind == NPC_ANM_KIND_UNK4) {
 					f32 rate = SMSGetAnmFrameRate();
-					mMActor->setFrameRate(
-					    MsClamp(
-					        mTurnSpeed * mIndividualParams->mTurnAnmRate.get()
-					            * rate,
-					        mIndividualParams->mTurnAnmMinRate.get() * rate,
-					        mIndividualParams->mTurnAnmMaxRate.get() * rate),
-					    ANM_TYPE_BCK);
+					f32 maxRate
+					    = mIndividualParams->mTurnAnmMaxRate.get() * rate;
+					f32 minRate
+					    = mIndividualParams->mTurnAnmMinRate.get() * rate;
+					f32 turnRate = mTurnSpeed
+					               * mIndividualParams->mTurnAnmRate.get()
+					               * rate;
+					turnRate = MsClamp(turnRate, minRate, maxRate);
+					mMActor->setFrameRate(turnRate, ANM_TYPE_BCK);
 				}
 			}
 
@@ -345,7 +347,7 @@ private:
 			    && (isNerveMaybeDontCalcAnim0()
 			        || isNerveMaybeDontCalcAnim1())) {
 				f32 offDist    = getAnmOffDist_();
-				f32 cameraDist = mPosition.squared(gpCamera->unk124);
+				f32 cameraDist = mPosition.squared(gpCamera->getUnk124());
 				if (cameraDist > CLBSquared(offDist) && !bVar6
 				    && mSpine->getTime() > 2) {
 					r31 = true;
@@ -407,8 +409,9 @@ private:
 					if (abs(SMS_GetMarioPos().y - mPosition.y) < fVar1
 					    && isInSight(SMS_GetMarioPos(), fVar2, fVar3, -1.0f)
 					    && MsIsInSight(
-					        SMS_GetMarioPos(), SHORTANGLE2DEG(*gpMarioAngleY),
-					        mPosition, fVar2,
+					        SMS_GetMarioPos(),
+					        CLBShortAngleToDeg(SMS_GetMarioAngleY()), mPosition,
+					        fVar2,
 					        mPtrSaveNormal->mSLMarioTalkAcceptDegree.get(),
 					        0.0f))
 						result = true;

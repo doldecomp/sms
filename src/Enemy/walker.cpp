@@ -12,12 +12,15 @@ static f32 calcFarthestVertex(const TBGCheckData* param_1,
                               const JGeometry::TVec3<f32>& param_3)
 {
 	JGeometry::TVec3<f32> diffs[3];
-	diffs[0].set(param_1->mPoint1.x - param_2.x, 0.0f,
-	             param_1->mPoint1.z - param_2.z);
-	diffs[1].set(param_1->mPoint2.x - param_2.x, 0.0f,
-	             param_1->mPoint2.z - param_2.z);
-	diffs[2].set(param_1->mPoint3.x - param_2.x, 0.0f,
-	             param_1->mPoint3.z - param_2.z);
+	f32 dx1 = param_1->getPoint1().x - param_2.x;
+	f32 dz1 = param_1->getPoint1().z - param_2.z;
+	diffs[0].set(dx1, 0.0f, dz1);
+	f32 dx2 = param_1->getPoint2().x - param_2.x;
+	f32 dz2 = param_1->getPoint2().z - param_2.z;
+	diffs[1].set(dx2, 0.0f, dz2);
+	f32 dx3 = param_1->getPoint3().x - param_2.x;
+	f32 dz3 = param_1->getPoint3().z - param_2.z;
+	diffs[2].set(dx3, 0.0f, dz3);
 
 	int bVar8 = 1;
 	f32 f7    = 0.0;
@@ -26,8 +29,11 @@ static f32 calcFarthestVertex(const TBGCheckData* param_1,
 			if (bVar8) {
 				bVar8 = false;
 				f7    = diffs[i].squared();
-			} else if (f7 < diffs[i].squared())
-				f7 = diffs[i].squared();
+			} else {
+				f32 distSq = diffs[i].squared();
+				if (f7 < distSq)
+					f7 = distSq;
+			}
 		}
 	}
 

@@ -77,7 +77,7 @@ public:
 	BOOL isFindOutMario() const;
 	BOOL isDying() const;
 	bool isRecoveringGraph() const;
-	BOOL isFalling() const;
+	bool isFalling() const;
 	void shotBall();
 	void decideFlyingAnm();
 	BOOL doHabataki();

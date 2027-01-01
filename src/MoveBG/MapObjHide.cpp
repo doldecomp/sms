@@ -485,19 +485,23 @@ void TWaterHitPictureHideObj::load(JSUMemoryInputStream& stream)
 	mBarrelProgressSpeed = 1.0f;
 	unk15C               = 0.4f;
 
-	f32 yOffset = getModel()->getAnmMtx(0)[1][2];
-	if (yOffset > 0.7f) {
+	J3DModel* model = getModel();
+	bool facingUp   = ((TPosition3f*)model->getAnmMtx(0))->at(1, 2) > 0.7f;
+	if (facingUp) {
 		mCollisionHeightOffset = 0.0f;
 		setDamageHeight(40.0f);
-		mPosition.y         = mInitialPosition.y + mCollisionHeightOffset;
+		mPosition.y = mInitialPosition.y + getObjCollisionHeightOffset();
 		mSprayProgressSpeed = 2.8f;
-	} else if (yOffset < -0.7f) {
-		mCollisionHeightOffset = mScaling.y * -10.0f;
-		setDamageHeight(30.0f);
-		mPosition.y         = mInitialPosition.y + mCollisionHeightOffset;
-		mSprayProgressSpeed = 2.5f;
 	} else {
-		mSprayProgressSpeed = 1.8f;
+		bool facingDown = ((TPosition3f*)model->getAnmMtx(0))->at(1, 2) < -0.7f;
+		if (facingDown) {
+			mCollisionHeightOffset = mScaling.y * -10.0f;
+			setDamageHeight(30.0f);
+			mPosition.y = mInitialPosition.y + getObjCollisionHeightOffset();
+			mSprayProgressSpeed = 2.5f;
+		} else {
+			mSprayProgressSpeed = 1.8f;
+		}
 	}
 
 	initPacketMatColor(getModel(), GX_TEVREG0, &mColor);
@@ -538,7 +542,7 @@ void THideObjPictureTwin::afterFinishedAnim()
 			obj->appear();
 		}
 
-		obj->mPosition.set(unk174->mPosition);
+		obj->mPosition.set(THideObjPictureTwin::getObjAppearPos());
 		Mtx mtx;
 		MsMtxSetRotRPH(mtx, unk174->mRotation.x, unk174->mRotation.y,
 		               unk174->mRotation.z);
@@ -555,10 +559,12 @@ void THideObjPictureTwin::afterFinishedAnim()
 		SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_TIMECOIN_APPEAR, 0,
 		                                   nullptr, 0);
 
-		SMSGetMarDirector()->fireStartDemoCamera(
-		    unk178, &obj->mPosition, -1, 0.0f, true, nullptr, 0, nullptr, 0);
+		TMarDirector* director = SMSGetMarDirector();
+		director->fireStartDemoCamera(unk178, &obj->mPosition, -1, 0.0f, true,
+		                              nullptr, 0, nullptr,
+		                              JDrama::TFlagT<u16>());
 	}
-	mState = 3;
+	mState = STATE_FINISHED;
 }
 
 void THideObjPictureTwin::loadAfter()

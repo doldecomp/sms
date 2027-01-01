@@ -17,10 +17,6 @@ public:
 	TCogwheelScale(const char*);
 
 	f32 getTotalWeight() const { return unk138 + unk140 + unk148; }
-	f32 getBottomY() const
-	{
-		return mPosition.y - getObjCollisionHeightOffset();
-	}
 
 	static f32 mWaterLeakSpeed;
 

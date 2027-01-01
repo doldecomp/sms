@@ -35,19 +35,16 @@ public:
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 
-	void show()
+	void hide(bool hidden)
 	{
 		mColumnStride = 10;
-		mRootPane->show();
-		unkC.off(CUE_MOVE);
-		mFlags = 0;
-	}
-
-	void hide()
-	{
-		mColumnStride = 10;
-		mRootPane->hide();
-		unkC.on(CUE_MOVE);
+		if (hidden) {
+			mRootPane->hide();
+			getPerformFlags().on(CUE_MOVE);
+		} else {
+			mRootPane->show();
+			getPerformFlags().off(CUE_MOVE);
+		}
 		mFlags = 0;
 	}
 
@@ -95,10 +92,15 @@ public:
 
 	virtual void perform(u32 cue, JDrama::TGraphics* graphics);
 
-	void hide()
+	void hide(bool hidden)
 	{
-		mPane->hide();
-		unkC.on(CUE_MOVE);
+		if (hidden) {
+			mPane->hide();
+			getPerformFlags().on(CUE_MOVE);
+		} else {
+			mPane->show();
+			getPerformFlags().off(CUE_MOVE);
+		}
 	}
 
 public:

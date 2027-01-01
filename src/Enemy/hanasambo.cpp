@@ -878,21 +878,28 @@ DEFINE_NERVE(TNerveHanaSamboWait, TLiveActor)
 	    && self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->checkPass(16.0f))
 		self->createPollen();
 
-	if (spine->getTime() > self->unk198->mSLAttackInterval.get()
-	    && SMS_GetMarioPos().y < 100.0f + self->mPosition.y) {
-		self->updateSquareToMario();
-		f32 attackDist = self->unk198->mSLAttackDist.get();
-		attackDist *= attackDist;
-		if (self->getDistToMarioSquared() < attackDist) {
-			spine->pushAfterCurrent(&TNerveHanaSamboAttack::theNerve());
-			return true;
+	s32 waitTime       = spine->getTime();
+	s32 attackInterval = self->unk198->mSLAttackInterval.get();
+	if (waitTime > attackInterval) {
+		f32 marioY       = SMS_GetMarioY();
+		f32 attackHeight = 100.0f + self->mPosition.y;
+		if (marioY < attackHeight) {
+			self->updateSquareToMario();
+			f32 distSq     = self->getDistToMarioSquared();
+			f32 attackDist = self->unk198->mSLAttackDist.get();
+			attackDist *= attackDist;
+			if (distSq < attackDist) {
+				spine->pushAfterCurrent(&TNerveHanaSamboAttack::theNerve());
+				return true;
+			}
 		}
 	}
 
 	self->updateSquareToMario();
+	f32 distSq   = self->getDistToMarioSquared();
 	f32 hideDist = self->unk198->mSLHideDist.get();
 	hideDist *= hideDist;
-	if (self->getDistToMarioSquared() > hideDist) {
+	if (distSq > hideDist) {
 		spine->pushAfterCurrent(&TNerveHanaSamboHide::theNerve());
 		return true;
 	}
@@ -948,14 +955,16 @@ DEFINE_NERVE(TNerveHanaSamboHide, TLiveActor)
 		self->initFlower();
 		self->onHitFilter(HIT_FILTER_NO_COLLISION);
 		self->setBckAnm(6);
-		self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BCK);
+		MActor* actor = self->getMActor();
+		actor->setFrameRate(0.0f, ANM_TYPE_BCK);
 		self->onLiveFlag(LIVE_FLAG_HIDDEN);
 	}
 
 	self->updateSquareToMario();
+	f32 distSq     = self->getDistToMarioSquared();
 	f32 appearDist = self->unk198->mSLAppearDist.get();
 	appearDist *= appearDist;
-	if (self->getDistToMarioSquared() < appearDist) {
+	if (distSq < appearDist) {
 		spine->pushAfterCurrent(&TNerveHanaSamboAppear::theNerve());
 		return true;
 	}
@@ -1031,8 +1040,9 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 			return true;
 
 		J3DJoint* joint = (J3DJoint*)param_1;
-		MtxPtr anmMtx
-		    = gpCurSamboHead->getModel()->getAnmMtx(joint->getJntNo());
+		int jntNo       = joint->getJntNo();
+		J3DModel* model = gpCurSamboHead->getModel();
+		MtxPtr anmMtx   = model->getAnmMtx(jntNo);
 
 		Mtx rotMtx;
 
@@ -1044,19 +1054,20 @@ static int SamboHeadRollCallback(J3DNode* param_1, int param_2)
 		JGeometry::TVec3<f32> up(0.0f, 1.0f, 0.0f);
 		VECCrossProduct(&up, &velocity, &side);
 
-		f32 angle = gpCurSamboHead->unk1AC;
+		f32 angle         = gpCurSamboHead->unk1AC;
+		TPosition3f* body = (TPosition3f*)anmMtx;
 		JGeometry::TVec3<f32> xAxis;
-		xAxis.x = anmMtx[0][0];
-		xAxis.y = anmMtx[1][0];
-		xAxis.z = anmMtx[2][0];
+		xAxis.x = body->ref(0, 0);
+		xAxis.y = body->ref(1, 0);
+		xAxis.z = body->ref(2, 0);
 		JGeometry::TVec3<f32> yAxis;
-		yAxis.x = anmMtx[0][1];
-		yAxis.y = anmMtx[1][1];
-		yAxis.z = anmMtx[2][1];
+		yAxis.x = body->ref(0, 1);
+		yAxis.y = body->ref(1, 1);
+		yAxis.z = body->ref(2, 1);
 		JGeometry::TVec3<f32> zAxis;
-		zAxis.x = anmMtx[0][2];
-		zAxis.y = anmMtx[1][2];
-		zAxis.z = anmMtx[2][2];
+		zAxis.x = body->ref(0, 2);
+		zAxis.y = body->ref(1, 2);
+		zAxis.z = body->ref(2, 2);
 
 		JGeometry::TVec3<f32> axis(
 		    xAxis.squared() == 0.0f ? 0.0f : side.dot(xAxis) / xAxis.squared(),
@@ -1558,22 +1569,22 @@ DEFINE_NERVE(TNerveSamboHeadHitWall, TLiveActor)
 		self->setCrashAnm();
 
 	int waitTime = ((TSmallEnemyManager*)self->getManager())->mDeadWaitTime;
-	if (self->checkCurAnmEnd(ANM_TYPE_BCK)
-	    && spine->getTime() > waitTime
-	                              + self->getMActor()
-	                                    ->getFrameCtrl(ANM_TYPE_BCK)
-	                                    ->getEnd()) {
-		self->onLiveFlag(LIVE_FLAG_DEAD);
-		self->onLiveFlag(LIVE_FLAG_NO_SHADOW);
-		self->onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);
-		self->offLiveFlag(TSmallEnemy::LIVE_FLAG_MELT_ON_DEATH);
-		self->mHolder = nullptr;
-		self->stopAnmSound();
-		spine->reset();
-		spine->setNext(&TNerveSmallEnemyDie::theNerve());
-		spine->pushAfterCurrent(&TNerveSmallEnemyDie::theNerve());
-		self->genRandomItem();
-		return true;
+	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
+		s16 endFrame = self->getMActor()->getFrameCtrl(ANM_TYPE_BCK)->getEnd();
+		int duration = waitTime + endFrame;
+		if (spine->getTime() > duration) {
+			self->onLiveFlag(LIVE_FLAG_DEAD);
+			self->onLiveFlag(LIVE_FLAG_NO_SHADOW);
+			self->onLiveFlag(TSmallEnemy::LIVE_FLAG_NO_ITEM_DROPS);
+			self->offLiveFlag(TSmallEnemy::LIVE_FLAG_MELT_ON_DEATH);
+			self->mHolder = nullptr;
+			self->stopAnmSound();
+			spine->reset();
+			spine->setNext(&TNerveSmallEnemyDie::theNerve());
+			spine->pushAfterCurrent(&TNerveSmallEnemyDie::theNerve());
+			self->genRandomItem();
+			return true;
+		}
 	}
 
 	return false;

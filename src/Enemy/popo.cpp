@@ -24,6 +24,7 @@
 #include <Map/Map.hpp>
 #include <Map/MapCollisionData.hpp>
 #include <Map/MapData.hpp>
+#include <MoveBG/MapObjAnmFrame.hpp>
 #include <Player/Mario.hpp>
 #include <Player/ModelWaterManager.hpp>
 #include <Player/WaterGun.hpp>
@@ -178,11 +179,12 @@ static int PopoRollCallback(J3DNode* param_1, int param_2)
 		MtxPtr mtx = gpCurPopo->getModel()->getAnmMtx(
 		    ((J3DJoint*)param_1)->getJntNo());
 		TPosition3f scale;
-		scale.setTrans(0.0f, 0.0f, 0.0f);
-		f32 bodyScale = gpCurPopo->getBodyScale();
-		scale.setScale(bodyScale, bodyScale, bodyScale);
-
 		TRotation3f rot;
+		scale.setTrans(0.0f, 0.0f, 0.0f);
+		Vec bodyScale;
+		bodyScale.x = bodyScale.y = bodyScale.z = gpCurPopo->mBodyScale;
+		scale.setScale(bodyScale.x, bodyScale.y, bodyScale.z);
+
 		if (gpCurPopo->isRollJump()) {
 			MsMtxSetRotX(rot, gpCurPopo->unk1B8);
 		} else {
@@ -248,13 +250,14 @@ static int PopoNonScaleCallback(J3DNode* param_1, int param_2)
 		if (gpCurPopo == nullptr || !gpCurPopo->isUseScaleCallBack())
 			return 1;
 
-		MtxPtr mtx = gpCurPopo->getModel()->getAnmMtx(
-		    ((J3DJoint*)param_1)->getJntNo());
+		u16 jntNo  = ((J3DJoint*)param_1)->getJntNo();
+		MtxPtr mtx = gpCurPopo->getModel()->getAnmMtx(jntNo);
 
 		TPosition3f scale;
-		scale.setTrans(0.0f, 0.0f, 0.0f);
-		f32 bodyScale = gpCurPopo->getBodyScale() * 0.9f;
-		scale.setScale(bodyScale, bodyScale, bodyScale);
+		scale.setTrans(JGeometry::TVec3<f32>(0.0f, 0.0f, 0.0f));
+		JGeometry::TVec3<f32> limb;
+		limb.x = limb.y = limb.z = gpCurPopo->getBodyScale() * 0.9f;
+		scale.setScale(limb.x, limb.y, limb.z);
 
 		MTXConcat(mtx, scale, mtx);
 		MTXConcat(J3DSys::mCurrentMtx, scale, J3DSys::mCurrentMtx);
@@ -483,8 +486,9 @@ void TPopo::walkBehavior(int param_1, f32 param_2)
 {
 	if (!isAirborne()) {
 		JGeometry::TVec3<f32> goal = getGoal().getPoint();
-		goal.set(getGoal().getPoint().x - mPosition.x, 0.0f,
-		         getGoal().getPoint().z - mPosition.z);
+		JGeometry::TVec3<f32> velocity;
+		goal.set(getGoal().getPoint().x - getPosition().x, 0.0f,
+		         getGoal().getPoint().z - getPosition().z);
 		if (goal.x == 0.0f && goal.y == 0.0f && goal.z == 0.0f)
 			goal.x += 1.0f;
 		MsVECNormalize(&goal, &goal);
@@ -510,8 +514,9 @@ void TPopo::walkBehavior(int param_1, f32 param_2)
 			jumpScale = 1.2f;
 			setBckAnm(5);
 		}
-		mVelocity
+		velocity
 		    = calcVelocityToJumpToY(goal, jumpSpeed * jumpScale, getGravityY());
+		setVelocity(velocity);
 		mPosition.y += 2.0f;
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 		if (mSpine->getCurrentNerve() == &TNerveWalkerGraphWander::theNerve()) {
@@ -532,7 +537,8 @@ void TPopo::walkBehavior(int param_1, f32 param_2)
 		unk1B8 -= 360.0f;
 	if (!mRollSw)
 		unk1B8 = 0.0f;
-	if (getVelocity().y > 0.0f)
+	f32 speedY = getVelocity().y;
+	if (speedY > 0.0f)
 		walkToCurPathNode(0.0f, getTurnSpeed(), 0.0f);
 }
 
@@ -549,7 +555,8 @@ void TPopo::attackToMario()
 		sendAttackMsgToMario();
 		JGeometry::TVec3<f32> positionDelta(0.0f, 0.0f, 0.0f);
 		JGeometry::TVec3<f32> direction;
-		const JGeometry::TVec3<f32>& marioPos = SMS_GetMarioPos();
+		JGeometry::TVec3<f32> marioPos;
+		marioPos.set(SMS_GetMarioPos());
 		direction.set(mPosition.x - marioPos.x, mPosition.y - marioPos.y,
 		              mPosition.z - marioPos.z);
 		MsVECNormalize(&direction, &direction);
@@ -813,15 +820,17 @@ void TPopo::possessedIn()
 	mMActor = getActorKeeper()->getMActor("popoH.bmd");
 	setBckAnm(3);
 	mMActor->setBtpFromIndex(0);
-	mMActor->setFrameRate(0.0f, 3);
+	MActor* actor = getMActor();
+	actor->setFrameRate(0.0f, ANM_TYPE_BTP);
 
 	if (!mExplosionSw)
 		onHitFilter(HIT_FILTER_NO_COLLISION);
 
 	mMActor->setBrkFromIndex(0);
-	mMActor->getFrameCtrl(5)->setFrame(0.0f);
+	mMActor->getFrameCtrl(ANM_TYPE_BRK)->setFrame(0.0f);
 	unk1A0 = 30.0f;
-	mMActor->setFrameRate(0.0f, 5);
+	actor  = getMActor();
+	actor->setFrameRate(0.0f, ANM_TYPE_BRK);
 	offLiveFlag(LIVE_FLAG_NO_BIND);
 	unk1B8 = 90.0f;
 	unk1B4 = 1;
@@ -854,7 +863,7 @@ DEFINE_NERVE(TNervePopoPossessedNozzle, TLiveActor)
 {
 	TPopo* self = (TPopo*)spine->getBody();
 	if (spine->getTime() == 0) {
-		TPopoManager* manager = (TPopoManager*)self->mManager;
+		TPopoManager* manager = (TPopoManager*)self->getManager();
 		if (manager->unk60 == 0) {
 			spine->pushAfterCurrent(&TNerveWalkerGraphWander::theNerve());
 			return true;
@@ -864,13 +873,14 @@ DEFINE_NERVE(TNervePopoPossessedNozzle, TLiveActor)
 	}
 
 	if (self->checkCurAnmEnd(ANM_TYPE_BCK)) {
-		if (self->unsetUnk165()) {
+		bool wasPumping = self->unsetUnk165();
+		if (wasPumping) {
 			self->setBckAnm(3);
-			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), 3);
+			self->getMActor()->setFrameRate(SMSGetAnmFrameRate(), ANM_TYPE_BTP);
 		} else {
 			self->setBckAnm(4);
-			self->getMActor()->getFrameCtrl(3)->setFrame(0.0f);
-			self->getMActor()->setFrameRate(0.0f, 3);
+			getAnmFrameCtrl(self, ANM_TYPE_BTP)->setFrame(0.0f);
+			self->getMActor()->setFrameRate(0.0f, ANM_TYPE_BTP);
 		}
 	}
 

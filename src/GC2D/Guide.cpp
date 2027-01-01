@@ -230,8 +230,8 @@ void TGuide::resetObjects()
 	    = TFlagManager::getInstance()->getFlag(MSF_SHINE_COUNT) - totalShines;
 	changeBotStatus(-1);
 	resetScore();
-	unk128[0]->getPane()->show();
-	unk128[1]->getPane()->show();
+	for (int i = 0; i < ARRAY_COUNT(unk128); ++i)
+		unk128[i]->getPane()->show();
 }
 
 void TGuide::resetScore()
@@ -732,9 +732,10 @@ void TGuide::placeMario()
 	JGeometry::TVec3<f32> position = SMS_GetMarioPos();
 	position.set(position.x * unk434.getWidth() / 25000.0f, 0.0f,
 	             position.z * unk434.getHeight() / 21200.0f);
-	s32 x = 0.5f * unk434.getWidth() + position.x - 0.5f * unk430->getWidth()
+	JGeometry::TVec2<f32> offset(position.x, position.z);
+	s32 x = 0.5f * unk434.getWidth() + offset.x - 0.5f * unk430->getWidth()
 	        - 2.0f;
-	s32 y = 0.5f * unk434.getHeight() + position.z + 0.5f * unk430->getHeight();
+	s32 y = 0.5f * unk434.getHeight() + offset.y + 0.5f * unk430->getHeight();
 	if (x > unk434.getWidth() - unk430->getWidth())
 		x = unk434.getWidth() - unk430->getWidth();
 	if (x < 0)

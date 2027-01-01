@@ -134,6 +134,7 @@ public:
 	u32 getPollutionDegree() const { return mCounter; }
 	TPollutionObj* getObj(int i) { return (TPollutionObj*)getChild(i); }
 	TPollutionPos& getPos() { return mPos; }
+	const TPollutionPos& getPos() const { return mPos; }
 	int getTexWidth() { return mPos.getWidth(); }
 	int getTexHeight() { return mPos.getHeight(); }
 	f32 getTexelSize() { return mPos.getTexelSize(); }

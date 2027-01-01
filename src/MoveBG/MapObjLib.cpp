@@ -982,7 +982,7 @@ void TMapObjTurn::control()
 	TPosition3f mtx;
 	switch (unk150) {
 	case 0:
-		mRotation.x = MsWrap(unk154 + mInitialRotation.x, 0.0f, 360.0f);
+		mRotation.x = MsWrap(unk154 + getInitialRotation().x, 0.0f, 360.0f);
 		MsMtxSetRotX(mtx, mRotation.x);
 		if (mRotation.y != 0.0f) {
 			MsMtxSetRotX(mtx, mRotation.x);
@@ -995,12 +995,12 @@ void TMapObjTurn::control()
 		break;
 
 	case 1:
-		mRotation.y = MsWrap(unk154 + mInitialRotation.y, 0.0f, 360.0f);
+		mRotation.y = MsWrap(unk154 + getInitialRotation().y, 0.0f, 360.0f);
 		MsMtxSetRotY(mtx, mRotation.y);
 		break;
 
 	case 2:
-		mRotation.z = MsWrap(unk154 + mInitialRotation.z, 0.0f, 360.0f);
+		mRotation.z = MsWrap(unk154 + getInitialRotation().z, 0.0f, 360.0f);
 		MsMtxSetRotZ(mtx, mRotation.z);
 		if (mRotation.y != 0.0f) {
 			MsMtxSetRotZ(mtx, mRotation.z);
@@ -1013,12 +1013,7 @@ void TMapObjTurn::control()
 		break;
 	}
 
-	MtxPtr ptr = mtx;
-	ptr[0][3]  = mPosition.x;
-	ptr[1][3]  = mPosition.y;
-	ptr[2][3]  = mPosition.z;
-	ptr[1][3] -= mCollisionHeightOffset;
-	getModel()->setAnmMtx(0, ptr);
+	setModelMtxTrans(mtx);
 }
 
 BOOL TMapObjTurn::receiveMessage(THitActor* sender, u32 message)

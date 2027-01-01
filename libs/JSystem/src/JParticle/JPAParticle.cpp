@@ -153,12 +153,11 @@ bool JPAParticle::checkCreateChildParticle()
 		else
 			time = 1.0f;
 
-		JPASweepShape* sweepShape
-		    = info->mCurrentEmitter->getEmitterDataBlockInfoPtr()
-		          ->getSweepShape();
-		if (time >= sweepShape->getTiming()) {
-			if (sweepShape->getStep() > 0) {
-				if (getAge() % (sweepShape->getStep() + 1) == 0)
+		JPADataBlockLinkInfo* linkInfo
+		    = info->mCurrentEmitter->getEmitterDataBlockInfoPtr();
+		if (time >= linkInfo->getSweepShape()->getTiming()) {
+			if (linkInfo->getSweepShape()->getStep() > 0) {
+				if ((s32)mAge % (linkInfo->getSweepShape()->getStep() + 1) == 0)
 					result = true;
 			} else {
 				result = true;

@@ -469,7 +469,8 @@ JPABaseEmitter* TMarioParticleManager::emitAndBindToMtx(s32 id, MtxPtr mtx,
 			return emitter;
 		}
 
-	if (effect_type == EFFECT_ONETIME_INDIRECT)
+	bool useScreenTexture = effect_type == EFFECT_ONETIME_INDIRECT;
+	if (useScreenTexture)
 		if (emitter = mEmitterManager->createSimpleEmitterID(
 		        local_24, id, effect_type, 0, nullptr, nullptr)) {
 			emitter->setGlobalRTMatrix(mtx);
@@ -563,7 +564,8 @@ void TMarioParticleManager::emitTry(s32 id, TMarioParticleManager::TInfo* info,
 		}
 	}
 
-	if (effect_type == EFFECT_LOOP_INDIRECT && info->mEmitter != nullptr) {
+	bool useScreenTexture = effect_type == EFFECT_LOOP_INDIRECT;
+	if (useScreenTexture && info->mEmitter != nullptr) {
 		JPABaseEmitter* emitter = info->mEmitter;
 		emitter->mDraw.swapImage(gpScreenTexture->getTexture()->getTexInfo(),
 		                         emitter->mDraw.getMainTextureID(0));

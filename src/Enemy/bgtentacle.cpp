@@ -225,13 +225,15 @@ BOOL TBGTakeHit::moveRequest(const JGeometry::TVec3<f32>& where_to)
 	gpMap->isTouchedOneWallAndMoveXZ(&local_EC.x, local_EC.y, &local_EC.z,
 	                                 150.0f);
 
-	// TODO: tentacle inline?
-	JGeometry::TVec3<f32> delta = local_EC;
-	TBGTentacle* ten            = mOwner;
-	delta -= ten->mOwner->getPosition();
-	f32 totalLenLimit = ten->getParams()->mTotalLenLimit.value;
+	bool overLimit;
+	{
+		JGeometry::TVec3<f32> delta = local_EC;
+		delta -= mOwner->mOwner->getPosition();
+		f32 totalLenLimit = mOwner->getParams()->mTotalLenLimit.get();
+		overLimit         = delta.length() > totalLenLimit;
+	}
 
-	if (delta.length() > totalLenLimit) {
+	if (overLimit) {
 		f32 stretch
 		    = mOwner->getOwner()->getSaveParams()->getSLTentacleStretch();
 		unk74 = fromPolar(gpMarioOriginal->getIntendedYaw(),
@@ -495,30 +497,30 @@ void TBGTentacle::TNode::calcPosition(TBGTentacle* param_1)
 
 	JGeometry::TVec3<f32> local_1c = unk18;
 	local_1c -= mPosition;
-	f32 len = local_1c.squared();
-	if (len > 0.01f) {
-
-		// TODO: inline?
+	if (local_1c.squared() > 0.01f) {
 		f32 fVar2;
-		if (len > 100000000.0f) {
+		if (local_1c.squared() > 100000000.0f) {
 			fVar2 = 1.0f;
 		} else {
-			if (param_1->mState == TSTATE_SYNCBODY) {
+			if (param_1->getState() == TSTATE_SYNCBODY) {
+				f32 maxPull = 0.5f;
 				if (param_1->mTimeInCurrentState < 60)
-					fVar2 = (param_1->mTimeInCurrentState * 0.5f) / 60.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 60.0f;
 				else
-					fVar2 = 0.5f;
-			} else if (param_1->mState == TSTATE_ATTACK
-			           || param_1->mState == TSTATE_UNKA) {
+					fVar2 = maxPull;
+			} else if (param_1->getState() == TSTATE_ATTACK
+			           || param_1->getState() == TSTATE_UNKA) {
+				f32 maxPull = 0.4f;
 				if (param_1->mTimeInCurrentState < 180)
-					fVar2 = (param_1->mTimeInCurrentState * 0.4f) / 180.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 180.0f;
 				else
-					fVar2 = 0.4f;
-			} else if (param_1->mState == TSTATE_REST) {
+					fVar2 = maxPull;
+			} else if (param_1->getState() == TSTATE_REST) {
+				f32 maxPull = 0.05f;
 				if (param_1->mTimeInCurrentState < 120)
-					fVar2 = (param_1->mTimeInCurrentState * 0.05f) / 120.0f;
+					fVar2 = (maxPull * param_1->mTimeInCurrentState) / 120.0f;
 				else
-					fVar2 = 0.05f;
+					fVar2 = maxPull;
 			} else {
 				fVar2 = VECMag(&local_1c);
 				fVar2 = fVar2 * 0.00025f;
@@ -1159,10 +1161,12 @@ void TBGTentacle::calcAtkParticleAndSE()
 		}
 	}
 
-	f32 fVar2 = mOwner->getSaveParams()->mSLBlurScale.value;
-	int iVar5 = unk80->checkCurBckFromIndex(23)
-	                ? 7
-	                : mOwner->getSaveParams()->mSLBlurJoint.get();
+	f32 fVar2 = mOwner->getSaveParams()->mSLBlurScale.get();
+	int iVar5;
+	if (unk80->checkCurBckFromIndex(23))
+		iVar5 = 7;
+	else
+		iVar5 = mOwner->getSaveParams()->mSLBlurJoint.get();
 
 	MTXCopy(unk80->getModel()->getAnmMtx(3), unk50);
 	MTXScaleApply(unk50, unk50, fVar2, fVar2, fVar2);
@@ -1203,8 +1207,8 @@ void TBGTentacle::calcAtkParticleAndSE()
 				mOwner->unk1AC = 0xF0;
 
 				SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_VO_ATTACK,
-				                                &mOwner->mPosition, 0, nullptr,
-				                                0, 4);
+				                                &mOwner->getPosition(), 0,
+				                                nullptr, 0, 4);
 			}
 		}
 	}
@@ -1253,8 +1257,9 @@ void TBGTentacle::decideAtkColExists()
 
 void TBGTentacle::calcAttackGuideAnm()
 {
-	if (mState != TSTATE_ATTACK && mState != TSTATE_SYNCBODY
-	    && mState != TSTATE_UNKA)
+	int state = getState();
+	if (state != TSTATE_ATTACK && state != TSTATE_SYNCBODY
+	    && state != TSTATE_UNKA)
 		return;
 
 	JGeometry::TVec3<f32> local_30 = getFirstNode()->getPosition();
@@ -1263,7 +1268,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	JGeometry::TVec3<f32> local_b4 = MsGetRotFromZaxis(local_3c);
 
 	f32 zScale;
-	if (mState == TSTATE_UNKA) {
+	if (getState() == TSTATE_UNKA) {
 		zScale = 1.0f;
 	} else if (unk80->checkCurBckFromIndex(20)) {
 		zScale = local_3c.length() * (1.0f / 1500.0f);
@@ -1279,7 +1284,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	            local_b4.y, local_b4.z, 1.0f, 1.0f, zScale);
 
 	Mtx local_a8;
-	if (mState == TSTATE_UNKA) {
+	if (getState() == TSTATE_UNKA) {
 		static const f32 zangle[] = { 80.0f, 60.0f, -80.0f, -60.0f };
 		MsMtxSetRotZ(local_a8, zangle[mIndex]);
 	} else if (mOwner->getAttackMode() == 2 || mOwner->getAttackMode() == 1) {
@@ -1294,7 +1299,7 @@ void TBGTentacle::calcAttackGuideAnm()
 	}
 
 	MTXConcat(afStack_78, local_a8, afStack_78);
-	unk80->getModel()->setBaseTRMtx(afStack_78);
+	MTXCopy(afStack_78, unk80->getModel()->getBaseTRMtx());
 	unk80->calcAnm();
 	calcAtkParticleAndSE();
 }
@@ -1364,19 +1369,21 @@ void TBGTentacle::perform(u32 cue, JDrama::TGraphics* graphics)
 		unk2C->setLightData(mOwner->getGroundPlane(), mOwner->getPosition());
 
 		if (mState == TSTATE_AMPUTEE) {
-			if (mTimeInCurrentState
-			        >= mOwner->getSaveParams()->getSLAmputeeTime() - 240
+			int blinkStart = mOwner->getSaveParams()->getSLAmputeeTime() - 240;
+			if (mTimeInCurrentState >= blinkStart
 			    && mTimeInCurrentState % 6 >= 3) {
 				cue &= ~CUE_ENTRY;
 			}
 		}
 	}
 
-	if ((cue & CUE_MOVE) && mState == TSTATE_AMPUTEE
-	    && mTimeInCurrentState
-	           < mOwner->getSaveParams()->getSLAmputeeTime() - 240) {
-		SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_TAKEN_HAND,
-		                                &mTakeHit->mPosition, 0, nullptr, 0, 4);
+	if ((cue & CUE_MOVE) && mState == TSTATE_AMPUTEE) {
+		int blinkStart = mOwner->getSaveParams()->getSLAmputeeTime() - 240;
+		if (mTimeInCurrentState < blinkStart) {
+			SMSGetMSound()->startSoundActor(MSD_SE_BS_GESO_TAKEN_HAND,
+			                                &mTakeHit->getPosition(), 0,
+			                                nullptr, 0, 4);
+		}
 	}
 
 	if (mState != TSTATE_HIDE)

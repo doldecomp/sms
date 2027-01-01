@@ -188,13 +188,13 @@ void TMarioEffect::perform(u32 cue, JDrama::TGraphics* graphics)
 
 		case 1:
 			if (unk68->checkFlag(MARIO_FLAG_FLUDD_EMITTING) == true) {
-				if (unk68->mWaterGun->getEmitMtx(0) != nullptr) {
+				if (unk68->getWaterGun()->getEmitMtx(0) != nullptr) {
 					gpMarioParticleManager->emitAndBindToMtxPtr(
-					    PARTICLE_MS_WATBOOST_A, unk68->mWaterGun->getEmitMtx(0),
-					    1, this);
+					    PARTICLE_MS_WATBOOST_A,
+					    unk68->getWaterGun()->getEmitMtx(0), 1, this);
 					gpMarioParticleManager->emitAndBindToMtxPtr(
-					    PARTICLE_MS_WATBOOST_B, unk68->mWaterGun->getEmitMtx(0),
-					    1, this);
+					    PARTICLE_MS_WATBOOST_B,
+					    unk68->getWaterGun()->getEmitMtx(0), 1, this);
 				}
 			} else {
 				endDashEffect();
@@ -212,8 +212,9 @@ void TMarioEffect::perform(u32 cue, JDrama::TGraphics* graphics)
 	}
 
 	if ((cue & CUE_CALC_ANIM) && unk7C != 0) {
-		if (unk68->mWaterGun->getEmitMtx(0) != nullptr) {
-			unk80->getModel()->setBaseTRMtx(unk68->mWaterGun->getEmitMtx(0));
+		if (unk68->getWaterGun()->getEmitMtx(0) != nullptr) {
+			MtxPtr emitterMtx = unk68->getWaterGun()->getEmitMtx(0);
+			MTXCopy(emitterMtx, unk80->getModel()->getBaseTRMtx());
 			unk80->perform(CUE_CALC_ANIM, graphics);
 		}
 	}

@@ -360,7 +360,8 @@ void TBeeHive::controlSound()
 	int count = 0;
 	for (int i = 0; i < mActiveBeeNum; ++i) {
 		TRealoidActor* bee = getRealoid(i);
-		if (!(bee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4))) {
+		bool audible       = !bee->checkFlag(TRealoidActor::FLAG_UNK2_OR_UNK4);
+		if (audible) {
 			++count;
 			sum += bee->mPosition;
 		}

@@ -370,19 +370,22 @@ void CPolarSubCamera::onMoveApproach_()
 
 bool CPolarSubCamera::isMarioReadyGun_() const
 {
-	return gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)
-	       && gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_SQUATTING);
+	bool result
+	    = gpMarioOriginal->checkFlag(MARIO_FLAG_HAS_FLUDD)
+	      && gpMarioOriginal->checkStatusType(MARIO_STATUS_FLAG_SQUATTING);
+	return result;
 }
 
 bool CPolarSubCamera::isMarioAimWithGun_() const
 {
-	return isMarioReadyGun_() && unk120->checkMeaning(TMarioGamePad::MEANING_R);
+	return isMarioReadyGun_()
+	       && (unk120->mMeaning.get() & TMarioGamePad::MEANING_R);
 }
 
 bool CPolarSubCamera::isMarioCrabWalk_() const
 {
 	return isMarioReadyGun_()
-	       && unk120->checkMeaning(TMarioGamePad::MEANING_CAM_L);
+	       && (unk120->mMeaning.get() & TMarioGamePad::MEANING_CAM_L);
 }
 
 void CPolarSubCamera::execInvalidAutoChase_()
@@ -402,7 +405,7 @@ bool CPolarSubCamera::isMomentDefinite_() const
 	return result;
 }
 
-void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
+inline void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 {
 	s16 result = 0;
 
@@ -415,8 +418,7 @@ void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 			JGeometry::TVec3<f32> diff;
 			diff.set(SMS_GetMarioPos().x - mPosition.x, 0.0f,
 			         SMS_GetMarioPos().z - mPosition.z);
-			bool b = diff.isZero();
-			if (!b) {
+			if (diff.isZero() == false) {
 				f32 grLevel = SMS_GetMarioGrLevel();
 				s16 maxAng  = mSaveEx->mSLSlopeMaxAngleX.get();
 				f32 fwdDist = mSaveEx->mSLSlopeForwardDistXZ.get();
@@ -425,13 +427,13 @@ void CPolarSubCamera::calcSlopeAngleX_(s16* param_1)
 				MsVECNormalize(&diff, &norm);
 				norm *= fwdDist;
 
-				Vec ahead = SMS_GetMarioPos() + norm;
-				f32 slope = fakeTan(maxAng);
+				Vec ahead  = SMS_GetMarioPos() + norm;
+				f32 probeY = fwdDist * fakeTan(maxAng) + 10.0f;
+				probeY += SMS_GetMarioPos().y;
 
 				const TBGCheckData* ground;
 				f32 height = gpMap->checkGroundIgnoreWaterSurface(
-				    ahead.x, fwdDist * slope + 10.0f + SMS_GetMarioPos().y,
-				    ahead.z, &ground);
+				    ahead.x, probeY, ahead.z, &ground);
 				f32 rise  = height - grLevel;
 				s16 angle = 0;
 				if (rise > 0.0f)

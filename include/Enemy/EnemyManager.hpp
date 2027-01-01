@@ -88,7 +88,7 @@ protected:
 	/* 0x3C */ f32 mViewClipRadius;
 	/* 0x40 */ TSharedMActorSet* mSharedMActorSets;
 	/* 0x44 */ s32 mSharedMActorSetNum;
-	/* 0x48 */ Mtx** unk48;
+	/* 0x48 */ TPosition3f** unk48;
 	/* 0x4C */ s32 unk4C;
 	/* 0x50 */ int unk50;
 };

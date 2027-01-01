@@ -150,7 +150,7 @@ void TBPPolDrop::move()
 	nextPosition += unk6C;
 
 	if (unk80 == 1) {
-		if (unk78->curAnmEndsNext(ANM_TYPE_BCK, nullptr))
+		if (unk78->curAnmEndsNext())
 			unk78->setBck("pollut_ball");
 
 		unk6C.y -= 0.1f;
@@ -182,8 +182,10 @@ void TBPPolDrop::move()
 			    MSD_SE_BS_BSPAKU_POLLUT_FLY, &mPosition, nullptr, -unk6C.y, 0,
 			    0, nullptr, 0, 4);
 		}
-	} else if (unk80 == 2 && unk7C->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-		unk80 = 0;
+	} else if (unk80 == 2) {
+		BOOL landingEnds = unk7C->curAnmEndsNext();
+		if (landingEnds)
+			unk80 = 0;
 	}
 
 	mPosition = nextPosition;
@@ -543,7 +545,7 @@ void TBPHeadHit::throwActor(THitActor* actor)
 void TBPHeadHit::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if ((cue & CUE_MOVE)
-	    && mOwner->mWeakPoint != TBossPakkun::WEAK_POINT_NAVEL) {
+	    && mOwner->getWeakPoint() != TBossPakkun::WEAK_POINT_NAVEL) {
 		for (int i = 0; i < mColCount; ++i) {
 			THitActor* actor = mCollisions[i];
 			if (actor->isActorType(ACTOR_TYPE_MARIO))
@@ -647,12 +649,17 @@ void TBossPakkunMtxCalc::calcHeadDir(u16 jointIndex)
 	if (jointIndex != 18)
 		return;
 
-	MtxPtr headMtx                = mOwner->getModel()->getAnmMtx(jointIndex);
+	MtxPtr headMtx    = mOwner->getModel()->getAnmMtx(jointIndex);
+	TPosition3f* head = (TPosition3f*)headMtx;
+	JGeometry::TVec3<f32> headPos;
+	headPos.x = head->ref(0, 3);
+	headPos.y = head->ref(1, 3);
+	headPos.z = head->ref(2, 3);
+
 	JGeometry::TVec3<f32> toMario = SMS_GetMarioPos();
-	JGeometry::TVec3<f32> headAxis(headMtx[0][1], 0.0f, headMtx[2][1]);
-	toMario.x -= headMtx[0][3];
-	toMario.y -= headMtx[1][3];
-	toMario.z -= headMtx[2][3];
+	JGeometry::TVec3<f32> headAxis;
+	head->getYDir(headAxis);
+	toMario -= headPos;
 
 	f32 headRotation = mOwner->unk184;
 	f32 headAngle    = MsGetRotFromZaxisY(headAxis);
@@ -667,20 +674,18 @@ void TBossPakkunMtxCalc::calcHeadDir(u16 jointIndex)
 	f32 delta = MsAngleDiff(desiredAngle, headAngle);
 	f32 limit = mOwner->getBossPakkunParams()->mSLHeadHomingLimit.get();
 
-	f32 limitedDelta;
 	if (delta > 0.0f)
-		limitedDelta = MsMin(delta, limit);
+		delta = MsMin(delta, limit);
 	else
-		limitedDelta = MsMax(delta, -limit);
+		delta = MsMax(delta, -limit);
 
-	f32 turn = MsAngleDiff(limitedDelta, headRotation);
-	f32 limitedTurn;
+	f32 turn = MsAngleDiff(delta, headRotation);
 	if (turn > 0.0f)
-		limitedTurn = MsMin(turn, 1.0f);
+		turn = MsMin(turn, 1.0f);
 	else
-		limitedTurn = MsMax(turn, -1.0f);
+		turn = MsMax(turn, -1.0f);
 
-	headRotation += limitedTurn;
+	headRotation += turn;
 	mOwner->unk184 = headRotation;
 
 	Mtx rotation;
@@ -1039,10 +1044,13 @@ void TBossPakkun::launchTornado() { mTornado->launch(SMS_GetMarioPos()); }
 
 void TBossPakkun::killSmallEnemies()
 {
-	TNameKuriManager* manager = static_cast<TNameKuriManager*>(
-	    JDrama::TNameRefGen::search("ナメクリマネージャー"));
-	if (manager != nullptr)
+	JDrama::TNameRefGen* gen = JDrama::TNameRefGen::getInstance();
+	JDrama::TNameRef* root   = gen->getRootNameRef();
+	JDrama::TNameRef* ref    = root->search("ナメクリマネージャー");
+	if (ref != nullptr) {
+		TNameKuriManager* manager = static_cast<TNameKuriManager*>(ref);
 		manager->killChildren();
+	}
 }
 
 void TBossPakkun::changeBck(int index)
@@ -1097,10 +1105,12 @@ void TBossPakkun::flyToCurPathNode(f32 flySpeed, f32 turnSpeed)
 {
 	turnToCurPathNode(turnSpeed);
 
-	JGeometry::TVec3<f32> velocityStep = getCurrentTarget().getPoint();
-	velocityStep -= mPosition;
+	const TPathNode& target = getCurrentTarget();
+	JGeometry::TVec3<f32> velocityStep;
+	target.getPoint(&velocityStep);
+	velocityStep.sub(getPosition());
 	PSVECNormalize(&velocityStep, &velocityStep);
-	velocityStep *= flySpeed;
+	velocityStep.scale(flySpeed);
 	JGeometry::TVec3<f32> velocity = mPositionDelta;
 	velocity += velocityStep;
 	mPositionDelta = velocity;
@@ -1113,14 +1123,11 @@ const char** TBossPakkun::getBasNameTable() const
 
 void TBossPakkun::setGroundCollision()
 {
-	const TNerveBase<TLiveActor>* dieNerve = &TNerveBPDie::theNerve();
-#if defined(VERSION_GMSJ01)
-	if (!mSpine->isNerve(dieNerve) && mMapCollisionManager != nullptr) {
-#else
-	if (!mSpine->isNerve(dieNerve)
+	if (!mSpine->isNerve(&TNerveBPDie::theNerve())
+#if !defined(VERSION_GMSJ01)
 	    && !mSpine->isNerve(&TNerveBPTumbleOut::theNerve())
-	    && mMapCollisionManager != nullptr) {
 #endif
+	    && mMapCollisionManager != nullptr) {
 		TPosition3f collisionMtx;
 		collisionMtx.set(getModel()->getAnmMtx(2));
 		mMapCollisionManager->moveActiveCollisionMtx(collisionMtx);
@@ -1181,7 +1188,7 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 	if (mNavel != nullptr)
 		mNavel->perform(cue, graphics);
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0
 	    && (cue & CUE_MOVE)) {
 		mMtxCalc->advanceMotionBlend(-unk154);
 
@@ -1223,18 +1230,20 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 	}
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0
 	    && (cue & CUE_CALC_ANIM)) {
-		if (mMActor->checkCurBckFromIndex(24)) {
-			MtxPtr mtx = mMActor->getModel()->getAnmMtx(43);
-			unk194.set(mtx[0][3], mtx[1][3], mtx[2][3]);
-			mtx = mMActor->getModel()->getAnmMtx(44);
-			unk1A0.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+		if (getMActor()->checkCurBckFromIndex(24)) {
+			TPosition3f* mtx
+			    = (TPosition3f*)getMActor()->getModel()->getAnmMtx(43);
+			unk194.set(mtx->ref(0, 3), mtx->ref(1, 3), mtx->ref(2, 3));
+			mtx = (TPosition3f*)getMActor()->getModel()->getAnmMtx(44);
+			unk1A0.set(mtx->ref(0, 3), mtx->ref(1, 3), mtx->ref(2, 3));
 		}
 
-		if (mMActor->checkCurBckFromIndex(23)) {
-			MtxPtr mtx = mMActor->getModel()->getAnmMtx(20);
-			unk1AC.set(mtx[0][3], mtx[1][3], mtx[2][3]);
+		if (getMActor()->checkCurBckFromIndex(23)) {
+			TPosition3f* mtx
+			    = (TPosition3f*)getMActor()->getModel()->getAnmMtx(20);
+			unk1AC.set(mtx->ref(0, 3), mtx->ref(1, 3), mtx->ref(2, 3));
 			JPABaseEmitter* emitter
 			    = gpMarioParticleManager->emitAndBindToPosPtr(
 			        PARTICLE_MS_POI_ZZZ, &unk1AC, 1, this);
@@ -1244,28 +1253,29 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 			}
 		}
 
-		if (mMActor->checkCurBckFromIndex(11)
-		    || mMActor->checkCurBckFromIndex(13)
-		    || mMActor->checkCurBckFromIndex(12)) {
+		if (getMActor()->checkCurBckFromIndex(11)
+		    || getMActor()->checkCurBckFromIndex(13)
+		    || getMActor()->checkCurBckFromIndex(12)) {
+			MtxPtr blurA = getModel()->getAnmMtx(38);
 			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_BOSSPAKKUN_JPA_MS_BOPA_BLUR2, getModel()->getAnmMtx(38),
-			    1, this);
+			    SCENE_BOSSPAKKUN_JPA_MS_BOPA_BLUR2, blurA, 1, this);
+			MtxPtr blurB = getModel()->getAnmMtx(46);
 			gpMarioParticleManager->emitAndBindToMtxPtr(
-			    SCENE_BOSSPAKKUN_JPA_MS_BOPA_BLUR2, getModel()->getAnmMtx(46),
-			    1, (u8*)this + 1);
+			    SCENE_BOSSPAKKUN_JPA_MS_BOPA_BLUR2, blurB, 1, (u8*)this + 1);
 		}
 
-		if (mMActor->checkCurBckFromIndex(11)
-		    || mMActor->checkCurBckFromIndex(6)
-		    || mMActor->checkCurBckFromIndex(26)) {
+		if (getMActor()->checkCurBckFromIndex(11)
+		    || getMActor()->checkCurBckFromIndex(6)
+		    || getMActor()->checkCurBckFromIndex(26)) {
 			gpMarioParticleManager->emitAndBindToMtxPtr(
 			    SCENE_BOSSPAKKUN_JPA_MS_BOPA_ASE, getModel()->getAnmMtx(20), 1,
 			    (u8*)this + 1);
 		}
 	}
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0) {
-		if (mSpine->isNerve(&TNerveBPDie::theNerve())) {
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0) {
+		const TNerveBase<TLiveActor>* dieNerve = &TNerveBPDie::theNerve();
+		if (mSpine->isNerve(dieNerve)) {
 			MActor* origActor = getMActor();
 			mMActor           = unk180;
 			TSpineEnemy::perform(cue, graphics);
@@ -1274,14 +1284,14 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 	}
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0
 	    && (cue & CUE_CALC_ANIM)) {
 		updateSquareToMario();
 		getModel()->getModelData()->getJointNodePointer(0)->setMtxCalc(
 		    mMtxCalc);
 	}
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0
 	    && (cue & CUE_CALC_ANIM)) {
 		if (mWeakPoint == WEAK_POINT_NAVEL) {
 			JGeometry::TVec3<f32> pos = mNavel->mPosition;
@@ -1293,15 +1303,15 @@ void TBossPakkun::perform(u32 cue, JDrama::TGraphics* graphics)
 		}
 	}
 
-	if (static_cast<TBossPakkunManager*>(mManager)->unk54 == 0
+	if (static_cast<TBossPakkunManager*>(getManager())->unk54 == 0
 	    && (cue & CUE_ENTRY)) {
 		if (mSpine->isNerve(&TNerveBPPreDie::theNerve())
 		    || mSpine->isNerve(&TNerveBPStompReact::theNerve())) {
-			mMActor->offMakeDL();
-			SMS_AddDamageFogEffect(mMActor->getModel()->getModelData(),
+			getMActor()->offMakeDL();
+			SMS_AddDamageFogEffect(getMActor()->getModel()->getModelData(),
 			                       mPosition, graphics);
 		} else {
-			SMS_ResetDamageFogEffect(mMActor->getModel()->getModelData());
+			SMS_ResetDamageFogEffect(getMActor()->getModel()->getModelData());
 		}
 	}
 
@@ -1426,10 +1436,12 @@ DEFINE_NERVE(TNerveBPWait, TLiveActor)
 		if (SMSGetMarDirector()->getCurrentStage() == 2
 		    && (SMSGetMarDirector()->getCurrentScenario() == 0
 		        || SMSGetMarDirector()->getCurrentScenario() == 1)) {
-			BOOL marioInArea = boss->inArea(SMS_GetMarioPos());
-			if (marioInArea && !SMS_GetMarioGroundPlane()->isWaterSurface()) {
-				spine->pushAfterCurrent(&TNerveBPCannon::theNerve());
-				return true;
+			if (boss->inArea(SMS_GetMarioPos())) {
+				const TBGCheckData* ground = SMS_GetMarioGroundPlane();
+				if (!ground->isWaterSurface()) {
+					spine->pushAfterCurrent(&TNerveBPCannon::theNerve());
+					return true;
+				}
 			}
 			spine->pushAfterCurrent(&TNerveBPWait::theNerve());
 			return true;
@@ -1583,7 +1595,10 @@ DEFINE_NERVE(TNerveBPSwallow, TLiveActor)
 	if (spine->getTime() == 0)
 		boss->changeBck(26);
 
-	if (boss->unk178 >= boss->getBossPakkunParams()->mSLWaterMarkLimit.get()) {
+	s32 limit   = boss->getBossPakkunParams()->mSLWaterMarkLimit.get();
+	s32 mark    = boss->unk178;
+	BOOL isFull = mark >= limit;
+	if (isFull) {
 		spine->pushAfterCurrent(&TNerveBPTumbleIn::theNerve());
 		boss->mWeakPoint = TBossPakkun::WEAK_POINT_NONE;
 		boss->unk170     = 0;
@@ -1596,7 +1611,8 @@ DEFINE_NERVE(TNerveBPSwallow, TLiveActor)
 	gpMarioParticleManager->emitAndBindToMtxPtr(
 	    SCENE_BOSSPAKKUN_JPA_MS_BOPA_WATHIT_W, jointMtx, 1, (u8*)boss + 1);
 
-	if (boss->unk170 != 0) {
+	BOOL keepSwallowing = boss->unk170 != 0;
+	if (keepSwallowing) {
 		boss->changeBck(26);
 		boss->unk170 = 0;
 		return false;
@@ -1853,12 +1869,17 @@ DEFINE_NERVE(TNerveBPFly, TLiveActor)
 		boss->startBGM();
 	}
 
-	JGeometry::TVec3<f32> toNext = boss->getGoal().getPoint();
+	const TPathNode& goal = boss->getGoal();
+	JGeometry::TVec3<f32> toNext;
+	goal.getPoint(&toNext);
 	toNext -= boss->mPosition;
 	toNext.y = 0.0f;
 	if (PSVECMag(&toNext) < 100.0f) {
-		if (!boss->getTracer()->getCurrent().checkFlag(
-		        TRailNode::FLAG_UNK800)) {
+		if (!(boss->getGraph()
+		          ->getGraphNode(boss->getTracer()->getCurGraphIndex())
+		          .getRailNode()
+		          ->mFlags
+		      & TRailNode::FLAG_UNK800)) {
 			boss->goToRandomNextGraphNode();
 		} else {
 			spine->pushAfterCurrent(&TNerveBPHover::theNerve());
@@ -1961,7 +1982,8 @@ DEFINE_NERVE(TNerveBPFall, TLiveActor)
 	}
 
 	if (actor->checkCurBckFromIndex(10)) {
-		if (actor->curAnmEndsNext(ANM_TYPE_BCK, nullptr))
+		BOOL fallStartEnds = actor->curAnmEndsNext();
+		if (fallStartEnds)
 			boss->changeBck(9);
 	} else if (actor->checkCurBckFromIndex(9)) {
 		if (!boss->isAirborne()) {
@@ -1970,29 +1992,33 @@ DEFINE_NERVE(TNerveBPFall, TLiveActor)
 			boss->rumblePad(2, boss->mPosition);
 		}
 	} else if (actor->checkCurBckFromIndex(8)) {
-		if (actor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
+		BOOL landingEnds = actor->curAnmEndsNext();
+		if (landingEnds) {
 			boss->changeBck(14);
 			gpCameraShake->startShake(static_cast<EnumCamShakeMode>(16), 1.0f);
 			boss->rumblePad(0, boss->mPosition);
 		}
-	} else if (actor->checkCurBckFromIndex(14)
-	           && actor->curAnmEndsNext(ANM_TYPE_BCK, nullptr)) {
-		if (boss->is2ndFightNow()) {
-			f32 tornadoProp = boss->getBossPakkunParams()->mSLTornadoProp.get();
-			if (boss->mTornado->unk98 != 0
-			    || rand() * (1.0f / 32768.0f) < tornadoProp) {
-				spine->pushAfterCurrent(&TNerveBPTakeOff::theNerve());
-				spine->pushAfterCurrent(&TNerveBPVomit::theNerve());
-			} else if (boss->mTornado->unk98 == 0) {
-				spine->pushAfterCurrent(&TNerveBPWait::theNerve());
-				spine->pushAfterCurrent(&TNerveBPTornado::theNerve());
+	} else if (actor->checkCurBckFromIndex(14)) {
+		BOOL getUpEnds = actor->curAnmEndsNext();
+		if (getUpEnds) {
+			if (boss->is2ndFightNow()) {
+				f32 tornadoProp
+				    = boss->getBossPakkunParams()->mSLTornadoProp.get();
+				if (boss->mTornado->unk98 != 0
+				    || rand() * (1.0f / 32768.0f) < tornadoProp) {
+					spine->pushAfterCurrent(&TNerveBPTakeOff::theNerve());
+					spine->pushAfterCurrent(&TNerveBPVomit::theNerve());
+				} else if (boss->mTornado->unk98 == 0) {
+					spine->pushAfterCurrent(&TNerveBPWait::theNerve());
+					spine->pushAfterCurrent(&TNerveBPTornado::theNerve());
+				} else {
+					spine->pushAfterCurrent(&TNerveBPWait::theNerve());
+				}
 			} else {
 				spine->pushAfterCurrent(&TNerveBPWait::theNerve());
 			}
-		} else {
-			spine->pushAfterCurrent(&TNerveBPWait::theNerve());
+			return true;
 		}
-		return true;
 	}
 
 	return false;

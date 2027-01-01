@@ -254,7 +254,9 @@ void THauntLeg::setDeadAnm()
 void THauntLeg::attackToMario()
 {
 	updateSquareToMario();
-	if (mDistToMarioSquared < 10000.0f)
+	f32 attackDist        = 100.0f;
+	f32 attackDistSquared = attackDist * attackDist;
+	if (mDistToMarioSquared < attackDistSquared)
 		sendAttackMsgToMario();
 }
 

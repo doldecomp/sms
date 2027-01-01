@@ -114,18 +114,21 @@ BOOL TMario::changePlayerCatching()
 
 bool TMario::isRunningInWater()
 {
-	if (checkFlag(MARIO_FLAG_IN_ANY_WATER)
-	    && (mWaterHeight < mPosition.y + mRunParams.mSwimDepth.get()))
-		return true;
+	if (checkFlag(MARIO_FLAG_IN_ANY_WATER)) {
+		f32 swimHeight = mPosition.y + mRunParams.mSwimDepth.get();
+		if (mWaterHeight < swimHeight)
+			return true;
+	}
 
 	return false;
 }
 
 f32 TMario::getRunningInWaterBrake()
 {
-	return 1.0f
-	       - (mWaterHeight - mPosition.y) / mRunParams.mSwimDepth.get()
-	             * (1.0f - mRunParams.mInWaterBrake.get());
+	f32 depth      = mWaterHeight - mPosition.y;
+	f32 depthRatio = depth / mRunParams.mSwimDepth.get();
+	f32 maxLoss    = 1.0f - mRunParams.mInWaterBrake.get();
+	return 1.0f - depthRatio * maxLoss;
 }
 
 BOOL TMario::doRunningAnimation()
@@ -512,11 +515,15 @@ void TMario::doRunning()
 	if (mForwardVel <= 0.0f) {
 		mForwardVel += mRunParams.mVelMinusBrake.get();
 	} else if (mForwardVel <= sp) {
-		mForwardVel += mRunParams.mAddBase.get()
-		               - mForwardVel * mRunParams.mAddVelDiv.get();
-	} else if (mGroundPlane->getNormal().y >= mRunParams.mDecStartNrmY.get()) {
-		mForwardVel -= mRunParams.mDecBrake.get();
-		mForwardVel -= mYoshiParams.mDecBrake.get();
+		f32 accel = mRunParams.mAddBase.get()
+		            - mForwardVel * mRunParams.mAddVelDiv.get();
+		mForwardVel += accel;
+	} else {
+		f32 normalY = mGroundPlane->getNormal().y;
+		if (normalY >= mRunParams.mDecStartNrmY.get()) {
+			mForwardVel -= mRunParams.mDecBrake.get();
+			mForwardVel -= mYoshiParams.mDecBrake.get();
+		}
 	}
 
 	if (mForwardVel < 0.0f)
@@ -524,15 +531,17 @@ void TMario::doRunning()
 
 	s16 rotSp;
 	if (isUpperPumpingStyle()) {
-		s16 base = mDeParams.mPumpingRotSpMin.get();
-		rotSp = (s16)((mForwardVel * (mDeParams.mPumpingRotSpMax.get() - base))
-		                  * (1.0f / 32.0f)
-		              + base);
+		s16 rotMin        = mDeParams.mPumpingRotSpMin.get();
+		s16 rotMax        = mDeParams.mPumpingRotSpMax.get();
+		f32 range         = rotMax - rotMin;
+		f32 weightedRange = mForwardVel * range;
+		rotSp             = 0.03125f * weightedRange + rotMin;
 	} else {
-		s16 base = mDeParams.mRunningRotSpMin.get();
-		rotSp = (s16)((mForwardVel * (mDeParams.mRunningRotSpMax.get() - base))
-		                  * (1.0f / 32.0f)
-		              + base);
+		s16 rotMin        = mDeParams.mRunningRotSpMin.get();
+		s16 rotMax        = mDeParams.mRunningRotSpMax.get();
+		f32 range         = rotMax - rotMin;
+		f32 weightedRange = mForwardVel * range;
+		rotSp             = 0.03125f * weightedRange + rotMin;
 	}
 
 	if (onYoshi())
@@ -545,9 +554,8 @@ void TMario::doRunning()
 		mForwardVel *= getRunningInWaterBrake();
 	}
 
-	mFaceAngle.y
-	    = mIntendedYaw
-	      - IConverge((s16)(mIntendedYaw - mFaceAngle.y), 0, rotSp, rotSp);
+	s16 diff     = mIntendedYaw - mFaceAngle.y;
+	mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
 
 	slopeProcess();
 }
@@ -578,14 +586,12 @@ TMario::TSurfingParams* TMario::getSurfingParamsGround()
 
 void TMario::doSurfing()
 {
+	f32 want, ratio;
+	f32 rotMin, rotMax;
+	f32 powMin, powMax;
+
 	const TBGCheckData* below;
 	gpMap->checkGround(mPosition.x, mPosition.y - mVel.y, mPosition.z, &below);
-
-	f32 want;
-	f32 rotMin;
-	f32 rotMax;
-	f32 powMin;
-	f32 powMax;
 
 	if (below->isWaterSurface()) {
 		rotMin = getSurfingParamsWater()->mRotMin.get();
@@ -613,7 +619,8 @@ void TMario::doSurfing()
 			accel = getSurfingParamsWater()->mAccel.get();
 		else
 			accel = getSurfingParamsGround()->mAccel.get();
-		mForwardVel += 1.1f - (mForwardVel / accel);
+		f32 velIncrement = 1.1f - (mForwardVel / accel);
+		mForwardVel += velIncrement;
 	} else if (mGroundPlane->getNormal().y >= 0.95f) {
 		mForwardVel -= 1.0f;
 	}
@@ -621,7 +628,7 @@ void TMario::doSurfing()
 	if (mForwardVel > powMax)
 		mForwardVel = powMax;
 
-	f32 ratio    = (want - powMin) / (powMax - powMin);
+	ratio        = (want - powMin) / (powMax - powMin);
 	s16 rotSp    = ratio * (rotMax - rotMin) + rotMin;
 	s16 diff     = mIntendedYaw - mFaceAngle.y;
 	mFaceAngle.y = mIntendedYaw - IConverge(diff, 0, rotSp, rotSp);
@@ -650,9 +657,10 @@ BOOL TMario::changePlayerWaiting()
 		return changePlayerStatus(MARIO_STATUS_UNKC400209, 0, false);
 	}
 
-	if (mStatusTimer > 240 && mForwardVel >= 16.0f
-	    && mGroundPlane->getNormal().y >= 0.17364818f) {
-		return changePlayerStatus(MARIO_STATUS_BRAKE, 0, false);
+	if (mStatusTimer > 240 && mForwardVel >= 16.0f) {
+		f32 normalY = mGroundPlane->getNormal().y;
+		if (normalY >= 0.17364818f)
+			return changePlayerStatus(MARIO_STATUS_BRAKE, 0, false);
 	}
 
 	return changePlayerStatus(MARIO_STATUS_WALK_END, 0, false);
@@ -760,16 +768,16 @@ BOOL TMario::running()
 				                            0);
 			}
 
-			if ((mInput & INPUT_A_PRESSED)
-			    && gpMap->isTouchedOneWall(
-			           mPosition.x,
-			           mPosition.y + mDeParams.mJumpWallHeight.get(),
-			           mPosition.z, 50.0f)
-			           == true) {
-				mVel.y = 52.0f;
-				mFaceAngle.y += 0x8000;
-				setPlayerVelocity(50.0f);
-				return changePlayerStatus(MARIO_STATUS_WALL_JUMP, 0, false);
+			if (mInput & INPUT_A_PRESSED) {
+				f32 checkY = mPosition.y + mDeParams.mJumpWallHeight.get();
+				if (gpMap->isTouchedOneWall(mPosition.x, checkY, mPosition.z,
+				                            50.0f)
+				    == true) {
+					mVel.y = 52.0f;
+					mFaceAngle.y += 0x8000;
+					setPlayerVelocity(50.0f);
+					return changePlayerStatus(MARIO_STATUS_WALL_JUMP, 0, false);
+				}
 			}
 
 			if (mWallPlane != nullptr && mWallPlane->isFence()) {
@@ -970,10 +978,12 @@ BOOL TMario::surfing()
 
 		if ((wallToFace < -maxAngle || maxAngle < wallToFace)
 		    && mForwardVel > minSpeed) {
-			decHP(mDeParams.mHPMax.get());
+			int damage = mDeParams.mHPMax.get();
+			decHP(damage);
 			BOOL ret = changePlayerStatus(MARIO_STATUS_JUMP_BACK_DOWN, 0, true);
-			mForwardVel = 0.8f * -mForwardVel;
-			mVel.y      = 50.0f;
+			f32 reboundSpeed = 0.8f * -mForwardVel;
+			mForwardVel      = reboundSpeed;
+			mVel.y           = 50.0f;
 #if !defined(VERSION_GMSJ01)
 			SMSGetMSound()->startSoundSystemSE(MSD_SE_SY_DAMAGE, 0, nullptr, 0);
 #endif

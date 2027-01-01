@@ -257,7 +257,9 @@ void TSandBombBase::explode()
 
 	JPABaseEmitter* emitter
 	    = gpMarioParticleManager->emit(MAPOBJ_SANDBOMB, &mPosition, 0, nullptr);
-	emitter->setGlobalScale(JGeometry::TVec3<f32>(unk14C));
+	JGeometry::TVec3<f32> effectScale;
+	effectScale.x = effectScale.y = effectScale.z = unk14C;
+	emitter->setGlobalScale(effectScale);
 
 	if (!SMSGetMarDirector()->isDemoModeNow())
 		gpCameraShake->startShake(CAM_SHAKE_MODE_UNKD, 1.0f);
@@ -411,24 +413,7 @@ void TSandCastle::expanded()
 
 void TSandCastle::explode()
 {
-	startControlAnim(1);
-	mScaling.y = 1.0f;
-	mMapCollisionManager->changeCollision(1);
-	mMapCollisionManager->getActiveCollision()->setUp();
-	mMapCollisionManager->moveActiveCollisionSRT(mPosition, mRotation,
-	                                             mScaling);
-
-	JPABaseEmitter* emitter
-	    = gpMarioParticleManager->emit(MAPOBJ_SANDBOMB, &mPosition, 0, nullptr);
-	emitter->setGlobalScale(JGeometry::TVec3<f32>(unk14C));
-
-	if (!SMSGetMarDirector()->isDemoModeNow())
-		gpCameraShake->startShake(CAM_SHAKE_MODE_UNKD, 1.0f);
-
-	SMSGetMSound()->startSoundActor(MSD_SE_OBJ_SANDBOMB_BANG, &mPosition, 0,
-	                                nullptr, 0, 4);
-	SMSRumbleMgr->start(0x15, mExlodingRumbleTime, &mPosition);
-	mState = STATE_EXPLODING;
+	TSandBombBase::explode();
 	awake();
 	unk158->appear();
 	startControlAnim(3);
@@ -554,7 +539,8 @@ BOOL TLeanMirror::receiveMessage(THitActor* sender, u32 message)
 
 void TLeanMirror::touchPlayer(THitActor* player)
 {
-	if (isState(STATE_NORMAL) && marioIsOn()) {
+	bool canTilt = isState(STATE_NORMAL);
+	if (canTilt && marioIsOn()) {
 		updateSpeedVec(player->mPosition, unk160);
 		if (!unk1AC) {
 			MSBgm::startBGM(MSD_BGM_CHUBOSS2);
@@ -722,8 +708,10 @@ void TLeanMirror::control()
 void TLeanMirror::loadAfter()
 {
 	TMapObjBase::loadAfter();
-	unk17C = (TShiningStone*)JDrama::TNameRefGen::search("ShiningStone");
-	unk180 = unk17C->mPosition - mPosition;
+	JDrama::TNameRef* root
+	    = JDrama::TNameRefGen::getInstance()->getRootNameRef();
+	unk17C = static_cast<TShiningStone*>(root->search("ShiningStone"));
+	unk180 = unk17C->getPosition() - mPosition;
 	unk180.normalize();
 }
 
@@ -959,10 +947,12 @@ void TMammaBlockRotate::control()
 		}
 		break;
 	}
-	case STATE_MAP_WAIT:
-		if (!isStateTimerEngaged())
+	case STATE_MAP_WAIT: {
+		bool delayElapsed = !isStateTimerEngaged();
+		if (delayElapsed)
 			mState = STATE_MAP_BACK;
 		break;
+	}
 	case STATE_MAP_BACK: {
 		moveJoint(unk140->getJoint(), 0.0f, mMapBackSpeed, 0.0f);
 		moveJoint(unk13C->getJoint(), 0.0f, mMapBackSpeed, 0.0f);
@@ -1194,7 +1184,7 @@ void TMammaMirrorMapOperator::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (gpMirrorModelManager->isMirrorActive()) {
 			int mirrorIdx = gpMirrorModelManager->getActiveMirrorIdx();
 			const JGeometry::TVec3<f32>& camPos
-			    = gpMirrorModelManager->mMirrorCamera->getUnk98();
+			    = gpMirrorModelManager->getMirrorCamera()->getUnk98();
 			f32 dist = camPos.distance(unkB8[mirrorIdx]);
 			for (int i = 0; i < 8; ++i) {
 				f32 d = camPos.distance(unk30[i]);

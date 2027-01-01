@@ -247,7 +247,8 @@ void TBellDolpic::ring(const JGeometry::TVec3<f32>& pos)
 
 	unk150 -= 0.5f;
 
-	unk158 = (int)(MsRandF() * 14400.0f) + 21600;
+	int offset = 14400 * MsRandF();
+	unk158     = 21600 + offset;
 }
 
 void TBellDolpic::touchPlayer(THitActor* actor) { ring(actor->mPosition); }

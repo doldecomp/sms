@@ -507,7 +507,9 @@ void TEnemyMario::initEnemyValues()
 		mReplayIndex = mEMario->getStartIndex(2);
 		break;
 	}
-	mEMario->getGraph()->getGraphNode(mReplayIndex).getPoint(&mPosition);
+	const TGraphNode& startNode
+	    = mEMario->unk124->getGraph()->getGraphNode(mReplayIndex);
+	startNode.getPoint(&mPosition);
 	mEMario->mPosition = mPosition;
 	if (numReplays > 0) {
 		mInputReplays[mReplayIndex]->reset();
@@ -654,9 +656,9 @@ bool TEnemyMario::tryTake()
 	if (mHeldObject != nullptr && mStatus != MARIO_STATUS_TAKE)
 		return TRUE;
 
-	for (int i = 0; i < mEMario->getColNum(); ++i) {
-		THitActor* actor = mEMario->getCollision(i);
-		u32 actorType    = actor->getActorType();
+	for (s32 i = 0; i < mEMario->getColNum(); ++i) {
+		THitActor* actor = mEMario->mCollisions[i];
+		int actorType    = actor->mActorType;
 		if (actorType == ACTOR_TYPE_NPC_PEACH
 		    || actorType == ACTOR_TYPE_BACK_NOZZLE_ITEM
 		    || actorType == ACTOR_TYPE_ROCKET_NOZZLE_ITEM
@@ -1066,20 +1068,21 @@ void TEnemyMario::emPreDownAnimation()
 {
 	changePlayerStatus(MARIO_STATUS_NOMOTION, 0, true);
 	setAnimation(ANIM_SDWNF, 1.0f);
-	if (getMotionFrameCtrl().getFrame() > 25.0f) {
+	J3DFrameCtrl& frameCtrl = getMotionFrameCtrl();
+	if (frameCtrl.getFrame() > 25.0f) {
 		mEMDoingTimer = 0;
 		mEMDoing      = EM_DOING_DOWN_ANIMATION;
 	}
 }
 
-#pragma dont_inline on
 void TEnemyMario::emDownAnimation()
 {
 	changePlayerStatus(MARIO_STATUS_NOMOTION, 0, true);
 	setAnimation(ANIM_FALL_DOWN_WAIT, 1.0f);
 
-	if (SMSGetMarDirector()->isInnerDemoModeNow()
-	    || SMSGetMarDirector()->isTalkingDemoModeNow()
+	if (SMSGetMarDirector()->getGameMode() == TMarDirector::GAME_MODE_INNER_DEMO
+	    || SMSGetMarDirector()->getGameMode()
+	           == TMarDirector::GAME_MODE_TALKING_DEMO
 	    || SMSGetMarDirector()->isTalkModeNow()) {
 		mReferencePosition = mPosition;
 		mDisappearPosition = mReferencePosition;
@@ -1095,7 +1098,6 @@ void TEnemyMario::emDownAnimation()
 		changeEMDoing(EM_DOING_RUN_AWAY_TO_NEAREST_NODE);
 	}
 }
-#pragma dont_inline off
 
 void TEnemyMario::startRunAway()
 {
@@ -1108,13 +1110,12 @@ void TEnemyMario::findRunAwayNearestNode()
 	int secondIndex     = 0;
 	f32 nearestDistance = 100000.0f;
 	f32 secondDistance  = 100000.0f;
+	JGeometry::TVec3<f32> point;
 	JGeometry::TVec3<f32> nearestPoint;
 	JGeometry::TVec3<f32> secondPoint;
 
-	for (int i = 0; i < mEMario->getGraph()->getNodeNum(); ++i) {
-		JGeometry::TVec3<f32> point;
-		TGraphWeb* graph = mEMario->getGraph();
-		graph->getGraphNode(i).getPoint(&point);
+	for (int i = 0; i < mEMario->unk124->getGraph()->getNodeNum(); ++i) {
+		mEMario->getGraph()->getGraphNode(i).getPoint(&point);
 		f32 distance = (point - mPosition).length();
 		if (distance < nearestDistance) {
 			secondDistance  = nearestDistance;
@@ -1171,13 +1172,15 @@ void TEnemyMario::emRunAwayToNearestNode()
 	case 8:
 		break;
 	case 100: {
+		JGeometry::TVec2<f32> offset;
 		JGeometry::TVec3<f32> direction = targetPoint - mReferencePosition;
 		direction.normalize();
 		direction.scale(mRunAwaySpeed);
 		mDisappearPosition += direction;
 		f32 dx = targetPoint.x - mDisappearPosition.x;
 		f32 dz = targetPoint.z - mDisappearPosition.z;
-		if (dx * dx + dz * dz < mRunAwaySpeed * mRunAwaySpeed) {
+		offset.set(dx, dz);
+		if (offset.squared() < mRunAwaySpeed * mRunAwaySpeed) {
 			mEMDoingTimer = 200;
 		}
 		--mEMDoingTimer;
@@ -1347,7 +1350,10 @@ void TEnemyMario::startGateDrawing()
 
 void TEnemyMario::emGateDrawing()
 {
-	mEMario->getGraph()->getGraphNode(8).getPoint(&mPosition);
+	int gateNodeIndex = 8;
+	const TGraphNode& gateNode
+	    = mEMario->getGraph()->getGraphNode(gateNodeIndex);
+	gateNode.getPoint(&mPosition);
 	mFaceAngle.y    = -0x8000;
 	mModelFaceAngle = -0x8000;
 	if (isLast1AnimeFrame())

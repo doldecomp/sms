@@ -432,8 +432,8 @@ void TTrembleModelEffect::reset()
 	unk8 &= ~1;
 	GXInvalidateVtxCache();
 	unk0->getModelData()->getVertexData().setVtxPosArray(unk4);
-	unk0->getVertexBuffer()->setVtxPosArrayPointer(0, unk4);
-	unk0->getVertexBuffer()->setVtxPosArrayPointer(1, unk4);
+	for (u8 i = 0; i < 2; ++i)
+		unk0->getVertexBuffer()->setVtxPosArrayPointer(i, unk4);
 	unk0->getVertexBuffer()->setCurrentVtxPos(unk4);
 }
 

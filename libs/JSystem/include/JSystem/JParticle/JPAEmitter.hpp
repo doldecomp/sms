@@ -189,9 +189,13 @@ public:
 	f32 getRandomRF() { return mRng.get_ufloat_1() * 2.0f - 1.0f; }
 	f32 getRandomSF() { return mRng.get_ufloat_1() - 0.5f; }
 	// TODO: wrong!
-	s32 getRandomSS() { return (mRng.get() & 0xffff) - 0x8000; }
+	s32 getRandomSS() { return (mRng.get_bit32() & 0xffff) - 0x8000; }
 	// TODO: fake!
-	s16 getRandomRS() { return (mRng.get() & 0x7fff) - 0x4000; }
+	s16 getRandomRS()
+	{
+		s32 angle = mRng.get() & 0x7fff;
+		return angle - 0x4000;
+	}
 	JPADataBlockLinkInfo* getEmitterDataBlockInfoPtr() const
 	{
 		return mEmitterDataBlockInfo;

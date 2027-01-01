@@ -48,12 +48,8 @@ void TRealoidActor::calcRootMatrix(TBoid* boid)
 	mPosition = boid->mPosition;
 
 	if (mHolder != nullptr) {
-		MtxPtr hm = mHolder->getTakingMtx();
-		JGeometry::TVec3<f32> v;
-		v.x             = hm[0][3];
-		v.y             = hm[1][3];
-		v.z             = hm[2][3];
-		boid->mPosition = v;
+		MtxPtr hm       = mHolder->getTakingMtx();
+		boid->mPosition = JGeometry::TVec3<f32>(hm[0][3], hm[1][3], hm[2][3]);
 		calcRootMatrixOnTaking();
 		return;
 	}
@@ -68,13 +64,13 @@ void TRealoidActor::calcRootMatrix(TBoid* boid)
 	JGeometry::TVec3<f32> dir = boid->mHeading;
 	JGeometry::TVec3<f32> n;
 
-	n.cross2(up, dir);
+	n.cross3(up, dir);
 	VECNormalize(&n, &n);
 
-	up.cross2(dir, n);
+	up.cross3(dir, n);
 	VECNormalize(&up, &up);
 
-	dir.cross2(n, up);
+	dir.cross3(n, up);
 	VECNormalize(&dir, &dir);
 
 	root[0][0] = -dir.x;
@@ -119,7 +115,9 @@ MtxPtr TRealoidActor::getTakingMtx() { return unk78; }
 
 void TRealoidActor::calcRootMatrixOnTaking()
 {
-	unk70->getModel()->setBaseTRMtx(mHolder->getTakingMtx());
+	MtxPtr takingMtx = mHolder->getTakingMtx();
+	J3DModel* model  = unk70->getModel();
+	model->setBaseTRMtx(takingMtx);
 }
 
 TRealoid::TRealoid(const char* name)

@@ -33,10 +33,11 @@ MSRandVol::MSRandVol(u32 param)
     , unk14(param)
     , mAmplitude(0.5f)
 {
+	f32 bias    = 0.25f;
 	mPSlopes[0] = 0.0f;
-	mPSlopes[1] = 0.25f;
+	mPSlopes[1] = 0.5f - bias;
 	mPSlopes[2] = 0.5f;
-	mPSlopes[3] = 0.75f;
+	mPSlopes[3] = 0.5f + bias;
 
 	mCSlopes[0] = 1.0f;
 	mCSlopes[1] = 1.5f;
@@ -172,7 +173,8 @@ void MSRandPlay::randPlay(u32 vec_idx)
 			                            4);
 			break;
 		default:
-			JAIActor actor(vec->mTrans, vec->mTrans, vec->mTrans, 0);
+			const void* identity = vec->mTrans;
+			JAIActor actor(identity, vec->mTrans, vec->mTrans, 0);
 			MSoundSE::startSoundActorInner(mSoundID, &vec->mSound, &actor, 0,
 			                               4);
 			break;
@@ -717,8 +719,8 @@ JAISound* MSoundSE::startSoundActorInner(u32 id, JAISoundHandle* out_handle,
 
 u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 {
-	u32 ground = actor->mGroundNumber;
-	if (ground & MSGroundNumberFlag_SurfaceCodeMask)
+	u32 surfaceCode = actor->mGroundNumber & MSGroundNumberFlag_SurfaceCodeMask;
+	if (surfaceCode != MSoundSurfaceCode_None)
 		return id;
 
 	u32 newId = id;
@@ -726,9 +728,12 @@ u32 MSoundSE::getNewIDByGroundCode(u32 id, JAIActor* actor)
 	case MSD_SE_MA_WALK_STONE_L_HEEL:
 	case MSD_SE_MA_WALK_STONE_L_TIP:
 	case MSD_SE_MA_WALK_STONE_R_HEEL:
-	case MSD_SE_MA_WALK_STONE_R_TIP:
-		newId += (ground & MSGroundNumberFlag_GroundCodeMask) << 3;
+	case MSD_SE_MA_WALK_STONE_R_TIP: {
+		u32 groundCode
+		    = actor->mGroundNumber & MSGroundNumberFlag_GroundCodeMask;
+		newId += groundCode << 3;
 		break;
+	}
 	}
 
 	return newId;

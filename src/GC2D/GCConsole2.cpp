@@ -1163,10 +1163,12 @@ void TGCConsole2::startCameraDemo()
 	resetMoveTank();
 
 	if (unkBC != nullptr) {
-		if (!unkBC->unk29A)
+		bool keepTankVisible = unkBC->getUnk29A();
+		if (!keepTankVisible)
 			startDisappearTank();
 	} else if (unkC0 != nullptr) {
-		if (!unkC0->isInBossEelMoguDemo())
+		bool keepTankVisible = unkC0->isInBossEelMoguDemo();
+		if (!keepTankVisible)
 			startDisappearTank();
 	} else {
 #if defined(VERSION_GMSJ01_01)
@@ -1184,12 +1186,15 @@ void TGCConsole2::startCameraDemo()
 	if (TFlagManager::getInstance()->getBool(MSF_LOST_LIFE_IN_PREV_STAGE)) {
 		mCoinCountRoot->getPane()->hide();
 		startAppearMario(true);
-	} else if (gpMarDirector->checkFlag(
-	               TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN)) {
-		startAppearStar();
 	} else {
-		startDisappearStar();
-		startDisappearCoin();
+		bool showShines = SMSGetMarDirector()->checkFlag(
+		    TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN);
+		if (showShines) {
+			startAppearStar();
+		} else {
+			startDisappearStar();
+			startDisappearCoin();
+		}
 	}
 
 	unkB6 = 0;
@@ -1219,23 +1224,15 @@ void TGCConsole2::endCameraDemo()
 
 	unk50 = 0;
 
-	if (!unk2F8->isInterpolatorAtZero() && !unk45
-	    && !TFlagManager::getInstance()->getBool(MSF_LOST_LIFE_IN_PREV_STAGE)) {
-		unk45 = 1;
-		unk59 = 1;
-		unk7C = 0;
-		unk2F8->getPane()->show();
-		unk2F8->setPaneOffset(unk98, 0, 0, 0, getBelowScreenOffsetY(unk2F8));
-		unk26C->setPanePosition(50, JUTPoint(0, 100), JUTPoint(0, -30),
-		                        JUTPoint(0, -30));
-		unk274->getPane()->hide();
-		unk29C->getPane()->hide();
-	}
+	bool restoreTank = !unk2F8->isInterpolatorAtZero();
+	if (restoreTank)
+		startAppearTank();
 
 	startUpLeftBot();
 
-	if (!SMSGetMarDirector()->checkFlag(TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN)
-	    && !mCoinCountRoot->getPane()->isVisible())
+	bool restoreCoins = !SMSGetMarDirector()->checkFlag(
+	    TMarDirector::DIRECTOR_FLAG_SHINE_TAKEN);
+	if (restoreCoins && !mCoinCountRoot->getPane()->isVisible())
 		startAppearCoin();
 }
 
@@ -1549,7 +1546,7 @@ void TGCConsole2::startAppearTelop(bool param_1)
 	if (unk50) {
 		return;
 	}
-	if (unk530->unk4 == nullptr) {
+	if (unk530->getMessageData() == nullptr) {
 		return;
 	}
 	if (unk570 == 0 || unk44C->getPane()->isVisible()) {
@@ -1559,16 +1556,19 @@ void TGCConsole2::startAppearTelop(bool param_1)
 		return;
 	}
 
-	unk42  = 1;
-	unk59  = 1;
-	unk56D = 1;
-	mTelopRoot->getPane()->show();
+	unk42         = 1;
+	unk59         = 1;
+	unk56D        = 1;
+	J2DPane* pane = mTelopRoot->getPane();
+	pane->show();
 
 	mTelopRoot->setPaneOffset(80, 0, 0, 0, getBelowScreenOffsetY(mTelopRoot));
 
 	if (param_1) {
-		const u8* messageText = unk530->getMessageData()
-		                        + unk530->getMessageOffset(unk570[unk558]);
+		u16 index  = unk570[unk558] & 0xffff;
+		u32 offset = unk530->getMessageOffset(index);
+		const char* messageText
+		    = (const char*)(unk530->getMessageData() + offset);
 
 		snprintf(unk528->getStringPtr(), 0x3ff, "%s", messageText);
 		snprintf(unk52C->getStringPtr(), 0x3ff, "%s", messageText);
@@ -1766,8 +1766,8 @@ bool TGCConsole2::startDisappearBalloon(u32 param_1, bool param_2)
 static inline void playBalloonSound(u8 soundIndex)
 {
 	s32 soundID = scNozzleSoundList[soundIndex];
-	if (soundID != -1)
-		SMSGetMSound()->startSoundSystemSE(soundID, 0, nullptr, 0);
+	if (soundID != -1 && SMSGetMSound()->gateCheck(soundID))
+		MSoundSESystem::MSoundSE::startSoundSystemSE(soundID, 0, nullptr, 0);
 }
 
 bool TGCConsole2::startAppearBalloon(u32 messageID, bool autoClose)
@@ -2714,7 +2714,8 @@ bool TGCConsole2::processAppearStar(int param_1)
 
 	int shines = TFlagManager::smInstance->getFlag(MSF_SHINE_COUNT);
 	for (int i = 0; i < 3; ++i) {
-		if (param_1 == i * 6 + 28) {
+		int appearFrame = i * 6 + 28;
+		if (param_1 == appearFrame) {
 			if (i == 2) {
 #if defined(VERSION_GMSJ01) || defined(VERSION_GMSE01)
 				if ((!unk50 && shines >= 100) || (shines > 100 && unk50))
@@ -2756,7 +2757,8 @@ bool TGCConsole2::processAppearStar(int param_1)
 		blueCoins = 0;
 
 	for (int i = 0; i < 3; ++i) {
-		if (param_1 == i * 6 + 28) {
+		int appearFrame = i * 6 + 28;
+		if (param_1 == appearFrame) {
 			if (i == 2) {
 				if (blueCoins >= 100)
 					mBlueCoinCountDigits[i]->getPane()->show();
@@ -2782,14 +2784,17 @@ bool TGCConsole2::processAppearStar(int param_1)
 	}
 
 	JUTRect bounds = mShineCountIcon->getPane()->getGlbBounds();
-	f32 x          = bounds.x1 + bounds.getWidth() * 0.5f;
-	f32 y          = bounds.y1 + bounds.getHeight() * 0.5f;
-	unk144->setGlobalTranslation(x, y, 0.0f);
+	Vec pos;
+	pos.x = bounds.x1 + bounds.getWidth() * 0.5f;
+	pos.y = bounds.y1 + bounds.getHeight() * 0.5f;
+	pos.z = 0.0f;
+	unk144->setGlobalTranslation(pos.x, pos.y, pos.z);
 
 	bounds = mBlueCoinCountIcon->getPane()->getGlbBounds();
-	x      = bounds.x1 + bounds.getWidth() * 0.5f;
-	y      = bounds.y1 + bounds.getHeight() * 0.5f;
-	unk164->setGlobalTranslation(x, y, 0.0f);
+	pos.x  = bounds.x1 + bounds.getWidth() * 0.5f;
+	pos.y  = bounds.y1 + bounds.getHeight() * 0.5f;
+	pos.z  = 0.0f;
+	unk164->setGlobalTranslation(pos.x, pos.y, pos.z);
 
 	return isFinished;
 }
@@ -2994,7 +2999,8 @@ void TGCConsole2::checkChangeTelopArray()
 	u32* oldArray = unk570;
 
 	if (SMSGetMarDirector()->getCurrentStage() == 1) {
-		switch (SMSGetMarDirector()->getCurrentScenario()) {
+		u8 scenario = SMSGetMarDirector()->getCurrentScenario();
+		switch (scenario) {
 		case 0:
 			unk570 = scDolpicNewsDolpic0;
 			break;
@@ -3032,10 +3038,9 @@ void TGCConsole2::checkChangeTelopArray()
 			}
 			break;
 #if defined(VERSION_GMSJ01)
-		case 8: {
-			int eventState
-			    = TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT);
-			switch (eventState) {
+		case 8:
+			switch (
+			    TFlagManager::getInstance()->getFlag(MSF_SHADOW_MARIO_EVENT)) {
 			case 0:
 				if (TFlagManager::getInstance()->getBool(MSF_YOSHI_UNLOCKED)) {
 					if (TFlagManager::getInstance()->getNozzleRight(1, 0)
@@ -3070,7 +3075,6 @@ void TGCConsole2::checkChangeTelopArray()
 				break;
 			}
 			break;
-		}
 #else
 		case 8:
 			unk570 = checkDolpic8();

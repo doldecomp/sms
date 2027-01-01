@@ -800,10 +800,13 @@ s32 TCardManager::writeCardSector_(CARDFileInfo* file, s32 index,
 	                     index * sizeof(TCardSector));
 
 	criteria->set(TCriteria::STATE_UNREAD, 0, nullptr);
-	if (errc != CARD_RESULT_READY)
-		return errc;
-
-	return sector->read(file, index, criteria);
+	bool failed = errc != CARD_RESULT_READY;
+	s32 result;
+	if (failed)
+		result = errc;
+	else
+		result = sector->read(file, index, criteria);
+	return result;
 }
 
 s32 TCardManager::cmdLoop()

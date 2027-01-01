@@ -26,24 +26,23 @@ bool TWireBinder::reset(const JGeometry::TVec3<f32>& wireNumber)
 
 void TWireBinder::bind(TLiveActor* actor)
 {
-	JGeometry::TVec3<f32> unk_14;
-	actor->getNextFramePosition(unk_14);
+	JGeometry::TVec3<f32> nextPos = actor->getPosition();
+	nextPos += actor->mPositionDelta;
+	nextPos += actor->getVelocity();
 
-	JGeometry::TVec3<f32> unk_20;
-	getPoint(&unk_20, unk_14);
+	JGeometry::TVec3<f32> wirePos;
+	getPoint(&wirePos, nextPos);
 
-	if (isnan(unk_20.x) || isnan(unk_20.y) || isnan(unk_20.z))
-		unk_20.set(actor->mPosition);
+	if (isnan(wirePos.x) || isnan(wirePos.y) || isnan(wirePos.z))
+		wirePos.set(actor->mPosition);
 
-	f32 fVar = 0.05f + unk_20.y;
-
-	if (unk_14.y <= fVar) {
+	if (nextPos.y <= wirePos.y + 0.05f) {
 		actor->offLiveFlag(LIVE_FLAG_AIRBORNE);
 	} else {
 		actor->onLiveFlag(LIVE_FLAG_AIRBORNE);
 	}
 
-	actor->setPositionDelta(unk_20 - actor->mPosition);
+	actor->setPositionDelta(wirePos - actor->mPosition);
 }
 
 JGeometry::TVec3<f32> TWireBinder::getDirAtPos(const JGeometry::TVec3<f32>& pos,

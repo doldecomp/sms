@@ -95,10 +95,11 @@ public:
 	// fabricated
 	void setBckMtxCalc(J3DMtxCalc* calc)
 	{
-		if (!mAnmBck)
+		MActorAnmBck* bck = getAnmBck();
+		if (!bck)
 			return;
 
-		mAnmBck->setCalc(calc);
+		bck->setCalc(calc);
 	}
 
 	J3DAnmTransform* getBckOldMotionBlendAnmPtr() const

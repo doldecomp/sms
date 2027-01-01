@@ -35,63 +35,62 @@ MActor::MActor(MActorAnmData* anm_data)
 	unk44        = 1;
 
 	setMActorAnmData(anm_data);
-	mAnmByType = new MActorAnmBase*[6];
-	for (int i = 0; i < 6; ++i)
+	mAnmByType = new MActorAnmBase*[ANM_TYPE_COUNT];
+	for (int i = ANM_TYPE_FIRST; i < ANM_TYPE_COUNT; ++i)
 		mAnmByType[i] = nullptr;
 
-	if (anm_data->getBckAnmData()) {
+	if (anm_data->mBckAnms) {
 		mAnmBck = new MActorAnmBck;
-		mAnmBck->setAnmData(anm_data->getBckAnmData());
+		mAnmBck->setAnmData(anm_data->mBckAnms);
 		mAnmByType[ANM_TYPE_BCK] = mAnmBck;
 	}
 
-	if (anm_data->getBpkAnmData()) {
+	if (anm_data->mBpkAnms) {
 		mAnmBpk = new MActorAnmBpk;
-		mAnmBpk->setAnmData(anm_data->getBpkAnmData());
+		mAnmBpk->setAnmData(anm_data->mBpkAnms);
 		mAnmBpk->setMatColorAnmKeyPtr();
 		mAnmByType[ANM_TYPE_BPK] = mAnmBpk;
 	}
 
-	if (anm_data->getBtpAnmData()) {
+	if (anm_data->mBtpAnms) {
 		mAnmBtp = new MActorAnmBtp;
-		mAnmBtp->setAnmData(anm_data->getBtpAnmData());
+		mAnmBtp->setAnmData(anm_data->mBtpAnms);
 		mAnmBtp->setTexNoAnmFullPtr();
 		mAnmByType[ANM_TYPE_BTP] = mAnmBtp;
 	}
 
-	if (anm_data->getBtkAnmData()) {
+	if (anm_data->mBtkAnms) {
 		mAnmBtk = new MActorAnmBtk;
-		mAnmBtk->setAnmData(anm_data->getBtkAnmData());
+		mAnmBtk->setAnmData(anm_data->mBtkAnms);
 		mAnmBtk->setTexMtxAnmKeyPtr();
 		mAnmByType[ANM_TYPE_BTK] = mAnmBtk;
 	}
 
-	if (anm_data->getBrkAnmData()) {
+	if (anm_data->mBrkAnms) {
 		mAnmBrk = new MActorAnmBrk;
-		mAnmBrk->setAnmData(anm_data->getBrkAnmData());
+		mAnmBrk->setAnmData(anm_data->mBrkAnms);
 		mAnmBrk->setTevColorAnmKeyPtr();
 		mAnmBrk->setTevKColorAnmKeyPtr();
 		mAnmByType[ANM_TYPE_BRK] = mAnmBrk;
 	}
 
-	if (anm_data->getBlkAnmData()) {
+	if (anm_data->mBlkAnms) {
 		mAnmBlk = new MActorAnmBlk;
-		mAnmBlk->setAnmData(anm_data->getBlkAnmData());
+		mAnmBlk->setAnmData(anm_data->mBlkAnms);
 		mAnmByType[ANM_TYPE_BLK] = mAnmBlk;
 	}
 
 	if (anm_data->getIncidentalAnmNum() > 0) {
 		mSubBcks = new MActorAnmBck*[anm_data->getIncidentalAnmNum()];
 
-		JGadget::TList<MActorSubAnmInfo>::iterator it
-		    = mAnmData->mIncidentalAnms.begin();
-		JGadget::TList<MActorSubAnmInfo>::iterator e
-		    = mAnmData->mIncidentalAnms.end();
-
-		for (int i = 0; it != e; ++it, ++i) {
+		typedef JGadget::TList<MActorSubAnmInfo>::iterator I;
+		int i = 0;
+		for (I it = mAnmData->mIncidentalAnms.begin(),
+		       e  = mAnmData->mIncidentalAnms.end();
+		     it != e; i++, it++) {
 			mSubBcks[i] = new MActorAnmBck;
-			mSubBcks[i]->setAnmData(anm_data->getBckAnmData());
-			mSubBcks[i]->setJointIndex(it->mJointIdx);
+			mSubBcks[i]->setAnmData(anm_data->mBckAnms);
+			mSubBcks[i]->setJointIndex((*it).mJointIdx);
 		}
 	}
 }
@@ -113,14 +112,13 @@ void MActor::setModel(J3DModel* model, u32 param_2)
 		unk30[i]         = 0x32;
 		unk2C[i]         = 0x32;
 		for (u8 j = 0; j < mat->getTexGenBlock()->getTexGenNum(); ++j) {
-			if (mat->getTexGenBlock()->getTexMtx(j)
-			    && mat->getTexGenBlock()->getTexMtx(j)->getInfo()) {
+			if (mat->getTexMtx(j) && mat->getTexMtx(j)->getTexMtxInfo().mInfo) {
 				unk30[i] = i;
 			}
 		}
 	}
 
-	for (int i = 0; i < 6; ++i) {
+	for (int i = ANM_TYPE_FIRST; i < ANM_TYPE_COUNT; ++i) {
 		if (mAnmByType[i]) {
 			mAnmByType[i]->setModel(mModel);
 			mAnmByType[i]->checkUseMaterialIDInit(unk2C);
@@ -128,11 +126,11 @@ void MActor::setModel(J3DModel* model, u32 param_2)
 	}
 
 	if (mAnmData->getIncidentalAnmNum() > 0) {
-		JGadget::TList<MActorSubAnmInfo>::iterator it
-		    = mAnmData->mIncidentalAnms.begin();
-		JGadget::TList<MActorSubAnmInfo>::iterator e
-		    = mAnmData->mIncidentalAnms.end();
-		for (int i = 0; it != e; ++it, ++i)
+		typedef JGadget::TList<MActorSubAnmInfo>::iterator I;
+		int i = 0;
+		for (I it = mAnmData->mIncidentalAnms.begin(),
+		       e  = mAnmData->mIncidentalAnms.end();
+		     it != e; i++, it++)
 			mSubBcks[i]->setModel(mModel);
 	}
 
@@ -150,8 +148,10 @@ void MActor::setModel(J3DModel* model, u32 param_2)
 
 	initDL();
 
-	if (!mAnmData->getSampleModelData())
-		mAnmData->createSampleModelData(mModel->getModelData());
+	if (!mAnmData->getSampleModelData()) {
+		J3DModelData* modelData = mModel->getModelData();
+		mAnmData->createSampleModelData(modelData);
+	}
 }
 
 bool MActor::isCurAnmAlreadyEnd(int type)

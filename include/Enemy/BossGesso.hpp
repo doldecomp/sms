@@ -218,9 +218,9 @@ public:
 	}
 
 	// fabricated
-	J3DAnmTransformKey* getBckAnm(int index)
+	MActorAnmData* getMActorAnmData() const
 	{
-		return mMActorKeeper->getMActorAnmData()->mBckAnms->getAnmPtr(index);
+		return mMActorKeeper->getMActorAnmData();
 	}
 
 public:

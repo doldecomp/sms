@@ -197,15 +197,16 @@ void TEnemyPolluteModelManager::init(TLiveActor* param_1)
 void TEnemyPolluteModelManager::perform(u32 cue, JDrama::TGraphics* graphics)
 {
 	if (cue & CUE_CALC_ANIM) {
-		f32 f31 = 100.0f;
-		SetViewFrustumClipCheckPerspective(
-		    gpCamera->getFovy(), gpCamera->getAspect(),
-		    graphics->getNearPlane(),
-		    gpConductor->getCondParams().getEnemyFarClip());
+		f32 farClip  = gpConductor->getCondParams().getEnemyFarClip();
+		f32 nearClip = graphics->getNearPlane();
+		f32 aspect   = gpCamera->mAspect;
+		f32 fovy     = gpCamera->mFovy;
+		f32 radius   = 100.0f;
+		SetViewFrustumClipCheckPerspective(fovy, aspect, nearClip, farClip);
 
 		for (int i = 0; i < unk14; ++i) {
 			if (unk18[i]->unk5D) {
-				if (ViewFrustumClipCheck(graphics, &unk18[i]->unk44, f31))
+				if (ViewFrustumClipCheck(graphics, &unk18[i]->unk44, radius))
 					unk18[i]->unk5C = false;
 				else
 					unk18[i]->unk5C = true;

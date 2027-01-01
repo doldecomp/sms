@@ -261,7 +261,7 @@ BOOL TFruitsBoat::receiveMessage(THitActor* sender, u32 message)
 void TFruitsBoat::setGroundCollision()
 {
 	JGeometry::TVec3<f32> diff = mPosition;
-	diff -= SMS_GetMarioPos();
+	diff.sub(*gpMarioPos);
 
 	if (mColCount != 0 || diff.length() < 1000.0f
 	    || (SMS_GetYoshi()->isHatched()

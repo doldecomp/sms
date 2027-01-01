@@ -21,6 +21,7 @@
 #include <MoveBG/ItemManager.hpp>
 #include <MoveBG/MapObjManager.hpp>
 #include <MoveBG/MapObjBase.hpp>
+#include <MoveBG/MapObjBall.hpp>
 #include <MoveBG/Item.hpp>
 #include <MSound/MSound.hpp>
 #include <MSound/MSoundSE.hpp>
@@ -803,9 +804,9 @@ void THamuKuri::setSearchActor(THitActor* param_1)
 bool THamuKuri::isGiveUpSearchActor()
 {
 	TLiveActor* casted = (TLiveActor*)unk1F8;
+	bool stuck         = mStayCount > 100;
 
-	if (mStayCount > 100
-	    || abs(mGroundHeight - casted->getGroundHeight()) > 100.0f) {
+	if (stuck || abs(getGroundHeight() - casted->getGroundHeight()) > 100.0f) {
 		unk1A0 = true;
 		unk1F8 = nullptr;
 		unk19C = 0;
@@ -817,13 +818,16 @@ bool THamuKuri::isGiveUpSearchActor()
 
 void THamuKuri::jumpToSearchActor()
 {
-	(void)0; // TODO: hack, need to figure out canGoForSearchActor?
 	TLiveActor* pTVar5 = (TLiveActor*)unk1F8;
 	if (pTVar5) {
-		JGeometry::TVec3<f32> local_1C = mPosition;
-		local_1C -= pTVar5->mPosition;
+		f32 distSq;
+		{
+			JGeometry::TVec3<f32> delta = mPosition;
+			delta -= pTVar5->mPosition;
+			distSq = delta.squared();
+		}
 
-		if (local_1C.squared() > 40000.0f) {
+		if (distSq > 200.0f * 200.0f) {
 			JGeometry::TVec3<f32> tgt = pTVar5->mPosition;
 			tgt.y                     = pTVar5->getGroundHeight();
 
@@ -831,8 +835,9 @@ void THamuKuri::jumpToSearchActor()
 			return;
 		}
 
-		mVelocity
+		JGeometry::TVec3<f32> velocity
 		    = calcVelocityToJumpToY(unk1F8->mPosition, 1.0f, getGravityY());
+		mVelocity = velocity;
 		onLiveFlag(LIVE_FLAG_AIRBORNE);
 
 		SMSGetMSound()->startSoundActor(MSD_SE_EN_DOROKURI_JUMP, &mPosition, 0,
@@ -967,7 +972,7 @@ void THamuKuri::makeCapFly(TMapObjBase* param_1)
 
 	holder->mPosition = local_3c;
 	holder->mPosition.y += 100.0f;
-	param_1->mPosition.y = holder->mPosition.y;
+	param_1->mPosition.y = holder->getPosition().y;
 
 	if (param_1->receiveMessage(holder, HIT_MESSAGE_TAKE)) {
 		holder->reset();
@@ -977,28 +982,31 @@ void THamuKuri::makeCapFly(TMapObjBase* param_1)
 		holder->offLiveFlag(LIVE_FLAG_DEAD);
 		holder->offLiveFlag(LIVE_FLAG_CLIPPED_OUT);
 		holder->onHitFilter(HIT_FILTER_NO_COLLISION);
-		getManager()->unk70 = holder;
+		THamuKuriManager* manager = getManager();
+		manager->unk70            = holder;
 
-		// TODO: this is an inline
-		int cur   = unk124->getCurGraphIndex();
-		int prev  = -1;
-		int count = TMsRange<s32>(2, 3).rand();
+		JGeometry::TVec3<f32> velocity;
+		int cur  = getTracer()->getCurGraphIndex();
+		int prev = -1;
+		TMsRange<s32> steps(2, 3);
+		int count = steps.rand();
 		for (int i = 0; i < count; ++i) {
-			int next = unk124->unk0->getRandomNextIndex(cur, prev,
-			                                            TRailNode::FLAG_ALL);
-			prev     = cur;
-			cur      = next;
+			int next = getTracer()->getGraph()->getRandomNextIndex(
+			    cur, prev, TRailNode::FLAG_ALL);
+			prev = cur;
+			cur  = next;
 		}
 
 		if (cur < 0)
 			cur = 0;
 
+		TGraphNode& node = getTracer()->getGraph()->getGraphNode(cur);
 		JGeometry::TVec3<f32> goal;
-		unk124->getGraph()->getGraphNode(cur).getPoint(&goal);
-		JGeometry::TVec3<f32> velocity
+		node.getPoint(&goal);
+		velocity
 		    = calcVelocityToJumpToY(goal, mCapSpeed, holder->getGravityY());
 		holder->onLiveFlag(LIVE_FLAG_AIRBORNE);
-		holder->mVelocity = velocity;
+		holder->setVelocity(velocity);
 	} else {
 		holder->onLiveFlag(LIVE_FLAG_DEAD);
 	}
@@ -1241,18 +1249,17 @@ bool THamuKuri::isCollidMove(THitActor* param_1)
 		           != &TNerveHamuKuriWallDie::theNerve()) {
 			if (!isHitWallInBound()) {
 				unk1A3 = 1;
-				forceRoll(hamu->mPosition, false);
+				forceRoll(hamu->getPosition(), false);
 				return false;
 			}
 		}
 	}
 
-	u32 actorType = param_1->getActorType();
-	if ((actorType & HIT_CATEGORY_MASK) == HIT_CATEGORY_MAP_OBJECT
-	    && actorType >= ACTOR_TYPE_FRUIT_COCONUT
-	    && actorType <= ACTOR_TYPE_FRUIT_BANANA) {
-		TLiveActor* enemy         = (TLiveActor*)param_1;
-		JGeometry::TVec3<f32> vel = enemy->mVelocity;
+	if (param_1->getHitCategory() == HIT_CATEGORY_MAP_OBJECT
+	    && param_1->getActorType() >= ACTOR_TYPE_FRUIT_COCONUT
+	    && param_1->getActorType() <= ACTOR_TYPE_FRUIT_BANANA) {
+		TResetFruit* fruit        = (TResetFruit*)param_1;
+		JGeometry::TVec3<f32> vel = fruit->getVelocity();
 		if (abs(vel.y) > 2.0f && (abs(vel.x) > 2.0f || abs(vel.z) > 2.0f)) {
 			if (mSpine->getCurrentNerve() != &TNerveHamuKuriJitabata::theNerve()
 			    && !isAirborne()) {
@@ -1264,7 +1271,8 @@ bool THamuKuri::isCollidMove(THitActor* param_1)
 	if (!TSmallEnemy::isCollidMove(param_1))
 		return false;
 
-	if (!param_1->isActorType(getManager()->unk60))
+	THamuKuriManager* manager = getManager();
+	if (!param_1->isActorType(manager->unk60))
 		return true;
 
 	unk1A0 = 1;
@@ -1291,8 +1299,8 @@ bool THamuKuri::isSerialWallDie()
 
 void THamuKuri::forceRoll(JGeometry::TVec3<f32> param_1, bool param_2)
 {
-	JGeometry::TVec3<f32> local_20(mPosition.x - param_1.x, 10.0f,
-	                               mPosition.z - param_1.z);
+	JGeometry::TVec3<f32> local_20(getPosition().x - param_1.x, 10.0f,
+	                               getPosition().z - param_1.z);
 
 	MsVECNormalize(&local_20, &local_20);
 

@@ -909,20 +909,7 @@ static void Hx_Door(void)
 static void Hxs_GameOver(f32 mag, f32 rot, u8 alpha)
 {
 	GXTexObj texObj;
-	Vec dir;
-	Mtx rotation;
-	f32 cx;
-	f32 cy;
-	f32 len;
-	f32 u0;
-	f32 v0;
-	f32 u1;
-	f32 v1;
-	f32 u2;
-	f32 v2;
-	f32 u3;
-	f32 v3;
-	f32 aspect;
+	Vec uv[4];
 
 #ifdef VERSION_GMSP01_NX
 	Hx_CameraInitWide();
@@ -945,7 +932,12 @@ static void Hxs_GameOver(f32 mag, f32 rot, u8 alpha)
 	GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
 	                GX_TRUE, GX_TEVPREV);
 	GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-	GXSetTevColor(GX_TEVREG0, (GXColor) { 0, 0, 0, alpha });
+	{
+		GXColor color = { 0, 0, 0, 0 };
+
+		color.a = alpha;
+		GXSetTevColor(GX_TEVREG0, color);
+	}
 	GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO,
 	                GX_CC_ZERO);
 	GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_A0, GX_CA_APREV,
@@ -965,59 +957,84 @@ static void Hxs_GameOver(f32 mag, f32 rot, u8 alpha)
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 	GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-	aspect = (f32)(hx.width / hx.height) / ((f32)img_wx / (f32)img_wy);
-	dir.x  = 0.5f;
-	dir.y  = 0.5f;
-	dir.z  = 0.0f;
-	VECNormalize(&dir, &dir);
-	MTXRotRad(rotation, 'Z', rot);
-	MTXMultVec(rotation, &dir, &dir);
-	cx  = 0.5f;
-	cy  = 0.5f;
-	len = mag * sqrtf(cx * cx + cy * cy);
-	u0  = aspect * (-dir.x * len) + cx;
-	v0  = -dir.y * len + cy;
-	cx  = 0.5f;
-	cy  = 0.5f;
-	len = mag * sqrtf(cx * cx + cy * cy);
-	u1  = aspect * (dir.y * len) + cx;
-	v1  = -dir.x * len + cy;
-	cx  = 0.5f;
-	cy  = 0.5f;
-	len = mag * sqrtf(cx * cx + cy * cy);
-	u2  = aspect * (dir.x * len) + cx;
-	v2  = dir.y * len + cy;
-	cx  = 0.5f;
-	cy  = 0.5f;
-	len = mag * sqrtf(cx * cx + cy * cy);
-	u3  = aspect * (-dir.y * len) + cx;
-	v3  = dir.x * len + cy;
+	{
+		Vec dir;
+		Vec center;
+		f32 cx;
+		f32 cy;
+		f32 textureAspect;
+		Mtx rotation;
+		f32 dx;
+		f32 dy;
+		f32 len;
+		f32 aspect;
+
+		textureAspect = (f32)img_wx / (f32)img_wy;
+		aspect        = (f32)(hx.width / hx.height) / textureAspect;
+
+		cx       = 0.5f;
+		cy       = 0.5f;
+		center.x = cx;
+		center.y = cy;
+		center.z = 0.0f;
+
+		dir.x = 1.0f - center.x;
+		dir.y = 1.0f - center.y;
+		dir.z = center.z;
+		VECNormalize(&dir, &dir);
+		MTXRotRad(rotation, 'Z', rot);
+		MTXMultVec(rotation, &dir, &dir);
+
+		dx      = cx;
+		dy      = cy;
+		len     = mag * sqrtf(dx * dx + dy * dy);
+		uv[0].x = aspect * (-dir.x * len) + center.x;
+		uv[0].y = -dir.y * len + center.y;
+
+		dx      = 1.0f - cx;
+		dy      = cy;
+		len     = mag * sqrtf(dx * dx + dy * dy);
+		uv[1].x = aspect * (dir.y * len) + center.x;
+		uv[1].y = -dir.x * len + center.y;
+
+		dx      = 1.0f - cx;
+		dy      = 1.0f - cy;
+		len     = mag * sqrtf(dx * dx + dy * dy);
+		uv[2].x = aspect * (dir.x * len) + center.x;
+		uv[2].y = dir.y * len + center.y;
+
+		dx      = cx;
+		dy      = 1.0f - cy;
+		len     = mag * sqrtf(dx * dx + dy * dy);
+		uv[3].x = aspect * (-dir.y * len) + center.x;
+		uv[3].y = dir.x * len + center.y;
+	}
 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 #ifdef VERSION_GMSP01_NX
 	GXPosition3f32(0.0f, -80.0f, 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u0, v0);
+	GXTexCoord2f32(uv[0].x, uv[0].y);
 	GXPosition3f32((f32)hx.width, -80.0f, 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u1, v1);
+	GXTexCoord2f32(uv[1].x, uv[1].y);
 	GXPosition3f32((f32)hx.width, (f32)(hx.height + 80), 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u2, v2);
+	GXTexCoord2f32(uv[2].x, uv[2].y);
 	GXPosition3f32(0.0f, (f32)(hx.height + 80), 0.0f);
 #else
 	GXPosition3f32(0.0f, 0.0f, 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u0, v0);
+	GXTexCoord2f32(uv[0].x, uv[0].y);
 	GXPosition3f32((f32)hx.width, 0.0f, 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u1, v1);
+	GXTexCoord2f32(uv[1].x, uv[1].y);
 	GXPosition3f32((f32)hx.width, (f32)hx.height, 0.0f);
 	GXColor1u32(0);
-	GXTexCoord2f32(u2, v2);
+	GXTexCoord2f32(uv[2].x, uv[2].y);
 	GXPosition3f32(0.0f, (f32)hx.height, 0.0f);
 #endif
 	GXColor1u32(0);
-	GXTexCoord2f32(u3, v3);
+	GXTexCoord2f32(uv[3].x, uv[3].y);
 	GXEnd();
 	GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
 }
@@ -2163,14 +2180,16 @@ static void Hx_Test5(void)
 	u32 x;
 	u32 y;
 	u32 i;
+	f32 centerX;
+	f32 centerY;
+	f32 centerU;
+	f32 centerV;
 	u8* buffer = hx_buffer;
 	GXTexObj texObj;
 	f32 outScale;
 	f32 inScale;
 	f32 scale;
 	f32 twist;
-	f32 centerX;
-	f32 centerY;
 	f32 firstU;
 	f32 firstV;
 	f32 firstX;
@@ -2238,54 +2257,53 @@ static void Hx_Test5(void)
 				Hx_GetFrBuffer(buffer, x, y, 64, 64);
 				GXInvalidateTexAll();
 				GXLoadTexObj(&texObj, GX_TEXMAP0);
-				if (hx.direction != 0)
-					scale = outScale;
-				else
-					scale = inScale;
+				scale = hx.direction != 0 ? outScale : inScale;
 				if (scale < 1.0f)
 					twist = 3.1415927f * (1.0f - scale);
 				else
 					twist = 0.0f;
 				centerX = 32.0f + centerX;
 				centerY = 32.0f + centerY;
+				centerU = 0.5f;
+				centerV = 0.5f;
 				GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 18);
 				GXPosition3f32(centerX, centerY, 0.0f);
 				GXColor1u32(0);
-				GXTexCoord2f32(0.5f, 0.5f);
+				GXTexCoord2f32(centerU, centerV);
 				for (i = 0; i < 16; i++) {
 					f32 angle = 3.1415927f * (2.0f * i) / 16.0f;
-					f32 u     = 0.5f * sinf(angle) + 0.5f;
-					f32 v     = 0.5f * cosf(angle) + 0.5f;
+					f32 u     = 0.5f * sinf(angle) + centerU;
+					f32 v     = 0.5f * cosf(angle) + centerV;
 					f32 px    = scale * sinf(angle + twist);
 					f32 py    = scale * cosf(angle + twist);
 
 					if (scale >= 1.0f) {
-						u = scale * sinf(angle) / 2.0f + 0.5f;
-						v = scale * cosf(angle) / 2.0f + 0.5f;
+						u = scale * sinf(angle) / 2.0f + centerU;
+						v = scale * cosf(angle) / 2.0f + centerV;
 					}
 					if (px < -1.0f) {
 						u  = 0.0f;
 						py = -py / px;
 						px = -1.0f;
-						v  = 0.5f * py + 0.5f;
+						v  = 0.5f * py + centerV;
 					}
 					if (px > 1.0f) {
 						py = py / px;
 						px = 1.0f;
 						u  = 1.0f;
-						v  = 0.5f * py + 0.5f;
+						v  = 0.5f * py + centerV;
 					}
 					if (py < -1.0f) {
 						v  = 0.0f;
 						px = -px / py;
 						py = -1.0f;
-						u  = 0.5f * px + 0.5f;
+						u  = 0.5f * px + centerU;
 					}
 					if (py > 1.0f) {
 						px = px / py;
 						py = 1.0f;
 						v  = 1.0f;
-						u  = 0.5f * px + 0.5f;
+						u  = 0.5f * px + centerU;
 					}
 					px *= 32.0f;
 					py *= 32.0f;

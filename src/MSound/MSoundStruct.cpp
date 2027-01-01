@@ -107,7 +107,7 @@ inline JAISound* MSSetSoundTL<T>::startSound(u32 id, const Vec* pos, f32 dist,
 	switch (id) {
 	case MSD_SE_ERASE_SCRAWL:
 		if (unk5C[unk5A] != nullptr) {
-			if ((f32)unk5C[unk5A]->getPlayGameFrameCounter() < (f32)unk3C.data
+			if ((f32)unk5C[unk5A]->getPlayGameFrameCounter() < (f32)unk3C.get()
 			    && dist < unk40.data)
 				id = MSD_SE_ERASE_SCRAWL_CONT;
 		}
@@ -162,7 +162,7 @@ template <typename T> inline void MSSetSoundTL<T>::modulateSound(f32 dist)
 
 	f32 contVolume = 1.0f;
 	f32 contPitch  = 1.0f;
-	if ((f32)counter < (f32)unk3C.data && dist < unk40.data) {
+	if ((f32)counter < (f32)unk3C.get() && dist < unk40.data) {
 		unk58 = 1;
 		JALCalc::linearTransform(unk54, 0.0f, unk44.data, 0.0f, unk50.data,
 		                         false);

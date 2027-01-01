@@ -243,10 +243,11 @@ DEFINE_NERVE_EXECUTE(TNerveMantaSpawn, TLiveActor)
 		const u32 sounds[4]
 		    = { MSD_SE_BS_MANTA_SEGMENT_1, MSD_SE_BS_MANTA_SEGMENT_2,
 			    MSD_SE_BS_MANTA_SEGMENT_3, MSD_SE_BS_MANTA_SEGMENT_4 };
-		u32 snd = sounds[self->mGeneration];
-		SMSGetMSound()->startSoundActor(snd, &self->mPosition, 0, nullptr, 0,
-		                                4);
-		self->getManager()->spawn(self->mGeneration + 1, self->mPosition);
+		SMSGetMSound()->startSoundActor(sounds[self->mGeneration],
+		                                &self->mPosition, 0, nullptr, 0, 4);
+
+		TBossMantaManager* manager = self->getManager();
+		manager->spawn(self->mGeneration + 1, self->mPosition);
 	}
 
 	if (spine->getTime() == 0x1E) {

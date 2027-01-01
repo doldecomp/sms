@@ -79,11 +79,12 @@ TLensGlow::TLensGlow(bool param_1, const char* name)
 
 	unk1C.init(unk18->getFrameMax());
 	unk1C.setRate(SMSGetAnmFrameRate());
-	unk1C.setAttribute(J3DFrameCtrl::ATTR_LOOP);
+	u8 attribute = J3DFrameCtrl::ATTR_LOOP;
+	unk1C.setAttribute(attribute);
 
 	unk34.init(unk30->getFrameMax());
 	unk34.setRate(SMSGetAnmFrameRate());
-	unk34.setAttribute(J3DFrameCtrl::ATTR_LOOP);
+	unk34.setAttribute(attribute);
 
 	unk74.x = 500.0f;
 	unk74.y = 500.0f;

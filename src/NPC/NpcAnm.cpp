@@ -427,7 +427,7 @@ bool TBaseNPC::npcRecoverFromSinking()
 {
 	bool result = false;
 
-	if (!checkLiveFlag(LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED)) {
+	if (checkLiveFlag(LIVE_FLAG_SINK_RECOVERY_JUMP_STARTED) == false) {
 		MActor* actor         = mMActor;
 		J3DFrameCtrl* bckCtrl = actor->getFrameCtrl(ANM_TYPE_BCK);
 		if (bckCtrl->checkPass(32.0f)) {
@@ -532,7 +532,7 @@ void TBaseNPC::npcTalkOut()
 
 		offLiveFlag(LIVE_FLAG_TALKING);
 		changeNerveFromTalk_();
-		if (mThrowCtrl == nullptr && mActorType == ACTOR_TYPE_NPC_MONTE_ME)
+		if (mThrowCtrl == nullptr && getActorType() == ACTOR_TYPE_NPC_MONTE_ME)
 			requestNpcAnm_(NPC_ANM_KIND_UNK4, NPC_STOP_MOTION_BLEND_ON);
 	}
 }

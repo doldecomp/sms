@@ -34,7 +34,7 @@ TCubeManagerBase::TCubeManagerBase(const char* name, u8 param_2)
     , unk18(nullptr)
 {
 	unk14 = new TNameRefPtrAryT<TCubeGeneralInfo>;
-	unk14->reserve(unk10);
+	unk14->getChildren().reserve(unk10);
 	for (int i = 0; i < unk10; ++i)
 		unk14->push_back(new TCubeGeneralInfo);
 }

@@ -334,6 +334,10 @@ public:
 	static bool isDemo();
 	static bool isHideObj(THitActor*);
 	f32 getObjCollisionHeightOffset() const { return mCollisionHeightOffset; }
+	f32 getBottomY() const
+	{
+		return mPosition.y - getObjCollisionHeightOffset();
+	}
 
 	// fabricated
 	bool checkMapObjFlag(u32 flag) const { return mMapObjFlags & flag; }

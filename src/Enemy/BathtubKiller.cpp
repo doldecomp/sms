@@ -338,7 +338,7 @@ void TBathtubKiller::bind()
 	position += mPositionDelta;
 	position += mVelocity;
 	mVelocity += mAcceleration;
-	if (!isDying()) {
+	if (isDying() == false) {
 		mGroundHeight = gpMap->checkGround(position.x, position.y + mHeadHeight,
 		                                   position.z, &mGroundPlane);
 		mGroundHeight += 1.0f;
@@ -376,7 +376,8 @@ void TBathtubKiller::perform(u32 cue, JDrama::TGraphics* graphics)
 		if (!isDying()) {
 			makeNoseColor();
 			++mSmokeCounter;
-			if (mSmokeCounter >= getSaveParam2()->mSLSmokeInterval.get()) {
+			s32 smokeInterval = getSaveParam2()->mSLSmokeInterval.get();
+			if (mSmokeCounter >= smokeInterval) {
 				mSmokeCounter = 0;
 				mSmokeMatrix.setQT(mQuat, mPosition);
 				gpMarioParticleManager->emitAndBindToMtxPtr(
@@ -612,7 +613,8 @@ void TBathtubKiller::setDeadBathtubKillerAnm()
 {
 	mMActor = getActorKeeper()->getMActor("bathtubdownkiller_model1.bmd");
 	setBckAnm(0);
-	mQuat.set(0.0f, 0.0f, 0.0f, 1.0f);
+	mQuat.xyz().set(0.0f, 0.0f, 0.0f);
+	mQuat.w = 1.0f;
 	mAcceleration.set(0.0f, 0.0f, 0.0f);
 	mVelocity = JGeometry::TVec3<f32>(0, 0, 0);
 	onLiveFlag(LIVE_FLAG_NO_SHADOW);
